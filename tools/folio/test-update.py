@@ -70,7 +70,8 @@ with tempfile.TemporaryDirectory() as td:
     opts=f'--noproxy github.com,api.github.com --cacert {root}/cert.pem --connect-to ::127.0.0.1:{httpd.server_port}'
     env=dict(os.environ,BANANA_BOOT=str(boot),BANANA_RUN=str(run),BANANA_DATA=str(data),BANANA_BOARD='rgds-plus',BANANA_VERSION='0.9.0-folio.0',BANANA_UPDATE_CURL=opts,BOOTGUARD_ROOT=str(root),BOOTGUARD_REBOOT='/bin/true',BOOTGUARD_WAIT='0')
     # use 1 as the simulated previous build for future versions
-    if version!='0.9.0-folio.1':env['BANANA_VERSION']='0.9.0-folio.1'
+    if version.startswith('0.9.0-folio.'):
+        env['BANANA_VERSION']='0.9.0-folio.'+str(int(version.rsplit('.',1)[1])-1)
     def run_cmd(*args,ok=True):
         x=subprocess.run(['sh',exe,*args],env=env,capture_output=True,text=True,timeout=90)
         assert (x.returncode==0)==ok,(args,x.stdout,x.stderr)

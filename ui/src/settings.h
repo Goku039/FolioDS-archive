@@ -342,7 +342,8 @@ namespace banana
 		bool savesBusy = false, savesAct = false;	// savesAct: what is running is a choice, not the list
 		std::string savesMsg;
 		wifi::Job savesJob;
-		void openSaves();
+		bool localSaves = false, saveConfirm = false;
+		void openSaves(bool local = false);
 		void savesRun(const std::string& args, bool act);
 		bool pollSaves();
 		Result pressSaves(Key k);

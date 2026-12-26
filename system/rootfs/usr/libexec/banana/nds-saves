@@ -63,9 +63,19 @@ case $PREFER in ''|dsv|sav) ;; *) echo "nds-saves: --prefer dsv or sav"; exit 2 
 BOTH=3; UNREADABLE=5; FAILED=6
 # Always guard the handheld. A synthetic root can opt in for integration tests.
 if [ "$DATA" = /data ] || [ "${FOLIO_TEST_CARD:-}" = 1 ]; then
+    _run=${BANANA_RUN:-/run/banana}
+    _stem=${1##*/}; _stem=${_stem%.*}
+    exec 9>"$_run/folio-manager.lock" || exit "$FAILED"
+    flock -w 10 9 || exit "$FAILED"
+    if [ -e "$DATA/banana/folio-pending/$_stem" ]; then
+        echo "Folio DS: Restore interrupted. Reopen System > Save Manager." >&2
+        exit "$FAILED"
+    fi
     "${0%/*}/folio-save" "$1" "${2:-sync}" || {
         # A post-game snapshot failure must not suppress the stale-resume record.
         [ -n "$PLAYED" ] || exit "$FAILED"
+        echo "Save backup failed. Check TF1. Keep a PC copy before playing." > "$_run/folio-warning.new" &&
+            mv -f "$_run/folio-warning.new" "$_run/folio-warning"
         echo "Folio DS: End-of-game backup failed. Check TF1." >&2
     }
 fi
@@ -245,6 +255,13 @@ if [ -n "$PREFER" ] && [ -f "$END" ]; then
     { grep -v -e "^$PREFER " -e "^started $PREFER\$" -e "^started $PREFER " "$END"; echo "started $PREFER $(mark "$_now" "$_st")"; } > "$END$T" && put "$END$T" "$END" || rm -f "$END" "$END$T"
 fi
 A=$(cat "$REC" 2>/dev/null)
+# With no common ancestor, timestamps and the requested emulator are not
+# evidence of progress. Require explicit selection in the offline manager.
+if [ -n "$_run" ] && [ -n "$d" ] && [ -n "$s" ] && [ "$d" != "$s" ] &&
+   [ "$(size "$SAV")" -ge 512 ] && [ "$A" != "$d" ] && [ "$A" != "$s" ]; then
+    echo "Folio DS: Saves differ. Choose a copy in System > Save Manager." >&2
+    done_ "$BOTH"
+fi
 # (a record there but not an MD5, as a power cut while it was written leaves it: two that differ are held as both
 # changed, never decided by the files' times as with no record at all; an emulator starting, or the two agreeing,
 # writes it again. Two saves, that is: BananaDS's under 512 bytes is none, and goes on to the rule for it below, as it

@@ -1024,6 +1024,18 @@ namespace banana
 		add(S, "gear", "Apps in play time", "Whether the time spent in apps (the Store, Activity, Banana Player, PortMaster and the other Store apps) counts as play time, in the menu and in Activity. Games and ports always count.",
 			menu, "playtime_apps", { "Counted", "Not counted" }, { "on", "off" });
 		items.back().hints = { "Apps count as play time, as games do.", "Only games count. Time already counted stays." };
+		add(S, "gear", "Save Manager", "Protect, export or recover DS saves on TF1. Both emulators share progress.", "", "folio_saves", {}, {}, Item::PAGE);
+		add(S, "gear", "Recovery", "Storage checks, display, resets and rollback. Hold Start and Select while booting to open in safe mode.", "", "folio_recovery", {}, {}, Item::PAGE);
+		add(S, "gear", "TF2 writes", "Protected by default. Press A twice to change future boots. Restart to apply.", "", "folio_access", { "" }, { "" }, Item::ACTION);
+		const char* F = "Recovery";
+		add(F, "gear", "Check storage", "Check TF1, free space, controls and TF2 access.", "", "folio_check", {}, {}, Item::PAGE);
+		add(F, "gear", "Save Manager", "Verify, protect or restore your DS saves.", "", "folio_restore", {}, {}, Item::PAGE);
+		add(F, "gear", "Restore Folio theme", "Reset the theme and skip the startup animation. Press A twice, then restart.", "", "folio_theme", { "" }, { "" }, Item::ACTION);
+		add(F, "gear", "Reset options", "Reset system or emulator settings without deleting games.", "", "folio_reset", {}, {}, Item::PAGE);
+		add(F, "gear", "Previous version", "Check the previous firmware and switch back. Disconnect TF2 before starting an older version.", "", "folio_previous", {}, {}, Item::PAGE);
+		add(F, "gear", "Export diagnostics", "Write a basic health report to banana/logs/folio-health.txt on TF1.", "", "folio_report", {}, {}, Item::PAGE);
+		add(F, "gear", "Restart", "Press A twice. Release Start and Select to boot normally.", "", "folio_restart", { "" }, { "" }, Item::ACTION);
+		add(F, "gear", "Shut down", "Press A twice before removing either card.", "", "folio_off", { "" }, { "" }, Item::ACTION);
 		add(S, "gear", "Updates", "Check for signed Folio DS updates or return to a previous installation.", "", "sys_updates", {}, {}, Item::PAGE);
 		add(D, "picture", "Scrape artworks", "Covers, logos and title screens: fetch them, for the systems you pick.", "", "sys_boxart", {}, {}, Item::PAGE);
 		// the account the first-time setup asks for, here too (#56: skipped there, logging in meant the whole setup again):
@@ -1285,7 +1297,7 @@ namespace banana
 			{ "Network", { "Wi-Fi", "Bluetooth", "File sharing", "Home server", "Network" } },
 			{ "Sleep & power", { "Sleep when idle", "Closing the lid", "Dim when idle", "Power off after sleeping", "Waking up", "LEDs" } },
 			// (the two rows main gained since: the RetroAchievements account and Apps in play time)
-			{ "System", { "Language", "Time zone", "Updates", "Second SD card", "Hotkeys", "First-time setup", "Reset options", "Parental controls", "RetroAchievements account", "Apps in play time", "About", "Credits", "Developer options" } },
+			{ "System", { "Save Manager", "Recovery", "TF2 writes", "Language", "Time zone", "Updates", "Second SD card", "Hotkeys", "First-time setup", "Reset options", "Parental controls", "RetroAchievements account", "Apps in play time", "About", "Credits", "Developer options" } },
 			{ "SuperDrastic", { "Shader", "3D resolution", "CPU clock", "Frame pacing", "Threaded 3D", "Microphone", "Low latency (experimental)", "Hotkeys", "Reset buttons", "Reset DraStic" } },
 			{ "BananaDS", { "Shader", "3D resolution", "CPU clock", "Frame pacing", "Timing", "DS CPU speed", "Microphone", "Mic sensitivity", "Edge marking", "Fog", "Low latency (experimental)", "Hotkeys", "Reset BananaDS" } },
 			{ "Picture & sound", { "Shader", "Screen border", "Picture size", "VSync", "Audio latency", "Integer scaling", "Game Boy colours", "GBC colour correction" } },
@@ -1730,6 +1742,7 @@ namespace banana
 				{ "net_bt", "Bluetooth", "bluetooth" },
 				{ "net_share", "File sharing", "share" },
 				{ "sys_updates", "Updates" },
+				{ "folio_recovery", "Recovery" },
 				{ "sys_boxart", "Scrape artworks" },
 				{ "art_systems", "Artwork systems" },
 				{ "sys_parental", "Parental controls", "parental" },
@@ -1811,6 +1824,22 @@ namespace banana
 			if (it.key == "hs_sync") { if (syncing()) stopSync(); else startSync(); return MOVED; }
 			if (it.key == "hs_pick") { openPickGames(false); return MOVED; }
 			if (it.key == "hs_get") { openPickGames(true); return MOVED; }
+			if (it.key == "folio_saves" || it.key == "folio_restore") { openSaves(true); return MOVED; }
+			if (it.key == "folio_reset" || it.key == "folio_previous")
+			{
+				openSection(it.key == "folio_reset" ? "Reset options" : "Updates");
+				if (it.key == "folio_previous") toRow("switch");
+				return MOVED;
+			}
+			if (it.key == "folio_check" || it.key == "folio_report")
+			{
+				bool report = it.key == "folio_report";
+				FILE* f = popen(report ? "/usr/libexec/banana/folio-manager report" : "/usr/libexec/banana/folio-manager health", "r");
+				char buf[256] = {};
+				if (f) { if (!fgets(buf, sizeof buf, f)) buf[0] = 0; pclose(f); }
+				toast(report ? "Diagnostics" : "Storage check", *buf ? trim(buf) : "Check TF1 and restart.", 0x73a5cd, 1, 6500);
+				return MOVED;
+			}
 			if (it.key == "hs_saves") { openSaves(); return MOVED; }
 			if (it.key == "hs_name") { homeServer(); startEntry(ENTRY_HS_NAME, "Device name", "As RomM lists this handheld", LIST, hsPairedName); return MOVED; }
 			if (it.key == "hs_slot") { startEntry(ENTRY_HS_SLOT, "Save slot", "Empty for Autosave", LIST, hsSlot() == "autosave" ? "" : hsSlot()); return MOVED; }
@@ -1855,6 +1884,22 @@ namespace banana
 				return CLOSED;
 			}
 			if (armed != sel) { armed = sel; return MOVED; }
+			if (it.key == "folio_restart") return REBOOT;
+			if (it.key == "folio_off") return POWEROFF;
+			if (it.key == "folio_access" || it.key == "folio_theme")
+			{
+				armed = -1;
+				const bool accessMode = it.key == "folio_access";
+				std::string path = data + "/settings.conf", key = accessMode ? "folio_tf2_write" : "theme";
+				std::string target = !accessMode ? "user:folio-blue" : getConfValue(path, key, "off") == "on" ? "off" : "on";
+				setConfValue(path, key, target);
+				if (!accessMode) setConfValue(path, "splash", "off");
+				bool ok = getConfValue(path, key, "") == target && (accessMode || getConfValue(path, "splash", "") == "off");
+				toast(ok ? "Restart to apply" : "Settings not saved", ok ?
+					(accessMode ? (target == "on" ? "TF2 writes enabled from next boot." : "TF2 protected from next boot.") : "Folio theme selected.") :
+					"Check TF1.", ok ? 0x73a5cd : 0xffb340, 1, 5000);
+				return MOVED;
+			}
 			if (it.key == "switch")
 			{
 				// the other slot made the default, then a restart; the script says why not when it can't
@@ -2322,7 +2367,21 @@ namespace banana
 		if (page == PIN) return touchPin(cx, cy);
 		if (page == KIDGAMES) return touchKidGames(cx, cy);
 		if (page == FILES) return touchFiles(cx, cy);
-		if (page == SAVES) { if (downY >= 418 && downY <= 466 && downX < 320) return pressSaves(Key::B); return NONE; }
+		if (page == SAVES)
+		{
+			if (downY >= 418 && downY <= 466 && downX < 320) return pressSaves(Key::B);
+			if (!localSaves || savesBusy || saveGames.empty()) return NONE;
+			if (downY >= 418 && downY <= 466 && downX > 470) return pressSaves(Key::A);
+			if (downY < 80 || downY >= 408 || downX < 18 || downX > 622) return NONE;
+			int& cursor = savesLevel ? savesSel : savesGame;
+			int count = savesLevel ? (int)saveGames[savesGame].acts.size() : (int)saveGames.size();
+			int first = std::max(0, std::min(cursor, std::min(savesTop, count - 1)));
+			int target = std::max(first, cursor - 7) + (int)(downY - 80) / 41;
+			if (target >= count) return NONE;
+			// A row tap can arm an action. Only the dedicated confirm button commits it.
+			cursor = target; saveConfirm = false;
+			return pressSaves(Key::A);
+		}
 		if (page == HOMESRV) return touchHome(cx, cy);
 		if (page == TEXT) return touchText(cx, cy);
 		if (langAsk >= 0 && page == LIST)
@@ -2605,7 +2664,7 @@ namespace banana
 
 	void Settings::box(const std::string& kind, bool on, float x, float y, float w, float h)
 	{
-		if (rnds::themeFiles.folioDS && page == LIST && !hotAsk && langPick < 0 && langAsk < 0)
+		if (rnds::themeFiles.folioDS && (page == LIST || (page == SAVES && localSaves)) && !hotAsk && langPick < 0 && langAsk < 0)
 		{
 			folio::Paper paper{*be, s};
 			if (kind == "screen") { paper.grid(); return; }
@@ -3235,6 +3294,10 @@ namespace banana
 	{
 		const Item& cur = items[i];
 		std::string help = cur.help;
+		if (cur.key == "folio_access")
+			help = std::string("Now ") + (access("/run/banana/sd2-write", F_OK) == 0 ? "writable" : "protected") +
+				". Next boot " + (getConfValue(data + "/settings.conf", "folio_tf2_write", "off") == "on" ? "writable" : "protected") +
+				". Press A twice to change future boots. Restart to apply.";
 		if (cur.key == "splash" && rnds::themeFiles.folioDS) help = "Show the two-screen startup when the handheld turns on.";
 		if (cur.kind == Item::INFO && cur.key != "hk") help = about;	// (Hotkeys' rows have their own)
 		if (cur.key == "wifi") help = "Wi-Fi: " + wifiInfo + ". Network, below, joins one; networks can also be written in banana/wifi.conf on a computer (see banana/README.txt).";
@@ -6427,10 +6490,18 @@ namespace banana
 	void Settings::savesRun(const std::string& args, bool act)
 	{
 		savesBusy = true; savesAct = act;
-		savesJob.start(syncCmd(args) + " 2>/dev/null", sync);
+		if (localSaves)
+		{
+			const char* tool = sync ? getenv("FOLIO_TEST_MANAGER") : nullptr;
+			savesJob.start(gamesync::shellQuote(tool ? tool : "/usr/libexec/banana/folio-manager") + " " + args, sync);
+		}
+		else savesJob.start(syncCmd(args) + " 2>/dev/null", sync);
 	}
-	void Settings::openSaves()
+	void Settings::openSaves(bool local)
 	{
+		if (savesBusy && local != localSaves) { toast("Saves busy", "Try again shortly.", 0xffb340, 1, 3000); return; }
+		localSaves = local;
+		saveConfirm = false;
 		page = SAVES;
 		if (savesBusy) return;	// (a choice still running, left and come back to: its result comes here. A new job would wait for it, the menu frozen)
 		savesLevel = 0; savesGame = 0; savesSel = 0; savesTop = 0;
@@ -6449,7 +6520,7 @@ namespace banana
 			std::string last = e == std::string::npos ? "" : out.substr(b == std::string::npos ? 0 : b + 1, e - (b == std::string::npos ? 0 : b + 1) + 1);
 			// (banana-sync's reason goes to the log; the list read again shows where the save stands)
 			if (last != "ok") fprintf(stderr, "saves: %s\n", last.empty() ? "no answer" : last.c_str());
-			savesMsg = last == "ok" ? "Done." : "Not done.";
+			savesMsg = localSaves ? (last.empty() ? "No response. Check TF1." : last) : last == "ok" ? "Done." : "Not done.";
 			savesRun("saves", false);
 			return true;
 		}
@@ -6467,6 +6538,16 @@ namespace banana
 		while (std::getline(in, ln))
 		{
 			std::vector<std::string> f = gamesync::splitTabs(ln);
+			if (localSaves)
+			{
+				if (f.size() == 5 && f[0] == "ds")
+				{
+					SaveGame& g = game(f[1] + ".nds");
+					if (f[3] == "info") { g.detail = f[2]; g.tag = f[4]; }
+					else g.acts.push_back({f[2], q(f[1]) + " " + q(f[3]) + " " + q(f[4])});
+				}
+				continue;
+			}
 			if ((f[0] == "conflict" || f[0] == "held") && f.size() >= 14)
 			{
 				SaveGame& g = game(f[2]);
@@ -6506,6 +6587,11 @@ namespace banana
 				game(f[1]).acts.push_back({ "Restore " + when + " (" + bytes(f[3]) + ")", "restore " + q(f[2]) });
 			}
 		}
+		if (localSaves && (out.size() < 4 || out.substr(out.size() - 4) != "end\n"))
+		{
+			games.clear();
+			savesMsg = out.empty() || out.size() > 160 ? "Cannot read saves. Check TF1." : out;
+		}
 		saveGames = games;
 		fprintf(stderr, "saves: the list read, %zu games\n", saveGames.size());	// (what a test of the page waits for)
 		// (the game open stays the one open: positions move as a game settles, and the next A must not land on another's.
@@ -6521,6 +6607,13 @@ namespace banana
 	}
 	Settings::Result Settings::pressSaves(Key k)
 	{
+		if (localSaves && savesBusy) return NONE;
+		if (localSaves && saveConfirm && k != Key::A)
+		{
+			saveConfirm = false; savesMsg.clear();
+			if (k == Key::B) return MOVED;
+		}
+		if (localSaves && !savesBusy && !saveGames.empty()) savesMsg.clear();
 		const int VIS = 8;
 		if (k == Key::START) { page = LIST; mOpen = false; return CLOSED; }
 		if (k == Key::B)
@@ -6541,6 +6634,16 @@ namespace banana
 		else if (k == Key::A)
 		{
 			if (savesLevel == 0) { savesLevel = 1; savesOpen = saveGames[savesGame].rel; savesSel = 0; savesTop = 0; savesMsg.clear(); return MOVED; }
+			if (localSaves && !saveConfirm && sel < n && sel > 0)
+			{
+				saveConfirm = true;
+				const auto& label = saveGames[savesGame].acts[sel].label;
+				savesMsg = label + "? A confirms. B cancels.";
+				if (label.find("Restore ") == 0 || label.find("Keep ") == 0)
+					savesMsg += " Replaces both saves and clears Quick Resume. Current files are protected first.";
+				return MOVED;
+			}
+			saveConfirm = false;
 			if (sel < n) { savesMsg = "Working..."; savesRun(saveGames[savesGame].acts[sel].args, true); }
 			return MOVED;
 		}
@@ -6555,17 +6658,25 @@ namespace banana
 	void Settings::renderSaves()
 	{
 		SPal p = pal(light);
+		if (localSaves && rnds::themeFiles.folioDS)
+		{
+			p.ink = p.onPick = Color::hex(0x171a22);
+			p.muted = Color::hex(0x454953);
+		}
 		const int VIS = 8;
 		bool one = savesLevel == 1 && savesGame < (int)saveGames.size();
 		be->beginScreen(0);
 		box("screen", false, 0, 0, 640, 480);
 		box("hero", false, 18, 20, 604, 436);
-		icon("phone", 50, 56, 3);
-		text("Home server", true, 17, 170, 62, p.muted, true, 1.4f);
-		text("Saves", true, 30, 170, 88, p.ink);
+		icon(localSaves ? "gear" : "phone", 50, 56, 3);
+		text(localSaves ? "Folio DS" : "Home server", true, 17, 170, 62, p.muted, true, 1.4f);
+		text(localSaves ? "Save Manager" : "Saves", true, 30, 170, 88, p.ink);
 		std::string help = !savesMsg.empty() ? savesMsg : savesBusy ? "Reading the card..." : saveGames.empty() ? "Nothing here: no conflicts, nothing held, and no kept copies."
 			: one ? (saveGames[savesGame].detail.empty() ? std::string("A puts a kept copy back, and the save it replaces is kept too. The next sync sends it.") : saveGames[savesGame].detail)
 			: "A opens a game. A conflict stays as it is until you settle it: nothing is lost meanwhile.";
+		if (localSaves && savesMsg.empty() && !savesBusy)
+			help = saveGames.empty() ? "No DS saves found on TF1." : one ? saveGames[savesGame].detail :
+				saveName(saveGames[savesGame].rel) + ". A opens backups and recovery. Keep a separate PC copy.";
 		wrapped(help, 20, 50, 196, 540, 6, p.muted);
 		be->endScreen();
 
@@ -6592,7 +6703,7 @@ namespace banana
 		face("B", "Back", 18, bw);
 		if (n > 0 && !savesBusy)
 		{
-			std::string aa = one ? "Choose" : "Open";
+			std::string aa = saveConfirm ? "Confirm" : one ? "Choose" : "Open";
 			float aw = faceWidth("A", aa);
 			face("A", aa, 622 - aw, aw);
 		}

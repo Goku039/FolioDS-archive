@@ -27,7 +27,7 @@ case "$attempt" in
     2) : ;;
     *) echo 1 > "$R/folio-attempts" ;;
 esac
-if [ "$attempt" = 2 ] || [ -e "$R/data-failed" ] || [ ! -e "$R/data-ready" ]; then
+if [ -e "$R/folio-recovery" ] || [ "$attempt" = 2 ] || [ -e "$R/data-failed" ] || [ ! -e "$R/data-ready" ]; then
     export FOLIO_RECOVERY=1 BANANA_SYSTEMS=/etc/banana/systems.conf
     echo "Folio recovery: built-in theme, no automatic game resume" >> "$LOG"
     [ "$attempt" != 2 ] || sleep 2

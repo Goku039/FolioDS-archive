@@ -1,4 +1,4 @@
-"""Run with Python Playwright and Chromium, a disposable full BananaOS card image and the Alpha 1.1 download."""
+"""Run with Python Playwright and Chromium, a disposable full BananaOS card image and the Alpha 1.2 download."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from tempfile import TemporaryDirectory

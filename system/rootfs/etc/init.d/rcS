@@ -111,7 +111,14 @@ prepared=
 prepare_data && prepared=yes
 # The boot guard must work even when /data is broken.
 if [ -n "$DISK" ] && mount -t vfat -o ro,noatime "${DISK}p1" /boot 2>/dev/null; then
-    /usr/libexec/banana/boot-guard early
+    # A deliberate rescue session must never confirm a trial or be restarted
+    # by its timer while someone is repairing a save. Leave the trial pending.
+    if [ -e /boot/folio-recovery.txt ] || /usr/libexec/banana/folio-manager chord; then
+        : > /run/banana/folio-recovery
+        mark "Folio: manual recovery"
+    else
+        /usr/libexec/banana/boot-guard early
+    fi
 else
     mark "Folio: boot volume unavailable"
 fi
@@ -119,11 +126,10 @@ data() { mount -t exfat -o noatime,uid=0,gid=0,fmask=0000,dmask=0000,iocharset=u
 mount_data() {
     [ "$prepared" = yes ] || return 1
     data && return 0
-    # Let a just-initialized card settle before attempting a filesystem repair.
+    # Let a just-initialized card settle before giving up. Never repair a damaged live save card unattended.
     sleep 0.3
     data && return 0
-    fsck.exfat -y "${DISK}p4" >/dev/null 2>&1
-    data || mount -o noatime "${DISK}p4" /data 2>/dev/null
+    mount -t vfat -o noatime,utf8 "${DISK}p4" /data 2>/dev/null
 }
 if mount_data; then
     # Use a private, new directory so no user file is overwritten by the probe.
@@ -168,13 +174,30 @@ mark "rcS: data partition ready"
 # the boot's breadcrumbs on the card while it runs (#90): logs/boot-progress.txt, the boot before in .1.txt
 /usr/libexec/banana/boot-guard progress &
 
+# Latch access once per boot. A settings change must never remount a
+# busy filesystem or silently enable writes on hotplug mid-session.
+if [ -e /run/banana/data-ready ] && [ ! -e /run/banana/folio-recovery ] &&
+   grep -qx 'folio_tf2_write = on' /data/banana/settings.conf; then
+    : > /run/banana/sd2-write
+fi
 bananad &
 # the power and volume keys live before the menu's boot animation (#87): bananad creates bananad-ready once its loop
 # hears them (a few ms: the sound's slow setup runs beside it, a volume step waits for it); at most 1 s, so a bananad
 # that can't start doesn't hold the menu back
 i=0
 while [ ! -e /run/banana/bananad-ready ] && [ $i -lt 20 ]; do sleep 0.05; i=$((i + 1)); done
-mark "rcS: bananad ready"
+if [ -e /run/banana/bananad-ready ]; then
+    mark "rcS: bananad ready"
+else
+    mark "Folio: control service missing"
+    : > /run/banana/folio-recovery
+fi
+if [ -e /run/banana/data-ready ]; then
+    free=$(df -Pk /data | awk 'END {print $4}')
+    if [ "${free:-0}" -lt 131072 ]; then
+        echo 'Low space on TF1. Free at least 128 MiB before playing.' > /run/banana/folio-warning
+    fi
+fi
 
 # not needed for the menu's first frame
 (
@@ -182,6 +205,7 @@ mark "rcS: bananad ready"
     # the GPU (SuperDrastic's shaders, RetroArch's GLES) and the Wi-Fi: modules, and with no udev nothing loads a
     # module by itself (bananad loads USB devices' drivers as they come)
     modprobe -a panfrost rtw88_8821cs 2>/dev/null
+    [ ! -e /run/banana/folio-recovery ] && [ -e /run/banana/data-ready ] || exit 0
     # Wi-Fi when there is a network to join and the settings screen didn't switch it off (Settings > Network
     # starts it to search when there is none yet)
     if [ -f /data/banana/wifi.conf ] && ! grep -q '^ *wifi *= *off' /data/banana/settings.conf 2>/dev/null; then

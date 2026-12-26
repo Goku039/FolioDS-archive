@@ -110,8 +110,7 @@ export DSFLIP_AUDIO_DEVICE_RATE=${DSFLIP_AUDIO_DEVICE_RATE:-48000}
 ll=$(sed -n '/^ *DSFLIP_LOWLAT *= */{s///;h};${x;p}' /data/banana/superdrastic.conf 2>/dev/null)
 if [ "$ll" = 1 ]; then echo "run-drastic: low latency (experimental): no frame queue" >&2
 else export DSFLIP_QUEUE=${DSFLIP_QUEUE:-2}; fi
-# the in-game save as BananaDS left it, when it played the game last (nds-saves: the two emulators share saves); both
-# changed since they last agreed, DraStic's own is played and BananaDS's kept in the vault
+# the in-game save as BananaDS left it, when it played the game last (nds-saves: the two emulators share saves); unresolved conflicts stop the launch.
 /usr/libexec/banana/nds-saves "$1" --prefer dsv || {
     echo "Folio DS: Save check failed. Check free space and backups on TF1." >&2
     exit 74

@@ -16,6 +16,7 @@ assert (work/'meta/version').read_bytes()==(repo/'VERSION').read_bytes()
 for f in ('etc/init.d/rcS','usr/bin/banana-ui-session'):
     mods[f]=repo/'system/rootfs'/f
 mods['usr/lib/os-release']=work/'meta/os-release'
+mods[lib+'/folio-manager']=work/'bin/folio-manager'
 mods[lib+'/folio-unpack']=work/'bin/folio-unpack'
 mods['usr/bin/banana-ui']=base/'banana-ui'
 pf=work/'alpha.pf'
@@ -56,6 +57,6 @@ with img.open('r+b') as f:
     f.seek(163840*512)
     with root.open('rb') as r:shutil.copyfileobj(r,f)
     f.write(bytes(256*1024**2-root.stat().st_size))
-with (dst/'FolioDS-Alpha1.1-RG-DS-Plus.img.gz').open('wb') as gz:
+with (dst/'FolioDS-Alpha1.2-RG-DS-Plus.img.gz').open('wb') as gz:
     subprocess.run(['gzip','-n','-3','-c',str(img)],stdout=gz,check=True)
 print(pack(payload,key,dst))

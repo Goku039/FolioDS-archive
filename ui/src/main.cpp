@@ -912,6 +912,17 @@ struct EventNotice
 			btHeld = !head && held;
 			bt = head;
 		}
+		if (access("/run/banana/folio-warning", F_OK) == 0)
+		{
+			std::ifstream in("/run/banana/folio-warning");
+			std::string why;
+			if (std::getline(in, why) && !why.empty())
+			{
+				show("Folio DS storage", why, 2, 0xffb340, now);
+				unlink("/run/banana/folio-warning");
+				came = true;
+			}
+		}
 		return came;
 	}
 };
@@ -4303,7 +4314,12 @@ int main(int argc, char** argv)
 	// the mount table: poll() gives POLLPRI when a file system comes or goes (the second SD card in or out), so Files'
 	// list of cards follows it while it is open (no read needed: the poll itself takes the event)
 	int mountsFd = open("/proc/self/mounts", O_RDONLY | O_CLOEXEC);
-	if (!recovery) resumeAfterPoweroff(lib, o.data, "/run/banana/resume-once", &resumeLater, nowMs());	// (its game starts at the loop's first turn)
+	if (recovery)
+	{
+		if (lib.parentalOn()) settingsView.openLocked();
+		else settingsView.openSection("Recovery");
+	}
+	else resumeAfterPoweroff(lib, o.data, "/run/banana/resume-once", &resumeLater, nowMs());	// (its game starts at the loop's first turn)
 	std::string launchLater;	// a launch file's game not in the library yet (the rescan after a copy), tried again until launchLaterUntil
 	double launchLaterUntil = 0;
 	bool wasTyping = false;
@@ -4330,7 +4346,7 @@ int main(int argc, char** argv)
 			else
 			{
 				std::lock_guard<std::mutex> l(worker.uiLock);
-				events.show("Folio DS recovery", storage ? "Built-in menu loaded. Check your theme and restart." :
+				events.show("Folio DS recovery", storage ? "Safe mode. Check storage or reset settings, then restart." :
 					"TF1 unavailable. Shut down and check the card. Changes may be temporary.", 2, 0xffb340, nowMs());
 				logf("recovery menu, storage ready: %d", int(storage));
 			}
