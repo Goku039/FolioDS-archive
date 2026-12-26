@@ -2848,6 +2848,15 @@ int main(int argc, char** argv)
 	// the card's settings.conf made whole (missing keys added, invalid values put back): first boot and after an update
 	normalizeSettings(o.data);
 	auto settings = readSettings(o.data);
+	// The session wrapper retries with a known theme after repeated early exits.
+	// These overrides live only in memory. Keep the user's settings intact.
+	const bool recovery = getenv("FOLIO_RECOVERY") != nullptr;
+	if (recovery)
+	{
+		settings["splash"] = "off";
+		settings["sounds"] = "off";
+		settings["language"] = "en";
+	}
 	// the home server's Auto sync and Sync before playing, read from the card at each game: a pairing turns Auto sync on
 	// without the settings above being read again
 	auto homesync = [&](const char* key) { return getConfValue(o.data + "/settings.conf", key, "off"); };
@@ -3019,7 +3028,7 @@ int main(int argc, char** argv)
 	bool firstSetup = Settings::setupNeeded(o.data);
 	bool stepBoot = true;
 	const std::string setupAt = Settings::setupStep(o.data, &stepBoot);
-	const bool setupNow = firstSetup || !setupAt.empty();
+	const bool setupNow = !recovery && (firstSetup || !setupAt.empty());
 
 	Input input;
 	input.open(o.touch, disp.width(), disp.height());
@@ -3061,9 +3070,6 @@ int main(int argc, char** argv)
 	}
 	else irisToMenu(disp, be, *ui);
 	bootMark("banana-ui: the menu");
-	// the boot guard's confirmation (#90): a system on trial stays once this file is here, and a boot that never gets
-	// here is the one that goes back.
-	if (FILE* f = fopen("/run/banana/boot-ok", "w")) fclose(f);
 	recordEvent("menu", "up");
 
 	// the bottom panel's idle dim (settings.conf's bottom_idle_seconds / bottom_dim_percent): the bottom backlight's
@@ -4297,12 +4303,38 @@ int main(int argc, char** argv)
 	// the mount table: poll() gives POLLPRI when a file system comes or goes (the second SD card in or out), so Files'
 	// list of cards follows it while it is open (no read needed: the poll itself takes the event)
 	int mountsFd = open("/proc/self/mounts", O_RDONLY | O_CLOEXEC);
-	resumeAfterPoweroff(lib, o.data, "/run/banana/resume-once", &resumeLater, nowMs());	// (its game starts at the loop's first turn)
+	if (!recovery) resumeAfterPoweroff(lib, o.data, "/run/banana/resume-once", &resumeLater, nowMs());	// (its game starts at the loop's first turn)
 	std::string launchLater;	// a launch file's game not in the library yet (the rescan after a copy), tried again until launchLaterUntil
 	double launchLaterUntil = 0;
 	bool wasTyping = false;
+	bool firstTurn = true;
 	while (!quit)
 	{
+		if (firstTurn)
+		{
+			firstTurn = false;
+			// Never confirm a trial merely because a menu frame was drawn.
+			const bool storage = access("/run/banana/data-ready", F_OK) == 0 &&
+				access("/run/banana/data-failed", F_OK) != 0;
+			if (storage && !recovery)
+			{
+				std::ofstream ok("/run/banana/boot-ok.new");
+				ok << getpid() << "\n";
+				ok.close();
+				if (ok && rename("/run/banana/boot-ok.new", "/run/banana/boot-ok") == 0)
+				{
+					unlink("/run/banana/folio-attempts");
+					bootMark("Folio: session ready");
+				}
+			}
+			else
+			{
+				std::lock_guard<std::mutex> l(worker.uiLock);
+				events.show("Folio DS recovery", storage ? "Built-in menu loaded. Check your theme and restart." :
+					"TF1 unavailable. Shut down and check the card. Changes may be temporary.", 2, 0xffb340, nowMs());
+				logf("recovery menu, storage ready: %d", int(storage));
+			}
+		}
 		recordView(*ui, lib);	// (the recorder: the menu's screen when it changed)
 		// the keyboard up or gone: bananad's recorder reads /run/banana/keyboard (no touch positions while typing)
 		if (settingsView.typing() != wasTyping)

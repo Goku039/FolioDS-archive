@@ -76,40 +76,76 @@ root_disk() {
     case $_n in "$_p"p[0-9]*) [ -n "$_p" ] && echo "/dev/$_p" ;; esac
     return 0
 }
-DISK=$(root_disk /proc/self/mountinfo /sys)
-# (a root the kernel can't name that way: the card with a banana-root-a, as before)
-[ -n "$DISK" ] || for u in /sys/class/block/*p2/uevent; do
-    grep -q '^PARTNAME=banana-root-a$' "$u" 2>/dev/null || continue
-    p=${u%/uevent}; DISK=/dev/${p##*/}; DISK=${DISK%p2}
-done
-[ -n "$DISK" ] || DISK=/dev/mmcblk0
-echo "$DISK" > /run/banana/disk
+# On a dual-card unit the last matching label could be a completely different
+# card. Only operate on the disk whose active partition actually backs /.
+boot_source() {
+    _disk=$(root_disk "$1" "$2")
+    case $_disk in /dev/mmcblk[0-9]) ;; *) return 1 ;; esac
+    case $3 in a) _part=2 ;; b) _part=3 ;; *) return 1 ;; esac
+    _id=$(awk '$5=="/" {d=$3} END {print d}' "$1")
+    _u=$2/dev/block/$_id/uevent
+    grep -qx "DEVNAME=${_disk##*/}p$_part" "$_u" &&
+        grep -qx "PARTNAME=banana-root-$3" "$_u" || return 1
+    echo "$_disk"
+}
 SLOT=a; grep -q 'root=PARTLABEL=banana-root-b' /proc/cmdline && SLOT=b
 echo "$SLOT" > /run/banana/slot
+for attempt in 1 2 3 4 5; do
+    DISK=$(boot_source /proc/self/mountinfo /sys "$SLOT") && break
+    sleep 0.2
+done
+echo "$DISK" > /run/banana/disk
 mark "rcS: slot $SLOT booted"
-if [ ! -b ${DISK}p4 ]; then
-    /usr/libexec/banana/firstboot "$DISK"
-elif grep -q '^PARTNAME=banana-new$' /sys/class/block/${DISK##*/}p4/uevent 2>/dev/null; then
-    # a first boot cut off before the partition was formatted (it is still named banana-new): format it now
-    /usr/libexec/banana/firstboot --format "$DISK"
-fi
-# the boot partition, read-only (the panel tuner writes the DTB there once). Before /data: an update's trial is here,
-# and /data is what could hang; a system on trial that doesn't reach the menu goes back to the one before (#90)
-mount -t vfat -o ro,noatime ${DISK}p1 /boot 2>/dev/null
-/usr/libexec/banana/boot-guard early
-# exFAT, so the card can be read and filled on any computer
-data() { mount -t exfat -o noatime,uid=0,gid=0,fmask=0000,dmask=0000,iocharset=utf8,errors=remount-ro ${DISK}p4 /data 2>/dev/null; }
-data || {
-    fsck.exfat -y ${DISK}p4 >/dev/null 2>&1
-    data
-} ||
-    # formatted another way on a computer (FAT32...): whatever the kernel can mount
-    mount -o noatime ${DISK}p4 /data 2>/dev/null || {
-    # nothing readable: the menu still comes up (and says so), with nothing kept until the next boot
-    mount -t tmpfs -o mode=0755 tmpfs /data
-    echo "${DISK}p4 could not be mounted" > /run/banana/data-failed
+# First boot may write the partition table. Never mount a partition still
+# marked for formatting if that operation was interrupted or unsuccessful.
+prepare_data() {
+    [ -n "$DISK" ] || return 1
+    if [ ! -b "${DISK}p4" ]; then
+        /usr/libexec/banana/firstboot "$DISK" || return 1
+    elif grep -qx 'PARTNAME=banana-new' "/sys/class/block/${DISK##*/}p4/uevent" 2>/dev/null; then
+        /usr/libexec/banana/firstboot --format "$DISK" || return 1
+    fi
+    [ -b "${DISK}p4" ]
 }
+prepared=
+prepare_data && prepared=yes
+# The boot guard must work even when /data is broken.
+if [ -n "$DISK" ] && mount -t vfat -o ro,noatime "${DISK}p1" /boot 2>/dev/null; then
+    /usr/libexec/banana/boot-guard early
+else
+    mark "Folio: boot volume unavailable"
+fi
+data() { mount -t exfat -o noatime,uid=0,gid=0,fmask=0000,dmask=0000,iocharset=utf8,errors=remount-ro "${DISK}p4" /data 2>/dev/null; }
+mount_data() {
+    [ "$prepared" = yes ] || return 1
+    data && return 0
+    # Let a just-initialized card settle before attempting a filesystem repair.
+    sleep 0.3
+    data && return 0
+    fsck.exfat -y "${DISK}p4" >/dev/null 2>&1
+    data || mount -o noatime "${DISK}p4" /data 2>/dev/null
+}
+if mount_data; then
+    # Use a private, new directory so no user file is overwritten by the probe.
+    if probe=$(mktemp -d /data/.folio-check.XXXXXX) &&
+        printf 'Folio' > "$probe/test" && [ "$(cat "$probe/test")" = Folio ] &&
+        rm -f "$probe/test" && rmdir "$probe"; then
+        : > /run/banana/data-ready
+    else
+        echo "TF1 failed its write check" > /run/banana/data-failed
+    fi
+else
+    mount -t tmpfs -o mode=0755 tmpfs /data
+    echo "TF1 could not be identified, initialized or mounted" > /run/banana/data-failed
+fi
 /usr/libexec/banana/data-layout
+if [ ! -s /data/banana/settings.conf ] || [ ! -d /data/roms/nds ]; then
+    echo "TF1 setup incomplete" > /run/banana/data-failed
+fi
+if [ -e /run/banana/data-failed ]; then
+    rm -f /run/banana/data-ready
+    mark "Folio: storage recovery"
+fi
 # a machine id of the card's own (#174): the image had none, so every handheld was the same machine to a program that
 # asks - BananaDS makes the DS's network address from it, and two handhelds in one game need two. Made once and kept on
 # the card; /etc/machine-id (the root is read-only) points at the copy in /run
@@ -162,7 +198,7 @@ mark "rcS: bananad ready"
     # file sharing, when switched on in the settings
     grep -q '^ *share *= *on' /data/banana/settings.conf 2>/dev/null && /usr/libexec/banana/share up
     grep -q '^ *ssh *= *on' /data/banana/settings.conf 2>/dev/null && /usr/libexec/banana/ssh up
-    /usr/libexec/banana/panel-tune
+    [ -e /run/banana/data-ready ] && /usr/libexec/banana/panel-tune
 ) &
 # the boot, to read on a computer (logs/boot.txt, logs/dmesg.txt), once it has settled; rcK writes it again at shutdown
 ( sleep 20; /usr/libexec/banana/boot-log ) &

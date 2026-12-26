@@ -44,3 +44,7 @@ p4=/sys/class/block/${DISK##*/}p4
 4 1212416 $(cat "$p4/size") banana-new" ] || exit 1
 mkfs.exfat -L BANANA ${DISK}p4
 sfdisk --no-reread --no-tell-kernel --part-label "$DISK" 4 banana-data
+# Do not use the new filesystem unless its permanent label reached the card.
+sync
+[ "$(layout)" = "$base
+4 1212416 $(cat "$p4/size") banana-data" ] || exit 1

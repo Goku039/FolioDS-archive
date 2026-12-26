@@ -17,4 +17,20 @@ done
 # a card file it can't read is left out, and said so in this log)
 /usr/libexec/banana/systems-merge 2>> $LOG
 [ -s /run/banana/systems.conf ] && export BANANA_SYSTEMS=/run/banana/systems.conf
-exec /usr/bin/banana-ui >> $LOG 2>&1
+# The menu clears the attempt count at the first turn of its event loop.
+# Keep it in RAM so a fresh boot always retries the normal configuration.
+R=/run/banana
+rm -f "$R/boot-ok"
+attempt=$(cat "$R/folio-attempts" 2>/dev/null)
+case "$attempt" in
+    1) echo 2 > "$R/folio-attempts" ;;
+    2) : ;;
+    *) echo 1 > "$R/folio-attempts" ;;
+esac
+if [ "$attempt" = 2 ] || [ -e "$R/data-failed" ] || [ ! -e "$R/data-ready" ]; then
+    export FOLIO_RECOVERY=1 BANANA_SYSTEMS=/etc/banana/systems.conf
+    echo "Folio recovery: built-in theme, no automatic game resume" >> "$LOG"
+    [ "$attempt" != 2 ] || sleep 2
+    exec /usr/bin/banana-ui --theme /usr/share/banana/themes/folio-blue.json >> "$LOG" 2>&1
+fi
+exec /usr/bin/banana-ui >> "$LOG" 2>&1

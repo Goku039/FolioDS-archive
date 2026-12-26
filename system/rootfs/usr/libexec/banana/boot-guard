@@ -159,9 +159,21 @@ early)
     ;;
 wait)
     new=$2; prev=$3
-    i=0
-    while [ $i -lt "$WAIT" ]; do
-        if [ -e "$RUN/boot-ok" ]; then
+    i=0; healthy=0; previous=
+    while [ "$i" -lt "$WAIT" ]; do
+        pid=$(cat "$RUN/boot-ok" 2>/dev/null)
+        case "$pid" in ''|0|1|*[!0-9]*) pid= ;; esac
+        if [ -n "$pid" ] && [ -e "$RUN/data-ready" ] && [ ! -e "$RUN/data-failed" ] &&
+            kill -0 "$pid" 2>/dev/null; then
+            [ "$previous" = "$pid" ] || healthy=0
+            healthy=$((healthy+1))
+        else
+            healthy=0
+        fi
+        previous=$pid
+        # Five consecutive checks of the same live menu. A restart, a stale
+        # PID or a temporary data partition cannot confirm an update.
+        if [ "$healthy" -ge 5 ]; then
             # (only this trial's: a switch of slots made since names another, and stays)
             read -r now rest < "$TRIAL" 2>/dev/null || :
             if [ "$now" = "$new" ]; then
@@ -178,8 +190,8 @@ wait)
     # the trial may have been cleared or replaced while this wait ran (a switch, another rollback): never
     # roll back a slot this wait was not started for, and look for the menu once more before giving up
     read -r now rest < "$TRIAL" 2>/dev/null || :
-    [ "$now" = "$new" ] && [ ! -e "$RUN/boot-ok" ] || exit 0
-    rollback clean "no menu after $WAIT s" || :
+    [ "$now" = "$new" ] || exit 0
+    rollback clean "no stable menu with writable storage after $WAIT s" || :
     ;;
 progress)
     mkdir -p "$LOGS" 2>/dev/null || exit 0

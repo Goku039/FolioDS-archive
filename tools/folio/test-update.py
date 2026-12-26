@@ -121,8 +121,9 @@ with tempfile.TemporaryDirectory() as td:
     run_cmd('switch')
     (run/'slot').write_text('b\n')
     (root/'proc/cmdline').write_text('root=PARTLABEL=banana-root-b ro')
-    (run/'boot-ok').touch()
-    env['BOOTGUARD_WAIT']='1'
+    (run/'boot-ok').write_text(str(os.getpid()))
+    (run/'data-ready').touch()
+    env['BOOTGUARD_WAIT']='7'
     subprocess.run(['sh',tools/'boot-guard','wait','b','a'],env=env,check=True)
     assert 'DEFAULT b' in cfg.read_text() and not (boot/'trial').exists()
     run_cmd('switch')
