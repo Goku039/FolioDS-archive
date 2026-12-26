@@ -4,6 +4,7 @@
 #include "boxart_pick.h"
 #include "artsystems.h"
 #include "settings_draw.h"
+#include "folio.h"
 #include "settings_curl.h"
 #include "recorder.h"
 #include "gamesync.h"
@@ -2264,7 +2265,7 @@ namespace banana
 		}
 	}
 
-	Settings::Result Settings::touch(float x, float y, bool down)
+	Settings::Result Settings::touch(float x, float y, bool down, Key* key)
 	{
 		float cx = x / s, cy = y / s;
 		if (down) { downX = cx; downY = cy; downOnRow = true; return NONE; }
@@ -2346,12 +2347,18 @@ namespace banana
 		}
 		if (inGroups)
 		{
-			if (downY >= 418 && downY <= 466) return pressGroups(downX < 220 ? Key::B : downX < 420 ? Key::Y : Key::A);
+			if (downY >= 418 && downY <= 466)
+			{
+				Key k = downX < 220 ? Key::B : downX < 420 ? Key::Y : Key::A;
+				if (key) *key = k;
+				return pressGroups(k);
+			}
 			for (int g = 0; g < gridCount(); g++)
 			{
 				float x = 18 + (g % 3) * 204, y = 82 + (g / 3) * 166;
 				if (downX < x || downX > x + 196 || downY < y || downY > y + 158) continue;
 				if (g != gsel) { gsel = g; return MOVED; }
+				if (key) *key = Key::A;
 				return pressGroups(Key::A);
 			}
 			return NONE;
@@ -2360,6 +2367,7 @@ namespace banana
 		// the chips: B on the left (back to the groups), A on the right
 		if (downY >= 418 && downY <= 466)
 		{
+			if (key) *key = downX < 320 ? Key::B : Key::A;
 			if (downX < 320) return press(Key::B);
 			return change(1);
 		}
@@ -2369,6 +2377,7 @@ namespace banana
 			if (downY < ry || downY > ry + 56) continue;
 			int i = top + r;
 			if (i != sel) { sel = i; armed = -1; return MOVED; }
+			if (key) *key = Key::A;
 			// the selected row: its value's left half steps back, the rest forward
 			return change(downX < 400 && items[i].kind != Item::ACTION ? -1 : 1);
 		}
@@ -2578,6 +2587,18 @@ namespace banana
 
 	void Settings::box(const std::string& kind, bool on, float x, float y, float w, float h)
 	{
+		if (rnds::themeFiles.folioDS && page == LIST && !hotAsk && langPick < 0 && langAsk < 0)
+		{
+			folio::Paper paper{*be, s};
+			if (kind == "screen") { paper.grid(); return; }
+			if (kind == "kbd") { paper.rect(x, y, w, h, 0x343843); return; }
+			if (kind == "pick" || kind == "slot" || kind == "hero" || kind == "bubble" || kind == "face")
+			{
+				uint32_t face = kind == "pick" ? 0xe0edff : kind == "hero" ? 0xffffff : 0xeff0f4;
+				paper.panel(x, y, w, h, face, kind == "pick");
+				return;
+			}
+		}
 		if (glassLook.blur > 0 && glassBox(kind, on, x, y, w, h)) return;
 		SPal p = pal(light);
 		int dw = (int)std::lround(X(w)), dh = (int)std::lround(X(h));
@@ -3049,7 +3070,7 @@ namespace banana
 		double t = steadyMs();
 		double dt = aMoving ? std::min(50.0, t - aLast) : 1000.0 / 60;	// (a first step from rest: one refresh)
 		aLast = t;
-		float k = 1 - (float)std::exp(-dt / 55.0);
+		float k = rnds::themeFiles.folioDS && page == LIST ? 1.0f : 1 - (float)std::exp(-dt / 55.0);
 		auto ease = [&](float& v, float to) { if (v < -0.5f) v = to; v += (to - v) * k; if (std::fabs(to - v) < 0.01f) v = to; };
 		if (inGroups) { ease(aCol, (float)(gsel % 3)); ease(aRow, (float)(gsel / 3)); }
 		else
@@ -3067,15 +3088,6 @@ namespace banana
 		int g0 = std::max(0, std::min(gsel, (int)groups.size() - 1));
 		const Item& first = items[groupStart(g0)];
 
-		beginScreen(0);
-		box("screen", false, 0, 0, 640, 480);
-		box("hero", false, 18, 20, 604, 436);
-		icon(groupIcon[first.section], 50, 56, 3);
-		text("Settings", true, 17, 170, 62, p.muted, true, 1.4f);
-		text(groups[g0], true, 30, 170, 88, p.ink);
-		char n[32];
-		snprintf(n, sizeof n, "%d settings", groupEnd(g0) - groupStart(g0));
-		text(n, true, 22, 170, 130, p.accent);
 		// what the group is for, in a line, as Android's settings list says it (its rows' names, all of them, read as a
 		// wall of text: the user, 2026-10-28)
 		static const std::pair<const char*, const char*> ABOUT[] = {
@@ -3093,6 +3105,61 @@ namespace banana
 			for (int i = groupStart(g0); i < groupEnd(g0); i++) about += (about.empty() ? "" : ", ") + lang::tr(items[i].label);
 			about += ".";
 		}
+		if (rnds::themeFiles.folioDS)
+		{
+			folio::Paper paper{*be, s};
+			auto ink = Color::hex(0x262934);
+			auto center = [&](const std::string& str, float size, float cx, float y, float width, bool selected)
+			{
+				float w = text(str, true, size, 0, 0, ink, false, 0, true);
+				if (w <= width) text(str, true, size, cx - w / 2, y, ink);
+				else textFit(str, true, size, cx - width / 2, y, width, ink, selected);
+			};
+			beginScreen(0);
+			paper.grid();
+			paper.panel(30, 55, 580, 370, 0xffffff);
+			paper.rect(37.5, 62.5, 565, 52.5, 0xe1e4e9);
+			paper.rect(37.5, 115, 565, 2.5, 0x91959c);
+			center("Settings", 32, 320, 70, 540, false);
+			paper.badge(groups[g0], 120, 207);
+			textFit(groups[g0], true, 34, 205, 167, 365, ink, true);
+			char count[40];
+			snprintf(count, sizeof count, "%d settings", groupEnd(g0) - groupStart(g0));
+			text(count, true, 25, 205, 214, Color::hex(0x515868));
+			paper.rect(65, 282.5, 510, 2.5, 0xc2c6cd);
+			wrapped(about, rnds::themeFiles.fontRegular.empty() ? 20 : 25, 68, 303, 504, 4, ink);
+			be->endScreen();
+
+			beginScreen(1);
+			paper.grid();
+			paper.panel(18, 14, 604, 54, 0xeff0f4);
+			center("Choose a group", 28, 320, 25, 560, false);
+			advance();
+			aGroup = -1;
+			for (int g = 0; g < gridCount(); ++g)
+			{
+				float x = 18 + (g % 3) * 204, y = 82 + (g / 3) * 166;
+				bool chosen = g == gsel;
+				paper.panel(x, y, 196, 158, chosen ? 0xffffff : 0xeff0f4, chosen);
+				paper.badge(groups[g], x + 98, y + 62);
+				center(groups[g], rnds::themeFiles.fontMedium.empty() ? 21 : 24, x + 98, y + 119, 180, chosen);
+			}
+			face("B", "Close", 18, 196);
+			if (powerGroup() >= 0) face("Y", "Power", 222, 196);
+			face("A", "Open", 426, 196);
+			be->endScreen();
+			return;
+		}
+
+		beginScreen(0);
+		box("screen", false, 0, 0, 640, 480);
+		box("hero", false, 18, 20, 604, 436);
+		icon(groupIcon[first.section], 50, 56, 3);
+		text("Settings", true, 17, 170, 62, p.muted, true, 1.4f);
+		text(groups[g0], true, 30, 170, 88, p.ink);
+		char n[32];
+		snprintf(n, sizeof n, "%d settings", groupEnd(g0) - groupStart(g0));
+		text(n, true, 22, 170, 130, p.accent);
 		wrapped(about, 20, 50, 196, 540, 7, p.muted);
 		be->endScreen();
 
@@ -3143,6 +3210,7 @@ namespace banana
 	{
 		const Item& cur = items[i];
 		std::string help = cur.help;
+		if (cur.key == "splash" && rnds::themeFiles.folioDS) help = "Show the two-screen startup when the handheld turns on.";
 		if (cur.kind == Item::INFO && cur.key != "hk") help = about;	// (Hotkeys' rows have their own)
 		if (cur.key == "wifi") help = "Wi-Fi: " + wifiInfo + ". Network, below, joins one; networks can also be written in banana/wifi.conf on a computer (see banana/README.txt).";
 		if (cur.key == "ssh")
@@ -3336,6 +3404,13 @@ namespace banana
 		if (page == HOMESRV) { renderHome(); return; }
 		if (inGroups) { renderGroups(); return; }
 		SPal p = pal(light);
+		if (rnds::themeFiles.folioDS)
+		{
+			p.ink = p.onPick = Color::hex(0x171a22);
+			p.muted = Color::hex(0x454953);
+			p.onPickAccent = Color::hex(0xa82028);
+			p.accent = Color::hex(0x315995);
+		}
 		const Item& cur = items[sel];
 		int gb = groupStart(groupOf(sel)), ge = groupEnd(groupOf(sel));
 
@@ -3345,7 +3420,9 @@ namespace banana
 		box("hero", false, 18, 20, 604, 436);
 		// the header (icon, section, name, value) kept tight so the help under it has ten lines (user feedback 2026-10-25: the
 		// Shader row's was cut at seven)
-		icon(cur.icon, 50, HEAD_ICON_Y, 3);
+		if (rnds::themeFiles.folioDS)
+			folio::Paper{*be, s}.badge(sectionPath(cur.section).front(), 98, HEAD_ICON_Y + 48);
+		else icon(cur.icon, 50, HEAD_ICON_Y, 3);
 		text(cur.section, true, 17, 170, HEAD_SECTION_Y, p.muted, true, 1.4f);
 		textFit(cur.label, true, 30, 170, HEAD_LABEL_Y, 420, p.ink, true);
 		std::string value = cur.kind == Item::CHOICE || cur.kind == Item::BRIGHTNESS || cur.kind == Item::VOLUME ? cur.names[cur.at] : "";
@@ -3500,13 +3577,16 @@ namespace banana
 			// (no arrows on Language: A opens its list, nothing steps left or right)
 			const bool arrows = !v.empty() && !(it.kind == Item::ACTION || it.kind == Item::PAGE || it.kind == Item::INFO) && it.key != "language";
 			const float vmax = 260, vright = arrows ? 566 : 586;
+			float valueSize = rnds::themeFiles.folioDS ? 24 : 19;
+			float labelSize = rnds::themeFiles.folioDS ? 25 : 20;
+			float offset = rnds::themeFiles.folioDS ? 3 : 0;
 			float vw;
-			{ AsNamed named(*this, nameValue); vw = v.empty() ? 0 : std::min(vmax, text(v, true, 19, 0, 0, p.ink, false, 0, true)); }
+			{ AsNamed named(*this, nameValue); vw = v.empty() ? 0 : std::min(vmax, text(v, true, valueSize, 0, 0, p.ink, false, 0, true)); }
 			float vleft = vright - vw - (arrows ? 2 + std::round(13 / 2.0f + 1) + 10 : 0);
-			textFit(it.label, true, 20, 38, y + 16, (v.empty() ? 590 : vleft - 16) - 38, on ? p.onPick : p.muted, on);
+			textFit(it.label, true, labelSize, 38, y + 16 - offset, (v.empty() ? 590 : vleft - 16) - 38, on ? p.onPick : p.muted, on);
 			if (v.empty()) continue;
 			Color vc = on ? (armed == i ? p.onPickAccent : p.onPick) : p.muted;
-			{ AsNamed named(*this, nameValue); textFit(v, true, 19, vright - vw, y + 17, vw, vc, on); }
+			{ AsNamed named(*this, nameValue); textFit(v, true, valueSize, vright - vw, y + 17 - offset, vw, vc, on); }
 			if (!arrows) continue;
 			arrow(true, 576, y + 21, vc);
 			arrow(false, 556 - vw - 2 - std::round(13 / 2.0f + 1), y + 21, vc);

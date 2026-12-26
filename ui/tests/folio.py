@@ -30,6 +30,28 @@ def check(folder):
         assert result.returncode == status, log
         return log
 
+    # Folio adds a renderer only. Touch and the pad open the same sections,
+    # and backing out of a nested emulator page returns to its parent.
+    run("press start; shot groups; press a; shot ds; press up; press a; shot emus; "
+        "press a; shot first; press b; press down; press a; shot second; "
+        "press b; press b; press b; shot back; press b; frame")
+    run("frame; touch 1 320 445; frame; touch 1 100 150; shot tapped")
+
+    def image(name, side="bot"):
+        return (folder / f"{name}-{side}.png").read_bytes()
+
+    for side in ("top", "bot"):
+        assert image("groups", side) == image("back", side)
+        assert image("ds", side) == image("tapped", side)
+        assert image("first", side) != image("second", side)
+        assert image("emus", side) != image("ds", side)
+    run("press start; " + "; ".join(f"shot tab{i}; press right" for i in range(6)) + "; shot wrap")
+    assert len({image(f"tab{i}") for i in range(6)}) == 6
+    assert image("tab0") == image("wrap")
+    run("splash start 0; splash flash 470; splash end 970")
+    assert image("start") != image("end")
+    assert image("flash", "top") != image("end", "top")
+
     # A non-DS favorite and a more recent GBA session must stay on disk
     # without taking over the DS card or showing up in search.
     with (data / "favorites.txt").open("a") as fp:

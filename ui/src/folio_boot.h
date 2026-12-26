@@ -1,0 +1,122 @@
+#pragma once
+#include "soft.h"
+#include <cmath>
+#include <algorithm>
+
+namespace banana::folio
+{
+	// Construct before the library worker starts. That worker may reload the
+	// theme while the splash is on screen, so keep our own textures and font.
+	class Boot
+	{
+		SoftBackend& be;
+		float scale;
+		rnds::TexPtr logo, upper, lower, glow, accent;
+		std::shared_ptr<rnds::Font> font;
+
+		void line(const char* label, float size, float cx, float top, float alpha, uint32_t rgb = 0x202127)
+		{
+			if (!font || alpha <= 0) return;
+			rnds::TextStyle style;
+			style.font = font;
+			style.size = size;
+			auto text = rnds::layoutLine(rnds::utf8to32(label), style);
+			auto mask = rnds::renderLine(text, style, scale, font->ascent(size));
+			if (mask.bmp.empty()) return;
+			auto tex = be.upload(mask.bmp, true);
+			be.draw(tex, std::round((cx - text.width / 2.f) * scale) - mask.padX,
+				std::round(top * scale) - mask.padY, tex->w, tex->h, rnds::Color::hex(rgb, alpha));
+		}
+
+	public:
+		Boot(SoftBackend& backend, const std::string& assets) : be(backend), scale(be.height() / 480.f)
+		{
+			const auto& theme = rnds::themeFiles;
+			auto image = [&](const std::string& path) -> rnds::TexPtr
+			{
+				if (path.empty()) return {};
+				auto bmp = rnds::decodeFile(path);
+				return bmp.empty() ? nullptr : be.upload(bmp, true);
+			};
+			auto layer = [&](const char* name) -> rnds::TexPtr
+			{
+				auto i = theme.icons.find(name);
+				return i == theme.icons.end() ? nullptr : image(i->second);
+			};
+			logo = image(theme.logo);
+			upper = layer("boot-upper-screen");
+			lower = layer("boot-lower-screen");
+			glow = layer("boot-halo");
+			accent = layer("boot-accent");
+			if (!theme.fontMedium.empty()) font = rnds::Font::load(theme.fontMedium);
+			if (!font) font = rnds::Font::load(assets + "/fonts/PixelifySans-Medium.ttf");
+		}
+
+		void draw(double ms)
+		{
+			auto fade = [ms](double start, double duration)
+			{
+				return (float)std::clamp((ms - start) / duration, 0., 1.);
+			};
+			auto picture = [&](const rnds::TexPtr& tex, float x, float y, float w, float h, float alpha)
+			{
+				if (tex && alpha > 0) be.draw(tex, x * scale, y * scale, w * scale, h * scale, rnds::Color(1, 1, 1, alpha));
+			};
+			auto white = [&]{ be.fill(0, 0, be.width(), be.height(), rnds::Color(1, 1, 1)); };
+			float ink = fade(60, 320), flash = fade(350, 120) * (1 - fade(550, 340));
+			be.beginScreen(0);
+			white();
+			if (logo)
+			{
+				picture(logo, 120, 212.25, 400, 55.5, ink);
+				picture(upper, 336, 212.25, 36.5, 28, ink);
+				picture(lower, 336, 240.25, 36.5, 27.5, ink);
+				picture(glow, 318, 222.25, 72.5, 63.5, flash);
+				picture(accent, 336, 240.25, 36.5, 27.5, flash);
+			}
+			else
+			{
+				line("FOLIO", 64, 252, 198, ink);
+				line("DS", 64, 436, 198, ink);
+				for (int i = 0; i < 2; ++i)
+				{
+					float y = 211 + 30 * i;
+					be.fill(348 * scale, y * scale, 39 * scale, 28 * scale, rnds::Color::hex(0x202127, ink));
+					be.fill(352 * scale, (y + 4) * scale, 31 * scale, 20 * scale, rnds::Color(1, 1, 1));
+				}
+				be.fill(352 * scale, 245 * scale, 31 * scale, 20 * scale, rnds::Color::hex(0x4baaff, flash));
+			}
+			be.endScreen();
+			be.beginScreen(1);
+			white();
+			float info = fade(420, 220);
+			// Keep the safety heading and warning mark together across fonts.
+			if (font && info > 0)
+			{
+				rnds::TextStyle heading;
+				heading.font = font;
+				heading.size = 28;
+				const char* title = "WARNING - HEALTH AND SAFETY";
+				float w = rnds::layoutLine(rnds::utf8to32(title), heading).width;
+				float x = 320 - (w + 45) / 2;
+				for (int i = 0; i < 13; ++i)
+				{
+					float y = (84 + i * 2.5f) * scale;
+					be.fill((x + 15 - i * 1.25f) * scale, y, (2.5f + i * 2.5f) * scale, 2.5f * scale,
+						rnds::Color::hex(0x222222, info));
+					if (i > 2 && i < 12)
+						be.fill((x + 18 - i * 1.25f) * scale, y, (i * 2.5f - 3.5f) * scale, 2.5f * scale,
+							rnds::Color::hex(0xfddb27, info));
+				}
+				be.fill((x + 14) * scale, 95 * scale, 4 * scale, 10 * scale, rnds::Color::hex(0x171717, info));
+				be.fill((x + 14) * scale, 107 * scale, 4 * scale, 4 * scale, rnds::Color::hex(0x171717, info));
+				line(title, 28, 342.5f, 84, info);
+			}
+			line("Before playing, read the safety", 26, 320, 165, info);
+			line("information for your handheld.", 26, 320, 201, info);
+			line("Take regular breaks while playing.", 26, 320, 255, info);
+			line("Touch the screen to continue.", 26, 320, 396, fade(850, 120), 0x385078);
+			be.endScreen();
+		}
+	};
+}

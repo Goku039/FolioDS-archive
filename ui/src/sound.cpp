@@ -106,6 +106,13 @@ namespace banana
 			auto base = got.find(std::string("base:") + n);
 			if (base != got.end()) got[n] = base->second;
 		}
+		if (rnds::themeFiles.folioDS)
+		{
+			const auto& sounds = rnds::themeFiles.sounds;
+			auto boot = sounds.find("boot");
+			if (boot == sounds.end() || (boot->second != "off" && !load(boot->second, "boot")))
+				if (got.count("ready")) got["boot"] = got["ready"];
+		}
 		std::lock_guard<std::mutex> l(m);
 		clips.swap(got);
 	}

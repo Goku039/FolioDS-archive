@@ -214,7 +214,7 @@ namespace banana
 		// for it on their own wake instead
 		std::function<void()> wakeHost;
 		Result press(Key k);
-		Result touch(float x, float y, bool down);	// bottom panel, device px
+		Result touch(float x, float y, bool down, Key* key = nullptr);	// bottom panel, device px
 		void render();
 		// the textures the pages keep (the headless test's mem): their entries, the bytes they hold, the byte budget
 		struct CacheStats { size_t entries = 0, bytes = 0, budget = 0; };

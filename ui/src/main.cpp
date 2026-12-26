@@ -19,6 +19,7 @@
 #include "library.h"
 #include "away.h"
 #include "soft.h"
+#include "folio_boot.h"
 #include "splash.h"
 #include "arrival.h"
 #include "lang.h"
@@ -2088,10 +2089,14 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 			// splash <name> <ms> [ready]: the boot animation at that time
 			std::string name; double t = 0; int ready = 0;
 			cs >> name >> t >> ready;
-			static Splash sp;
-			static bool loaded = false;
-			if (!loaded && !(loaded = sp.load(o.splash, o.banana + "/banana-48.png", variant, o.w, o.h))) { logf("no splash assets in %s", o.splash.c_str()); return 1; }
-			sp.draw(be.canvas(0), be.canvas(1), t, ready != 0);
+			if (rnds::themeFiles.folioDS) folio::Boot(be, o.assets).draw(t);
+			else
+			{
+				static Splash sp;
+				static bool loaded = false;
+				if (!loaded && !(loaded = sp.load(o.splash, o.banana + "/banana-48.png", variant, o.w, o.h))) { logf("no splash assets in %s", o.splash.c_str()); return 1; }
+				sp.draw(be.canvas(0), be.canvas(1), t, ready != 0);
+			}
 			if (!save(0, o.headless + name + "-top.png") || !save(1, o.headless + name + "-bot.png")) return 1;
 			logf("splash %s at %.0f ms", name.c_str(), t);
 		}
@@ -2260,6 +2265,48 @@ static void showFrame(Display& disp, SoftBackend& be, int sig)
 	if (disp.flipPending()) gUnsent++;
 	if (!disp.present(scr, dmg)) return;
 	waitFlips(disp, sig);
+}
+
+// Folio presents a short sequence at fixed times. No continuous drawing
+// while waiting for the library or for a tap.
+static void playFolio(Display& disp, SoftBackend& be, folio::Boot& boot, Sound& sound, int sig)
+{
+	const double start = nowMs();
+	for (int ms : {0, 140, 220, 300, 380, 470, 550, 640, 730, 820, 970})
+	{
+		double delay = start + ms - nowMs();
+		pollfd pending{sig, POLLIN, 0};
+		if (poll(&pending, 1, std::max(0, (int)delay)) > 0) return;
+		if (ms == 380) sound.play("boot");
+		boot.draw(ms);
+		showFrame(disp, be, sig);
+	}
+}
+
+// Never make unattended boot, setup or the boot guard depend on a tap.
+// Leave signals for the normal menu loop and consume the complete tap.
+static void folioContinue(Input& input, Sound& sound, int sig)
+{
+	const double until = nowMs() + 2400;
+	bool skip = false;
+	while (!skip && nowMs() < until)
+	{
+		int devices[32], n = input.fds(devices, 32);
+		pollfd fds[33] = {{sig, POLLIN, 0}};
+		for (int i = 0; i < n; ++i) fds[i + 1] = {devices[i], POLLIN, 0};
+		if (poll(fds, n + 1, std::max(0, (int)(until - nowMs()))) <= 0 || fds[0].revents) break;
+		for (int i = 0; i < n; ++i)
+		{
+			if (fds[i + 1].revents & (POLLERR | POLLHUP | POLLNVAL)) return;
+			if (fds[i + 1].revents & POLLIN)
+				input.read(devices[i], [&](const InputEvent& ev)
+				{
+					if ((ev.type == InputEvent::TOUCH_UP && ev.screen == 1) ||
+						(ev.type == InputEvent::PRESS && (ev.key == Key::A || ev.key == Key::START))) skip = true;
+				});
+		}
+	}
+	if (skip) sound.play("select");
 }
 
 static Splash gSplash;
@@ -2925,6 +2972,9 @@ int main(int argc, char** argv)
 	roms.watch(lib.watchDirs());
 	// the library and the menu are made on another thread while the boot animation plays
 	std::atomic<bool> ready{ false };
+	std::unique_ptr<folio::Boot> folioBoot;
+	if (rnds::themeFiles.folioDS && settings["splash"] != "off")
+		folioBoot = std::make_unique<folio::Boot>(be, o.assets);
 	std::thread loader([&]
 	{
 		double t0 = nowMs();
@@ -2942,7 +2992,8 @@ int main(int argc, char** argv)
 		uiPtr->finishWork();
 		ready = true;
 	});
-	playSplash(disp, be, o, variant, settings["splash"] != "off", ready, sound, sigPipe[0]);
+	if (folioBoot) playFolio(disp, be, *folioBoot, sound, sigPipe[0]);
+	else playSplash(disp, be, o, variant, settings["splash"] != "off", ready, sound, sigPipe[0]);
 	loader.join();
 	// in English (no language active) the Language row still names each language in its own script (简体中文) and its
 	// help credits the translator: the CJK font read once the menu is up, off the boot's path (7 MB, ~80 ms from the
@@ -2972,6 +3023,11 @@ int main(int argc, char** argv)
 
 	Input input;
 	input.open(o.touch, disp.width(), disp.height());
+	if (folioBoot)
+	{
+		folioBoot.reset();
+		if (!setupNow) folioContinue(input, sound, sigPipe[0]);
+	}
 	float scale = disp.height() / 480.0f;
 	Settings settingsView(&be, o.assets, o.data, scale, variant);
 	settingsView.thumbArgs = "--assets " + shellQuote(o.assets) + " --splash " + shellQuote(o.splash) + " --banana " + shellQuote(o.banana) +
@@ -3125,7 +3181,7 @@ int main(int argc, char** argv)
 	};
 
 	// what a change on the settings screen means for the menu (called with uiLock held)
-	auto applySettings = [&](Settings::Result r)
+	auto applySettings = [&](Settings::Result r, Key key = Key::NONE)
 	{
 		switch (r)
 		{
@@ -3134,7 +3190,11 @@ int main(int argc, char** argv)
 			sound.play("select");
 			if (!launchPath(lib, settingsView.launchPath)) logf("launch: %s isn't in the library", settingsView.launchPath.c_str());
 			break;
-		case Settings::MOVED: sound.play("scroll"); break;
+		case Settings::MOVED:
+			if (rnds::themeFiles.folioDS && key == Key::B) sound.play("back");
+			else if (rnds::themeFiles.folioDS && (key == Key::A || key == Key::Y)) sound.play("select");
+			else sound.play("scroll");
+			break;
 		case Settings::LANGUAGE:
 			// every text cached in the menus is in the old language: banana-ui starts again (init runs it anew)
 			logf("language changed to %s: starting again", getConfValue(o.data + "/settings.conf", "language", "en").c_str());
@@ -3264,11 +3324,16 @@ int main(int argc, char** argv)
 		{
 			std::lock_guard<std::mutex> l(worker.uiLock);
 			if (ev.type == InputEvent::TOUCH_DOWN && ev.screen == 1) settingsView.touch(ev.x, ev.y, true);
-			else if (ev.type == InputEvent::TOUCH_UP && ev.screen == 1) applySettings(settingsView.touch(ev.x, ev.y, false));
+			else if (ev.type == InputEvent::TOUCH_UP && ev.screen == 1)
+			{
+				Key key = Key::NONE;
+				auto result = settingsView.touch(ev.x, ev.y, false, &key);
+				applySettings(result, key);
+			}
 			else if (ev.type == InputEvent::RELEASE) { if (rep.key == ev.key) rep.key = Key::NONE; }
 			else if (ev.type == InputEvent::PRESS)
 			{
-				applySettings(settingsView.press(ev.key));
+				applySettings(settingsView.press(ev.key), ev.key);
 				if (ev.key == Key::UP || ev.key == Key::DOWN || ev.key == Key::LEFT || ev.key == Key::RIGHT)
 				{
 					rep.key = ev.key; rep.since = rep.last = nowMs();

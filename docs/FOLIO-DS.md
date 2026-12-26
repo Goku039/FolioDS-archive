@@ -40,6 +40,20 @@ Tap a home panel to open it. Tap a game to select it and tap the selection to la
 
 The launcher reads the existing DS nickname, game icons, artwork, play statistics and local time. A theme opts into DS shelves with `"folioDS": true`. Search, favorites and recent games operate on those shelves. The calendar uses numeric `rtc.year`, `rtc.month` and `rtc.day` fields independent of the display date format. The clock has `rtc.hour`, `rtc.minute` and `rtc.second`. Reading seconds schedules a redraw on the next tick. The theme also has `dsOwner`, `folioFocus` and the named shelf fields `nds.*`, `favorites.*` and `recent.*`.
 
+## Settings and startup
+
+Press **Start** or tap **Settings**. The lower panel keeps the six BananaOS groups. Select a tile to read the description above, then tap it again or press **A** to open it. In lists, use the D-pad to choose a row and change values. **L** and **R** move a page at a time. **B** goes back. **Y** opens the power options from the grid.
+
+The Folio presentation covers the group picker and standard lists. Specialized screens such as the keyboard, Wi-Fi picker, updates, setup and in-game panel retain their existing controls and layouts. The launcher does not change emulator defaults or apply shaders to the system UI.
+
+**Look & sound → Boot animation** controls the startup screen. With Folio selected, the upper display shows the wordmark and the lower one shows a safety reminder. After the library is ready, tap the lower screen or press **A** or **Start**. The prompt continues automatically after 2.4 seconds. First-run setup skips that wait. **Look & sound → Sound → Menu sounds** controls volume for navigation and startup cues.
+
+To capture these screens, use the headless command above with this script argument.
+
+```sh
+--script 'splash boot 970; press start; shot groups; press a; shot ds; press up; press a; shot emulators'
+```
+
 ## Optional local theme packs
 
 The included theme works on its own. Owners of the DS Hardware pack can also combine its clock assets, fonts and launch sequence with the Folio layout. The converter expects one or six colors with root files named like `DS Blue Hardware.json` and matching asset directories. Supply a new output filename.
@@ -47,6 +61,10 @@ The included theme works on its own. Owners of the DS Hardware pack can also com
 ```sh
 python3 tools/folio-theme.py DS-Original-Hardware-All-6.zip Folio-colors.zip
 ```
+
+The converter uses the supplied logo, screen layers and typeface. To use the four interface cues from a local DSi Dark Blue pack, append `--sounds dsi-dark-blue.zip`. The launch cue plays at startup. To substitute your own 16-bit PCM WAV, append `--boot-sound my-startup.wav`. A theme can set `sounds.boot` to `"off"` or a relative WAV file. Without a custom cue, Folio uses the menu's ready sound.
+
+Extract the ZIP into `banana/themes/` on the data card of a Folio development build. Keep each JSON file beside its matching asset directory, then select the colour in the theme picker. The ZIP contains theme assets only.
 
 These layouts require the launcher changes on this branch. Stock BananaOS and the upstream web editor lack the Folio actions and clock fields. Keep third-party packs local unless redistribution is permitted.
 

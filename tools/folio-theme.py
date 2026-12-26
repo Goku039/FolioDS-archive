@@ -29,6 +29,15 @@ def convert(original, color):
         if key in original:
             theme[key] = original[key]
 
+    theme["fonts"].update(regular=theme["fonts"]["nds"], medium=theme["fonts"]["nds"])
+    root = f"DS {color} Hardware-assets/"
+    theme["logo"] = root + "intro-nintendo-ds-logo.png"
+    for layer in ("upper-screen", "lower-screen"):
+        theme["icons"]["boot-" + layer] = root + "intro-logo-" + layer + ".png"
+
+    for layer in ("halo", "accent"):
+        theme["icons"]["boot-" + layer] = root + f"intro-logo-{color.lower()}-{layer}.png"
+
     # Keep the supplied clock face, status graphics, and calendar. Exclude
     # the old multi-system UI and its transition layers.
     top = original["screens"]["home"]["top"]
@@ -67,7 +76,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, help="DS Hardware ZIP, one or six colors")
     parser.add_argument("output", type=Path, help="New ZIP path")
+    parser.add_argument("--sounds", type=Path, help="Optional local dsi-dark-blue theme ZIP")
+    parser.add_argument("--boot-sound", type=Path, help="Optional PCM WAV for the Folio startup")
     args = parser.parse_args()
+    clips = {}
+    if args.sounds:
+        with ZipFile(args.sounds) as sounds:
+            for event, name in (("scroll", "nav_blip"), ("select", "touch_continue"),
+                                ("back", "settings_back"), ("boot", "app_launch")):
+                clips[event] = sounds.read("dsi-dark-blue/sounds/" + name + ".wav")
+    if args.boot_sound:
+        clips["boot"] = args.boot_sound.read_bytes()
     with ZipFile(args.source) as src:
         themes = {}
         for color in COLORS:
@@ -80,6 +99,10 @@ def main():
             for color, theme in themes.items():
                 old = f"DS {color} Hardware-assets/"
                 new = "folio-" + color.lower() + "/"
+                for event, clip in clips.items():
+                    path = new + "sounds/" + event + ".wav"
+                    theme.setdefault("sounds", {})[event] = path
+                    dest.writestr(path, clip)
                 data = json.dumps(theme, ensure_ascii=False, indent=2).replace(old, new)
                 dest.writestr(new[:-1] + ".json", data)
                 for name in src.namelist():
