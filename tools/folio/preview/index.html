@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Folio DS • Alpha 1.2.1</title>
+<style>
+@style
+@font-face{font-family:BIOS;src:url(data:font/ttf;base64,@fontdata)}
+body{--width:min(63vw,87svh,925px);color:#172e4b;grid-template-columns:var(--width) clamp(300px,26vw,380px);align-items:center;gap:4.5vw;padding:30px 0;background:radial-gradient(#bfceda80 .85px,transparent 1px) 0 0/16px 16px,#eef3f6;font:15px/1.4 system-ui,sans-serif}
+main{filter:drop-shadow(0 1.6em 1.8em #17356c30)}
+#toast{position:absolute;bottom:6%;left:5%;width:90%;display:grid;justify-content:center;pointer-events:none;text-align:center}
+#toast span{background:#132641f5;color:white;font:3.6em/1.08 BIOS;padding:.4em .65em;box-shadow:0 .08em .15em #01132a55}
+aside{width:100%}h1{font:700 clamp(38px,4vw,60px)/1 system-ui;letter-spacing:-.06em;margin:10px 0 20px}
+small{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;font-size:11px;color:#426085}
+small:before{content:'';width:9px;height:9px;background:#2c8e72;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #77a6a6}
+nav,.actions,.keysHelp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+aside button,select{background:#fcfdff;border:1px solid #b8c7d7;box-shadow:0 2px 1px #273b570a;border-radius:8px;padding:11px 10px;font:600 14px system-ui;color:inherit}
+nav button{display:flex;gap:9px;align-items:center;text-align:left}nav img{width:28px;height:28px;image-rendering:pixelated}
+aside button:hover,select:hover{border-color:#446496;background:white}nav button[aria-current=true]{border-color:#31548d;background:#e1edff;box-shadow:inset 0 0 0 1px #31548d}
+select{margin:12px 0;width:100%;cursor:pointer}aside p{margin:12px 0;color:#465e75;font-size:14px}
+.actions{grid-template-columns:1fr auto auto}.actions button{font-size:13px}.actions button:first-child{background:#214684;color:white;border-color:#1f3966}
+.keysHelp{margin:20px 0 12px;border-top:1px solid #bccbd9;padding-top:18px}
+.keysHelp button{padding:1px;display:flex;align-items:center;gap:8px;background:transparent;border:0;box-shadow:none;font-weight:500}
+kbd{display:inline-block;background:#fff;border:1px solid #b6c5d6;border-bottom-width:2px;text-align:center;min-width:54px;padding:3px 5px;border-radius:5px;font:600 12px system-ui}
+#live{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:960px){body{--width:min(91svh,96vw);grid-template-columns:1fr;gap:30px;padding:18px 0}aside{width:min(92vw,640px)}h1{font-size:32px;margin:6px 0 14px}nav{grid-template-columns:repeat(3,1fr)}nav button{flex-direction:column;justify-content:center;text-align:center;font-size:12px;padding:7px 1px;gap:2px}.keysHelp{margin-top:10px;padding-top:9px}}
+#zoom{display:block;width:100%;margin:12px auto 0;background:transparent;border-color:#a3b5c6}
+body.zoom{--width:min(60vw,62svh,1024px)}
+body.zoom .shell{padding:0;border:0;border-radius:6px}
+body.zoom .shell>:not(.lens),body.zoom .hinge{display:none}
+body.zoom .foot{margin-top:2em;box-shadow:none}
+body.zoom canvas{width:97.8em;height:73.35em}
+body.zoom main{filter:drop-shadow(0 .5em 1em #17356c33)}
+@media(max-width:960px){body.zoom{--width:min(95vw,60svh)}}
+</style><body>
+@shell
+<aside>
+<small>RG DS Plus &nbsp; / &nbsp; Alpha 1.2.1</small>
+<h1>Folio DS</h1>
+<nav aria-label="Jump to a screen"></nav>
+<select id="jump" aria-label="Browse all menus"></select>
+<div class="actions"><button id="download">Replay startup</button><button id="sound" title="Menu sounds">Normal</button><button id="reset">Reset</button></div>
+<button id="zoom" aria-pressed="false">Enlarge both screens</button>
+<div class="keysHelp"><button data-k="a"><kbd>Enter</kbd> Select</button><button data-k="b"><kbd>Esc</kbd> Back</button><button data-k="l"><kbd>L</kbd> Previous</button><button data-k="r"><kbd>R</kbd> Next</button></div>
+<p>Tap the lower screen or use the arrow keys. Press M for the in-game menu.</p>
+<p>Offline preview with sample games and saves. Changes reset when you reload. No cards or accounts are connected.</p>
+</aside><div id="live" aria-live="polite"></div>
+<script>
+@data
+@js
+</script></body></html>

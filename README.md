@@ -2,7 +2,7 @@
 
 An experimental DS-only launcher for the Anbernic RG DS Plus, built on BananaOS. [See the controls and run the desktop demo](docs/FOLIO-DS.md).
 
-**Development branch.** The downloads and installation instructions below belong to upstream BananaOS. Folio DS has no flashable release yet.
+**Development branch.** [Alpha 1.2.1 test guide](docs/FOLIO-ALPHA1.2.1.md) · [Interactive preview source](tools/folio/preview/). This is a private test build for the RG DS Plus. The downloads and installation instructions below belong to upstream BananaOS.
 
 ---
 

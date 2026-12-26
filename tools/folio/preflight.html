@@ -13,7 +13,7 @@ input{display:block;margin:7px 0;width:100%;font:inherit}input::file-selector-bu
 input::file-selector-button:hover,button:hover{background:#d9edff}output{display:block;margin-top:13px;padding:9px 12px;font-size:15px;background:#eff3f6;white-space:pre-line;overflow-wrap:anywhere;border-left:4px solid #8599ab}
 .ok{background:#e4f7ef;border-color:#127557;color:#074b39}.warn{background:#fff1d7;color:#724000;border-color:#d58112}.bad{background:#ffebeb;color:#922231;border-color:#be2737}footer{padding:4px}button{margin-top:12px}
 </style></head><body><main>
-<header><div><strong>▣ &nbsp; FOLIO DS</strong><span>RG DS Plus &nbsp;·&nbsp; Alpha 1.2</span></div>
+<header><div><strong>▣ &nbsp; FOLIO DS</strong><span>RG DS Plus &nbsp;·&nbsp; Alpha 1.2.1</span></div>
 <article><h1>Before you flash TF1</h1><p>Open this file in Edge or Chrome. All checks run locally. This page can only read files you choose. It cannot flash a card or upload your files.</p></article></header>
 <section><h2><span>1</span>Check the BananaOS backup</h2>
 <p>Choose the full, uncompressed .img you read from TF1. This checks the standard dual-slot partition layout and filesystem signatures. It does not check every byte. Also run <b>Verify Only</b> against TF1 in Win32 Disk Imager before erasing the card.</p>
@@ -26,7 +26,7 @@ input::file-selector-button:hover,button:hover{background:#d9edff}output{display
 <output id="match">Waiting for both saves.</output>
 <p>Your browser hides drive letters. Check that you chose separate files. Matching bytes cannot confirm your trainer or progress.</p></section>
 <section><h2><span>3</span>Verify the Folio download</h2>
-<p>Choose the compressed Alpha 1.2 RG DS Plus image. Keep the .img.gz extension. This compares its SHA-256 checksum with the private build.</p>
+<p>Choose the compressed Alpha 1.2.1 RG DS Plus image. Keep the .img.gz extension. This compares its SHA-256 checksum with the private build.</p>
 <label>Folio DS firmware<input id="firmware" type="file" accept=".gz"></label>
 <output id="hash">Waiting for the download.</output></section>
 <footer><b>Leave TF2 out during installation.</b> Stop if any check fails or you cannot verify your full TF1 backup. No check here guarantees a successful boot. A spare TF1 keeps your original installation available.<br><button type="button" onclick="location.reload()">Clear selections</button></footer>
@@ -126,12 +126,12 @@ async function compare(src,dst){
     (original.data.every(x=>x===0||x===255)?'\nThis save looks empty. Verify your progress in BananaOS before proceeding.':''),warn:original.data.every(x=>x===0||x===255)};
 }
 async function firmware(f){
-  requireCheck(f.size===219945727,'Wrong Alpha 1.2 image size. Check the model and download.');
+  requireCheck(f.size===219949779,'Wrong Alpha 1.2.1 image size. Check the model and download.');
   requireCheck(globalThis.crypto?.subtle,'Open this file locally in an up-to-date Edge or Chrome browser.');
-  const expected='e585665f8517ef02f5eaf475765b5bebd7d9ec84dd23e8e2dc624e71f73be74b';
+  const expected='be73d9ae18b2d51a7dc748b994d7777868f43bf112b246a6640e48150238a5fd';
   const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer()));
   requireCheck(Array.from(digest,v=>v.toString(16).padStart(2,'0')).join('')===expected,'Firmware checksum mismatch. Download a fresh copy.');
-  return {text:'Checksum matches • Folio DS Alpha 1.2 for RG DS Plus'};
+  return {text:'Checksum matches • Folio DS Alpha 1.2.1 for RG DS Plus'};
 }
 check(['disk'],'layout','Waiting for a disk image.',layout);
 check(['source','copy'],'match','Waiting for both saves.',compare);

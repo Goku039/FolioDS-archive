@@ -1,0 +1,78 @@
+"""Exercise the packed file with all external requests blocked."""
+import shutil
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+    page = browser.new_page(viewport={"width": 1320, "height": 850}, has_touch=True)
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    page.on("request", lambda request: errors.append(request.url[:100]))
+    page.route("**/*", lambda route: route.abort())
+    page.set_content(Path(sys.argv[1]).read_text())
+    page.wait_for_function("ready")
+    page.set_default_timeout(3000)
+    run = page.evaluate
+    key = page.keyboard.press
+
+    def tap(x, y):
+        box = page.locator("#bot").bounding_box()
+        page.touchscreen.tap(box["x"] + x * box["width"] / 640, box["y"] + y * box["height"] / 480)
+
+    assert run("mode") == "home"
+    tap(320, 445)
+    assert run("mode") == "grid"
+    page.locator("#jump").select_option("System")
+    key("Enter")
+    key("Enter")
+    assert run("state().name") == "Save actions"
+    tap(150, 160)
+    assert run("state().name") == "Confirm"
+    key("Escape")
+    assert run("data.Restore.length") == 2
+    key("Enter")
+    key("ArrowDown")
+    key("Enter")
+    assert run("data.Restore.length") == 3
+    tap(490, 158)
+    assert run("state().name") == "Restore"
+    key("Escape")
+    key("m")
+    tap(317, 115)
+    assert run("state().name") == "Save state"
+    tap(550, 260)
+    assert run("slots[7]") == "Just now"
+    key("Escape")
+    key("ArrowDown")
+    key("ArrowDown")
+    key("ArrowLeft")
+    assert run("state().idx") == 6
+    page.locator("#jump").select_option("Wi-Fi networks")
+    key("Enter")
+    page.keyboard.type("Demo")
+    key("Enter")
+    assert run("mode") == "list"
+    page.locator("#zoom").click()
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert run("document.documentElement.scrollWidth<=390")
+    page.locator("#reset").click()
+    assert run("slots[7]==='' && data.Restore.length===2")
+    counts = run("""()=>{
+      let rows=0;
+      for (const [name, list] of Object.entries(data)){
+        jump(name);
+        for (const [idx,item] of list.entries()){
+          if(!item || (item.kind===5 && !item.run && !data[item.sub]))throw Error(name+' '+idx);
+          state().idx=idx;
+          state().start=Math.max(0,idx-4);
+          draw();
+          rows++;
+        }
+      }
+      return [Object.keys(data).length, rows]
+    }""")
+    assert not errors, errors
+    print("PASS", *counts, "menus and rows, offline, touch, keyboard, save, loadout, reset and mobile width")
+    browser.close()

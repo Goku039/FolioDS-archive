@@ -334,7 +334,7 @@ namespace banana
 		void renderPickGames();
 		// Home server > Saves: each game with a conflict, a held save, or kept copies; what can be done with it (by
 		// banana-sync's saves, resolve and restore)
-		struct SaveAct { std::string label, args; };
+		struct SaveAct { std::string label, args, op = ""; };
 		struct SaveGame { std::string rel, tag, detail; std::vector<SaveAct> acts; };
 		std::vector<SaveGame> saveGames;
 		std::string savesOpen;	// the game open at level 1, by its save: the list is rebuilt after each choice
@@ -347,6 +347,11 @@ namespace banana
 		void savesRun(const std::string& args, bool act);
 		bool pollSaves();
 		Result pressSaves(Key k);
+		int saveTile = 0;
+		std::vector<int> saveActions() const;
+		Result pressFolioSave(Key k);
+		Result touchFolioSave(float x, float y);
+		void renderFolioSave();
 		void renderSaves();
 		void savePickGames();
 		std::vector<int> pickList() const;		// the games of the system open (indices into pickGames)

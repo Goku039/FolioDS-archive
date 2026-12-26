@@ -38,6 +38,19 @@ namespace banana::folio
 		}
 	};
 
+	inline std::string rowSprite(const std::string& key, const std::string& fallback)
+	{
+		if (key == "folio_access" || key == "sd2_roms" || key == "files") return "files";
+		if (key == "folio_recovery" || key.find("reset") != std::string::npos) return "tools";
+		if (key.find("save") != std::string::npos || key == "folio_restore" || key == "quick_resume") return "cart";
+		if (key.find("wifi") != std::string::npos) return "phone";
+		if (key.find("update") != std::string::npos || key == "switch") return "computer";
+		if (key.find("sleep") != std::string::npos || key == "power") return "moon";
+		if (key.find("sound") != std::string::npos || key == "volume") return "music";
+		if (key.find("shader") != std::string::npos || key == "brightness") return "picture";
+		return fallback == "gamepad" ? "gba" : fallback;
+	}
+
 	inline const char* groupSprite(const std::string& section)
 	{
 		if (section == "Nintendo DS") return "nds";

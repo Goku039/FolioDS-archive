@@ -18,8 +18,11 @@ for f in ('etc/init.d/rcS','usr/bin/banana-ui-session'):
 mods['usr/lib/os-release']=work/'meta/os-release'
 mods[lib+'/folio-manager']=work/'bin/folio-manager'
 mods[lib+'/folio-unpack']=work/'bin/folio-unpack'
+mods['usr/lib/superdrastic/libsuperdrastic.so']=work/'bin/libsuperdrastic.so'
 mods['usr/bin/banana-ui']=base/'banana-ui'
-pf=work/'alpha.pf'
+import tempfile
+scratch=tempfile.TemporaryDirectory(dir=work)
+pf=Path(scratch.name)/'alpha.pf'
 with (base/'folio.pf').open('rb') as f, pf.open('wb') as out:
     for line in f:
         if line==b'# START OF DATA - DO NOT MODIFY\n':
@@ -43,6 +46,7 @@ empty=work/'empty'
 empty.mkdir(exist_ok=True)
 subprocess.run(['mksquashfs',str(empty),str(root),'-pf',str(pf),'-comp','zstd','-Xcompression-level','12',
                 '-root-mode','755','-root-uid','0','-root-gid','0','-processors','4','-noappend','-no-progress','-no-xattrs'],check=True)
+scratch.cleanup()
 assert root.stat().st_size < 256*1024**2
 for name,file in mods.items():
     assert subprocess.check_output(['unsquashfs','-cat',str(root),name])==file.read_bytes(),name
@@ -57,6 +61,6 @@ with img.open('r+b') as f:
     f.seek(163840*512)
     with root.open('rb') as r:shutil.copyfileobj(r,f)
     f.write(bytes(256*1024**2-root.stat().st_size))
-with (dst/'FolioDS-Alpha1.2-RG-DS-Plus.img.gz').open('wb') as gz:
+with (dst/'FolioDS-Alpha1.2.1-RG-DS-Plus.img.gz').open('wb') as gz:
     subprocess.run(['gzip','-n','-3','-c',str(img)],stdout=gz,check=True)
 print(pack(payload,key,dst))

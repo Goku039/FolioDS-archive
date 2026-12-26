@@ -2369,6 +2369,7 @@ namespace banana
 		if (page == FILES) return touchFiles(cx, cy);
 		if (page == SAVES)
 		{
+			if (localSaves && rnds::themeFiles.folioDS) return touchFolioSave(downX, downY);
 			if (downY >= 418 && downY <= 466 && downX < 320) return pressSaves(Key::B);
 			if (!localSaves || savesBusy || saveGames.empty()) return NONE;
 			if (downY >= 418 && downY <= 466 && downX > 470) return pressSaves(Key::A);
@@ -2664,7 +2665,7 @@ namespace banana
 
 	void Settings::box(const std::string& kind, bool on, float x, float y, float w, float h)
 	{
-		if (rnds::themeFiles.folioDS && (page == LIST || (page == SAVES && localSaves)) && !hotAsk && langPick < 0 && langAsk < 0)
+		if (rnds::themeFiles.folioDS)
 		{
 			folio::Paper paper{*be, s};
 			if (kind == "screen") { paper.grid(); return; }
@@ -2922,19 +2923,19 @@ namespace banana
 	float Settings::faceWidth(const std::string& key, const std::string& label, float most)
 	{
 		// at most FACE_MAX wide (three fit in the bar; most: a bar with fewer): a longer label (a translation) scrolls in it (face)
-		return std::min(most, 15 + 12 + text(key, true, 16, 0, 0, Color(), false, 0, true) + 8 + text(label, true, 19, 0, 0, Color(), false, 0, true) + 18);
+		return std::min(most, 15 + 12 + text(key, true, rnds::themeFiles.folioDS ? 19 : 16, 0, 0, Color(), false, 0, true) + 8 + text(label, true, rnds::themeFiles.folioDS ? 22 : 19, 0, 0, Color(), false, 0, true) + 18);
 	}
 
 	// the menu's B / A chips (RndsUI's drawFace)
 	void Settings::face(const std::string& key, const std::string& label, float x, float w)
 	{
 		SPal p = pal(light);
-		box("face", false, x, 422, w, 40);
-		float kw = 12 + text(key, true, 16, 0, 0, p.ink, false, 0, true);
-		box("kbd", false, x + 15, 430.5f, kw, 23);
+		box("face", false, x, rnds::themeFiles.folioDS ? 419 : 422, w, rnds::themeFiles.folioDS ? 46 : 40);
+		float kw = 12 + text(key, true, rnds::themeFiles.folioDS ? 19 : 16, 0, 0, p.ink, false, 0, true);
+		box("kbd", false, x + 15, rnds::themeFiles.folioDS ? 428 : 430.5f, kw, rnds::themeFiles.folioDS ? 28 : 23);
 		// (a Glass theme's chip is the text's colour: its letter the screen's)
-		text(key, true, 16, x + 21, 432.5f, glassLook.blur > 0 ? (light ? Color::hex(0xffffff) : Color::hex(0x1e1e24)) : p.kbdInk);
-		textFit(label, true, 19, x + 15 + kw + 8, 431, w - (15 + kw + 8) - 18, p.ink, true);
+		text(key, true, rnds::themeFiles.folioDS ? 19 : 16, x + 21, rnds::themeFiles.folioDS ? 431 : 432.5f, glassLook.blur > 0 ? (light ? Color::hex(0xffffff) : Color::hex(0x1e1e24)) : p.kbdInk);
+		textFit(label, true, rnds::themeFiles.folioDS ? 22 : 19, x + 15 + kw + 8, rnds::themeFiles.folioDS ? 429 : 431, w - (15 + kw + 8) - 18, p.ink, true);
 	}
 
 	// where each chip goes: the left ones from 18 on, 8 apart; the right ones from 622 back
@@ -3381,12 +3382,13 @@ namespace banana
 	// never cut. Returns false when it doesn't fit even at 16 (then cut with an ellipsis: ui/tests checks every row)
 	bool Settings::helpFit(const std::string& t, float top, float bottom, float& size, int& lines) const
 	{
-		static const float SIZES[] = { 20, 18, 16 };
+		static const float SIZES[] = { 26, 24, 22, 20, 18, 16 };
 		rnds::TextStyle st;
 		st.font = R;
 		lines = 0;
 		for (float z : SIZES)
 		{
+			if (z > 20 && !rnds::themeFiles.folioDS) continue;
 			st.size = z;
 			size = z;
 			lines = R ? (int)rnds::layoutWrap(rnds::utf8to32(t), st, (int)HELP_W, 0).size() : 0;
@@ -3509,7 +3511,7 @@ namespace banana
 		// the header (icon, section, name, value) kept tight so the help under it has ten lines (user feedback 2026-10-25: the
 		// Shader row's was cut at seven)
 		if (rnds::themeFiles.folioDS)
-			icon(cur.icon == "gamepad" ? "gba" : cur.icon, 50, HEAD_ICON_Y, 3);
+			icon(folio::rowSprite(cur.key, cur.icon), 50, HEAD_ICON_Y, 3);
 		else icon(cur.icon, 50, HEAD_ICON_Y, 3);
 		text(cur.section, true, 17, 170, HEAD_SECTION_Y, p.muted, true, 1.4f);
 		textFit(cur.label, true, 30, 170, HEAD_LABEL_Y, 420, p.ink, true);
@@ -3665,13 +3667,15 @@ namespace banana
 			// (no arrows on Language: A opens its list, nothing steps left or right)
 			const bool arrows = !v.empty() && !(it.kind == Item::ACTION || it.kind == Item::PAGE || it.kind == Item::INFO) && it.key != "language";
 			const float vmax = 260, vright = arrows ? 566 : 586;
-			float valueSize = rnds::themeFiles.folioDS ? 24 : 19;
-			float labelSize = rnds::themeFiles.folioDS ? 25 : 20;
+			float valueSize = rnds::themeFiles.folioDS ? 26 : 19;
+			float labelSize = rnds::themeFiles.folioDS ? 28 : 20;
 			float offset = rnds::themeFiles.folioDS ? 3 : 0;
 			float vw;
 			{ AsNamed named(*this, nameValue); vw = v.empty() ? 0 : std::min(vmax, text(v, true, valueSize, 0, 0, p.ink, false, 0, true)); }
 			float vleft = vright - vw - (arrows ? 2 + std::round(13 / 2.0f + 1) + 10 : 0);
-			textFit(it.label, true, labelSize, 38, y + 16 - offset, (v.empty() ? 590 : vleft - 16) - 38, on ? p.onPick : p.muted, on);
+			const float left = rnds::themeFiles.folioDS ? 80 : 38;
+			if (rnds::themeFiles.folioDS) iconCentred(folio::rowSprite(it.key, it.icon), 51, y + 12, 1);
+			textFit(it.label, true, labelSize, left, y + 16 - offset, (v.empty() ? 590 : vleft - 16) - left, on ? p.onPick : p.muted, on);
 			if (v.empty()) continue;
 			Color vc = on ? (armed == i ? p.onPickAccent : p.onPick) : p.muted;
 			{ AsNamed named(*this, nameValue); textFit(v, true, valueSize, vright - vw, y + 17 - offset, vw, vc, on); }
@@ -4353,7 +4357,7 @@ namespace banana
 				text(tag, true, 17, right, y + 18, n.current ? (on ? p.onPickAccent : p.accent) : c);
 				right -= 14;
 			}
-			{ AsNamed named(*this); text(fit(n.ssid, true, 20, right - 38), true, 20, 38, y + 16, c); }
+			{ AsNamed named(*this); text(fit(n.ssid, true, rnds::themeFiles.folioDS ? 25 : 20, right - 38), true, rnds::themeFiles.folioDS ? 25 : 20, 38, y + (rnds::themeFiles.folioDS ? 13 : 16), c); }
 		}
 		if (nets.empty() && wifiEnabled && !scanning && scannedOnce) text("No networks found. X searches again.", true, 20, 38, 98, p.muted);
 		float bw = faceWidth("B", "Back");
@@ -4573,7 +4577,7 @@ namespace banana
 				text(tag, true, 17, right, y + 18, d.connected ? (on ? p.onPickAccent : p.accent) : c);
 				right -= 14;
 			}
-			{ AsNamed named(*this); text(fit(d.name, true, 20, right - 38), true, 20, 38, y + 16, c); }
+			{ AsNamed named(*this); text(fit(d.name, true, rnds::themeFiles.folioDS ? 25 : 20, right - 38), true, rnds::themeFiles.folioDS ? 25 : 20, 38, y + (rnds::themeFiles.folioDS ? 13 : 16), c); }
 		}
 		if (btDevs.empty() && btEnabled && !btScanning && btScanned) text("No devices found. X searches again.", true, 20, 38, 98, p.muted);
 		float bw = faceWidth("B", "Back");
@@ -5800,7 +5804,7 @@ namespace banana
 				tag = armed == 1000 + i - 2 ? "Press A again" : armed == 4000 + i - 2 ? "Press Y again: delete" : armed == 5000 && pkgOld(k) ? "Press X again: remove" : (k.board == board || board.empty() || k.board == "universal" ? (k.board == "universal" ? std::string("for both handhelds") : "for the " + k.board) : "not for this handheld");
 			}
 			float tw = tag.empty() ? 0 : text(tag, true, 17, 0, 0, c, false, 0, true);
-			text(fit(name, true, 20, 560 - tw - 24), true, 20, 38, y + 16, c);
+			text(fit(name, true, rnds::themeFiles.folioDS ? 25 : 20, 560 - tw - 24), true, rnds::themeFiles.folioDS ? 25 : 20, 38, y + (rnds::themeFiles.folioDS ? 13 : 16), c);
 			if (!tag.empty()) text(tag, true, 17, 586 - tw, y + 18, hot ? (on ? p.onPickAccent : p.accent) : c);
 		}
 		if (pkgs.empty() && utop == 0) text("Nothing in banana/updates on the card.", true, 20, 38, 226, p.muted);
@@ -6501,6 +6505,7 @@ namespace banana
 	{
 		if (savesBusy && local != localSaves) { toast("Saves busy", "Try again shortly.", 0xffb340, 1, 3000); return; }
 		localSaves = local;
+		saveTile = 0;
 		saveConfirm = false;
 		page = SAVES;
 		if (savesBusy) return;	// (a choice still running, left and come back to: its result comes here. A new job would wait for it, the menu frozen)
@@ -6544,7 +6549,18 @@ namespace banana
 				{
 					SaveGame& g = game(f[1] + ".nds");
 					if (f[3] == "info") { g.detail = f[2]; g.tag = f[4]; }
-					else g.acts.push_back({f[2], q(f[1]) + " " + q(f[3]) + " " + q(f[4])});
+					else
+					{
+						std::string label = f[2];
+						if (rnds::themeFiles.folioDS && (f[3] == "restore" || f[3] == "pinned"))
+						{
+							// Preserve the timestamp and slot. A protected copy's short ID
+							// distinguishes two copies made within the same minute.
+							if (label.find("Restore dsv ") == 0) label.replace(0, 12, "SuperDrastic  ");
+							if (label.find("Restore sav ") == 0) label.replace(0, 12, "BananaDS  ");
+						}
+						g.acts.push_back({label, q(f[1]) + " " + q(f[3]) + " " + q(f[4]), f[3]});
+					}
 				}
 				continue;
 			}
@@ -6593,6 +6609,11 @@ namespace banana
 			savesMsg = out.empty() || out.size() > 160 ? "Cannot read saves. Check TF1." : out;
 		}
 		saveGames = games;
+		if (localSaves && rnds::themeFiles.folioDS && savesLevel > 1)
+		{
+			savesLevel = 1;
+			savesSel = 0;
+		}
 		fprintf(stderr, "saves: the list read, %zu games\n", saveGames.size());	// (what a test of the page waits for)
 		// (the game open stays the one open: positions move as a game settles, and the next A must not land on another's.
 		// Settled and gone from the list, back to the list)
@@ -6605,8 +6626,207 @@ namespace banana
 		savesTop = std::min(savesTop, savesSel);
 		return true;
 	}
+	// Keep the manager's opaque arguments bound to each original row. Only
+	// the local Folio screen has a tile level between games and actions.
+	static const char* const saveTitles[] = {"Back up", "Restore", "Verify", "More"};
+	static const char* const saveIcons[] = {"cart", "recent", "search", "files"};
+	static const char* const saveHints[] = {
+		"Keep a protected copy on TF1. Automatic backups never replace this copy.",
+		"Choose a protected or automatic backup. You can review it before restoring.",
+		"Check the save file format and compare both emulators. Check progress in the game.",
+		"Export a copy to TF1, choose a save for both emulators or set aside Quick Resume."
+	};
+	std::vector<int> Settings::saveActions() const
+	{
+		std::vector<int> ids;
+		if (savesLevel == 0 || savesGame >= (int)saveGames.size()) return ids;
+		const auto& a = saveGames[savesGame].acts;
+		for (int i = 0; i < (int)a.size(); ++i)
+		{
+			const auto& op = a[i].op;
+			int tile = op == "protect" ? 0 : op == "restore" || op == "pinned" ? 1 : op == "check" ? 2 : 3;
+			if (tile == saveTile) ids.push_back(i);
+		}
+		return ids;
+	}
+
+	Settings::Result Settings::pressFolioSave(Key k)
+	{
+		if (savesBusy) return NONE;
+		if (saveConfirm && k != Key::A)
+		{
+			saveConfirm = false;
+			savesMsg.clear();
+			return MOVED;
+		}
+		if (k == Key::START) { page = LIST; mOpen = false; return CLOSED; }
+		if (k == Key::B)
+		{
+			if (savesLevel == 0) page = LIST;
+			else --savesLevel;
+			savesSel = 0;
+			savesMsg.clear();
+			return MOVED;
+		}
+		if (saveGames.empty()) return NONE;
+		auto ids = saveActions();
+		int& sel = savesLevel == 0 ? savesGame : savesLevel == 1 ? saveTile : savesSel;
+		int n = savesLevel == 0 ? (int)saveGames.size() : savesLevel == 1 ? 4 : (int)ids.size();
+		if (k == Key::A)
+		{
+			if (savesLevel == 0)
+			{
+				savesOpen = saveGames[savesGame].rel;
+				savesLevel = 1; saveTile = savesSel = 0; savesMsg.clear();
+			}
+			else if (ids.empty())
+			{
+				savesMsg = saveTile == 1 ? "No backups yet." : "No current files for this action.";
+			}
+			else if (savesLevel == 1 && (saveTile == 1 || saveTile == 3))
+			{
+				savesLevel = 2; savesSel = 0; savesMsg.clear();
+			}
+			else if (savesSel < (int)ids.size())
+			{
+				const auto& act = saveGames[savesGame].acts[ids[savesSel]];
+				if (!saveConfirm && act.op != "check")
+				{
+					saveConfirm = true;
+					savesMsg = (saveTile == 1 ? "Restore " : std::string()) + act.label + "?";
+					if (act.op == "restore" || act.op == "pinned" || act.op == "choose")
+						savesMsg += " Protect current files, replace both saves and clear Quick Resume.";
+				}
+				else
+				{
+					saveConfirm = false; savesMsg = "Working...";
+					savesRun(act.args, true);
+				}
+			}
+			return MOVED;
+		}
+		int to = sel;
+		if (savesLevel == 1)
+		{
+			if (k == Key::LEFT || k == Key::RIGHT) to ^= 1;
+			if (k == Key::UP || k == Key::DOWN) to ^= 2;
+		}
+		else
+		{
+			if (k == Key::LEFT || k == Key::L) to -= 5;
+			if (k == Key::RIGHT || k == Key::R) to += 5;
+			if (k == Key::UP) --to;
+			if (k == Key::DOWN) ++to;
+		}
+		to = std::max(0, std::min(n - 1, to));
+		if (to == sel) return NONE;
+		sel = to; savesMsg.clear();
+		return MOVED;
+	}
+
+	Settings::Result Settings::touchFolioSave(float x, float y)
+	{
+		if (savesBusy || x < 18 || x >= 622) return NONE;
+		if (y >= 418 && y < 466)
+		{
+			if (x < 166) return pressFolioSave(Key::B);
+			if (x >= 444) return pressFolioSave(Key::A);
+			if (!saveConfirm && savesLevel != 1 && (savesLevel ? saveActions().size() : saveGames.size()) > 5
+				&& ((x >= 180 && x < 300) || (x >= 310 && x < 430)))
+				return pressFolioSave(x < 305 ? Key::L : Key::R);
+		}
+		if (saveConfirm || saveGames.empty() || y < 82 || y >= 402) return NONE;
+		if (savesLevel == 1)
+		{
+			if ((x >= 314 && x < 326) || (y >= 234 && y < 246) || y >= 398) return NONE;
+			saveTile = (x >= 326) + 2 * (y >= 246);
+		}
+		else
+		{
+			int& sel = savesLevel == 0 ? savesGame : savesSel;
+			int row = int(y - 82) / 64;
+			int at = sel / 5 * 5 + row;
+			if (y >= 82 + row * 64 + 56 || at >= (int)(savesLevel ? saveActions().size() : saveGames.size())) return NONE;
+			sel = at;
+		}
+		return pressFolioSave(Key::A);
+	}
+
+	void Settings::renderFolioSave()
+	{
+		auto p = pal(light);
+		const SaveGame* g = saveGames.empty() ? nullptr : &saveGames[savesGame];
+		auto ids = saveActions();
+		int sel = savesLevel ? savesSel : savesGame;
+		int count = savesLevel ? (int)ids.size() : (int)saveGames.size();
+		std::string title = !savesLevel ? "Save Manager" : savesLevel == 1 ? "Save actions" : saveTitles[saveTile];
+		std::string help = savesMsg;
+		if (help.empty())
+		{
+			if (savesBusy) help = "Reading TF1...";
+			else if (!g) help = "No DS saves found. Save inside a game first.";
+			else if (!savesLevel) help = "Choose a game to manage its saves. Keep a separate copy on your computer.";
+			else if (savesLevel == 2 && sel < count) help = g->acts[ids[sel]].label;
+			else help = saveHints[saveTile];
+		}
+		beginScreen(0);
+		box("screen", false, 0, 0, 640, 480);
+		box("hero", false, 18, 20, 604, 436);
+		iconCentred(savesLevel ? saveIcons[saveTile] : "cart", 102, 51, 3);
+		text("Save Manager", true, 24, 174, 60, p.accent);
+		if (g) { AsNamed named(*this); textFit(saveName(g->rel), true, 32, 174, 95, 412, p.ink, true); }
+		if (g) wrapped(g->detail, 23, 50, 166, 540, 3, p.muted);
+		folio::Paper{*be,s}.rect(50, 274, 540, 2.5, 0xbfc3cc);
+		wrapped(help, 24, 50, 292, 540, 4, saveConfirm ? p.onPickAccent : p.ink);
+		be->endScreen();
+
+		beginScreen(1);
+		box("screen", false, 0, 0, 640, 480);
+		box("bubble", false, 18, 14, 604, 54);
+		text(saveConfirm ? "Confirm action" : title, true, 28, 38, 25, p.ink);
+		if (savesLevel == 1)
+		{
+			for (int i = 0; i < 4; ++i)
+			{
+				float x = 18 + 308 * (i % 2), y = 82 + 164 * (i / 2);
+				bool on = saveTile == i;
+				box(on ? "pick" : "slot", on, x, y, 296, 152);
+				iconCentred(saveIcons[i], x + 148, y + 12, 3);
+				float w = text(saveTitles[i], true, 30, 0, 0, p.ink, false, 0, true);
+				text(saveTitles[i], true, 30, x + 148 - w / 2, y + 106, p.ink);
+			}
+		}
+		else
+		{
+			if (count) text(std::to_string(sel + 1) + " / " + std::to_string(count), true, 22, 480, 29, p.muted);
+			for (int i = sel / 5 * 5; i < count && i < sel / 5 * 5 + 5; ++i)
+			{
+				float y = 82 + (i % 5) * 64;
+				bool on = sel == i;
+				box(on ? "pick" : "slot", on, 18, y, 604, 56);
+				iconCentred(savesLevel ? saveIcons[saveTile] : "nds", 51, y + 12, 1);
+				std::string label = savesLevel ? g->acts[ids[i]].label : saveName(saveGames[i].rel);
+				if (!savesLevel) text(saveGames[i].tag, true, 21, 460, y + 16, p.accent);
+				AsNamed named(*this);
+				textFit(label, true, 26, 80, y + 13, savesLevel ? 512 : 364, p.ink, on);
+			}
+		}
+		if (!savesBusy)
+		{
+			face("B", saveConfirm ? "Cancel" : "Back", 18, 148);
+			if (!saveConfirm && savesLevel != 1 && count > 5)
+			{
+				face("L", "Prev", 180, 120);
+				face("R", "Next", 310, 120);
+			}
+			if (g) face("A", saveConfirm ? "Confirm" : "Select", 444, 178);
+		}
+		be->endScreen();
+	}
+
 	Settings::Result Settings::pressSaves(Key k)
 	{
+		if (localSaves && rnds::themeFiles.folioDS) return pressFolioSave(k);
 		if (localSaves && savesBusy) return NONE;
 		if (localSaves && saveConfirm && k != Key::A)
 		{
@@ -6658,11 +6878,7 @@ namespace banana
 	void Settings::renderSaves()
 	{
 		SPal p = pal(light);
-		if (localSaves && rnds::themeFiles.folioDS)
-		{
-			p.ink = p.onPick = Color::hex(0x171a22);
-			p.muted = Color::hex(0x454953);
-		}
+		if (localSaves && rnds::themeFiles.folioDS) return renderFolioSave();
 		const int VIS = 8;
 		bool one = savesLevel == 1 && savesGame < (int)saveGames.size();
 		be->beginScreen(0);
@@ -7876,7 +8092,7 @@ namespace banana
 			float y = 82 + (r - pgTop) * 64;
 			box(on ? "pick" : "slot", on, 18, y, 604, 56);
 			Color c = on ? p.onPick : p.muted;
-			float lw = text(label(pgRows[r]), true, 20, 38, y + 16, c);
+			float lw = text(label(pgRows[r]), true, rnds::themeFiles.folioDS ? 25 : 20, 38, y + (rnds::themeFiles.folioDS ? 13 : 16), c);
 			bool typed = pgRows[r] == PG_NAME || pgRows[r] == PG_SORT || pgRows[r] == PG_ART || pgRows[r] == PG_ACH || pgRows[r] == PG_GUIDE || (pgRows[r] == PG_DELETE && pgDelArmed);
 			// (the value no wider than the room the label leaves: a long one, "System: TwilightBoxart", ran into a long label)
 			const float room = (typed ? 586.0f : 556.0f - std::round(13 / 2.0f + 1) - 2) - (38 + lw + 16);

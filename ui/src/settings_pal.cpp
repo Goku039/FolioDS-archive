@@ -47,6 +47,15 @@ namespace banana
 			{ "onPick", &SPal::onPick }, { "onPickAccent", &SPal::onPickAccent },
 		};
 		for (auto& e : names) rnds::themeColor(e.n, p.*e.m);
+		if (rnds::themeFiles.folioDS)
+		{
+			p.ink = p.onPick = Color::hex(0x171a22);
+			p.muted = Color::hex(0x454953);
+			p.onPickAccent = Color::hex(0xa82028);
+			p.accent = Color::hex(0x315995);
+			p.kbdInk = Color::hex(0xffffff);
+			p.pick = Color::hex(0xe0edff);
+		}
 		return p;
 	}
 }

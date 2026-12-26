@@ -73,8 +73,17 @@ if [ -f $A ]; then
     u=$(sed -n '/^ra_user=/{s///p;q}' $A); w=$(sed -n '/^ra_password=/{s///p;q}' $A)
     [ -n "$u" ] && export DSFLIP_RA_USER="$u" DSFLIP_RA_PASSWORD="$w"
 fi
-# the in-game menu (F) in BananaOS's colours and fonts
+# Follow the Folio launcher. Keep the upstream overlay for alternate themes.
+folio=/usr/share/banana/themes/folio-blue
+theme=$(sed -n 's/^ *theme *= *//p' /data/banana/settings.conf 2>/dev/null | tail -1)
 export DSFLIP_MENU_THEME=banana
+case "$theme" in
+    ""|user:folio-blue|folio-blue)
+        if [ -r "$folio/fonts/Nintendo-DS-BIOS.ttf" ]; then
+            export DSFLIP_MENU_THEME=folio DSFLIP_MENU_FONT="$folio/fonts/Nintendo-DS-BIOS.ttf"
+            export DSFLIP_MENU_SOUNDS="$folio/sounds"
+        fi ;;
+esac
 # a shader of your own (banana/shaders/<name>.frag, listed in Settings as "<name> (card)"): SuperDrastic looks there
 s=$(sed -n '/^ *DSFLIP_SHADER *= */{s///;h};${x;p}' /data/banana/superdrastic.conf 2>/dev/null)
 [ -n "$s" ] && [ -f "/data/banana/shaders/$s.frag" ] && export DSFLIP_SHADER_DIR=/data/banana/shaders
