@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Folio DS • Before you flash</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:repeating-linear-gradient(#edf3f7 0 23px,#dfe8ee 23px 24px);color:#183046;font:16px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:32px auto;padding:0 14px}header,section{border:1px solid #8799a7;box-shadow:0 3px 0 #bccad3;background:#fff;margin-bottom:16px;border-radius:6px;overflow:hidden}
+header>div{background:linear-gradient(#638da7,#426a85);color:white;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 18px;font-size:14px;font-weight:bold}
+section,header article{padding:18px 22px}h1,h2,p{margin:0}h1{font-size:26px}h2{font-size:19px}h2 span{display:inline-block;text-align:center;background:#203f5c;color:white;width:29px;margin-right:10px;border-radius:3px}p{margin-top:7px}p,footer{color:#445565;font-size:15px}label{display:block;font-weight:600;margin-top:13px;font-size:14px}
+input{display:block;margin:7px 0;width:100%;font:inherit}input::file-selector-button,button{padding:7px 14px;border:1px solid #73889a;border-radius:4px;background:linear-gradient(white,#e6edf2);color:#183046;font:inherit;cursor:pointer;margin-right:8px}
+input::file-selector-button:hover,button:hover{background:#d9edff}output{display:block;margin-top:13px;padding:9px 12px;font-size:15px;background:#eff3f6;white-space:pre-line;overflow-wrap:anywhere;border-left:4px solid #8599ab}
+.ok{background:#e4f7ef;border-color:#127557;color:#074b39}.warn{background:#fff1d7;color:#724000;border-color:#d58112}.bad{background:#ffebeb;color:#922231;border-color:#be2737}footer{padding:4px}button{margin-top:12px}
+</style></head><body><main>
+<header><div><strong>▣ &nbsp; FOLIO DS</strong><span>RG DS Plus &nbsp;·&nbsp; Alpha 1.1</span></div>
+<article><h1>Before you flash TF1</h1><p>Open this file in Edge or Chrome. All checks run locally. This page can only read files you choose. It cannot flash a card or upload your files.</p></article></header>
+<section><h2><span>1</span>Check the BananaOS backup</h2>
+<p>Choose the full, uncompressed .img you read from TF1. This checks the standard dual-slot partition layout and filesystem signatures. It does not check every byte. Also run <b>Verify Only</b> against TF1 in Win32 Disk Imager before erasing the card.</p>
+<label>Original BananaOS disk image<input id="disk" type="file" accept=".img,.bin,.raw"></label>
+<output id="layout">Waiting for a disk image.</output></section>
+<section><h2><span>2</span>Compare an in-game save</h2>
+<p>Pick the same game twice from different drives. For SuperDrastic look in <b>drastic/backup</b> for a .dsv. For BananaDS use <b>saves/nds</b> and a .sav. Repeat for each important game.</p>
+<label>Original on TF1<input id="source" type="file" accept=".dsv,.sav"></label>
+<label>Separate copy on your PC<input id="copy" type="file" accept=".dsv,.sav"></label>
+<output id="match">Waiting for both saves.</output>
+<p>Your browser hides drive letters. Check that you chose separate files. Matching bytes cannot confirm your trainer or progress.</p></section>
+<section><h2><span>3</span>Verify the Folio download</h2>
+<p>Choose the compressed Alpha 1.1 RG DS Plus image. Keep the .img.gz extension. This compares its SHA-256 checksum with the private build.</p>
+<label>Folio DS firmware<input id="firmware" type="file" accept=".gz"></label>
+<output id="hash">Waiting for the download.</output></section>
+<footer><b>Leave TF2 out during installation.</b> Stop if any check fails or you cannot verify your full TF1 backup. No check here guarantees a successful boot. A spare TF1 keeps your original installation available.<br><button type="button" onclick="location.reload()">Clear selections</button></footer>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const file=id=>el(id).files[0];
+function requireCheck(condition,message){if(!condition)throw Error(message)}
+function check(inputs,target,waiting,verify){
+  const out=el(target);
+  let generation=0;
+  async function update(){
+    const token=++generation, files=inputs.map(file);
+    out.className='';
+    if(!files.every(Boolean)){out.textContent=waiting;return}
+    out.textContent='Checking…';
+    try{
+      const result=await verify(...files);
+      if(token!==generation)return;
+      out.className=result.warn?'warn':'ok';out.textContent=result.text;
+    }catch(error){
+      if(token!==generation)return;
+      out.className='bad';out.textContent='Stop. '+error.message;
+    }
+  }
+  for(const id of inputs)el(id).addEventListener('change',update);
+}
+async function bytes(f,start,length){
+  const data=new Uint8Array(await f.slice(start,start+length).arrayBuffer());
+  requireCheck(data.length===length,'Incomplete file. Check your backup.');return data;
+}
+const equal=(a,b)=>a.length===b.length && a.every((v,i)=>v===b[i]);
+const view=a=>new DataView(a.buffer,a.byteOffset,a.byteLength);
+const u32=(a,i)=>view(a).getUint32(i,true);
+const u64=(a,i)=>Number(view(a).getBigUint64(i,true));
+const ascii=(a,i,n)=>new TextDecoder().decode(a.subarray(i,i+n));
+function crc32(a){
+  let c=0xffffffff;
+  for(const v of a){c^=v;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0)}
+  return (~c)>>>0;
+}
+async function layout(f){
+  const last=f.size/512-1;
+  requireCheck(Number.isSafeInteger(last)&&last>1212448,'Expected an uncompressed, whole TF1 image.');
+  async function table(here,other,pos){
+    const h=await bytes(f,here*512,512);
+    requireCheck(ascii(h,0,8)==='EFI PART'&&u32(h,12)===92&&u64(h,24)===here&&u64(h,32)===other,
+      'The partition header or disk length differs from a complete BananaOS backup. Check that this is the original full image.');
+    const crc=u32(h,16);h.fill(0,16,20);
+    requireCheck(crc32(h.subarray(0,92))===crc,'A partition header checksum failed.');
+    requireCheck(u64(h,72)===pos&&u32(h,80)===128&&u32(h,84)===128&&u64(h,40)===34&&u64(h,48)===last-33,
+      'Unrecognized partition geometry. Verify this card separately.');
+    const entries=await bytes(f,pos*512,16384);
+    requireCheck(crc32(entries)===u32(h,88),'A partition table checksum failed.');
+    return {entries,id:h.slice(56,72)};
+  }
+  const a=await table(1,last,2), b=await table(last,1,last-32);
+  requireCheck(equal(a.entries,b.entries)&&equal(a.id,b.id),'The main and backup partition tables disagree.');
+  const parts=['boot','banana-root-a','banana-root-b','banana-data'], starts=[32768,163840,688128,1212416];
+  for(let i=0;i<4;i++){
+    const e=a.entries.slice(i*128,i*128+128);
+    const name=new TextDecoder('utf-16le').decode(e.subarray(56)).split('\0')[0],end=u64(e,40);
+    requireCheck(name===parts[i]&&e.slice(0,16).some(Boolean)&&u64(e,32)===starts[i]&&
+      (i<3?end===starts[i+1]-1:end>starts[i]&&end<=last-33),'Unexpected '+parts[i]+' partition. Check the backup manually.');
+  }
+  for(let i=4;i<128;i++)requireCheck(!a.entries.subarray(i*128,i*128+16).some(Boolean),'Additional partitions detected. Check the card layout manually.');
+  const [boot,slotA,slotB,data]=await Promise.all(starts.map(n=>bytes(f,n*512,512)));
+  requireCheck(boot[510]===85&&boot[511]===170&&ascii(boot,54,3)==='FAT','Expected the BananaOS FAT boot volume.');
+  requireCheck([slotA,slotB].some(s=>ascii(s,0,4)==='hsqs'),'No recognizable system slot.');
+  requireCheck(ascii(data,3,8)==='EXFAT   '&&data[510]===85&&data[511]===170&&u64(data,72)>0&&
+     u64(data,72)<=u64(a.entries,424)-starts[3]+1,'Expected a standard exFAT data volume. Check this image manually.');
+  return {text:'Layout matches • '+(f.size/1073741824).toFixed(2)+' GiB • Both partition tables agree.\nStill required — compare the entire image to TF1 in the imaging tool.'};
+}
+async function save(f){
+  requireCheck(/\.(sav|dsv)$/i.test(f.name)&&f.size>=512&&f.size<=8388730,'Choose a complete DS in-game save (.dsv or .sav).');
+  const a=await bytes(f,0,f.size);
+  let n=f.size;
+  if(/\.dsv$/i.test(f.name)&&ascii(a,n-16,16)==='|-DESMUME SAVE-|'){
+    const padded=u32(a,n-36);
+    requireCheck(u32(a,n-20)===0&&[40,122].includes(n-padded),'Unrecognized .dsv footer. Keep both originals.');
+    n=padded;
+  }
+  requireCheck(n>=512&&n<=8388608&&(n&(n-1))===0,'Unexpected save size. Check for an incomplete copy or an unsupported format.');
+  return {a,data:a.subarray(0,n)};
+}
+async function compare(src,dst){
+  const stem=f=>f.name.replace(/\.[^.]+$/,'');
+  requireCheck(stem(src)===stem(dst),'Game filenames differ. Choose the matching backup.');
+  const original=await save(src),backup=await save(dst);
+  if(src.name!==dst.name){
+    requireCheck(equal(original.data,backup.data),'The two save formats contain different progress data. Keep both and verify in BananaOS.');
+    return {warn:true,text:'The game data matches across formats. Select a direct copy with the same extension to check the complete file.'};
+  }
+  requireCheck(equal(original.a,backup.a),'The two saves differ. Preserve both and check which one contains your current progress.');
+  return {text:'Byte-for-byte match • '+src.name+' • '+src.size.toLocaleString()+' bytes'+
+    (original.data.every(x=>x===0||x===255)?'\nThis save looks empty. Verify your progress in BananaOS before proceeding.':''),warn:original.data.every(x=>x===0||x===255)};
+}
+async function firmware(f){
+  requireCheck(f.size===219896990,'Wrong Alpha 1.1 image size. Check the model and download.');
+  requireCheck(globalThis.crypto?.subtle,'Open this file locally in an up-to-date Edge or Chrome browser.');
+  const expected='6f20323724a4075360e6c6390aff9379ca18327b2e36149ca74c345689662910';
+  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer()));
+  requireCheck(Array.from(digest,v=>v.toString(16).padStart(2,'0')).join('')===expected,'Firmware checksum mismatch. Download a fresh copy.');
+  return {text:'Checksum matches • Folio DS Alpha 1.1 for RG DS Plus'};
+}
+check(['disk'],'layout','Waiting for a disk image.',layout);
+check(['source','copy'],'match','Waiting for both saves.',compare);
+check(['firmware'],'hash','Waiting for the download.',firmware);
+</script></body></html>
