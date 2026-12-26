@@ -274,6 +274,7 @@ namespace banana
 		f.wallBottom = themeImage(dir, kv["background.bottom"]);
 		f.dither = kv["background.dither"] != "false";
 		f.switches = kv["switches"] == "true";
+		f.folioDS = kv["folioDS"] == "true";
 		// Settings in glass: only over a picture (the glass is the picture blurred)
 		if (!kv["settings.glass"].empty() && (!f.wallTop.empty() || !f.wallBottom.empty()))
 		{

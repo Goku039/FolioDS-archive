@@ -879,6 +879,9 @@ namespace banana
 				}
 			}
 			std::sort(sh.games.begin(), sh.games.end(), [](const Game& a, const Game& b) { return sortKey(a) < sortKey(b); });
+			// Keep the complete parental-control inventory above, but build the
+			// visible shelves, search, favorites and history from DS games only.
+			if (dsOnly && def.id != "nds") continue;
 			// on the home row with something to start in it. PortMaster's own entry counts: it is what gets ports, and
 			// with it left out, deleting the last port took PortMaster off the row too (reachable again only through
 			// Shown systems > Ports > Always; QA 2026-10-26). Shown systems > Ports > Hidden takes it off
@@ -1023,7 +1026,7 @@ namespace banana
 				rec.games.push_back(shelves[played[k].second.first].games[played[k].second.second]);
 				rec.sysOf.push_back(played[k].second.first);
 			}
-			if (!rec.games.empty()) front.push_back(rec);
+			if (!rec.games.empty() || dsOnly) front.push_back(rec);
 		}
 		{
 			// Favorites: the starred games of every system, by name
@@ -1038,7 +1041,7 @@ namespace banana
 						if (g.fav) fs.push_back({ g, s });
 			std::stable_sort(fs.begin(), fs.end(), [](const auto& a, const auto& b) { return sortKey(a.first) < sortKey(b.first); });
 			for (auto& f : fs) { fav.games.push_back(f.first); fav.sysOf.push_back(f.second); }
-			if (!fav.games.empty()) front.push_back(fav);
+			if (!fav.games.empty() || dsOnly) front.push_back(fav);
 		}
 		for (auto& c : front) for (int& s : c.sysOf) s += (int)front.size();
 		shelves.insert(shelves.begin(), front.begin(), front.end());
@@ -1275,7 +1278,7 @@ namespace banana
 			r.resumeBox = g.box; r.resumeCart = g.cart; r.resumeLabel = g.label;
 			if (g.box.empty() && g.cart.empty() && g.label.empty() && isDsRom(g.path, s.def.id))
 				r.resumeLabel = romIconCover(dataDir, g.path);	// the game's own icon on the chip's cartridge
-			else if (dsCartIcons && isDsRom(g.path, s.def.id))
+			else if ((dsOnly || dsCartIcons) && isDsRom(g.path, s.def.id))
 			{
 				// DS cartridges: Game icon, as the reel has it (#107): over the label art and the card's scan, the box
 				// kept for an icon that doesn't decode ("" without an icon: the art, as before)
@@ -1347,17 +1350,18 @@ namespace banana
 	// the clock the status bar draws: the real one, or the one a test names. Two headless renders a minute apart
 	// must draw the same picture (the verbatim check compares them pixel for pixel), and the wall clock alone made
 	// that fail whenever a minute boundary fell between them.
-	static time_t clockNow()
+	std::tm Library::localClock()
 	{
 		const char* f = getenv("BANANA_FAKE_NOW");
-		return f && *f ? (time_t)strtoll(f, nullptr, 10) : time(nullptr);
+		time_t now = f && *f ? (time_t)strtoll(f, nullptr, 10) : time(nullptr);
+		std::tm local{};
+		localtime_r(&now, &local);
+		return local;
 	}
 
 	std::string Library::clockText()
 	{
-		time_t now = clockNow();
-		struct tm t;
-		localtime_r(&now, &t);
+		auto t = localClock();
 		char b[16];
 		strftime(b, sizeof b, twelveHour ? "%I:%M %p" : "%H:%M", &t);
 		return b;
@@ -1365,9 +1369,7 @@ namespace banana
 
 	std::string Library::dateText()
 	{
-		time_t now = clockNow();
-		struct tm t;
-		localtime_r(&now, &t);
+		auto t = localClock();
 		return lang::date(dateFormat, t);	// (Settings > Look & sound > Date)
 	}
 
@@ -1520,6 +1522,7 @@ namespace banana
 		if (lib >= (int)shelves.size()) return "";
 		const Shelf& s = shelves[lib];
 		if (s.search) return "SELECT searches again";
+		if (s.recent) return "Play a game to see it here";
 		if (s.favorites) return "Y on a game adds it here";
 		std::string ext = s.def.exts.empty() ? "" : "." + s.def.exts[0] + " ";
 		return "Copy " + ext + "files to roms/" + s.def.folder;

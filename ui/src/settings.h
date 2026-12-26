@@ -83,7 +83,7 @@ namespace banana
 		// setup cut off by a restart or a language change: banana/setup-step)
 		void setup(bool boot = true, const std::string& at = "") { mOpen = true; openSetup(boot, at); }
 		bool takeSetupFinished() { bool r = setupEnded; setupEnded = false; return r; }
-		std::string ownerName() { return dsName(); }
+		static std::string ownerName() { return dsName(); }
 		std::string setupState();	// (the tests) the slide, its choices and the checks' results, as a line	// the DS's name ("" none): the Welcome says it
 		// banana/setup-step: the slide a setup was on ("" none) and whether it was the boot's
 		static std::string setupStep(const std::string& dataDir, bool* boot = nullptr);
@@ -472,7 +472,7 @@ namespace banana
 		std::string shareUser();
 		static void popChar(std::string& t);
 		std::string smbNewUser;	// the sharing name typed, kept with the password (both at once, or neither)
-		std::string dsName();
+		static std::string dsName();
 		void setDsName(const std::string& name);
 		std::string sharePassword();
 		// the RetroAchievements account typed in the setup, checked with the server at once (on a thread: libcurl)

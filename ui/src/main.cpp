@@ -2846,6 +2846,8 @@ int main(int argc, char** argv)
 	Host lib(o.systems, o.roms, o.data, o.assets);
 	lib.motion = settings["motion"] != "off";
 	lib.dsCartIcons = settings["ds_cart_art"] == "icon";
+	lib.dsOnly = rnds::themeFiles.folioDS;
+	if (lib.dsOnly) lib.dsOwner = Settings::ownerName();
 	lib.twelveHour = settings["clock"] == "12h";
 	lib.dateFormat = settings["date_format"];
 	lib.appsTile = settings["apps_tile"] != "off";
@@ -3164,6 +3166,13 @@ int main(int argc, char** argv)
 			variant = applyTheme(settings["theme"], settings["accent"]);
 			if (variant == "carts") variant = "dark";
 			int sys = ui->systemIndex();
+			if (lib.dsOnly != rnds::themeFiles.folioDS)
+			{
+				lib.dsOnly = rnds::themeFiles.folioDS;
+				if (lib.dsOnly) lib.dsOwner = Settings::ownerName();
+				lib.scan();
+				sys = 0;	// shelf indices belong to the old collection
+			}
 			uiPtr.reset(makeMenu(settings["theme"], scale));
 			ui = uiPtr.get();
 			ui->setLog([](const std::string& m) { logf("%s", m.c_str()); });
@@ -3173,7 +3182,11 @@ int main(int argc, char** argv)
 			sound.play("select");
 			break;
 		}
-		case Settings::CLOSED: sound.play("back"); recordEvent("settings", "closed"); break;
+		case Settings::CLOSED:
+			if (lib.dsOnly) lib.dsOwner = settingsView.ownerName();
+			sound.play("back");
+			recordEvent("settings", "closed");
+			break;
 		case Settings::TITLES:
 		{
 			// a game's own name or sort title typed on its page: the library again, the cursor on the same game
@@ -4123,6 +4136,7 @@ int main(int argc, char** argv)
 		}
 		if (settingsView.takeSetupFinished() && disp.isOpen())
 		{
+			if (lib.dsOnly) lib.dsOwner = settingsView.ownerName();
 			// the first boot's setup is over: the Welcome, and the iris onto the menu; presses made meanwhile dropped
 			logf("first-time setup done: the welcome");
 			{

@@ -192,6 +192,10 @@ namespace banana
 		std::vector<rnds::SysInfo> systems;
 		std::vector<rnds::GameInfo> games;
 		std::string clock, date;
+		int folioFocus = 0;	// card, favorites, recent, library
+		mutable bool usesSeconds = false;
+		mutable std::tm local{};
+		mutable bool sampledTime = false;
 		double now = 0, last = 0, start = -1;
 		double movedAt = -1e9, enteredAt = -1e9;
 		int moveDir = 1;
@@ -631,6 +635,32 @@ namespace banana
 			if (nId == HOOK("H")) { out = EV((double)H); return true; }
 			if (nId == HOOK("clock")) { out = EV(clock); return true; }
 			if (nId == HOOK("date")) { out = EV(date); return true; }
+			if (pre("rtc.", rest))
+			{
+				if (!sampledTime) { local = Library::localClock(); sampledTime = true; }
+				if (rest == "year") out = EV(double(local.tm_year + 1900));
+				else if (rest == "month") out = EV(double(local.tm_mon + 1));
+				else if (rest == "day") out = EV(double(local.tm_mday));
+				else if (rest == "hour") out = EV(double(local.tm_hour));
+				else if (rest == "minute") out = EV(double(local.tm_min));
+				else if (rest == "second") { usesSeconds = true; out = EV(double(local.tm_sec)); }
+				else return false;
+				return true;
+			}
+			if (n == "folioFocus") { out = EV(double(folioFocus)); return true; }
+			if (n == "dsOwner")
+			{
+				auto* lib = dynamic_cast<Library*>(m->src);
+				out = EV(lib ? lib->dsOwner : std::string());
+				return true;
+			}
+			if (pre("nds.", rest) || pre("recent.", rest) || pre("favorites.", rest))
+			{
+				const char* id = n[0] == 'n' ? "nds" : n[0] == 'r' ? "recently-played" : "favorites";
+				for (size_t i = 0; i < systems.size(); ++i)
+					if (systems[i].id == id) return sysField(systems[i], i, rest, out);
+				return sysField(rnds::SysInfo{}, -1, rest, out);
+			}
 			if (nId == HOOK("battery"))
 			{
 				float b = m->src->battery();
@@ -1625,6 +1655,7 @@ namespace banana
 			hits.clear();
 			dragLists.clear();
 			usedTime = false;
+			usesSeconds = sampledTime = false;
 			usedGlint = false;
 			smoothMoving = false;
 			Scope root;
@@ -1882,6 +1913,37 @@ namespace banana
 			d->enteredAt = d->now;
 		};
 		int k = arg.empty() ? 1 : std::max(1, atoi(arg.c_str()));
+		if (act == "folio" && mView == rnds::UI::HOME && rnds::themeFiles.folioDS)
+		{
+			// Keep the four touch targets independent of shelf order. Search and
+			// newly added favorites can change shelf indices while the menu is open.
+			int& focus = d->folioFocus;
+			const int before = focus;
+			if (arg == "up") focus = focus == 3 ? 1 : 0;
+			else if (arg == "down") focus = focus == 0 ? 1 : 3;
+			else if (arg == "left") focus = 1;
+			else if (arg == "right") focus = 2;
+			else
+			{
+				if (arg == "card") focus = 0;
+				else if (arg == "favorites") focus = 1;
+				else if (arg == "recent") focus = 2;
+				else if (arg == "library") focus = 3;
+				else if (arg != "open") return false;
+				const char* id = focus == 1 ? "favorites" : focus == 2 ? "recently-played" : "nds";
+				for (int i = 0; i < n; ++i)
+				{
+					if (d->systems[i].id != id) continue;
+					mSys = i;
+					src->selectSystem(i);
+					// The stock resume action falls back to game zero on a new
+					// card. Open the library instead until a game has been played.
+					return runAction(focus == 0 && d->systems[i].played ? "resume" : "open");
+				}
+				return false;
+			}
+			return focus != before;
+		}
 		if (act == "none") return false;
 		if (act == "prev") return move(c - k);
 		if (act == "next") return move(c + k);
@@ -2171,8 +2233,17 @@ namespace banana
 			if (!d->done.empty()) return 0;
 		}
 		if (d->usedTime) return std::max(0, (int)(d->lastFrame + 1000.0 / d->fps - monoMs()));
-		if (d->usedGlint) return std::max(0, (int)(Impl::GLINT_PERIOD - d->glintPhase()));	// (the next sweep)
-		return -1;
+		int wake = d->usedGlint ? std::max(0, (int)(Impl::GLINT_PERIOD - d->glintPhase())) : -1;
+		if (d->usesSeconds)
+		{
+			int second = Library::localClock().tm_sec;
+			if (second != d->local.tm_sec) return 0;
+			timespec ts{};
+			clock_gettime(CLOCK_REALTIME, &ts);
+			int delay = 1000 - int(ts.tv_nsec / 1000000);
+			if (wake < 0 || delay < wake) wake = delay;
+		}
+		return wake;
 	}
 
 	bool LayoutMenu::workOnce() { return d->work(); }

@@ -1,0 +1,55 @@
+# Folio DS for the Anbernic RG DS Plus
+
+This branch adds an opt-in DS launcher to BananaOS. It is a development build. There is no tested Folio firmware image or migration package yet. Upstream download links and update feeds still point to BananaOS.
+
+## Try the launcher on a computer
+
+Install a C++17 compiler, Make, pkg-config, FreeType, libdrm and zlib development headers, Python 3 and ImageMagick. From the repository root, run
+
+```sh
+make -C ui host
+python3 ui/tests/folio.py
+demo=$(mktemp -d)
+sh ui/tests/fixture.sh "$demo/library"
+ui/banana-ui --headless "$demo/folio-" --size 1024x768 \
+  --assets ui/assets/rnds --banana ui/assets/banana \
+  --systems system/rootfs/etc/banana/systems.conf \
+  --roms "$demo/library/roms" --data "$demo/library/data" \
+  --theme system/rootfs/usr/share/banana/themes/folio-ds.json \
+  --script 'wait 600; shot home; press y; wait 600; shot library'
+echo "$demo"
+```
+
+Open the top and bottom PNGs for each view in the printed directory. The sample library contains synthetic data. The headless test checks menu behavior and game launch requests. It does not run emulators.
+
+## How it works
+
+On a build from this branch, choose **Settings → Look & sound → Theme → Folio DS**. Switch to another theme to restore the multi-system menu. Other systems and apps stay installed. The standard settings, emulator configuration, Wi-Fi and save paths remain in place.
+
+| Control | Home | Library |
+| --- | --- | --- |
+| D-pad | Move between the four panels | Up and down select a game, left and right jump six entries |
+| A | Open the selected panel | Launch |
+| B | Stay home | Back |
+| X | Open the last game | Game options when allowed |
+| Y | Open the DS library | Toggle favorite |
+| L / R | Favorites / Recent | Previous / next initial |
+| START / SELECT | Settings / Search | Settings / Search |
+
+Tap a home panel to open it. Tap a game to select it and tap the selection to launch. The card panel uses the most recently played DS title. With no play history it opens the library. Resuming a saved session depends on the emulator's Quick resume setting. Favorites and Recent occupy the two middle positions. PictoChat and Download Play are outside this build.
+
+The launcher reads the existing DS nickname, game icons, artwork, play statistics and local time. A theme opts into DS shelves with `"folioDS": true`. Search, favorites and recent games operate on those shelves. The calendar uses numeric `rtc.year`, `rtc.month` and `rtc.day` fields independent of the display date format. The clock has `rtc.hour`, `rtc.minute` and `rtc.second`. Reading seconds schedules a redraw on the next tick. The theme also has `dsOwner`, `folioFocus` and the named shelf fields `nds.*`, `favorites.*` and `recent.*`.
+
+## Optional local theme packs
+
+The included theme works on its own. Owners of the DS Hardware pack can also combine its clock assets, fonts and launch sequence with the Folio layout. The converter expects one or six colors with root files named like `DS Blue Hardware.json` and matching asset directories. Supply a new output filename.
+
+```sh
+python3 tools/folio-theme.py DS-Original-Hardware-All-6.zip Folio-colors.zip
+```
+
+These layouts require the launcher changes on this branch. Stock BananaOS and the upstream web editor lack the Folio actions and clock fields. Keep third-party packs local unless redistribution is permitted.
+
+## Before releasing firmware
+
+Test theme switching, empty and populated cards, touch alignment, both DS emulators, saves, lid sleep, power reporting, network access and rollback on an RG DS Plus. Configure and test a separate update channel before distributing images.

@@ -1,0 +1,463 @@
+{
+  "name": "Folio DS",
+  "folioDS": true,
+  "base": "light",
+  "accent": "#517693",
+  "vars": {
+    "month": "=rtc.month",
+    "year": "=rtc.year",
+    "leap": "=mod(year,4)==0 && (mod(year,100)!=0 || mod(year,400)==0)",
+    "days": "=pick(month-1,31,leap?29:28,31,30,31,30,31,31,30,31,30,31)",
+    "baseYear": "=year-(month<3?1:0)",
+    "firstDay": "=mod(baseYear+floor(baseYear/4)-floor(baseYear/100)+floor(baseYear/400)+pick(month-1,0,3,2,5,0,3,5,1,4,6,2,4)+1,7)"
+  },
+  "behavior": {"scrollMs": 50, "settleMs": 160, "launchMs": 720, "cues": {"insert": 560}, "wrap": false},
+  "input": {
+    "home": {"up": "folio:up", "down": "folio:down", "left": "folio:left", "right": "folio:right", "a": "folio:open", "x": "folio:card", "y": "folio:library", "l": "folio:favorites", "r": "folio:recent", "b": "none"},
+    "library": {"up": "prev", "down": "next", "left": "prev:6", "right": "next:6", "l": "prevLetter", "r": "nextLetter", "a": "open", "b": "back", "y": "fav"}
+  },
+  "screens": {
+    "home": {
+      "top": [
+        {"use": "paper"},
+        {"use": "status"},
+        {"x": 37.5, "y": 117.5, "w": 245, "h": 245, "fill": "#242932"},
+        {"x": 40, "y": 120, "w": 240, "h": 240, "fill": "#ffffff"},
+        {
+          "source": "range",
+          "direction": "free",
+          "count": 12,
+          "range": 12,
+          "scrollMode": "none",
+          "item": {"x": "=2.5*(round(62+42*sind(i*30)))", "y": "=2.5*(round(94-42*cosd(i*30)))", "w": 10, "h": 10, "fill": "#969aa0"}
+        },
+        {"x": 120, "y": 120, "w": 80, "h": 45, "text": "12", "font": "pixel", "size": 40, "align": "center", "valign": "middle", "color": "#515764"},
+        {"x": 120, "y": 315, "w": 80, "h": 45, "text": "6", "font": "pixel", "size": 40, "align": "center", "valign": "middle", "color": "#515764"},
+        {"x": 40, "y": 217.5, "w": 40, "h": 45, "text": "9", "font": "pixel", "size": 40, "align": "center", "valign": "middle", "color": "#515764"},
+        {"x": 240, "y": 217.5, "w": 40, "h": 45, "text": "3", "font": "pixel", "size": 40, "align": "center", "valign": "middle", "color": "#515764"},
+        {
+          "source": "range",
+          "direction": "free",
+          "count": 43,
+          "range": 43,
+          "scrollMode": "none",
+          "item": {"x": "=2.5*(round(63+(i-6)*sind(rtc.minute*6)))", "y": "=2.5*(round(95-(i-6)*cosd(rtc.minute*6)))", "w": 5, "h": 5, "fill": "#517693"}
+        },
+        {
+          "source": "range",
+          "direction": "free",
+          "count": 31,
+          "range": 31,
+          "scrollMode": "none",
+          "item": {"x": "=2.5*(round(63+(i-6)*sind(rtc.hour*30+rtc.minute/2)))", "y": "=2.5*(round(95-(i-6)*cosd(rtc.hour*30+rtc.minute/2)))", "w": 7.5, "h": 7.5, "fill": "#515764"}
+        },
+        {
+          "source": "range",
+          "direction": "free",
+          "count": 48,
+          "range": 48,
+          "scrollMode": "none",
+          "item": {"x": "=2.5*(round(63+(i-6)*sind(rtc.second*6)))", "y": "=2.5*(round(95-(i-6)*cosd(rtc.second*6)))", "w": 2.5, "h": 2.5, "fill": "#be4044"},
+          "visible": "=motion"
+        },
+        {"x": 155, "y": 235, "w": 10, "h": 10, "fill": "#242932"},
+        {"x": 317.5, "y": 77.5, "w": 285, "h": 42.5, "fill": "#ffffff"},
+        {"x": 320, "y": 80, "w": 280, "h": 37.5, "text": "=pad(month,2)+' / '+str(year)", "font": "pixel", "size": 32.5, "align": "center", "valign": "middle", "color": "#242932"},
+        {"x": 317.5, "y": 117.5, "w": 285, "h": "=2.5*(firstDay+days>35?114:98)", "fill": "#242932"},
+        {
+          "source": "range",
+          "direction": "free",
+          "count": 7,
+          "range": 7,
+          "scrollMode": "none",
+          "item": {
+            "x": "=2.5*(128+i*16)",
+            "y": 120,
+            "w": 37.5,
+            "h": 37.5,
+            "children": [
+              {"x": 0, "y": 0, "w": 37.5, "h": 37.5, "fill": "=i==0?'#b42636':(i==6?'#3655bc':'#565863')"},
+              {"x": 0, "y": 0, "w": 37.5, "h": 37.5, "text": "=pick(i,'Su','Mo','Tu','We','Th','Fr','Sa')", "font": "pixel", "size": 25, "align": "center", "valign": "middle", "color": "#ffffff"}
+            ]
+          }
+        },
+        {
+          "source": "range",
+          "direction": "free",
+          "count": 42,
+          "range": 42,
+          "scrollMode": "none",
+          "item": {
+            "x": "=2.5*(128+mod(i,7)*16)",
+            "y": "=2.5*(64+floor(i/7)*16)",
+            "w": 37.5,
+            "h": 37.5,
+            "children": [
+              {"x": 0, "y": 0, "w": 37.5, "h": 37.5, "fill": "=mod(i,7)==0?'#ffbfda':(mod(i,7)==6?'#9ec2ff':'#f9f9fc')"},
+              {"x": 0, "y": 0, "w": 37.5, "h": 37.5, "fill": "#d9eafa", "border": 3, "borderColor": "#517693", "visible": "=i-firstDay+1==rtc.day"},
+              {"x": 0, "y": 0, "w": 37.5, "h": 37.5, "text": "=str(i-firstDay+1)", "font": "pixel", "size": 25, "align": "center", "valign": "middle", "color": "#242932", "visible": "=i>=firstDay && i<firstDay+days"}
+            ],
+            "visible": "=i<35 || firstDay+days>35"
+          }
+        }
+      ],
+      "bottom": [
+        {"use": "paper"},
+        {
+          "x": 80,
+          "y": 60,
+          "w": 480,
+          "h": 115,
+          "children": [
+            {"x": 0, "y": 0, "w": 480, "h": 115, "fill": "#242932"},
+            {"x": 2.5, "y": 2.5, "w": 475, "h": 110, "fill": "#ffffff"},
+            {"x": 5, "y": 5, "w": 470, "h": 105, "fill": "#b6bac0"},
+            {"x": 5, "y": 5, "w": 467.5, "h": 102.5, "fill": "#f7f7fb"},
+            {"x": 5, "y": 5, "w": 105, "h": 102.5, "fill": "#e8e9f1"},
+            {"x": 107.5, "y": 5, "w": 2.5, "h": 102.5, "fill": "#b4b8c4"},
+            {"x": 15, "y": 17.5, "w": 80, "h": 80, "src": "=nds.played?either(nds.resumeLabel,nds.resumeArt,nds.icon):nds.icon", "fit": "pixelContain", "fallback": "=nds.icon"},
+            {
+              "x": 117.5,
+              "y": 10,
+              "w": 347.5,
+              "h": 92.5,
+              "text": "=nds.played?nds.resumeTitle:'Select a game'",
+              "font": "pixel",
+              "size": 32.5,
+              "align": "center",
+              "valign": "middle",
+              "color": "#242932",
+              "wrap": true,
+              "maxLines": 2
+            },
+            {
+              "x": -5,
+              "y": -5,
+              "w": 490,
+              "h": 125,
+              "children": [
+                {"x": 0, "y": 0, "w": 20, "h": 7.5, "fill": "=accent"},
+                {"x": 0, "y": 0, "w": 7.5, "h": 20, "fill": "=accent"},
+                {"x": 0, "y": 117.5, "w": 20, "h": 7.5, "fill": "=accent"},
+                {"x": 0, "y": 105, "w": 7.5, "h": 20, "fill": "=accent"},
+                {"x": 470, "y": 0, "w": 20, "h": 7.5, "fill": "=accent"},
+                {"x": 482.5, "y": 0, "w": 7.5, "h": 20, "fill": "=accent"},
+                {"x": 470, "y": 117.5, "w": 20, "h": 7.5, "fill": "=accent"},
+                {"x": 482.5, "y": 105, "w": 7.5, "h": 20, "fill": "=accent"}
+              ],
+              "visible": "=folioFocus==0"
+            }
+          ],
+          "onTap": "do:folio:card"
+        },
+        {
+          "x": 80,
+          "y": 180,
+          "w": 237.5,
+          "h": 115,
+          "children": [
+            {"x": 0, "y": 0, "w": 237.5, "h": 115, "fill": "#242932"},
+            {"x": 2.5, "y": 2.5, "w": 232.5, "h": 110, "fill": "#ffffff"},
+            {"x": 5, "y": 5, "w": 227.5, "h": 105, "fill": "#b6bac0"},
+            {"x": 5, "y": 5, "w": 225, "h": 102.5, "fill": "#f7f7fb"},
+            {"x": 5, "y": 5, "w": 105, "h": 102.5, "fill": "#e8e9f1"},
+            {"x": 107.5, "y": 5, "w": 2.5, "h": 102.5, "fill": "#b4b8c4"},
+            {"x": 20, "y": 22.5, "w": 70, "h": 70, "src": "=favorites.icon", "fit": "pixelContain"},
+            {"x": 110, "y": 2.5, "w": 122.5, "h": 107.5, "text": "Favorites", "font": "pixel", "size": 21.875, "align": "center", "valign": "middle", "color": "#242932"},
+            {
+              "x": -5,
+              "y": -5,
+              "w": 247.5,
+              "h": 125,
+              "children": [
+                {"x": 0, "y": 0, "w": 20, "h": 7.5, "fill": "=accent"},
+                {"x": 0, "y": 0, "w": 7.5, "h": 20, "fill": "=accent"},
+                {"x": 0, "y": 117.5, "w": 20, "h": 7.5, "fill": "=accent"},
+                {"x": 0, "y": 105, "w": 7.5, "h": 20, "fill": "=accent"},
+                {"x": 227.5, "y": 0, "w": 20, "h": 7.5, "fill": "=accent"},
+                {"x": 240, "y": 0, "w": 7.5, "h": 20, "fill": "=accent"},
+                {"x": 227.5, "y": 117.5, "w": 20, "h": 7.5, "fill": "=accent"},
+                {"x": 240, "y": 105, "w": 7.5, "h": 20, "fill": "=accent"}
+              ],
+              "visible": "=folioFocus==1"
+            }
+          ],
+          "onTap": "do:folio:favorites"
+        },
+        {
+          "x": 322.5,
+          "y": 180,
+          "w": 237.5,
+          "h": 115,
+          "children": [
+            {"x": 0, "y": 0, "w": 237.5, "h": 115, "fill": "#242932"},
+            {"x": 2.5, "y": 2.5, "w": 232.5, "h": 110, "fill": "#ffffff"},
+            {"x": 5, "y": 5, "w": 227.5, "h": 105, "fill": "#b6bac0"},
+            {"x": 5, "y": 5, "w": 225, "h": 102.5, "fill": "#f7f7fb"},
+            {"x": 5, "y": 5, "w": 105, "h": 102.5, "fill": "#e8e9f1"},
+            {"x": 107.5, "y": 5, "w": 2.5, "h": 102.5, "fill": "#b4b8c4"},
+            {"x": 20, "y": 22.5, "w": 70, "h": 70, "src": "=recent.icon", "fit": "pixelContain"},
+            {"x": 110, "y": 2.5, "w": 120, "h": 107.5, "text": "Recent", "font": "pixel", "size": 27.5, "align": "center", "valign": "middle", "color": "#242932"},
+            {
+              "x": -5,
+              "y": -5,
+              "w": 247.5,
+              "h": 125,
+              "children": [
+                {"x": 0, "y": 0, "w": 20, "h": 7.5, "fill": "=accent"},
+                {"x": 0, "y": 0, "w": 7.5, "h": 20, "fill": "=accent"},
+                {"x": 0, "y": 117.5, "w": 20, "h": 7.5, "fill": "=accent"},
+                {"x": 0, "y": 105, "w": 7.5, "h": 20, "fill": "=accent"},
+                {"x": 227.5, "y": 0, "w": 20, "h": 7.5, "fill": "=accent"},
+                {"x": 240, "y": 0, "w": 7.5, "h": 20, "fill": "=accent"},
+                {"x": 227.5, "y": 117.5, "w": 20, "h": 7.5, "fill": "=accent"},
+                {"x": 240, "y": 105, "w": 7.5, "h": 20, "fill": "=accent"}
+              ],
+              "visible": "=folioFocus==2"
+            }
+          ],
+          "onTap": "do:folio:recent"
+        },
+        {
+          "x": 80,
+          "y": 300,
+          "w": 480,
+          "h": 115,
+          "children": [
+            {"x": 0, "y": 0, "w": 480, "h": 115, "fill": "#242932"},
+            {"x": 2.5, "y": 2.5, "w": 475, "h": 110, "fill": "#ffffff"},
+            {"x": 5, "y": 5, "w": 470, "h": 105, "fill": "#b6bac0"},
+            {"x": 5, "y": 5, "w": 467.5, "h": 102.5, "fill": "#f7f7fb"},
+            {"x": 5, "y": 5, "w": 105, "h": 102.5, "fill": "#e8e9f1"},
+            {"x": 107.5, "y": 5, "w": 2.5, "h": 102.5, "fill": "#b4b8c4"},
+            {"x": 15, "y": 15, "w": 80, "h": 80, "src": "=nds.icon", "fit": "pixelContain"},
+            {"x": 115, "y": 10, "w": 350, "h": 55, "text": "Game Library", "font": "pixel", "size": 32.5, "align": "center", "valign": "middle", "color": "#242932"},
+            {"x": 115, "y": 60, "w": 350, "h": 40, "text": "=plural(nds.games,'game')", "font": "pixel", "size": 25, "align": "center", "valign": "middle", "color": "#515764"},
+            {
+              "x": -5,
+              "y": -5,
+              "w": 490,
+              "h": 125,
+              "children": [
+                {"x": 0, "y": 0, "w": 20, "h": 7.5, "fill": "=accent"},
+                {"x": 0, "y": 0, "w": 7.5, "h": 20, "fill": "=accent"},
+                {"x": 0, "y": 117.5, "w": 20, "h": 7.5, "fill": "=accent"},
+                {"x": 0, "y": 105, "w": 7.5, "h": 20, "fill": "=accent"},
+                {"x": 470, "y": 0, "w": 20, "h": 7.5, "fill": "=accent"},
+                {"x": 482.5, "y": 0, "w": 7.5, "h": 20, "fill": "=accent"},
+                {"x": 470, "y": 117.5, "w": 20, "h": 7.5, "fill": "=accent"},
+                {"x": 482.5, "y": 105, "w": 7.5, "h": 20, "fill": "=accent"}
+              ],
+              "visible": "=folioFocus==3"
+            }
+          ],
+          "onTap": "do:folio:library"
+        },
+        {
+          "x": 0,
+          "y": 422.5,
+          "w": 200,
+          "h": 57.5,
+          "children": [{"x": 0, "y": 0, "w": 200, "h": 57.5, "text": "Search", "font": "pixel", "size": 27.5, "align": "center", "valign": "middle", "color": "#242932"}],
+          "onTap": "select"
+        },
+        {
+          "x": 220,
+          "y": 422.5,
+          "w": 200,
+          "h": 57.5,
+          "children": [{"x": 0, "y": 0, "w": 200, "h": 57.5, "text": "Settings", "font": "pixel", "size": 27.5, "align": "center", "valign": "middle", "color": "#242932"}],
+          "onTap": "start"
+        },
+        {
+          "x": 440,
+          "y": 422.5,
+          "w": 200,
+          "h": 57.5,
+          "children": [{"x": 0, "y": 0, "w": 200, "h": 57.5, "text": "Resume", "font": "pixel", "size": 27.5, "align": "center", "valign": "middle", "color": "#242932"}],
+          "onTap": "do:folio:card",
+          "visible": "=nds.played>0"
+        }
+      ]
+    },
+    "library": {
+      "top": [{"use": "detail"}],
+      "bottom": [
+        {"use": "paper"},
+        {"x": 0, "y": 0, "w": 640, "h": 42.5, "fill": "=accent"},
+        {"x": 17.5, "y": 0, "w": 425, "h": 42.5, "text": "=sys.name", "font": "pixel", "size": 27.5, "align": "left", "valign": "middle", "color": "#ffffff"},
+        {"x": 460, "y": 0, "w": 162.5, "h": 42.5, "text": "=empty?'':str(cursor+1)+' / '+str(count)", "font": "pixel", "size": 25, "align": "right", "valign": "middle", "color": "#ffffff"},
+        {
+          "x": 40,
+          "y": 55,
+          "w": 560,
+          "h": 352.5,
+          "source": "games",
+          "direction": "column",
+          "clip": true,
+          "scrollMode": "edge",
+          "itemW": 560,
+          "itemH": 57.5,
+          "gap": 1.25,
+          "item": {
+            "x": 0,
+            "y": 0,
+            "w": 560,
+            "h": 57.5,
+            "children": [
+              {"x": 0, "y": 0, "w": 560, "h": 57.5, "fill": "=sel?accent:'#999ba2'"},
+              {"x": 2.5, "y": 2.5, "w": 555, "h": 52.5, "fill": "=sel?'#e3edf7':'#ffffff'"},
+              {"x": 10, "y": 5, "w": 47.5, "h": 47.5, "src": "=either(item.marquee,item.art,nds.icon)", "fit": "contain", "fallback": "=either(item.art,nds.icon)"},
+              {"x": 67.5, "y": 0, "w": 427.5, "h": 57.5, "text": "=item.title", "font": "pixel", "size": 30, "align": "left", "valign": "middle", "color": "#242932"},
+              {"x": 505, "y": 10, "w": 37.5, "h": 37.5, "src": "=favorites.icon", "fit": "pixelContain", "visible": "=item.fav"},
+              {
+                "x": 0,
+                "y": 0,
+                "w": 560,
+                "h": 57.5,
+                "children": [
+                  {"x": 0, "y": 0, "w": 20, "h": 7.5, "fill": "=accent"},
+                  {"x": 0, "y": 0, "w": 7.5, "h": 20, "fill": "=accent"},
+                  {"x": 0, "y": 50, "w": 20, "h": 7.5, "fill": "=accent"},
+                  {"x": 0, "y": 37.5, "w": 7.5, "h": 20, "fill": "=accent"},
+                  {"x": 540, "y": 0, "w": 20, "h": 7.5, "fill": "=accent"},
+                  {"x": 552.5, "y": 0, "w": 7.5, "h": 20, "fill": "=accent"},
+                  {"x": 540, "y": 50, "w": 20, "h": 7.5, "fill": "=accent"},
+                  {"x": 552.5, "y": 37.5, "w": 7.5, "h": 20, "fill": "=accent"}
+                ],
+                "visible": "=sel"
+              }
+            ]
+          }
+        },
+        {"x": 10, "y": 137.5, "w": 620, "h": 120, "text": "=empty.title", "font": "pixel", "size": 32.5, "align": "center", "valign": "middle", "color": "#242932", "visible": "=empty"},
+        {
+          "x": 7.5,
+          "y": 420,
+          "w": 152.5,
+          "h": 52.5,
+          "children": [
+            {"x": 0, "y": 0, "w": 152.5, "h": 52.5, "fill": "#242932"},
+            {"x": 2.5, "y": 2.5, "w": 147.5, "h": 47.5, "fill": "#ffffff"},
+            {"x": 5, "y": 5, "w": 142.5, "h": 42.5, "fill": "#b6bac0"},
+            {"x": 5, "y": 5, "w": 140, "h": 40, "fill": "#f7f7fb"},
+            {"x": 0, "y": 0, "w": 152.5, "h": 52.5, "text": "B Back", "font": "pixel", "size": 27.5, "align": "center", "valign": "middle", "color": "#242932"}
+          ],
+          "onTap": "b",
+          "visible": true
+        },
+        {
+          "x": 165,
+          "y": 420,
+          "w": 152.5,
+          "h": 52.5,
+          "children": [
+            {"x": 0, "y": 0, "w": 152.5, "h": 52.5, "fill": "#242932"},
+            {"x": 2.5, "y": 2.5, "w": 147.5, "h": 47.5, "fill": "#ffffff"},
+            {"x": 5, "y": 5, "w": 142.5, "h": 42.5, "fill": "#b6bac0"},
+            {"x": 5, "y": 5, "w": 140, "h": 40, "fill": "#f7f7fb"},
+            {"x": 0, "y": 0, "w": 152.5, "h": 52.5, "text": "=game.fav?'Y Unstar':'Y Star'", "font": "pixel", "size": 27.5, "align": "center", "valign": "middle", "color": "#242932"}
+          ],
+          "onTap": "y",
+          "visible": "=!empty"
+        },
+        {
+          "x": 322.5,
+          "y": 420,
+          "w": 152.5,
+          "h": 52.5,
+          "children": [
+            {"x": 0, "y": 0, "w": 152.5, "h": 52.5, "fill": "#242932"},
+            {"x": 2.5, "y": 2.5, "w": 147.5, "h": 47.5, "fill": "#ffffff"},
+            {"x": 5, "y": 5, "w": 142.5, "h": 42.5, "fill": "#b6bac0"},
+            {"x": 5, "y": 5, "w": 140, "h": 40, "fill": "#f7f7fb"},
+            {"x": 0, "y": 0, "w": 152.5, "h": 52.5, "text": "X Info", "font": "pixel", "size": 27.5, "align": "center", "valign": "middle", "color": "#242932"}
+          ],
+          "onTap": "x",
+          "visible": "=!empty"
+        },
+        {
+          "x": 480,
+          "y": 420,
+          "w": 152.5,
+          "h": 52.5,
+          "children": [
+            {"x": 0, "y": 0, "w": 152.5, "h": 52.5, "fill": "#242932"},
+            {"x": 2.5, "y": 2.5, "w": 147.5, "h": 47.5, "fill": "#ffffff"},
+            {"x": 5, "y": 5, "w": 142.5, "h": 42.5, "fill": "#b6bac0"},
+            {"x": 5, "y": 5, "w": 140, "h": 40, "fill": "#f7f7fb"},
+            {"x": 0, "y": 0, "w": 152.5, "h": 52.5, "text": "A Play", "font": "pixel", "size": 27.5, "align": "center", "valign": "middle", "color": "#242932"}
+          ],
+          "onTap": "a",
+          "visible": "=!empty"
+        }
+      ]
+    },
+    "launch": {
+      "top": [{"use": "detail"}],
+      "bottom": [
+        {"use": "paper"},
+        {
+          "x": 222.5,
+          "y": "=2.5*(35+150*easeIn(launch.progress))",
+          "w": 195,
+          "h": 222.5,
+          "children": [
+            {"x": 0, "y": 0, "w": 195, "h": 222.5, "fill": "#414755"},
+            {"x": 15, "y": 12.5, "w": 165, "h": 162.5, "src": "=game.art", "fit": "contain", "fallback": "=nds.icon"},
+            {"x": 7.5, "y": 175, "w": 180, "h": 40, "text": "=game.title", "font": "pixel", "size": 22.5, "align": "center", "valign": "middle", "color": "#ffffff"}
+          ],
+          "clip": true
+        },
+        {"x": 0, "y": 377.5, "w": 640, "h": 102.5, "fill": "#eeeff1"},
+        {"x": 150, "y": 372.5, "w": 340, "h": 10, "fill": "#242932"}
+      ]
+    }
+  },
+  "components": {
+    "paper": {
+      "children": [
+        {"x": 0, "y": 0, "w": 640, "h": 480, "fill": "#f9f9fa"},
+        {"source": "range", "direction": "free", "count": 96, "range": 96, "scrollMode": "none", "item": {"x": 0, "y": "=2.5*(i*2)", "w": 640, "h": 2.5, "fill": "#eeeff1"}},
+        {"source": "range", "direction": "free", "count": 16, "range": 16, "scrollMode": "none", "item": {"x": "=2.5*(i*16)", "y": 0, "w": 2.5, "h": 480, "fill": "#b4b6bc"}},
+        {"source": "range", "direction": "free", "count": 12, "range": 12, "scrollMode": "none", "item": {"x": 0, "y": "=2.5*(i*16)", "w": 640, "h": 2.5, "fill": "#b4b6bc"}}
+      ]
+    },
+    "status": {
+      "children": [
+        {"x": 0, "y": 0, "w": 640, "h": 40, "fill": "=accent"},
+        {"x": 0, "y": 37.5, "w": 640, "h": 2.5, "fill": "#242932"},
+        {"x": 12.5, "y": 0, "w": 242.5, "h": 37.5, "text": "=either(dsOwner,'Player')", "font": "pixel", "size": 30, "align": "left", "valign": "middle", "color": "#ffffff"},
+        {"x": 257.5, "y": 0, "w": 137.5, "h": 37.5, "text": "=clock", "font": "pixel", "size": 25, "align": "center", "valign": "middle", "color": "#ffffff"},
+        {"x": 397.5, "y": 0, "w": 105, "h": 37.5, "text": "=date", "font": "pixel", "size": 25, "align": "center", "valign": "middle", "color": "#ffffff"},
+        {"x": 500, "y": 0, "w": 125, "h": 37.5, "text": "=battery<0 ? '' : str(battery)+'%'", "font": "pixel", "size": 25, "align": "right", "valign": "middle", "color": "#ffffff"}
+      ]
+    },
+    "detail": {
+      "children": [
+        {"use": "paper"},
+        {"use": "status"},
+        {"x": 35, "y": 77.5, "w": 570, "h": 322.5, "fill": "#242932"},
+        {"x": 37.5, "y": 80, "w": 565, "h": 317.5, "fill": "#ffffff"},
+        {"x": 40, "y": 82.5, "w": 560, "h": 312.5, "fill": "#b6bac0"},
+        {"x": 40, "y": 82.5, "w": 557.5, "h": 310, "fill": "#f7f7fb"},
+        {
+          "x": 35,
+          "y": 77.5,
+          "w": 570,
+          "h": 322.5,
+          "children": [
+            {"x": 22.5, "y": 35, "w": 235, "h": 252.5, "src": "=game.art", "fit": "contain", "fallback": "=nds.icon"},
+            {"x": 270, "y": 25, "w": 280, "h": 112.5, "text": "=game.title", "font": "pixel", "size": 32.5, "align": "center", "valign": "middle", "color": "#242932", "wrap": true, "maxLines": 3},
+            {"x": 270, "y": 145, "w": 280, "h": 45, "text": "=either(game.publisher,'Nintendo DS')", "font": "pixel", "size": 25, "align": "center", "valign": "middle", "color": "#517693"},
+            {"x": 270, "y": 205, "w": 280, "h": 35, "text": "=num(game.plays)>0?game.time+' played':'Not played yet'", "font": "pixel", "size": 25, "align": "center", "valign": "middle", "color": "#515764"},
+            {"x": 270, "y": 245, "w": 280, "h": 35, "text": "=num(game.plays)>0?game.last:''", "font": "pixel", "size": 25, "align": "center", "valign": "middle", "color": "#515764"}
+          ],
+          "visible": "=!empty"
+        },
+        {"x": 62.5, "y": 120, "w": 515, "h": 87.5, "text": "=empty.title", "font": "pixel", "size": 32.5, "align": "center", "valign": "middle", "color": "#242932", "visible": "=empty"},
+        {"x": 62.5, "y": 212.5, "w": 515, "h": 145, "text": "=empty.hint", "font": "pixel", "size": 27.5, "align": "center", "valign": "middle", "color": "#515764", "visible": "=empty", "wrap": true, "maxLines": 3}
+      ]
+    }
+  }
+}
