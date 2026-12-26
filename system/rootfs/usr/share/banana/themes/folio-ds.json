@@ -3,6 +3,34 @@
   "folioDS": true,
   "base": "light",
   "accent": "#517693",
+  "icons": {
+    "nds": "folio-ds/nds.png",
+    "gba": "folio-ds/gba.png",
+    "cart": "folio-ds/cart.png",
+    "recently-played": "folio-ds/recent.png",
+    "picture": "folio-ds/picture.png",
+    "gear": "folio-ds/gear.png",
+    "moon": "folio-ds/moon.png",
+    "phone": "folio-ds/phone.png",
+    "music": "folio-ds/music.png",
+    "gamepad": "folio-ds/gamepad.png",
+    "search": "folio-ds/search.png",
+    "files": "folio-ds/files.png",
+    "book": "folio-ds/book.png",
+    "favorites": "folio-ds/star.png",
+    "tools": "folio-ds/tools.png",
+    "bshare": "folio-ds/bshare.png",
+    "bshare-accept": "folio-ds/bshare-accept.png",
+    "bshare-computer": "folio-ds/bshare-computer.png",
+    "bshare-decline": "folio-ds/bshare-decline.png",
+    "bshare-handheld": "folio-ds/bshare-handheld.png",
+    "bshare-phone": "folio-ds/bshare-phone.png",
+    "bshare-receive": "folio-ds/bshare-receive.png",
+    "bshare-send": "folio-ds/bshare-send.png",
+    "computer": "folio-ds/computer.png",
+    "recent": "folio-ds/recent.png",
+    "fav": "folio-ds/fav.png"
+  },
   "vars": {
     "month": "=rtc.month",
     "year": "=rtc.year",
@@ -115,13 +143,13 @@
             {"x": 5, "y": 5, "w": 467.5, "h": 102.5, "fill": "#f7f7fb"},
             {"x": 5, "y": 5, "w": 105, "h": 102.5, "fill": "#e8e9f1"},
             {"x": 107.5, "y": 5, "w": 2.5, "h": 102.5, "fill": "#b4b8c4"},
-            {"x": 15, "y": 17.5, "w": 80, "h": 80, "src": "=nds.played?either(nds.resumeLabel,nds.resumeArt,nds.icon):nds.icon", "fit": "pixelContain", "fallback": "=nds.icon"},
+            {"x": 15, "y": 17.5, "w": 80, "h": 80, "src": "=nds.icon", "fit": "pixelContain"},
             {
               "x": 117.5,
               "y": 10,
               "w": 347.5,
               "h": 92.5,
-              "text": "=nds.played?nds.resumeTitle:'Select a game'",
+              "text": "Nintendo DS",
               "font": "pixel",
               "size": 32.5,
               "align": "center",
@@ -148,7 +176,7 @@
               "visible": "=folioFocus==0"
             }
           ],
-          "onTap": "do:folio:card"
+          "onTap": "do:folio:library"
         },
         {
           "x": 80,
@@ -230,9 +258,9 @@
             {"x": 5, "y": 5, "w": 467.5, "h": 102.5, "fill": "#f7f7fb"},
             {"x": 5, "y": 5, "w": 105, "h": 102.5, "fill": "#e8e9f1"},
             {"x": 107.5, "y": 5, "w": 2.5, "h": 102.5, "fill": "#b4b8c4"},
-            {"x": 15, "y": 15, "w": 80, "h": 80, "src": "=nds.icon", "fit": "pixelContain"},
-            {"x": 115, "y": 10, "w": 350, "h": 55, "text": "Game Library", "font": "pixel", "size": 32.5, "align": "center", "valign": "middle", "color": "#242932"},
-            {"x": 115, "y": 60, "w": 350, "h": 40, "text": "=plural(nds.games,'game')", "font": "pixel", "size": 25, "align": "center", "valign": "middle", "color": "#515764"},
+            {"x": 15, "y": 17.5, "w": 80, "h": 80, "src": "folio-ds/cart.png", "fit": "pixelContain"},
+            {"x": 115, "y": 10, "w": 350, "h": 34, "text": "=nds.played?'Resume':'Game Library'", "font": "pixel", "size": 22.5, "align": "center", "valign": "middle", "color": "#515764"},
+            {"x": 115, "y": 43, "w": 350, "h": 60, "text": "=nds.played?nds.resumeTitle:plural(nds.games,'game')", "font": "pixel", "size": 28, "align": "center", "valign": "middle", "wrap": true, "maxLines": 2, "color": "#242932"},
             {
               "x": -5,
               "y": -5,
@@ -251,14 +279,14 @@
               "visible": "=folioFocus==3"
             }
           ],
-          "onTap": "do:folio:library"
+          "onTap": "do:folio:card"
         },
         {
           "x": 0,
           "y": 422.5,
           "w": 200,
           "h": 57.5,
-          "children": [{"x": 0, "y": 0, "w": 200, "h": 57.5, "text": "Search", "font": "pixel", "size": 27.5, "align": "center", "valign": "middle", "color": "#242932"}],
+          "children": [{"x": 17.5, "y": 3.75, "w": 50, "h": 50, "src": "folio-ds/search.png", "fit": "pixelContain"}],
           "onTap": "select"
         },
         {
@@ -266,7 +294,7 @@
           "y": 422.5,
           "w": 200,
           "h": 57.5,
-          "children": [{"x": 0, "y": 0, "w": 200, "h": 57.5, "text": "Settings", "font": "pixel", "size": 27.5, "align": "center", "valign": "middle", "color": "#242932"}],
+          "children": [{"x": 75, "y": 3.75, "w": 50, "h": 50, "src": "folio-ds/gear.png", "fit": "pixelContain"}],
           "onTap": "start"
         },
         {
@@ -274,9 +302,8 @@
           "y": 422.5,
           "w": 200,
           "h": 57.5,
-          "children": [{"x": 0, "y": 0, "w": 200, "h": 57.5, "text": "Resume", "font": "pixel", "size": 27.5, "align": "center", "valign": "middle", "color": "#242932"}],
-          "onTap": "do:folio:card",
-          "visible": "=nds.played>0"
+          "children": [{"x": 132.5, "y": 3.75, "w": 50, "h": 50, "src": "folio-ds/recent.png", "fit": "pixelContain"}],
+          "onTap": "do:folio:recent"
         }
       ]
     },

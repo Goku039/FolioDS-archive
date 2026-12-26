@@ -36,56 +36,15 @@ namespace banana::folio
 				rect(x - 5 + i * (w + 2.5), y - 5 + j * (h - 15), 7.5, 25, color);
 			}
 		}
-
-		// Hand-gridded glyphs. The colors identify sections even when a
-		// translated label needs to scroll.
-		void badge(const std::string& section, float cx, float cy, float dot = 5) const
-		{
-			int group = section == "Look & sound" ? 0 : section == "Sleep & power" || section == "Power" ? 1 :
-				section == "Nintendo DS" ? 2 : section == "Other systems" ? 3 : section == "Network" ? 4 : 5;
-			static constexpr uint32_t colors[] = {0x65cb83, 0x79afff, 0xffb558, 0xbda0f4, 0x5ccdd7, 0xf58b9c};
-			static const char* const glyphs[][16] = {
-				{
-					".......##.......", ".......##.......", "..##........##..", "..##..####..##..",
-					".....#wwww#.....", "....#wwwwww#....", "...#wwwwwwww#...", "##.#wwwwwwww#.##",
-					"##.#wwwwwwww#.##", "...#wwwwwwww#...", "....#wwwwww#....", ".....#wwww#.....",
-					"..##..####..##..", "..##........##..", ".......##.......", ".......##......."
-				}, {
-					"......###.......", "....##ww#.......", "...#www#....#...", "..#www#....###..",
-					".#wwww#.....#...", ".#wwww#.........", "#wwwww#.........", "#wwwww#.........",
-					"#wwwwww#........", "#wwwwwww##....##", ".#wwwwwwww####w#", ".#wwwwwwwwwwww#.",
-					"..#wwwwwwwwwww#.", "...#wwwwwwwww#..", "....##wwwww##...", "......#####....."
-				}, {
-					"..############..", ".#wwwwwwwwwwww#.", ".#w##########w#.", ".#w#bbbbbblb#w#.",
-					".#w#bbbbblbb#w#.", ".#w#bbbblbbb#w#.", ".#w##########w#.", "..############..",
-					".##############.", "#wwwwwwwwwwwwww#", "#ww##########ww#", "#w##bbbblbbb##w#",
-					"####bbblbbbb#w##", "#w##bblbbbbb##w#", "#ww##########ww#", ".##############."
-				}, {
-					"................", ".....###........", "........#.......", "........#.......",
-					"..############..", ".#wwwwwwwwwwww#.", ".#ww#wwwwwwwrw#.", "#ww###wwwwrwww#.",
-					"#www#wwwwwwwbww#", "#wwwwwwwwwbwwww#", "#wwww######wwww#", "#www#......#www#",
-					"#ww#........#ww#", ".##..........##.", "................", "................"
-				}, {
-					"................", ".....######.....", "...##########...", "..###......###..",
-					".##..........##.", "#....######....#", "...##########...", "..###......###..",
-					"...#..####..#...", ".....######.....", "....##....##....", "................",
-					".......##.......", "......####......", ".......##.......", "................"
-				}, {
-					".........####...", "........#ww#....", ".......#ww#.....", ".......#ww#....#",
-					".......#www####w", ".......#wwwwwww#", "......#wwwwwww#.", ".....#wwww####..",
-					"....#wwww#......", "...#wwww#.......", "..#wwww#........", ".#wwww#.........",
-					"#wwww#..........", "#w#w#...........", "#ww#............", ".##............."
-				}
-			};
-			const float x = cx - 10 * dot, y = cy - 10 * dot;
-			panel(x, y, 20 * dot, 20 * dot, colors[group]);
-			for (int j = 0; j < 16; ++j) for (int i = 0; i < 16; ++i)
-			{
-				char v = glyphs[group][j][i];
-				if (v == '.') continue;
-				uint32_t color = v == 'w' ? 0xffffff : v == 'b' ? 0x70b1eb : v == 'l' ? 0xcceeff : v == 'r' ? 0xed5254 : 0x30333d;
-				rect(x + (2 + i) * dot, y + (2 + j) * dot, dot, dot, color);
-			}
-		}
 	};
+
+	inline const char* groupSprite(const std::string& section)
+	{
+		if (section == "Nintendo DS") return "nds";
+		if (section == "Other systems") return "gba";
+		if (section == "Look & sound") return "picture";
+		if (section == "Network") return "phone";
+		if (section == "Sleep & power" || section == "Power") return "moon";
+		return "gear";
+	}
 }

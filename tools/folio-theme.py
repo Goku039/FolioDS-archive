@@ -25,10 +25,13 @@ def convert(original, color):
     theme = json.loads(BASE.read_text(encoding="utf-8"))
     restyle(theme)
     theme["name"] = "Folio DS " + color
-    for key in ("author", "fonts", "font", "accent", "colors", "icons"):
+    for key in ("author", "fonts", "font", "accent", "colors"):
         if key in original:
             theme[key] = original[key]
 
+    if color == "Blue":
+        theme["accent"] = "#58798f"
+    theme["icons"].update(original.get("icons", {}))
     theme["fonts"].update(regular=theme["fonts"]["nds"], medium=theme["fonts"]["nds"])
     root = f"DS {color} Hardware-assets/"
     theme["logo"] = root + "intro-nintendo-ds-logo.png"
@@ -65,6 +68,11 @@ def convert(original, color):
     theme["vars"].update(dMonth="=rtc.month", dDay="=rtc.day", calendarYear="=rtc.year")
     theme["screens"]["home"]["top"] = top
     theme["components"]["paper"]["children"] = original["screens"]["home"]["bottom"][:2]
+    bottom = theme["screens"]["home"]["bottom"]
+    # Match the pack's original cartridge, settings and end glyphs.
+    for panel, old, new in ((4, "cart", "icons/cartopenicon"), (6, "gear", "footer-ds"), (7, "recent", "footer-end")):
+        node = next(n for n in bottom[panel]["children"] if n.get("src") == f"folio-ds/{old}.png")
+        node.update(src=root + new + ".png", fit="contain")
     launch = original["screens"]["launch"]["bottom"][-1]
     theme["screens"]["launch"]["bottom"] = [{"use": "paper"}, launch]
     for key in ("launchMs", "cues"):
@@ -103,7 +111,10 @@ def main():
                     path = new + "sounds/" + event + ".wav"
                     theme.setdefault("sounds", {})[event] = path
                     dest.writestr(path, clip)
+                for sprite in sorted((BASE.parent / "folio-ds").glob("*.png")):
+                    dest.writestr(new + "hardware/" + sprite.name, sprite.read_bytes())
                 data = json.dumps(theme, ensure_ascii=False, indent=2).replace(old, new)
+                data = data.replace("folio-ds/", new + "hardware/")
                 dest.writestr(new[:-1] + ".json", data)
                 for name in src.namelist():
                     if not name.startswith(old) or name.endswith("/"):

@@ -192,7 +192,7 @@ namespace banana
 		std::vector<rnds::SysInfo> systems;
 		std::vector<rnds::GameInfo> games;
 		std::string clock, date;
-		int folioFocus = 0;	// card, favorites, recent, library
+		int folioFocus = 0;	// library, favorites, recent, card
 		mutable bool usesSeconds = false;
 		mutable std::tm local{};
 		mutable bool sampledTime = false;
@@ -1925,10 +1925,10 @@ namespace banana
 			else if (arg == "right") focus = 2;
 			else
 			{
-				if (arg == "card") focus = 0;
+				if (arg == "card") focus = 3;
 				else if (arg == "favorites") focus = 1;
 				else if (arg == "recent") focus = 2;
-				else if (arg == "library") focus = 3;
+				else if (arg == "library") focus = 0;
 				else if (arg != "open") return false;
 				const char* id = focus == 1 ? "favorites" : focus == 2 ? "recently-played" : "nds";
 				for (int i = 0; i < n; ++i)
@@ -1938,7 +1938,7 @@ namespace banana
 					src->selectSystem(i);
 					// The stock resume action falls back to game zero on a new
 					// card. Open the library instead until a game has been played.
-					return runAction(focus == 0 && d->systems[i].played ? "resume" : "open");
+					return runAction(focus == 3 && d->systems[i].played ? "resume" : "open");
 				}
 				return false;
 			}

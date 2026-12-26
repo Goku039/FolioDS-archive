@@ -2,6 +2,7 @@
 """Headless Folio DS regressions. Run after make -C ui host."""
 from datetime import datetime, timezone
 import os
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -52,6 +53,15 @@ def check(folder):
     assert image("start") != image("end")
     assert image("flash", "top") != image("end", "top")
 
+    # Keep the original hardware sprites in the image and off the newer
+    # isometric asset path. The same images supply Settings and the shelves.
+    icons = json.loads(FOLIO.read_text())["icons"]
+    for key in ("nds", "gba", "picture", "phone", "moon", "gear", "search", "cart", "recently-played"):
+        header = (FOLIO.parent / icons[key]).read_bytes()[:24]
+        assert header[16:24] == bytes.fromhex("0000002000000020"), key
+    assert "view 1" in run("press a; frame")
+    assert "Banana Kart DS.nds (system nds)" in run("press x; wait 1400; frame")
+
     # A non-DS favorite and a more recent GBA session must stay on disk
     # without taking over the DS card or showing up in search.
     with (data / "favorites.txt").open("a") as fp:
@@ -67,9 +77,9 @@ def check(folder):
     assert "Peel Quest.nds (system nds)" in log, log
     log = run("press right; press a; press down; press a; wait 1400; frame")
     assert "Peel Quest.nds (system nds)" in log, log
-    log = run("wait 600; frame; touch 1 300 350; press down; press a; wait 1400; frame")
+    log = run("wait 600; frame; touch 1 300 105; press down; press a; wait 1400; frame")
     assert "Monkey Puzzle League.nds (system nds)" in log, log
-    log = run("wait 600; frame; touch 1 300 105; wait 1400; frame")
+    log = run("wait 600; frame; touch 1 300 350; wait 1400; frame")
     assert "Banana Kart DS.nds (system nds)" in log, log
     assert "touch: key start" in run("frame; touch 1 320 445")
     assert "touch: key select" in run("frame; touch 1 70 445")
@@ -78,6 +88,28 @@ def check(folder):
     run("wait 1300; shot c", second=1)
     assert (folder / "a-top.png").read_bytes() == (folder / "b-top.png").read_bytes()
     assert (folder / "a-top.png").read_bytes() != (folder / "c-top.png").read_bytes()
+    # Favorites must not rewrite system pins. Simulate a card read error
+    # using a symlink loop, which even a privileged host cannot read.
+    pins = data / "favorite-systems.txt"
+    pins.write_text("snes\ngba\n")
+    favorites = data / "favorites.txt"
+    run("press y; press y; frame")
+    assert pins.read_text() == "snes\ngba\n"
+    assert "gba/Orchard Tactics.gba" in favorites.read_text()
+    assert "nds/Banana Kart DS.nds" in favorites.read_text()
+    saved = favorites.read_bytes()
+    favorites.rename(data / "favorites.keep")
+    favorites.symlink_to(favorites.name)
+    log = run("press y; press y; frame")
+    assert "disabling writes" in log and favorites.is_symlink(), log
+    favorites.unlink()
+    (data / "favorites.keep").rename(favorites)
+    # A full or unavailable destination must roll back the on-screen star.
+    (data / "favorites.txt.new").mkdir()
+    log = run("press y; wait 1000; frame; wait 1000; shot before; press y; wait 1000; shot after")
+    assert "favorite unchanged" in log and favorites.read_bytes() == saved, log
+    assert image("before") == image("after")
+    (data / "favorites.txt.new").rmdir()
     for name in ("playstats.tsv", "favorites.txt"):
         (data / name).write_text("")
     log = run("press a; wait 1400; frame")

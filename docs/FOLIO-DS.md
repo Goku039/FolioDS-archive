@@ -1,6 +1,6 @@
 # Folio DS for the Anbernic RG DS Plus
 
-This branch adds an opt-in DS launcher to BananaOS. It is a development build. There is no tested Folio firmware image or migration package yet. Upstream download links and update feeds still point to BananaOS.
+This branch adds an opt-in DS launcher to BananaOS and includes the v0.8.1 release fixes. It is a development build. There is no tested Folio firmware image or migration package yet. Upstream download links and update feeds still point to BananaOS.
 
 ## Try the launcher on a computer
 
@@ -36,7 +36,8 @@ On a build from this branch, choose **Settings → Look & sound → Theme → Fo
 | L / R | Favorites / Recent | Previous / next initial |
 | START / SELECT | Settings / Search | Settings / Search |
 
-Tap a home panel to open it. Tap a game to select it and tap the selection to launch. The card panel uses the most recently played DS title. With no play history it opens the library. Resuming a saved session depends on the emulator's Quick resume setting. Favorites and Recent occupy the two middle positions. PictoChat and Download Play are outside this build.
+Tap **Nintendo DS** at the top for the library or **Resume** at the bottom for the last game. The footer opens search, settings and recent games. The front-facing DS and purple GBA are the 32-pixel sprites from BananaOS before commit `4339e9da`. Folio keeps these and the associated interface sprites in its own theme directory. Other themes keep their existing icon sets.
+Tap a game to select it and tap the selection to launch. The card panel uses the most recently played DS title. With no play history it opens the library. Resuming a saved session depends on the emulator's Quick resume setting. Favorites and Recent occupy the two middle positions. PictoChat and Download Play are outside this build.
 
 The launcher reads the existing DS nickname, game icons, artwork, play statistics and local time. A theme opts into DS shelves with `"folioDS": true`. Search, favorites and recent games operate on those shelves. The calendar uses numeric `rtc.year`, `rtc.month` and `rtc.day` fields independent of the display date format. The clock has `rtc.hour`, `rtc.minute` and `rtc.second`. Reading seconds schedules a redraw on the next tick. The theme also has `dsOwner`, `folioFocus` and the named shelf fields `nds.*`, `favorites.*` and `recent.*`.
 
@@ -67,6 +68,10 @@ The converter uses the supplied logo, screen layers and typeface. To use the fou
 Extract the ZIP into `banana/themes/` on the data card of a Folio development build. Keep each JSON file beside its matching asset directory, then select the colour in the theme picker. The ZIP contains theme assets only.
 
 These layouts require the launcher changes on this branch. Stock BananaOS and the upstream web editor lack the Folio actions and clock fields. Keep third-party packs local unless redistribution is permitted.
+
+## Stability checks
+
+Run `python3 ui/tests/folio.py` with the headless binary. This covers the two-screen launcher, both emulator submenus, touch and button navigation, empty cards, favorites, read errors and failed writes. The test also runs under `make test`. Run `python3 -I system/tests/gpt-test.py` to check the v0.8.1 partition layout on test images. Installing an OTA update does not rewrite an older card’s partition table.
 
 ## Before releasing firmware
 

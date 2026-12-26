@@ -1736,7 +1736,7 @@ namespace banana
 					{ "boxart_top_sys", "Top screen per system" },
 					{ "boxart_bottom_sys", "Bottom screen per system" },
 				{ "sys_reset", "Reset options" },
-				{ "theme_options", "Theme options", "accent" },
+				{ "theme_options", "Theme options", "" },	// a submenu, not the accent selector (#618)
 				{ "screens_page", "Screens" },
 				{ "sound_page", "Sound", "sounds" },
 				{ "home_row", "Home row" },
@@ -2783,15 +2783,21 @@ namespace banana
 			if (!b.empty() && !b.alpha && box > 0)
 			{
 				float k = (float)box / std::max(b.w, b.h);
-				b = rnds::resize(b, std::max(1, (int)std::lround(b.w * k)), std::max(1, (int)std::lround(b.h * k)));
+				if (!rnds::themeFiles.folioDS)
+					b = rnds::resize(b, std::max(1, (int)std::lround(b.w * k)), std::max(1, (int)std::lround(b.h * k)));
 				c.tex = be->upload(b, false);
 			}
 			it = put(key, c, b);
 		}
 		const Cached& c = keep(it);
 		if (!c.tex) return false;
-		float dx = centred ? X(x) - c.tex->w / 2.0f : X(x) + (box - c.tex->w) / 2.0f;
-		be->draw(c.tex, std::round(dx), std::round(X(y) + (box - c.tex->h) / 2.0f), (float)c.tex->w, (float)c.tex->h, Color(1, 1, 1, 1));
+		// Folio draws the original pixel texture at the nearest integer scale.
+		// Other themes have already been resampled to their display size above.
+		int k = rnds::themeFiles.folioDS ? std::max(1, box / std::max(c.tex->w, c.tex->h)) : 1;
+		float fit = std::min((float)k, (float)box / std::max(c.tex->w, c.tex->h));
+		float w = std::round(c.tex->w * fit), h = std::round(c.tex->h * fit);
+		be->draw(c.tex, std::round(X(x) + ((centred ? 0 : box) - w) / 2),
+			std::round(X(y) + (box - h) / 2), w, h, Color(1, 1, 1, 1));
 		return true;
 	}
 
@@ -3139,7 +3145,7 @@ namespace banana
 			paper.rect(37.5, 62.5, 565, 52.5, 0xe1e4e9);
 			paper.rect(37.5, 115, 565, 2.5, 0x91959c);
 			center("Settings", 32, 320, 70, 540, false);
-			paper.badge(groups[g0], 120, 207);
+			iconCentred(folio::groupSprite(groups[g0]), 120, 159, 3);
 			textFit(groups[g0], true, 34, 205, 167, 365, ink, true);
 			char count[40];
 			snprintf(count, sizeof count, "%d settings", groupEnd(g0) - groupStart(g0));
@@ -3159,7 +3165,8 @@ namespace banana
 				float x = 18 + (g % 3) * 204, y = 82 + (g / 3) * 166;
 				bool chosen = g == gsel;
 				paper.panel(x, y, 196, 158, chosen ? 0xffffff : 0xeff0f4, chosen);
-				paper.badge(groups[g], x + 98, y + 62);
+				paper.rect(x + 7.5, y + 108, 181, 2.5, 0xb4b8c4);
+				iconCentred(folio::groupSprite(groups[g]), x + 98, y + 10, 3);
 				center(groups[g], rnds::themeFiles.fontMedium.empty() ? 21 : 24, x + 98, y + 119, 180, chosen);
 			}
 			face("B", "Close", 18, 196);
@@ -3439,7 +3446,7 @@ namespace banana
 		// the header (icon, section, name, value) kept tight so the help under it has ten lines (user feedback 2026-10-25: the
 		// Shader row's was cut at seven)
 		if (rnds::themeFiles.folioDS)
-			folio::Paper{*be, s}.badge(sectionPath(cur.section).front(), 98, HEAD_ICON_Y + 48);
+			icon(cur.icon == "gamepad" ? "gba" : cur.icon, 50, HEAD_ICON_Y, 3);
 		else icon(cur.icon, 50, HEAD_ICON_Y, 3);
 		text(cur.section, true, 17, 170, HEAD_SECTION_Y, p.muted, true, 1.4f);
 		textFit(cur.label, true, 30, 170, HEAD_LABEL_Y, 420, p.ink, true);
