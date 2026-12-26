@@ -6,7 +6,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 using banana::playtimeApp;
-using banana::readPlayStats;
+using banana::readCardText;
 static int fails;
 static void expect(bool got, bool want, const char* what) { if (got != want) { fprintf(stderr, "FAIL %s: %d, not %d\n", what, got, want); fails++; } }
 int main()
@@ -30,16 +30,16 @@ int main()
 	char dir[] = "/tmp/playtime-test-XXXXXX";
 	if (!mkdtemp(dir)) { fprintf(stderr, "FAIL no temporary folder\n"); return 1; }
 	std::string d = dir, text = "x";
-	expect(readPlayStats(d + "/playstats.tsv", text), true, "no playstats.tsv yet is read");
+	expect(readCardText(d + "/playstats.tsv", text), true, "no playstats.tsv yet is read");
 	expect(text.empty(), true, "...as no play times");
 	FILE* f = fopen((d + "/playstats.tsv").c_str(), "w");
 	fputs("nds/Peel Quest.nds\t12\t3600\t1700000000\n", f);
 	fclose(f);
-	expect(readPlayStats(d + "/playstats.tsv", text), true, "playstats.tsv is read");
+	expect(readCardText(d + "/playstats.tsv", text), true, "playstats.tsv is read");
 	expect(text == "nds/Peel Quest.nds\t12\t3600\t1700000000\n", true, "...whole");
 	mkdir((d + "/unreadable.tsv").c_str(), 0755);
 	text = "x";
-	expect(readPlayStats(d + "/unreadable.tsv", text), false, "a playstats.tsv that can't be read isn't taken as empty");
+	expect(readCardText(d + "/unreadable.tsv", text), false, "a playstats.tsv that can't be read isn't taken as empty");
 	expect(text.empty(), true, "...and gives no text");
 	unlink((d + "/playstats.tsv").c_str());
 	rmdir((d + "/unreadable.tsv").c_str());

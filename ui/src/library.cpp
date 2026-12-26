@@ -385,27 +385,35 @@ namespace banana
 
 	void Library::loadState()
 	{
-		favGames.clear(); favSystems.clear();
 		std::string ln;
+		// A missing file is a fresh card. A failed read is not permission
+		// to replace a collection with only the next game that gets starred.
+		auto readFavorites = [&](const char* file, std::set<std::string>& values)
 		{
-			std::ifstream f(dataDir + "/favorites.txt");
-			while (std::getline(f, ln)) if (!trim(ln).empty()) favGames.insert(trim(ln));
-		}
-		{
-			std::ifstream f(dataDir + "/favorite-systems.txt");
-			while (std::getline(f, ln)) if (!trim(ln).empty()) favSystems.insert(trim(ln));
-		}
+			std::string text;
+			if (!readCardText(dataDir + "/" + file, text))
+			{
+				fprintf(stderr, "banana-ui: %s can't be read (%s), keeping previous favorites and disabling writes\n", file, strerror(errno));
+				return false;
+			}
+			std::istringstream f(text);
+			values.clear();
+			while (std::getline(f, ln)) if (!trim(ln).empty()) values.insert(trim(ln));
+			return true;
+		};
+		gamesRead = readFavorites("favorites.txt", favGames);
+		systemsRead = readFavorites("favorite-systems.txt", favSystems);
 		{
 			// <system>/<rel> TAB plays TAB seconds TAB last (epoch) [TAB achievements unlocked TAB total]. A file that is
 			// there and can't be read keeps the play times read before (none at the first read: then saveStats leaves the
 			// file alone until a read works), so the next game's end doesn't write the others away (#442)
 			std::string text;
-			if (!readPlayStats(dataDir + "/playstats.tsv", text))
+			statsRead = readCardText(dataDir + "/playstats.tsv", text);
+			if (!statsRead)
 				fprintf(stderr, "banana-ui: playstats.tsv can't be read (%s): the play times read before are kept\n", strerror(errno));
 			else
 			{
 				stats.clear();
-				statsRead = true;
 				std::stringstream f(text);
 				while (std::getline(f, ln))
 				{
@@ -459,15 +467,17 @@ namespace banana
 
 	// written beside and renamed over, so a power cut leaves the old file or the new one (and a full card, a write
 	// that fell short: the old one, not the short copy over it)
-	static void writeAtomic(const std::string& path, const std::string& body)
+	static bool writeAtomic(const std::string& path, const std::string& body)
 	{
 		std::string tmp = path + ".new";
 		FILE* f = fopen(tmp.c_str(), "w");
-		if (!f) return;
+		if (!f) return false;
 		bool ok = fwrite(body.data(), 1, body.size(), f) == body.size();
 		ok &= fflush(f) == 0 && fsync(fileno(f)) == 0;
 		ok &= fclose(f) == 0;
-		if (!ok || rename(tmp.c_str(), path.c_str()) != 0) unlink(tmp.c_str());
+		if (ok && rename(tmp.c_str(), path.c_str()) == 0) return true;
+		unlink(tmp.c_str());
+		return false;
 	}
 
 	void Library::setGameTitles(const std::string& key, const std::string& name, const std::string& sort)
@@ -483,18 +493,23 @@ namespace banana
 		scan();
 	}
 
-	void Library::saveFavs()
+	// Save only the collection being changed. A failed write must not
+	// leave a star on screen for a change lost on the next scan.
+	static bool toggleFavorite(const std::string& path, std::set<std::string>& values, const std::string& key)
 	{
-		std::string a, b;
-		for (auto& g : favGames) a += g + "\n";
-		for (auto& s : favSystems) b += s + "\n";
-		writeAtomic(dataDir + "/favorites.txt", a);
-		writeAtomic(dataDir + "/favorite-systems.txt", b);
+		bool added = values.insert(key).second;
+		if (!added) values.erase(key);
+		std::string body;
+		for (const auto& value : values) body += value + "\n";
+		if (writeAtomic(path, body)) return true;
+		if (added) values.erase(key); else values.insert(key);
+		fprintf(stderr, "banana-ui: couldn't save %s, favorite unchanged\n", path.c_str());
+		return false;
 	}
 
 	void Library::saveStats()
 	{
-		if (!statsRead)	// playstats.tsv was there and never read: written now, it would hold only this play (#442)
+		if (!statsRead)	// wait for a complete read after any failed scan (#442)
 		{
 			fprintf(stderr, "banana-ui: playstats.tsv not written: it couldn't be read yet\n");
 			return;
@@ -1473,8 +1488,8 @@ namespace banana
 	{
 		if (sys < 0 || sys >= (int)shelves.size() || shelves[sys].apps) return;	// (the Apps tile stays last)
 		const std::string& id = shelves[sys].def.id;
-		if (!favSystems.erase(id)) favSystems.insert(id);
-		saveFavs();
+		if (dsOnly || !systemsRead) return;
+		if (!toggleFavorite(dataDir + "/favorite-systems.txt", favSystems, id)) return;
 		changed = true;
 	}
 
@@ -1485,10 +1500,9 @@ namespace banana
 		Game* g = sourceOf(lib, game, &sys);
 		if (!g) return;
 		std::string key = shelves[sys].def.id + "/" + g->rel;
-		g->fav = !g->fav;
-		if (g->fav) favGames.insert(key); else favGames.erase(key);
+		if (!gamesRead || !toggleFavorite(dataDir + "/favorites.txt", favGames, key)) return;
+		g->fav = favGames.count(key) != 0;
 		if (shelves[lib].favorites) shelves[lib].games[game].fav = g->fav;
-		saveFavs();
 		changed = true;
 	}
 

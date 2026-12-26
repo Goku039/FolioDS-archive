@@ -197,6 +197,7 @@ namespace banana
 		std::vector<SystemDef> defs;
 		std::vector<Shelf> shelves;
 		std::map<std::string, Look> looks;
+		bool gamesRead = false, systemsRead = false;	// safe to write after the most recent scan
 		std::set<std::string> favGames, favSystems;	// "<system>/<rel>", system ids
 		std::set<std::string> hidden;				// system ids the Store took off the menu (its built-in apps removed)
 		// System > Parental controls on (parental.h): only the allowed games, no app or empty system on the row
@@ -205,7 +206,7 @@ namespace banana
 		std::vector<parental::GameRef> everything;	// every game, whatever the controls (the Allowed games page)
 		struct Stat { int plays = 0; long seconds = 0; time_t last = 0; int achA = -1, achB = 0; };
 		std::map<std::string, Stat> stats;			// "<system>/<rel>"
-		bool statsRead = false;					// playstats.tsv read (or not there yet) at least once (#442)
+		bool statsRead = false;					// playstats.tsv read (or not there yet) on the most recent scan (#442)
 		std::map<std::string, Titles> titles;
 		boxart::Prefs artPrefs;				// which source's cover each screen shows (Settings > System > Box art)
 		std::set<std::string> matched;				// "<system>/<file name without .ext>": a cover picked by name (#28)		// "<system>/<rel>": the game page's name and sort title
@@ -225,7 +226,6 @@ namespace banana
 		void loadLooks();
 		void loadState();
 		std::string storeDir() const;
-		void saveFavs();
 		void saveStats();
 		Look lookOf(const std::string& id) const;
 		void groupRows();

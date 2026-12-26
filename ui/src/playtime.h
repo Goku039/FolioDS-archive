@@ -19,10 +19,10 @@ namespace banana
 		return r == "portmaster.sh";
 	}
 
-	// playstats.tsv's text, read whole (#442). True with an empty text when there is no file yet (a new card); false when
+	// Play time and favorites, read whole (#442). True with an empty text when there is no file yet (a new card); false when
 	// the file is there and couldn't be read (an I/O error, the card gone for a moment): the caller then keeps the play
 	// times it has and doesn't write the file over, which before left only the last game's time in it
-	inline bool readPlayStats(const std::string& path, std::string& text)
+	inline bool readCardText(const std::string& path, std::string& text)
 	{
 		text.clear();
 		FILE* f = fopen(path.c_str(), "r");
