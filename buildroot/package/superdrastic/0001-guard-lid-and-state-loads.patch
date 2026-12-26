@@ -1,0 +1,196 @@
+Subject: [PATCH] Recover missed hinge releases and guard managed DSS loads
+
+Check the current switch while the emulated hinge is held. For managed
+loads, check the DSS header and zlib stream, count only successful read
+opens, and wait for a successful undo save. Keep quit and resume serialized.
+Check read and flush errors before promoting cross-filesystem saves.
+
+Upstream-Status: Pending
+
+diff --git a/src/lid.c b/src/lid.c
+index 8776d14..8cffb08 100644
+--- a/src/lid.c
++++ b/src/lid.c
+@@ -130,6 +130,16 @@ void lid_poll(void) {
+                 dsflip_log("[lid] %s\n", closed ? "shut: the DS's lid closes" : "open: the DS's lid opens");
+                 dsflip_control(hinge, closed);
+             }
++    /* A grab during suspend or an evdev overflow can hide the open event.
++     * Only reconcile a hinge we pressed. Never guess on an ioctl failure. */
++    if (closed && lid_fd >= 0) {
++        unsigned long state = 0;
++        if (ioctl(lid_fd, EVIOCGSW(sizeof state), &state) > 0 && !bit(&state, SW_LID)) {
++            closed = 0;
++            dsflip_log("[lid] recovered missed lid open\n");
++            dsflip_control(hinge, 0);
++        }
++    }
+     vol_drain();
+     int home = home_fd >= 0 && home_released();       /* on release */
+     if (home) { dsflip_log("[lid] HOME: the menu\n"); menu_home(); }
+diff --git a/src/menu.c b/src/menu.c
+index 958b42a..c5fe98e 100644
+--- a/src/menu.c
++++ b/src/menu.c
+@@ -1203,6 +1203,7 @@ static void do_save(int n) {
+     else last_slot = n;
+     play(SND_SELECT); close_menu();
+ }
++void menu_undo_ready(int ready) { undo_ok = ready; }
+ static void do_load(int n) {
+     char p[700], m[64];
+     if (n < 0) { snprintf(p, sizeof p, "%s", undo_path); snprintf(m, sizeof m, "Back to before the load"); }
+@@ -1210,10 +1211,11 @@ static void do_load(int n) {
+     busy(n < 0 ? "Undoing the load" : "Loading");
+     /* DraStic runs to take the presses; its frames and sound stay hidden until the state is in (resume.c clears it) */
+     dsflip_hold = 1; audio_mute(1);
+-    if (resume_menu_load(p, n >= 0 ? undo_path : 0, m, n >= 0 ? "Wrong one? Load, then Y undoes it" : gtitle)) {
++    int err = resume_menu_load(p, n >= 0 ? undo_path : 0, m, n >= 0 ? "Wrong one? Load, then Y undoes it" : gtitle);
++    if (err) {
+         dsflip_hold = 0; audio_mute(0);
+-        dsflip_toast("Couldn't load", "DraStic's Load state control has no button", 0xff7a4a, 4000);
+-    } else { if (n >= 0) { undo_ok = 1; last_slot = n; } else undo_ok = 0; }
++        dsflip_toast("Couldn't load", err == -2 ? "Missing or damaged state" : "Check the save and load buttons", 0xff7a4a, 4000);
++    } else { if (n >= 0) { undo_ok = 0; last_slot = n; } else undo_ok = 0; }
+     play(SND_SELECT); close_menu();
+ }
+ static void activate(void) {
+diff --git a/src/resume.c b/src/resume.c
+index e7b39d3..83a3b35 100644
+--- a/src/resume.c
++++ b/src/resume.c
+@@ -31,6 +31,39 @@
+ #include <sys/stat.h>
+ #include <time.h>
+ #include <unistd.h>
++#include <zlib.h>
++
++void menu_undo_ready(int ready);
++
++/* The same DSS header and zlib stream the slot thumbnails use in menu.c.
++ * Check through the stream checksum, with bounded work and no full-state buffer.
++ * Only run before a managed load, never in the per-frame path. */
++static int state_readable(const char *path) {
++    struct stat st;
++    if (stat(path, &st) || !S_ISREG(st.st_mode) || st.st_size <= 0x44) return 0;
++    FILE *f = fopen(path, "rb");
++    if (!f) return 0;
++    unsigned char header[0x44], in[16384], out[16384];
++    z_stream z = {0};
++    int ok = 0;
++    if (fread(header, 1, sizeof header, f) == sizeof header &&
++        !memcmp(header, "DraStic-SaveState", 17) && inflateInit(&z) == Z_OK) {
++        int rc = Z_OK;
++        while (rc == Z_OK && z.total_out < 64u * 1024 * 1024 && z.total_in < 64u * 1024 * 1024) {
++            if (!z.avail_in) {
++                z.next_in = in;
++                z.avail_in = fread(in, 1, sizeof in, f);
++            }
++            z.next_out = out;
++            z.avail_out = sizeof out;
++            rc = inflate(&z, Z_NO_FLUSH);
++        }
++        ok = rc == Z_STREAM_END && !ferror(f);
++        inflateEnd(&z);
++    }
++    fclose(f);
++    return ok;
++}
+
+ void dsflip_log(const char *fmt, ...);
+ void cpugov_boost(int ms);
+@@ -71,7 +104,11 @@ static void hotkey_toast(const char *what, int digit) {
+ }
+ /* a slot file DraStic opened for reading, while a press of its load state button is fresh */
+ static void hotkey_load_seen(const char *p, int reading) {
+-    if (!reading || m_loading || loading || !is_slot(p) || frames - hk_load_at > 300) return;
++    if (!reading || !is_slot(p)) return;
++    /* access/stat and failed opens must not consume the only resume file. */
++    if (m_loading) { m_redirs = 1; return; }
++    if (loading) { load_redirects = 1; return; }
++    if (frames - hk_load_at > 300) return;
+     if (hk_load_slot < 0) { hk_load_slot = slot_digit(p); hk_load_seen = frames; }
+ }
+
+@@ -86,10 +123,12 @@ static int is_slot(const char *p) {
+
+ /* ---- DraStic's file calls ---- */
+ static int move_file(const char *a, const char *b) {
+-    char tmp[600]; snprintf(tmp, sizeof tmp, "%s.new", b);
++    char tmp[sizeof m_save_to + 4]; snprintf(tmp, sizeof tmp, "%s.new", b);
+     FILE *in = fopen(a, "rb"), *out = in ? fopen(tmp, "wb") : 0; char buf[65536]; size_t n; int bad = !out;
+     while (!bad && (n = fread(buf, 1, sizeof buf, in)) > 0) bad = fwrite(buf, 1, n, out) != n;
++    if (in && ferror(in)) bad = 1;
+     if (in) fclose(in);
++    if (!bad && (fflush(out) || fsync(fileno(out)))) bad = 1;
+     if (out && fclose(out)) bad = 1;
+     if (bad) { unlink(tmp); errno = EIO; return -1; }
+     int (*ren)(const char *, const char *) = (int (*)(const char *, const char *))dlsym(RTLD_NEXT, "rename");
+@@ -102,9 +141,9 @@ static int move_file(const char *a, const char *b) {
+ static const char *redirect_load(const char *p, const char *call) {
+     if (trace && p && strstr(p, ".dss")) dsflip_log("[resume] %s %s\n", call, p);
+     if (p && strstr(p, ".dss")) cpugov_boost(2000);   /* a savestate being written or read: full clock (cpugov.c) */
+-    if (m_loading && is_slot(p)) { if (!m_redirs++) dsflip_log("[menu] loading %s instead of %s\n", m_load_from, p); return m_load_from; }
++    if (m_loading && is_slot(p)) { if (!m_redirs) dsflip_log("[menu] loading %s instead of %s\n", m_load_from, p); return m_load_from; }
+     if (!loading || !is_slot(p)) return p;
+-    if (!load_redirects++) dsflip_log("[resume] loading the resume state instead of %s\n", strrchr(p, '/') ? strrchr(p, '/') + 1 : p);
++    if (!load_redirects) dsflip_log("[resume] loading the resume state instead of %s\n", strrchr(p, '/') ? strrchr(p, '/') + 1 : p);
+     return resume_path;
+ }
+ int rename(const char *a, const char *b) {
+@@ -268,7 +307,7 @@ void resume_frame(void) {
+         if (!quit_saves) quit_kill();
+         on_usr1(SIGUSR1);
+     }
+-    if (want_save && !saving) {
++    if (want_save && !resume_menu_busy()) {
+         saving = 1; want_save = 0;
+         dsflip_log("[resume] quit requested: saving a resume state\n");
+         audio_mute(1);                                 /* (the game runs on for the save: silent, as the menu's quit) */
+@@ -302,7 +341,7 @@ int resume_exit_combo(int *start, int *select, int *menu, int *menu2) {
+     *start = btn_start; *select = btn_select; *menu = btn_menu; *menu2 = btn_menu2;
+     return exit_combo && btn_start >= 0;
+ }
+-int resume_menu_busy(void) { return m_saving || m_loading || m_load_next[0] || saving; }
++int resume_menu_busy(void) { return m_saving || m_loading || m_load_next[0] || saving || want_load || loading; }
+ /* press a DraStic control's button (held 40 frames, after any press before it) */
+ void resume_press(int b) {
+     if (b < 0) return;
+@@ -325,7 +364,8 @@ static void start_load(void) {
+ /* load path; with backup, the game as it is goes there first (the menu's undo). dsflip_hold and audio_mute are
+  * cleared once the state is in. */
+ int resume_menu_load(const char *path, const char *backup, const char *msg, const char *msg2) {
+-    if (btn_load < 0 || resume_menu_busy()) return -1;
++    if (btn_load < 0 || (backup && btn_save < 0) || resume_menu_busy()) return -1;
++    if (strlen(path) >= sizeof m_load_next || !state_readable(path)) return -2;
+     snprintf(m_load_next, sizeof m_load_next, "%s", path); snprintf(m_msg, sizeof m_msg, "%s", msg ? msg : ""); snprintf(m_msg2, sizeof m_msg2, "%s", msg2 ? msg2 : "");
+     if (backup && btn_save >= 0) {
+         snprintf(m_save_to, sizeof m_save_to, "%s", backup);
+@@ -349,8 +389,13 @@ static void menu_jobs(void) {
+     if (m_saving && (m_saved || frames - m_t > 300)) {          /* written, failed, or nothing after 5 s */
+         int ok = m_saved == 1; m_saving = 0;
+         if (m_load_next[0]) {                                     /* that was the undo copy: now the load */
+-            if (!ok) dsflip_log("[menu] the undo copy couldn't be saved: loading anyway\n");
+-            start_load();
++            menu_undo_ready(ok);
++            if (ok) start_load();
++            else {
++                m_load_next[0] = 0;
++                dsflip_hold = 0; audio_mute(0);
++                dsflip_toast("Couldn't load", "Undo save failed", 0xff7a4a, 3000);
++            }
+         } else dsflip_toast(ok ? m_msg : "Couldn't save", ok ? m_msg2 : "DraStic didn't write the savestate", ok ? 0x3aa0ff : 0xff7a4a, 2500);
+     }
+     if (m_loading) {
+@@ -378,7 +423,10 @@ void resume_start(void) {
+     struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_handler = on_usr1; sigaction(SIGUSR1, &sa, 0);
+     const char *l = getenv("DSFLIP_RESUME_LOAD");
+     int have = access(resume_path, R_OK) == 0;
+-    if (l && *l == '1' && have && btn_load >= 0) { want_load = 1; load_at_frame = 120; }   /* 2 s in: the game runs */
++    if (l && *l == '1' && have && btn_load >= 0) {
++        if (state_readable(resume_path)) { want_load = 1; load_at_frame = 120; }
++        else dsflip_log("[resume] skipped damaged or unreadable state: %s\n", resume_path);
++    }   /* 2 s in: the game runs */
+     dsflip_log("[resume] quit-with-save on SIGUSR1%s (save = button %d, load = button %d)%s\n",
+                quit_saves ? "" : " only", btn_save, btn_load,
+                want_load ? ", resuming this session" : have ? ", a resume state exists but isn't loaded" : "");

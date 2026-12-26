@@ -76,3 +76,17 @@ Run `python3 ui/tests/folio.py` with the headless binary. This covers the two-sc
 ## Before releasing firmware
 
 Test theme switching, empty and populated cards, touch alignment, both DS emulators, saves, lid sleep, power reporting, network access and rollback on an RG DS Plus. Configure and test a separate update channel before distributing images.
+
+## SuperDrastic stability work
+
+The SuperDrastic package patch targets the source revision in `buildroot/package/superdrastic/superdrastic.mk`. Rebuild the package from a clean source directory after adding or changing the patch. Run the host regressions with a C compiler, zlib headers and a clone containing the pinned commit.
+
+```sh
+sh tools/tests/folio-superdrastic.sh /path/to/SuperDrastic
+```
+
+* When a game has received a lid close, compare the emulated hinge with the Linux switch. Release the hinge on a confirmed open even if its input event went missing during sleep. A failed query leaves the hinge alone.
+* Check the DSS header and compressed stream before a menu load or quick resume. This assumes the same DSS format as the thumbnail reader. Older formats and streams exceeding the 64 MiB input or output limits may be rejected. The check cannot establish game compatibility or prove that DraStic restored a state.
+* Count a successful read open instead of a file lookup. A failed open alone cannot consume the resume file. Serialize automatic resume and quit saves, abort a load if its undo backup fails and check cross-filesystem copies before replacing the destination.
+
+These changes apply to SuperDrastic. Direct emulator hotkeys bypass the menu preflight. A real sleep cycle, a long session on battery and charging, an in-game save, undo and quick resume all need RG DS Plus testing. Use disposable saves. Record whether the game, the in-game menu or the whole device stops responding. Collect `banana/logs/sleep.log` and relevant files under `banana/logs/superdrastic/` after a clean shutdown if available.

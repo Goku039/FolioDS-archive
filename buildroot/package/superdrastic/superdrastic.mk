@@ -4,14 +4,14 @@
 #
 ################################################################################
 
-# Built from source (its build.sh, with Buildroot's GCC instead of clang). It links libdrm only; EGL/GLES (shaders),
-# ALSA, libcurl and zlib are loaded at run time when present.
+# Built from source (its build.sh, with Buildroot's GCC instead of clang). It links libdrm and zlib; EGL/GLES (shaders),
+# ALSA and libcurl are loaded at run time when present.
 SUPERDRASTIC_VERSION = 38ddea84c8326b3ef298afa0307957fb971e5e39
 SUPERDRASTIC_SITE = https://github.com/Bananalinux/SuperDrastic.git
 SUPERDRASTIC_SITE_METHOD = git
 SUPERDRASTIC_LICENSE = MIT
 SUPERDRASTIC_LICENSE_FILES = LICENSE THIRD_PARTY.md
-SUPERDRASTIC_DEPENDENCIES = libdrm host-python3
+SUPERDRASTIC_DEPENDENCIES = libdrm zlib host-python3
 
 SUPERDRASTIC_RC = src/third_party/rcheevos
 # Without Buildroot's large-file defines: resume.c interposes both open and open64 (fopen and fopen64), and with
@@ -38,7 +38,7 @@ define SUPERDRASTIC_BUILD_CMDS
 				-DDSFLIP_VERSION="\"'"$$DS_VER"'\"" -DRC_DISABLE_LUA -DRC_CLIENT_SUPPORTS_HASH \
 				-I$(STAGING_DIR)/usr/include/libdrm -I$(SUPERDRASTIC_RC)/include -I$(SUPERDRASTIC_RC)/src -Isrc/third_party/stb \
 				-c "$$1" -o "$$out"' _ {} && \
-		$(TARGET_CC) $(SUPERDRASTIC_CFLAGS) -O2 -shared -fPIC -o libsuperdrastic.so obj/*.o $(TARGET_LDFLAGS) -ldrm -lpthread -lm
+		$(TARGET_CC) $(SUPERDRASTIC_CFLAGS) -O2 -shared -fPIC -o libsuperdrastic.so obj/*.o $(TARGET_LDFLAGS) -ldrm -lz -lpthread -lm
 endef
 
 define SUPERDRASTIC_INSTALL_TARGET_CMDS
