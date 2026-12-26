@@ -21,6 +21,59 @@ def restyle(node):
             restyle(child)
 
 
+def original_home(theme, original, root):
+    """Use the Original DS deck with four stable DS-only destinations."""
+    deck = original["screens"]["home"]["bottom"]
+    if len(deck) != 19 or not deck[2].get("src", "").endswith("bottom-home-panels-overlay.png"):
+        raise ValueError("Missing DS Original panel artwork")
+    old = theme["screens"]["home"]["bottom"]
+    result = [*deck[:2], dict(deck[2], visible="=true", opacity=1)]
+    for key in ("smooth", "with"):
+        result[-1].pop(key, None)
+
+    def image(name, x, y, w, h, fit="fill"):
+        return dict(x=x, y=y, w=w, h=h, src=root + name + ".png", fit=fit)
+
+    for index, (x, y, width) in enumerate(((82, 62, 473), (82, 182, 233),
+                                           (322, 182, 233), (82, 302, 473))):
+        source = old[index + 1]
+        icon, label = source["children"][6:8]
+        cells = []
+        if width == 473:
+            cells.append(image("top-active-text-panel", 0, 0, 473, 114))
+        if index == 0:
+            cells += [dict(icon, x=19, y=17, w=80, h=80, fit="pixelContain"),
+                      dict(label, x=124, y=32, w=335, h=50, size=42, spacing=0.45)]
+        elif index < 3:
+            cells += [dict(icon, x=13, y=24, w=64, h=64, fit="pixelContain"),
+                      dict(label, x=88, y=36, w=135, h=40, size=31, spacing=0.45)]
+        else:
+            # Reuse both labels so a fresh card still shows the library count.
+            cells += [image("icons/cartopenicon", 42, 28, 38, 58, "contain"),
+                      dict(label, x=124, y=17, w=335, h=27, size=24, spacing=0.45),
+                      dict(source["children"][8], x=124, y=43, w=335, h=47, size=36,
+                           maxLines=1, wrap=False, ellipsis=True, spacing=0.45)]
+        # Crop the original four focus corners without stretching their pixels.
+        corners = []
+        for right in (0, 1):
+            for lower in (0, 1):
+                corners.append(dict(x=right * (width + 14 - 36), y=lower * 92,
+                                    w=36, h=36, clip=True,
+                                    children=[image("select-0", -451*right, -92*lower, 487, 128, "pixel")]))
+        cells.append(dict(x=-7, y=-7, w=width+14, h=128, children=corners,
+                          visible=f"=folioFocus=={index}"))
+        result.append(dict(x=x, y=y, w=width, h=113, children=cells, onTap=source["onTap"]))
+
+    # The arrows select the adjacent shortcut. A opens the selection.
+    for x, direction in ((0, "left"), (560, "right")):
+        result.append(dict(x=x, y=62, w=80, h=113, onTap=direction,
+                           children=[image("home-arrow-" + direction, 23 if x else 17, 26, 40, 62, "pixel")]))
+    result.extend([old[5],
+                   dict(old[6], children=[image("footer-ds", 74, 1.5, 50, 50, "pixel")]),
+                   dict(old[7], children=[image("footer-end", 147, 15.5, 26, 28, "pixel")])])
+    return result
+
+
 def convert(original, color):
     theme = json.loads(BASE.read_text(encoding="utf-8"))
     restyle(theme)
@@ -68,11 +121,7 @@ def convert(original, color):
     theme["vars"].update(dMonth="=rtc.month", dDay="=rtc.day", calendarYear="=rtc.year")
     theme["screens"]["home"]["top"] = top
     theme["components"]["paper"]["children"] = original["screens"]["home"]["bottom"][:2]
-    bottom = theme["screens"]["home"]["bottom"]
-    # Match the pack's original cartridge, settings and end glyphs.
-    for panel, old, new in ((4, "cart", "icons/cartopenicon"), (6, "gear", "footer-ds"), (7, "recent", "footer-end")):
-        node = next(n for n in bottom[panel]["children"] if n.get("src") == f"folio-ds/{old}.png")
-        node.update(src=root + new + ".png", fit="contain")
+    theme["screens"]["home"]["bottom"] = original_home(theme, original, root)
     launch = original["screens"]["launch"]["bottom"][-1]
     theme["screens"]["launch"]["bottom"] = [{"use": "paper"}, launch]
     for key in ("launchMs", "cues"):

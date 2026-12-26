@@ -57,7 +57,7 @@ To capture these screens, use the headless command above with this script argume
 
 ## Optional local theme packs
 
-The included theme works on its own. Owners of the DS Hardware pack can also combine its clock assets, fonts and launch sequence with the Folio layout. The converter expects one or six colors with root files named like `DS Blue Hardware.json` and matching asset directories. Supply a new output filename.
+The included theme works on its own. Owners of the DS Hardware pack can also combine its clock, original home panels, focus corners, fonts and launch sequence with the four Folio shortcuts. The side arrows focus Favorites and Recent. Press A to open the selection. The converter expects one or six colors with root files named like `DS Blue Hardware.json` and matching asset directories. Supply a new output filename.
 
 ```sh
 python3 tools/folio-theme.py DS-Original-Hardware-All-6.zip Folio-colors.zip

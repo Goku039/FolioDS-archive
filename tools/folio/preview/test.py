@@ -22,6 +22,25 @@ with sync_playwright() as pw:
         page.touchscreen.tap(box["x"] + x * box["width"] / 640, box["y"] + y * box["height"] / 480)
 
     assert run("mode") == "home"
+    # The theme has separate bitmaps for each hand. Exercise leap day,
+    # the sixth calendar row and the minute boundary.
+    assert run("""()=>{
+      const sample = timestamp => {
+        clockFace(timestamp);
+        return upper.canvas.toDataURL();
+      };
+      const a=sample(new Date(2028,1,29,9,59,58));
+      const b=sample(new Date(2028,1,29,9,59,59));
+      const c=sample(new Date(2026,7,31,10,0,0));
+      return a!==b && b!==c;
+    }""")
+    tap(37, 117)
+    assert run("home===1 && mode==='home'")
+    tap(602, 117)
+    assert run("home===2 && mode==='home'")
+    tap(595, 450)
+    assert run("shelf===2 && mode==='library'")
+    key("Escape")
     tap(320, 445)
     assert run("mode") == "grid"
     page.locator("#jump").select_option("System")

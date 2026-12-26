@@ -170,30 +170,45 @@ function tapKeys(x,y){
  if(y>=350&&y<406){if(x<220)entry=entry.slice(0,-1);else if(x<420)return inputChar(' ');else return typeKey('start');draw()}
  if(y>=84&&y<344&&x>=20&&x<620){ki=Math.floor((y-84)/65)*10+Math.floor((x-20)/60);typeKey('a')}
 }
-function clockFace(){
- const d=new Date(),c=upper,cx=160,cy=180,ink='#454953',two=n=>String(n).padStart(2,'0');
- c.setTransform(1.6,0,0,1.6,0,0);
- rect(c,0,0,640,41,'#648599');
- label(c,player,12,20,25,274,'white');label(c,two(d.getHours())+':'+two(d.getMinutes())+'   '+two(d.getMonth()+1)+'/'+two(d.getDate())+'    76%',622,20,25,330,'white','right');
- rect(c,36,117,248,248,'#262934');rect(c,40,121,240,240,'#fafafa');let mid=241;
- for(let i=1;i<8;i++)rect(c,40+i*30,121,2,240,'#dbdce0');
- for(let i=0;i<12;i++){
-  let r=i*Math.PI/6,x=cx+99*Math.sin(r),y=mid-99*Math.cos(r);
-  if(i%3===0)label(c,''+(i||12),x,y,48,49,'#96999c','center');
-  else rect(c,x-4,y-4,8,8,'#65696c')
+// Original DS uses a 640 x 480 background, with clock hands and a sixth
+// calendar row supplied as transparent PNGs. Use local wall time on each tick.
+function clockFace(d=new Date()){
+ const c=upper,two=n=>String(n).padStart(2,'0');
+ const year=d.getFullYear(),month=d.getMonth(),day=d.getDate();
+ const first=new Date(year,month,1).getDay(),last=new Date(year,month+1,0).getDate();
+ const six=first+last>35,steps=(d.getHours()%12)*6+Math.floor(d.getMinutes()/10);
+ const hour=byKey.clock.at?d.getHours()%12||12:d.getHours();
+ const draw=(name,x,y,w,h)=>c.drawImage(photos['ds-'+name],x,y,w,h);
+ c.save();c.setTransform(1.6,0,0,1.6,0,0);c.imageSmoothingEnabled=false;
+ draw('top-base',0,0,640,480);
+ const frame=(x,w,h)=>{
+  rect(c,x,116,w,2,'#a6a6a6');rect(c,x,116+h-2,w,2,'#a6a6a6');
+  for(let left of [x,x+w-2])rect(c,left,118,2,h-4,'#a6a6a6')
+ };
+ frame(37,246,246);frame(317,286,six?286:246);
+ draw(current(byKey.wifi)==='Off'?'topbar-wifi-offline':'topbar-wifi',320,0,40,40);
+ draw('topbar-ds-original',521,0,40,40);
+ draw('battery-user/level-08',600,0,40,40);
+ label(c,player,12,19,34,242,'#fff');
+ const txt=(s,x,y,z,width,col='#eff5f6',spacing=0)=>{
+  c.letterSpacing=spacing+'px';label(c,s,x,y,z,width,col,'center');c.letterSpacing='0px'
+ };
+ txt(two(hour)+':'+two(d.getMinutes()),403,20,33,74,undefined,2.1);
+ txt(two(month+1)+'/'+two(day),482,20,33,74,undefined,1.8);
+ txt('76%',583,20,25,40);
+ draw('clock/h-'+String(steps).padStart(3,'0'),40,120,240,240);
+ draw('clock/m-'+two(d.getMinutes()),40,120,240,240);
+ draw('clock/s-'+two(d.getSeconds()),40,120,240,240);
+ rect(c,155,235,10,10,'#65686b');
+ txt(two(month+1)+'/'+year,460,99,38,280,'#22262d',6.5);
+ ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach((s,i)=>txt(s,340+i*40,140,29,40,'#f6f7f9',.65));
+ if(six)draw('calendar-row6-overlay',320,356,280,44);
+ for(let n=1;n<=last;n++){
+  const index=first+n-1,col=index%7,x=320+40*col,y=160+40*Math.floor(index/7);
+  if(n===day)draw('calendar-focus',x,y,40,40);
+  txt(String(n),x+22,y+20,28,40,n===day?'#253039':col===0?'#9a173e':col===6?'#1d4c9a':'#32343a',.8)
  }
- for(let [v,len,col,w] of [[d.getHours()*5+d.getMinutes()/12,67,ink,7],[d.getMinutes()+d.getSeconds()/60,101,'#58798f',5],[d.getSeconds(),108,'#d4314d',3]]){
-  let a=v*Math.PI/30;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(cx,mid);c.lineTo(cx+len*Math.sin(a),mid-len*Math.cos(a));c.stroke()
- }
- rect(c,cx-5,mid-5,10,10,ink);rect(c,316,77,292,290,'#fafafa');
- label(c,two(d.getMonth()+1)+' / '+d.getFullYear(),460,101,28,240,ink,'center');
- let start=new Date(d.getFullYear(),d.getMonth(),1).getDay(),end=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),h=start+end>35?34:40;
- for(let i=0;i<(h===34?49:42);i++){
-  let j=i%7,x=320+j*40,y=120+Math.floor(i/7)*h,n=i-6-start,red=j===0,blue=j===6,today=n===d.getDate();
-  rect(c,x,y,42,h+2,ink);rect(c,x+2,y+2,38,h-2,i<7?red?'#c20c1c':blue?'#164bbb':'#666':today?'#c9ecfa':red?'#ffc4e5':blue?'#91baff':'#fafafa');
-  if(today){c.setLineDash([3,2]);c.strokeStyle=ink;c.lineWidth=1.5;c.strokeRect(x+5,y+5,32,h-8);c.setLineDash([])}
-  label(c,i<7?['Su','Mo','Tu','We','Th','Fr','Sa'][i]:n>0&&n<=end?''+n:'',x+21,y+h/2+1,22,33,i<7?'white':red?'#a72943':blue?'#1f4380':ink,'center')
- }
+ c.restore()
 }
 setInterval(()=>{if(ready&&mode==='home')clockFace()},1000);
 $('#hardwareBack').onclick=()=>press('b');$('#anbernic').onclick=()=>press('m');

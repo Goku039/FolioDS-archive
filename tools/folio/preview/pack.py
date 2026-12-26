@@ -19,6 +19,8 @@ if len(sys.argv) == 3:
     font = old.split('data:font/ttf;base64,', 1)[1].split(')', 1)[0]
     fixtures = old.split('<script>\n', 1)[1].split('\n', 1)[0]
     assert fixtures.startswith('const original=') and ' wav=' in fixtures
+    if '"ds-top-base"' not in fixtures:
+        sys.exit('Use the DS Original preview or repack from fresh captures and a theme folder.')
     write_page(font, fixtures, dest)
     sys.exit(0)
 
@@ -41,6 +43,11 @@ for prefix, count in [('g', 6), ('b', 7), ('h', 4), ('game', 5), ('pause', 7)]:
     names.extend(prefix + str(i) for i in range(count))
 png = {f'{n}-{s}': enc(frames / f'{n}-{s}.png') for n in names for s in ('top', 'bot')}
 png.update({'sprite-' + p.stem: enc(p) for p in (theme/'hardware').glob('*.png')})
+layers = ['top-base', 'topbar-wifi', 'topbar-wifi-offline', 'topbar-ds-original',
+          'battery-user/level-08', 'calendar-focus', 'calendar-row6-overlay']
+for hand, count, digits in [('h', 72, 3), ('m', 60, 2), ('s', 60, 2)]:
+    layers.extend(f'clock/{hand}-{i:0{digits}d}' for i in range(count))
+png.update({'ds-' + name: enc(theme/(name + '.png')) for name in layers})
 wav = {p.stem: enc(p) for p in (theme/'sounds').glob('*.wav')}
 write_page(enc(theme/'fonts/Nintendo-DS-BIOS.ttf'),
            f'const original={js(items)}, png={js(png)}, wav={js(wav)};', dest)

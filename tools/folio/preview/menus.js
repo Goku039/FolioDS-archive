@@ -217,9 +217,17 @@ function touch(x,y,swipe){
   if(['Save Manager','More','Restore'].includes(p.name)){p.idx=idx;draw();return change()}
   return move(idx-p.idx)
  }else if(mode==='home'){
-  if(y>420)return x>455?jump('Power'):press(x<180?'select':'start');
-  if(y<55||x<75||x>565)return;
-  home=y<179?0:y<296?(x<320?1:2):3;draw();return library(home)
+  if(y>=422.5){
+   if(x<200)return press('select');
+   if(x>=220&&x<420)return press('start');
+   if(x>=440)return library(2);
+   return
+  }
+  if(y>=62&&y<175&&(x<80||x>=560))return press(x<80?'left':'right');
+  let row=Math.floor((y-62)/120);
+  if(row<0||row>2||y-62-row*120>=113||x<82||x>=555)return;
+  if(row===1&&x>=315&&x<322)return;
+  home=row===0?0:row===1?(x<320?1:2):3;draw();return library(home)
  }else if(mode==='library'){
   if(y>=420)return press(['b','y','x','a'][Math.min(3,Math.floor(x/160))]);
   let idx=Math.floor((y-55)/59);
