@@ -20,24 +20,7 @@
 #                                   "downloading <bytes> <total>", "verifying", "ready <package>", "cancelled <bytes>
 #                                   <total>", "failed: <why>"; its pid in /run/banana/update-download.pid
 #   update cancel                   stops the download (what came stays in .partial for the next one)
-# update_repo = owner/name in settings.conf: check and download use that GitHub repository's releases instead of
-# BananaOS's own (a fork that publishes its own packages); "GitHub (owner/name)" in what is said.
-# The beta channel: test builds from the BananaOS site's password-protected folder instead of GitHub (its feed has
-# the shape of GitHub's release list). The password is asked once (Settings > System > Updates > Update > Beta channel), checked
-# with the site, and kept in banana/updates/.beta as a curl config file (curl -K: never on a command line, never in a
-# log). With it there, check and download use that feed with the password; without it, GitHub as before.
-#   update beta-login               the password on stdin (one line): asked of the site, kept when it is right.
-#                                   Exit 0 "ok", 3 "wrong password", 1 and why when the site couldn't be asked
-#   update beta-off                 the beta channel off: GitHub again. The password stays (banana/updates/.channel says
-#                                   "github"), so turning it on again needs none (QA, 0.5.1: switching channels lost it)
-#   update beta-on                  the beta channel on again with the kept password: exit 0 "ok", 4 "no password"
-#   update beta-forget              the kept password forgotten (and the beta channel off)
-# A password the beta server refuses (401 on a check) is forgotten too.
-# (The host test points these elsewhere: BANANA_DATA, BANANA_RUN, BANANA_BOARD, BANANA_VERSION, BANANA_UPDATE_REPOS
-# (where update_repo's owner/name is looked up: api.github.com/repos), BANANA_UPDATE_FEED
-# (the releases' JSON: any URL curl reads, file:// too), BANANA_UPDATE_BETA_FEED (the beta channel's), BANANA_UPDATE_CURL
-# (more curl options), BANANA_UPDATE_FREE_KB, BANANA_UPDATE_REUSE (seconds a fetched list is used again),
-# BANANA_BOOT (the boot partition, for the test: the host has no /boot to mount).)
+# Folio DS accepts only signed RG DS Plus updates. No upstream beta credentials.
 RUN=${BANANA_RUN:-/run/banana}
 DATA=${BANANA_DATA:-/data/banana}
 DISK=$(cat $RUN/disk 2>/dev/null || echo /dev/mmcblk0)
@@ -49,15 +32,8 @@ BOARD=${BANANA_BOARD:-$(cat /etc/banana/board 2>/dev/null)}
 VERSION=${BANANA_VERSION:-$(cat /etc/banana/version 2>/dev/null)}
 STATUS=$RUN/update-status
 UPDATES=$DATA/updates
-REPOS=${BANANA_UPDATE_REPOS:-https://api.github.com/repos}
-FEED=${BANANA_UPDATE_FEED:-$REPOS/Bananalinux/BananaLinux/releases?per_page=10}
 CHECK=$UPDATES/.check
-BETA_FEED=${BANANA_UPDATE_BETA_FEED:-https://bananaos-cfw.dev/beta/releases.json}
-BETA_USER=beta
-BETA=$UPDATES/.beta
-CHOSEN=$UPDATES/.channel      # "github": the beta channel turned off with its password kept
-CHANNEL=github; SRC=GitHub
-[ -s "$BETA" ] && [ "$(cat $CHOSEN 2>/dev/null)" != github ] && { CHANNEL=beta; SRC="the beta server"; FEED=$BETA_FEED; }
+CHANNEL=github
 PARTIAL=$UPDATES/.partial
 DL=$RUN/update-download
 other() { [ "$1" = a ] && echo b || echo a; }
@@ -70,7 +46,7 @@ fail() {
 }
 # what was just written, read back from the card and not from memory (the page cache holds what was written, so a
 # card that dropped the writes would still hash right)
-uncache() { sync; echo 3 > /proc/sys/vm/drop_caches 2>/dev/null; }
+uncache() { sync; [ -n "$TEST_BOOT" ] || echo 3 > /proc/sys/vm/drop_caches 2>/dev/null; }
 boot_rw() { [ -n "$TEST_BOOT" ] || mount -o remount,rw "$BOOT" || fail "the boot partition can't be written"; }
 boot_ro() { sync; [ -n "$TEST_BOOT" ] || mount -o remount,ro "$BOOT" 2>/dev/null; }
 default_slot() { sed -n 's/^DEFAULT *//p' "$BOOT/extlinux/extlinux.conf" 2>/dev/null | head -n 1; }
@@ -212,28 +188,44 @@ field() { sed -n "s/^$1=//p" $CHECK 2>/dev/null | head -n 1; }    # a line of th
 num() { case $1 in ''|*[!0-9]*) ;; *) echo "$1" ;; esac; }
 lastchan() { _c=$(field channel); echo ${_c:-github}; }   # the channel it asked (a check from before the beta channel: GitHub)
 size_of() { ls -ln "$1" 2>/dev/null | awk '{ print $5 }'; }      # (busybox has no stat, and its wc -c reads it all)
-# update_repo (settings.conf): another GitHub repository's releases instead of BananaOS's own, as "owner/name": a fork
-# that builds and publishes its own packages, laid out as BananaOS's releases are (banana-<board>-<version>.update.tar
-# and SHA256SUMS-<board>.txt). The beta channel, when it is on, still comes first, and BANANA_UPDATE_FEED (the test)
-# before both. A value that isn't one owner and one name (letters, digits, . _ -) isn't used: it goes into a URL
-REPO=
-if [ -z "${BANANA_UPDATE_FEED:-}" ] && [ $CHANNEL = github ]; then
-    REPO=$(conf_get update_repo "")
-    case $REPO in
-    */*/* | /* | */ | .* | */.* | *[!A-Za-z0-9._/-]*) REPO= ;;
-    ?*/?*) FEED="$REPOS/$REPO/releases?per_page=10"; SRC="GitHub ($REPO)" ;;
-    *) REPO= ;;
-    esac
-fi
+# No editable feed, beta password, repository or cached URL can change this channel.
+REPO=Goku039/FolioDS
+SRC="GitHub ($REPO)"
+FEED="https://api.github.com/repos/$REPO/releases?per_page=10"
+verify=/usr/libexec/banana/folio-unpack
+pub=/etc/banana/folio.pub
+valid_name() {
+    case "$1" in *[!A-Za-z0-9.-]*) return 1 ;; esac
+    printf '%s\n' "$1" | grep -Eq '^banana-rgds-plus-0[.]9[.]0-folio[.][1-9][0-9]{0,6}[.]update[.]tar$'
+}
+ready() {
+    [ "$BOARD" = rgds-plus ] && [ -r "$RUN/slot" ] && [ -r "$RUN/disk" ] &&
+        [ ! -e "$RUN/data-failed" ] || fail "cannot identify the RG DS Plus system card"
+    case "$SLOT" in a|b) ;; *) fail "unknown system slot" ;; esac
+    case "$DISK" in /dev/mmcblk[0-9]) ;; *) fail "unknown boot device" ;; esac
+    grep -Eq "(^| )root=PARTLABEL=banana-root-$SLOT( |$)" /proc/cmdline ||
+        fail "boot arguments disagree with the active slot"
+    [ "$(default_slot)" = "$SLOT" ] || fail "another system is pending, restart first"
+    [ ! -e "$BOOT/trial" ] || fail "wait for this boot to be confirmed"
+    awk -v dev="${DISK}p4" '$1==dev && $2=="/data" && $4 ~ /^rw,/ {ok=1} END{exit !ok}' /proc/mounts ||
+        fail "the data partition is unavailable or read-only"
+    awk -v dev="${DISK}p1" '$1==dev && $2=="/boot" {ok=1} END{exit !ok}' /proc/mounts ||
+        fail "wrong boot partition"
+    for cell in /sys/class/power_supply/*; do
+        [ "$(cat "$cell/type" 2>/dev/null)" = Battery ] || continue
+        cap=$(num "$(cat "$cell/capacity" 2>/dev/null)")
+        [ "${cap:-0}" -ge 40 ] || fail "charge to at least 40% before updating"
+        return 0
+    done
+    fail "cannot check battery charge"
+}
 dl() { echo "$*" > $DL.new && mv -f $DL.new $DL; }
 dfail() { dl "failed: $*"; echo "update: $*" >&2; rm -f $DL.pid; unawake; exit 1; }
 # bananad doesn't sleep for idleness while a download runs (its pid in awake.pid, as banana-scrape does it; taken
 # only when no one alive holds it, and given back only when it is still this one's)
 awake() { _p=$(cat $RUN/awake.pid 2>/dev/null); { [ -n "$_p" ] && kill -0 "$_p" 2>/dev/null; } || echo $$ > $RUN/awake.pid; }
 unawake() { [ "$(cat $RUN/awake.pid 2>/dev/null)" = "$$" ] && rm -f $RUN/awake.pid; :; }
-CURL="curl -sS --connect-timeout 20 --speed-limit 1024 --speed-time 60"
-# the beta channel's password, for its requests only (curl doesn't send it on to another host a redirect leads to)
-AUTH=; [ $CHANNEL = beta ] && AUTH="-K $BETA"
+CURL="curl --proto =https --proto-redir =https -sS --connect-timeout 20 --speed-limit 1024 --speed-time 60"
 # a request, tried a second time 3 s later when the name didn't resolve, the connection failed or timed out (the
 # handheld's DNS through some routers fails now and then)
 net() {
@@ -260,7 +252,7 @@ case $1 in
 list)
     mkdir -p $UPDATES 2>/dev/null
     for p in $UPDATES/*.update.tar $UPDATES/*.update; do
-        [ -e "$p" ] || continue
+        [ -f "$p" ] && valid_name "${p##*/}" || continue
         n=$(basename "$p" .tar); n=${n%.update}; n=${n#banana-}
         # banana-<board>-<version>: the board is the part up to the first "-" (rgds, rgds-plus comes with "-")
         case $n in
@@ -281,7 +273,9 @@ status)
 switch)
     install_lock
     one_card
+    ready
     to=${2:-$(other $SLOT)}
+    [ "$to" = "$(other "$SLOT")" ] && [ -f "$BOOT/$to/folio-ready" ] || fail "no completed Folio update to switch to"
     [ -f "$BOOT/$to/Image" ] || fail "slot $to holds no system"
     set_default $to
     status "switched $to"
@@ -290,57 +284,34 @@ switch)
 apply)
     install_lock
     one_card
+    ready
     P=$2
-    [ -e "$P" ] || fail "no such package: $P"
-    status "checking"
-    DIR=$P
-    if [ -f "$P" ]; then
-        # a tar: unpacked on the card next to it (the squashfs is too big for memory to be sure of)
-        X=$UPDATES/.unpack; rm -rf "$X"; mkdir -p "$X"
-        tar -xf "$P" -C "$X" || fail "the package can't be unpacked"
-        DIR=$(ls -d "$X"/*/ 2>/dev/null | head -n 1); DIR=${DIR%/}
-        [ -n "$DIR" ] || DIR=$X
-    fi
-    for f in Image rootfs.squashfs VERSION board sha256sums; do [ -f "$DIR/$f" ] || fail "the package has no $f"; done
-    DTB=$(ls "$DIR"/*.dtb 2>/dev/null | head -n 1); [ -n "$DTB" ] || fail "the package has no device tree"
-    PB=$(cat "$DIR/board"); PV=$(cat "$DIR/VERSION")
-    # a universal package fits any card (it has this handheld's device tree too; a card made for one handheld names
-    # its device tree in extlinux.conf, which the package keeps the name of)
-    [ -z "$BOARD" ] || [ "$PB" = "$BOARD" ] || [ "$PB" = universal ] || fail "that is a package for the $PB, this is the $BOARD"
-    # every file as the build hashed it. A wrong one: unpacked again once (a write the card got wrong while unpacking
-    # comes out right the second time); still wrong, the package itself is damaged (#36: a download or a copy to the
-    # card cut short or changed), and its own checksum is shown to compare with the release's SHA256SUMS
-    bad=
-    while read -r h f; do
-        [ -f "$DIR/$f" ] || fail "the package has no $f"
-        [ "$(hash_of "$DIR/$f")" = "$h" ] || { bad=$f; break; }
-    done < "$DIR/sha256sums"
-    if [ -n "$bad" ] && [ -f "$P" ]; then
-        echo "$bad's hash is wrong: unpacking again" >&2
-        rm -rf "$X"; mkdir -p "$X"; sync
-        tar -xf "$P" -C "$X" || fail "the package can't be unpacked"
-        bad=
-        while read -r h f; do
-            [ "$(hash_of "$DIR/$f")" = "$h" ] || { bad=$f; break; }
-        done < "$DIR/sha256sums"
-    fi
-    if [ -n "$bad" ]; then
-        [ -f "$P" ] && fail "$bad is damaged in $(basename "$P"): download it again. (Its SHA-256 starts $(hash_of "$P" | cut -c1-12); the release's SHA256SUMS file lists the right one.)"
-        fail "$bad is damaged (its hash is wrong)"
-    fi
-    # ...and every file that is installed is one of them: a sums file without one (cut short) passed the check above,
-    # and the kernel or a device tree went onto the card unchecked; without the root's line the slot was written whole
-    # before "reads back wrong", the other slot's kernel (Previous version) gone by then
-    PKG_FILES="Image rootfs.squashfs $(cd "$DIR" && ls *.dtb)"
-    [ -f "$DIR/boot-confirm" ] && PKG_FILES="$PKG_FILES boot-confirm"
-    # the root is written to its own partition by the dd loop below, not beside the kernel: the boot partition is
-    # 64 MB and a root is bigger than that, so copying it there filled the partition, the copy failed, and the
-    # update stopped with the slot's kernel and device tree unwritten
-    BOOT_FILES=$(printf '%s\n' $PKG_FILES | grep -v '^rootfs.squashfs$')
-    for f in $PKG_FILES; do
-        grep -q "^[0-9a-f]\{64\} [ *]$f\$" "$DIR/sha256sums" || fail "the package's sha256sums doesn't list $f: download it again"
+    [ "$P" = "$UPDATES/${P##*/}" ] && valid_name "${P##*/}" && [ -f "$P" ] && [ ! -L "$P" ] ||
+        fail "select a signed Folio DS package on TF1"
+    status checking
+    awake
+    trap unawake EXIT
+    free=$(df -Pk "$UPDATES" | awk 'END {print $4}')
+    size=$(size_of "$P")
+    [ -n "$size" ] && [ "${free:-0}" -ge $((size / 1024 + 131072)) ] ||
+        fail "insufficient space for the update and save reserve"
+    DIR=$UPDATES/.unpack
+    rm -rf "$DIR" && mkdir "$DIR" || fail "cannot stage this update"
+    sums=$RUN/folio-verified
+    "$verify" "$pub" "$P" "$DIR" > "$sums" || fail "invalid Folio signature or incomplete package"
+    sync
+    DT=rk3568-anbernic-rg-ds-plus.dtb
+    BOOT_FILES="$DT boot-confirm Image"
+    for f in board VERSION rootfs.squashfs $BOOT_FILES; do
+        h=$(awk -v f="$f" '$2==f {print $1}' "$sums")
+        [ "${#h}" = 64 ] && [ "$(hash_of "$DIR/$f")" = "$h" ] || fail "$f failed verification"
     done
-    ROOT_HASH=$(sed -n 's/ \+rootfs.squashfs$//p' "$DIR/sha256sums")
+    PV=$(cat "$DIR/VERSION")
+    [ "$(cat "$DIR/board")" = rgds-plus ] && [ "$(cat "$DIR/boot-confirm")" = 1 ] &&
+        [ "${P##*/}" = "banana-rgds-plus-$PV.update.tar" ] || fail "wrong hardware or version"
+    printf '%s\n' "$VERSION" | grep -Eq '^0[.]9[.]0-folio[.][0-9]{1,7}$' &&
+        [ "${PV##*.}" -gt "${VERSION##*.}" ] || fail "select a newer Folio DS release"
+    ROOT_HASH=$(awk '$2=="rootfs.squashfs" {print $1}' "$sums")
     TO=$(other $SLOT); PART=$(partition $TO)
     [ -b "$PART" ] || fail "no partition for slot $TO ($PART)"
     SIZE=$(wc -c < "$DIR/rootfs.squashfs")
@@ -354,13 +325,15 @@ apply)
     *) fail "slot $TO's entry in extlinux.conf doesn't name its own kernel, root and device tree: nothing was written" ;;
     esac
     PN=$(sed -n 's/^PARTNAME=//p' /sys/class/block/${PART##*/}/uevent 2>/dev/null)
-    [ -z "$PN" ] || [ "$PN" = banana-root-$TO ] || fail "$PART is named $PN, not banana-root-$TO: nothing was written"
+    [ "$PN" = banana-root-$TO ] || fail "$PART is named $PN, not banana-root-$TO: nothing was written"
     # the slot about to be written isn't a system until its root, kernel and device tree are whole again: not the
     # default (a second apply before the restart writes the slot the first one made the default: cut off, the next
     # boot ran half a system, with no menu to pick another) and no kernel (Previous version, update switch, only goes to
     # a slot with one: after a cut-off write it went to the half-written root)
-    [ "$(default_slot)" = "$TO" ] && set_default $SLOT
-    boot_rw; rm -f "$BOOT/$TO/Image"; boot_ro
+    boot_rw
+    mkdir -p "$BOOT/$SLOT" && echo "$VERSION" > "$BOOT/$SLOT/folio-ready" &&
+        rm -f "$BOOT/$TO/folio-ready" "$BOOT/$TO/Image" || fail "cannot prepare the boot slot"
+    boot_ro
     # the root, in 16 MB pieces so the progress can be told
     CHUNK=16
     pieces=$(( (SIZE + CHUNK * 1048576 - 1) / (CHUNK * 1048576) ))
@@ -379,13 +352,9 @@ apply)
     for f in $BOOT_FILES; do
         cp "$DIR/$f" "$BOOT/$TO/$f.new" && mv -f "$BOOT/$TO/$f.new" "$BOOT/$TO/$f" || fail "can't write $BOOT/$TO/$f"
         uncache
-        [ "$(hash_of "$BOOT/$TO/$f")" = "$(hash_of "$DIR/$f")" ] || fail "$BOOT/$TO/$f reads back wrong"
+        [ "$(hash_of "$BOOT/$TO/$f")" = "$(awk -v f="$f" '$2==f {print $1}' "$sums")" ] || fail "$BOOT/$TO/$f reads back wrong"
     done
-    # a package from before boot confirmation (no boot-confirm) mustn't inherit the mark: the guard would wait on a
-    # system that can't create boot-ok
-    [ -f "$DIR/boot-confirm" ] || rm -f "$BOOT/$TO/boot-confirm"
-    # device trees the package doesn't have would be old ones: they go
-    for f in "$BOOT/$TO"/*.dtb; do [ -f "$DIR/$(basename "$f")" ] || rm -f "$f"; done
+    echo "$PV" > "$BOOT/$TO/folio-ready" || fail "cannot mark slot complete"
     boot_ro
     set_default $TO
     rm -f $DATA/panel-tune.txt      # the new device tree is tuned on its first boot
@@ -405,10 +374,7 @@ check)
     exec 8> $RUN/update-check.lock
     flock -n 8 || { echo "update: a check is already running" >&2; exit 1; }
     pre=$(conf_get update_prerelease on)
-    # (the beta channel's builds are all test versions: counted whatever Test versions says)
-    [ $CHANNEL = beta ] && pre=on
     feed=$UPDATES/.feed.json; etag=$UPDATES/.feed.etag; hdr=$RUN/update-feed.hdr
-    [ $CHANNEL = beta ] && { feed=$UPDATES/.feed-beta.json; etag=$UPDATES/.feed-beta.etag; }
     # (another repository's list kept apart: switching update_repo never reads the other one's as its own)
     [ -n "$REPO" ] && { _r=$(echo "$REPO" | tr / _); feed=$UPDATES/.feed-repo-$_r.json; etag=$UPDATES/.feed-repo-$_r.etag; }
     now=$(date +%s); fetched=$(num "$(field fetched)"); checked=$(num "$(field checked)"); err=
@@ -421,13 +387,13 @@ check)
     if [ -s "$feed" ] && [ -n "$fetched" ] && [ $age -ge 0 ] && [ $age -lt ${BANANA_UPDATE_REUSE:-300} ]; then
         :
     else
-        set -- -H "Accept: application/vnd.github+json" -H "User-Agent: BananaOS/${VERSION:-dev} ($BOARD)" -D "$hdr" -o "$feed.new" -w '%{http_code}'
+        set -- -H "Accept: application/vnd.github+json" -H "User-Agent: FolioDS/${VERSION:-dev} ($BOARD)" -D "$hdr" -o "$feed.new" -w '%{http_code}'
         [ -s "$feed" ] && [ -s "$etag" ] && set -- "$@" -H "If-None-Match: $(cat "$etag")"
         rm -f "$feed.new"
         # -L: when the repository changes owner (JorreFog -> the Bananalinux organization) GitHub answers the old
         # address with 301; without -L every handheld already out there read that as an error and never found an
         # update again. -D then holds each answer's headers in turn: the ETag and the limit are read from the last.
-        code=$(net $CURL -L $AUTH $BANANA_UPDATE_CURL "$@" "$FEED"); rc=$?
+        code=$(net $CURL -L $BANANA_UPDATE_CURL "$@" "$FEED"); rc=$?
         code=$(printf '%s' "$code" | tail -c 3)     # (a second try: both tries' codes)
         if [ $rc != 0 ]; then
             err=$(net_error $rc "$SRC")
@@ -442,8 +408,7 @@ check)
                     err="$SRC's answer was empty"
                 fi ;;
             304) fetched=$now ;;
-            401) err="the beta server refused the password: enter it again in Settings > System > Updates > Update > Beta channel"
-                 [ $CHANNEL = beta ] && rm -f $BETA $CHOSEN ;;     # (a wrong password isn't kept)
+            401) err="GitHub requires a public release for this update channel" ;;
             403|429)
                 reset=$(sed -n 's/^[Xx]-[Rr]ate[Ll]imit-[Rr]eset: *//p' "$hdr" 2>/dev/null | tr -d '\r' | tail -n 1)
                 at=; [ -n "$reset" ] && at=$(date -d "@$reset" '+%H:%M' 2>/dev/null)
@@ -512,6 +477,9 @@ check)
     }
     function done() {
         if (tag == "") return
+        if (tag !~ /^v0[.]9[.]0-folio[.][1-9][0-9]*$/ || tag != "v" ver ||
+            url != "https://github.com/" repo "/releases/download/" tag "/" pkg ||
+            sums != "https://github.com/" repo "/releases/download/" tag "/SHA256SUMS-" board ".txt") { tag=""; return }
         if (draft == "true") { tag = ""; return }
         if (prerel == "true" && pre != "on") { skippedpre++; tag = ""; return }
         if (pkg == "") { if (other) wrong++; tag = ""; return }
@@ -559,6 +527,7 @@ download)
     echo $$ > $DL.pid
     cpid=
     F=$(field file); URL=$(field url); SUMS=$(field sums); TOTAL=$(num "$(field size)"); TOTAL=${TOTAL:-0}
+    valid_name "$F" || dfail "invalid Folio release filename"
     [ "$(field state)" = newer ] || [ "$(field last_state)" = newer ] || dfail "there is no newer version to download: Check for updates first"
     [ "$(field board)" = "$BOARD" ] || dfail "that check was for the $(field board), this is the $BOARD"
     case $F in banana-"$BOARD"-*.update.tar) ;; *) dfail "the release's package has an odd name ($F)" ;; esac
@@ -569,23 +538,30 @@ download)
     [ -f "$UPDATES/$F" ] && T=$UPDATES/$F      # already here (a download that finished, or copied over): checked again
     have=$(size_of "$T"); have=${have:-0}
     [ "$TOTAL" -gt 0 ] && [ "$have" -gt "$TOTAL" ] && { rm -f "$T"; have=0; }
-    # room for the rest of it, and for the copy apply unpacks beside it while it installs, and 32 MB to spare
+    # room for the rest of it, and for the copy apply unpacks beside it while it installs, and 128 MiB to spare
     free=${BANANA_UPDATE_FREE_KB:-$(df -Pk "$UPDATES" 2>/dev/null | awk 'NR == 2 { print $4 }')}
-    need=$(( (TOTAL - have + TOTAL) / 1024 + 32768 ))
-    [ -n "$free" ] && [ "$free" -lt "$need" ] &&
+    need=$(( (TOTAL - have + TOTAL) / 1024 + 131072 ))
+    [ "${free:-0}" -lt "$need" ] &&
         dfail "not enough space on the card: the update needs $(( need / 1024 )) MB free (the download, and its unpacked copy while it installs); there are $(( free / 1024 )) MB"
     dl "downloading $have $TOTAL"
     # the release's checksum first (small): the package isn't fetched if it can't be checked
     [ "$(lastchan)" = $CHANNEL ] || dfail "the update channel changed since the check: Check for updates again"
     [ "$(field repo)" = "$REPO" ] || dfail "the update repository changed since the check: Check for updates again"
-    sum=$(net $CURL -fL $AUTH $BANANA_UPDATE_CURL "$SUMS") || dfail "$(net_error $? "$SRC") (fetching SHA256SUMS-$BOARD.txt)"
+    valid_name "$F" || dfail "invalid Folio release filename"
+    tag=$(field tag)
+    [ "$tag" = "v$(field latest)" ] && [ "$F" = "banana-$BOARD-${tag#v}.update.tar" ] ||
+        dfail "invalid Folio release version"
+    prefix="https://github.com/$REPO/releases/download/$tag"
+    [ "$URL" = "$prefix/$F" ] && [ "$SUMS" = "$prefix/SHA256SUMS-$BOARD.txt" ] ||
+        dfail "unexpected release location"
+    sum=$(net $CURL -fL $BANANA_UPDATE_CURL "$SUMS") || dfail "$(net_error $? "$SRC") (fetching SHA256SUMS-$BOARD.txt)"
     sum=$(printf '%s\n' "$sum" | awk -v f="$F" '$2 == f || $2 == "*" f { print $1; exit }')
     [ ${#sum} = 64 ] || dfail "the release's SHA256SUMS-$BOARD.txt doesn't list $F"
     trap 'trap - TERM INT HUP; [ -n "$cpid" ] && kill $cpid 2>/dev/null; dl "cancelled $(size_of "$T") $TOTAL"; rm -f $DL.pid; unawake; exit 130' TERM INT HUP
     if [ "$TOTAL" = 0 ] || [ "$have" -lt "$TOTAL" ]; then
         for again in 1 2; do
             # resumed from what is there (-C -): GitHub's file host answers ranges
-            $CURL -fL $AUTH $BANANA_UPDATE_CURL -C - -o "$T" "$URL" 2>/dev/null &
+            $CURL -fL $BANANA_UPDATE_CURL -C - -o "$T" "$URL" 2>/dev/null &
             cpid=$!
             while kill -0 $cpid 2>/dev/null; do dl "downloading $(size_of "$T") $TOTAL"; awake; sleep 1; done
             wait $cpid; rc=$?; cpid=
@@ -606,6 +582,10 @@ download)
         rm -f "$T"
         dfail "the download is damaged: its SHA-256 doesn't match the release's SHA256SUMS, so it was deleted. Download it again"
     fi
+    "$verify" "$pub" "$T" >/dev/null || {
+        rm -f "$T"
+        dfail "invalid Folio DS signature"
+    }
     [ "$T" = "$UPDATES/$F" ] || mv -f "$T" "$UPDATES/$F" || dfail "can't move the download into banana/updates"
     trap - TERM INT HUP
     mkdir -p $DATA/logs; echo "$(date '+%Y-%m-%d %H:%M:%S') downloaded $F (SHA-256 checked)" >> $DATA/logs/updates.log
@@ -613,45 +593,10 @@ download)
     rm -f $DL.pid; unawake
     echo "$UPDATES/$F"
     ;;
-beta-login)
-    # the password from stdin, into a curl config file made only for the owner (the card's exFAT keeps no modes: on
-    # the card it is as private as banana/wifi.conf), asked of the site with it, and kept only when the site says yes
-    IFS= read -r pw || [ -n "$pw" ] || { echo "update: no password given" >&2; exit 2; }
-    pw=$(printf '%s' "$pw" | tr -d '\r')
-    [ -n "$pw" ] || { echo "update: no password given" >&2; exit 2; }
-    mkdir -p $UPDATES $RUN 2>/dev/null
-    t=$RUN/update-beta.$$
-    ( umask 077; printf 'user = "%s:%s"\n' "$BETA_USER" "$(printf '%s' "$pw" | sed 's/[\\"]/\\&/g')" > $t ) || { echo "update: can't write $t" >&2; exit 1; }
-    code=$(net $CURL -K $t $BANANA_UPDATE_CURL -o /dev/null -w '%{http_code}' "$BETA_FEED"); rc=$?
-    code=$(printf '%s' "$code" | tail -c 3)
-    if [ $rc != 0 ]; then rm -f $t; echo "$(net_error $rc "the beta server")"; exit 1; fi
-    case $code in
-    200) ;;
-    401|403) rm -f $t; echo "wrong password"; exit 3 ;;
-    *) rm -f $t; echo "the beta server answered HTTP $code"; exit 1 ;;
-    esac
-    ( umask 077; cp $t $BETA.new ) && mv -f $BETA.new $BETA || { rm -f $t $BETA.new; echo "update: can't write $BETA" >&2; exit 1; }
-    rm -f $t $CHOSEN; sync
-    echo ok
-    ;;
-beta-off)
-    # (the password kept: only the channel chosen changes)
-    mkdir -p $UPDATES; echo github > $CHOSEN; rm -f $UPDATES/.feed-beta.json $UPDATES/.feed-beta.etag; sync
-    echo off
-    ;;
-beta-on)
-    [ -s "$BETA" ] || { echo "no password"; exit 4; }
-    rm -f $CHOSEN; sync
-    echo ok
-    ;;
-beta-forget)
-    rm -f $BETA $CHOSEN $UPDATES/.feed-beta.json $UPDATES/.feed-beta.etag; sync
-    echo forgotten
-    ;;
 cancel)
     p=$(cat $DL.pid 2>/dev/null)
     if [ -n "$p" ] && grep -q update /proc/$p/cmdline 2>/dev/null && kill "$p" 2>/dev/null; then echo "cancelled"; else echo "no download running"; fi
     ;;
-*) echo "usage: update list | apply <package> | switch [a|b] | status | check [--daily] | download | cancel | beta-login | beta-on | beta-off | beta-forget" >&2; exit 2 ;;
+*) echo "usage: update list | apply <package> | switch [a|b] | status | check [--daily] | download | cancel" >&2; exit 2 ;;
 esac
 exit 0

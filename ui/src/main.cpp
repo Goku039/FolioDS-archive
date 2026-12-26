@@ -4169,7 +4169,7 @@ int main(int argc, char** argv)
 		}
 		// A game that ended at once without playing: say so on screen, with the launcher's own words. The menu came back
 		// with nothing at all before (a launcher that could not start, a missing one, an emulator that refused).
-		if (pid > 0 && secs < 3 && (WIFSIGNALED(status) || (WIFEXITED(status) && WEXITSTATUS(status) != 0)))
+		if (pid > 0 && (secs < 3 || (WIFEXITED(status) && WEXITSTATUS(status) == 74)) && (WIFSIGNALED(status) || (WIFEXITED(status) && WEXITSTATUS(status) != 0)))
 		{
 			std::string why = "It ended at once (status " + std::to_string(WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status)) + ").";
 			std::string firstLine, diagLine, errLine;
@@ -4192,7 +4192,8 @@ int main(int argc, char** argv)
 				if (b == std::string::npos) continue;
 				std::string t = ln.substr(b, ln.find_last_not_of(" \t\r") - b + 1);
 				if (firstLine.empty()) firstLine = t;
-				if (t.rfind("run-retroarch: error: ", 0) == 0 && t.size() > 22)
+				if (t.rfind("Folio DS: ", 0) == 0) { errLine = t.substr(10); break; }
+                if (t.rfind("run-retroarch: error: ", 0) == 0 && t.size() > 22)
 				{
 					errLine = t.substr(22);
 					break;
@@ -4210,7 +4211,12 @@ int main(int argc, char** argv)
 				events.show("The game didn't start", why, 2, 0xffb340, nowMs());
 			}
 		}
-		recordEvent("game", "ended after %ld s (status %d)", secs, status);
+		if (pid > 0 && sd.id == "nds" && secs >= 3 && (WIFSIGNALED(status) ||
+            (WIFEXITED(status) && WEXITSTATUS(status) != 0 && WEXITSTATUS(status) != 74))) {
+            std::lock_guard<std::mutex> l(worker.uiLock);
+            events.show("DS session ended unexpectedly", "Check the in-game save and banana/logs before resuming.", 2, 0xffb340, nowMs());
+        }
+        recordEvent("game", "ended after %ld s (status %d)", secs, status);
 		int openTries = 0;
 		for (; !disp.open(o.top, err) && openTries < 100; openTries++) usleep(50000);
 		if (disp.isOpen()) disp.blank();	// the game's last frame on either panel gone before the menu draws (issue: GBA's bottom UI lingering)

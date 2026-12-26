@@ -1,6 +1,6 @@
 # Folio DS for the Anbernic RG DS Plus
 
-This branch adds an opt-in DS launcher to BananaOS and includes the v0.8.1 release fixes. It is a development build. There is no tested Folio firmware image or migration package yet. Upstream download links and update feeds still point to BananaOS.
+This branch adds an opt-in DS launcher to BananaOS and includes the v0.8.1 release fixes. It is a development build. See [Alpha 1 installation and recovery](FOLIO-ALPHA1.md) for the private RG DS Plus test image. The Alpha updater requires signed Folio DS packages. The upstream download links elsewhere in this repository still refer to BananaOS.
 
 ## Try the launcher on a computer
 

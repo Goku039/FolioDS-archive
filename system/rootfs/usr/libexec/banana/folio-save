@@ -1,0 +1,91 @@
+#!/bin/sh
+# Save snapshots live on the boot card, including for games on TF2.
+# Called under the existing save lifecycle, never while the emulator is playing.
+set -u
+export LC_ALL=C
+root=${BANANA_ROOT:-/data}
+run=${BANANA_RUN:-/run/banana}
+base=$root/banana/folio-backups
+log=$root/banana/logs/folio.log
+game=${1##*/}; game=${game%.*}
+phase=${2:-sync}
+report() {
+    mkdir -p "$root/banana/logs" || return 1
+    if [ -f "$log" ] && [ "$(wc -c < "$log")" -gt 131072 ]; then mv -f "$log" "$log.old" || return 1; fi
+    printf '%s %s %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$phase" "$*" >> "$log"
+}
+stop() {
+    echo "Folio DS: $*" >&2
+    report "$*" || :
+    exit 6
+}
+hash() {
+    sum=$(sha256sum < "$1") || return 1
+    sum=${sum%% *}
+    [ "${#sum}" = 64 ] && echo "$sum"
+}
+snapshot() {
+    src=$1
+    [ -e "$src" ] || return 0
+    [ -f "$src" ] && [ -r "$src" ] && [ ! -L "$src" ] || return 1
+    bytes=$(wc -c < "$src") || return 1
+    [ "$bytes" -ge 512 ] || return 0
+    [ "$bytes" -le 8388730 ] || return 1
+    ext=${src##*.}
+    dir="$base/$game.$ext"
+    mkdir -p "$dir" && [ ! -L "$dir" ] || return 1
+    digest=$(hash "$src") || return 1
+    latest=; num=0; count=0
+    for f in "$dir"/[0-9]*.*."$ext"; do
+        [ -f "$f" ] || continue
+        name=${f##*/}
+        printf '%s\n' "$name" | grep -Eq "^[0-9]{9}[.][0-9a-f]{64}[.]$ext$" || continue
+        latest=$f; num=${name%%.*}; count=$((count+1))
+    done
+    case "$latest" in
+        *."$digest"."$ext") [ "$(hash "$latest")" = "$digest" ] && return 0 ;;
+    esac
+    # The clock can reset when the battery dies. Order by a per-save counter.
+    n=$(awk -v n="$num" 'BEGIN {printf "%09d", n+1}')
+    [ "${#n}" = 9 ] || return 1
+    dst=$dir/$n.$digest.$ext
+    tmp=$dir/.in-progress
+    [ ! -e "$dst" ] && [ ! -L "$tmp" ] || return 1
+    cp "$src" "$tmp" && sync && [ "$(hash "$tmp")" = "$digest" ] &&
+        [ "$(hash "$src")" = "$digest" ] && mv -f "$tmp" "$dst" &&
+        sync && [ "$(hash "$dst")" = "$digest" ] || return 1
+    report "saved $ext $n $bytes bytes $(printf %.12s "$digest")" || :
+    # Only rotate our own files, after a complete replacement is readable.
+    for f in "$dir"/[0-9]*.*."$ext"; do
+        [ "$count" -ge 5 ] || break
+        [ "$f" != "$dst" ] || break
+        printf '%s\n' "${f##*/}" | grep -Eq "^[0-9]{9}[.][0-9a-f]{64}[.]$ext$" || continue
+        rm -f "$f" || return 1
+        count=$((count-1))
+    done
+}
+[ ! -e "$run/data-failed" ] || { echo "Folio DS: Storage unavailable. Shut down and check TF1." >&2; exit 6; }
+case "$game" in ''|.|..) stop "Invalid game name." ;; esac
+exec 8>"$run/folio-backup.lock" || exit 6
+flock -w 10 8 || stop "Save backup busy. Try again."
+if [ "$root" = /data ]; then
+    disk=$(cat "$run/disk") || stop "System card missing."
+    awk -v part="${disk}p4" '$1==part && $2=="/data" && $4 ~ /^rw,/ {ok=1} END {exit !ok}' /proc/mounts ||
+        stop "TF1 is unavailable or read-only."
+fi
+# Reserve headroom for the two saves, temp files, resume and manual states.
+free=$(df -Pk "$root" | awk 'END {print $4}')
+case "$free" in ''|*[!0-9]*) stop "Cannot read free space on TF1." ;; esac
+if [ "$phase" != --played ] && [ "$free" -lt 131072 ]; then
+    stop "Free at least 128 MiB on TF1 before playing."
+fi
+mkdir -p "$base" && [ ! -L "$base" ] &&
+    printf 'ok\n' > "$base/.probe" && rm -f "$base/.probe" ||
+    stop "TF1 is not writable. Check the card."
+snapshot "$root/drastic/backup/$game.dsv" && snapshot "$root/saves/nds/$game.sav" ||
+    stop "Backup failed. Check TF1 and banana/folio-backups."
+if [ "$phase" != --played ]; then
+    free=$(df -Pk "$root" | awk 'END {print $4}')
+    [ "$free" -ge 131072 ] || stop "Free at least 128 MiB on TF1 before playing."
+fi
+exit 0

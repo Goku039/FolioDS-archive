@@ -1,0 +1,17 @@
+# Folio DS private release tools
+
+The RG DS Plus Alpha 1 overlay is derived from the private Test 1 image. Its upstream base is BananaOS v0.8.1. This directory contains only source and tests. A retail game, user save or key is never required for the tests of save handling.
+
+## Creating a subsequent update
+
+1. Increase the numeric suffix of `0.9.0-folio.N` in VERSION. Set the stage, build name and version in the firmware. Keep the target and public verification key consistent across upgrades. Use the original publisher key for every upgrade. Keep a secure backup of that key outside the project. If lost, preparing a replacement image and reflashing will be necessary.
+2. Rebuild the RG DS Plus root, including the launcher and libsuperdrastic, against the pinned ARM64 runtime. The verification helper needs OpenSSL 3 libcrypto and the public key `/etc/banana/folio.pub`. Verify the helper and public key in the actual root before signing. The private overlay builder `image.py` expects the original Test 1 pseudo-file dump, Test 1 image, new ARM64 banana-ui, the private staging tree and an empty output directory. It is specific to Alpha 1. The normal Buildroot update producer emits unsigned upstream packages, which the Alpha client refuses.
+3. Stage board, VERSION, boot-confirm containing 1, Image, rk3568-anbernic-rg-ds-plus.dtb and rootfs.squashfs in one directory. The version in that directory must match the version inside the root. Run `python3 tools/folio/package.py STAGING PRIVATE_KEY OUTPUT` with Python cryptography installed. The signer uses Ed25519 over the SHA-256 digest of the preceding fixed-order USTAR records. Never use the deployed publisher key for test fixtures. All new firmware must come from a trusted build.
+4. Verify the signed package with `folio-unpack PUBLIC_KEY PACKAGE`. It prints the signed manifest. A third argument of an empty directory enables staging. Discard the entire staging directory on failure. The updater also validates files against the signed manifest, validates the power, active slot, system card and boot entries, and compares the actual bytes written to the inactive slot with the expected hashes.
+5. For a private update, transfer the newer signed TAR using File sharing. For OTA discovery, only after checking release rights and obtaining publication approval, use tag `v0.9.0-folio.N` in Goku039/FolioDS with the unchanged TAR and SHA256SUMS-rgds-plus.txt from step 3 as assets. Mark alpha builds as pre-releases. The Alpha client looks at the first ten public releases. No release is published by these scripts. The channel ships full replacement system slots, so no user data partition is included.
+
+## Checks
+
+Run `python3 tools/folio/test-saves.py` and `python3 tools/folio/test-update.py WORK SIGNED_TAR`. The latter expects WORK/boot/{a,extlinux}, WORK/meta/{folio.pub,version}, WORK/payload/rootfs.squashfs, the matching SHA256SUMS next to SIGNED_TAR, a native C compiler, libcrypto headers, openssl, curl and Python 3.11+. It maps the production update script's device paths to regular files in a temporary directory and the two GitHub hosts to an ephemeral local TLS service. It simulates a previous Folio version to allow a first-install test. Use only trusted builds and test directories.
+
+Host checks do not exercise actual Wi-Fi, power loss, the flash controller, the kernel's lid event or the physical displays. Use the [handheld checklist](../../docs/FOLIO-ALPHA1.md) before migrating any personal data.

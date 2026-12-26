@@ -10,6 +10,12 @@ mkdir -p "$T/data" "$T/run" "$T/boot"
 # the version the settings screen's About shows, and the board (an update package must be for the same one)
 cp "$(dirname "$0")/../../../VERSION" "$T/etc/banana/version"
 echo "${2:-rgds}" > "$T/etc/banana/board"
+# The private Alpha image overlay also installs this helper. Source builds must
+# ship it with the same release public key, never the publisher's private key.
+if [ "${2:-rgds}" = rgds-plus ] && [ -f "$T/etc/banana/folio.pub" ]; then
+    cc=${TARGET_CC:-${HOST_DIR:?}/bin/aarch64-linux-gcc}
+    "$cc" -O2 "$(dirname "$0")/../../../tools/folio/unpack.c" -lcrypto -o "$T/usr/libexec/banana/folio-unpack"
+fi
 # which build this is, for a build that names itself (tools/fullsend/build-fw.sh refuses to build a worktree that
 # cannot record it, rather than shipping an image whose origin nobody can tell)
 if [ -n "${BANANA_BUILD_ID:-}" ]; then

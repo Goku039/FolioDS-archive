@@ -61,6 +61,14 @@ PREFER=; PLAYED=
 case $2 in --prefer) PREFER=$3 ;; --played) PLAYED=1 ;; esac
 case $PREFER in ''|dsv|sav) ;; *) echo "nds-saves: --prefer dsv or sav"; exit 2 ;; esac
 BOTH=3; UNREADABLE=5; FAILED=6
+# Always guard the handheld. A synthetic root can opt in for integration tests.
+if [ "$DATA" = /data ] || [ "${FOLIO_TEST_CARD:-}" = 1 ]; then
+    "${0%/*}/folio-save" "$1" "${2:-sync}" || {
+        # A post-game snapshot failure must not suppress the stale-resume record.
+        [ -n "$PLAYED" ] || exit "$FAILED"
+        echo "Folio DS: End-of-game backup failed. Check TF1." >&2
+    }
+fi
 G=${1##*/}; G=${G%.*}
 DSV="$DATA/drastic/backup/$G.dsv"
 SAV="$DATA/saves/nds/$G.sav"
@@ -83,7 +91,8 @@ if [ -s "$R" ] && [ ! -f "$DSV" ] && [ ! -f "$SAV" ]; then
     # (written beside and renamed over, the card synced each side, as every other file here is: a power cut can't leave a
     # .dsv cut short under the name DraStic reads, which no later start would take again, the file being there, and
     # which reads from then on as a save that can't be read)
-    put_synced "$R" "$DSV" nds-saves && echo "nds-saves: $G: the save beside the game (ROCKNIX's) taken"
+    put_synced "$R" "$DSV" nds-saves || { echo "Folio DS: Unable to import the save next to the ROM." >&2; exit "$FAILED"; }
+    echo "nds-saves: $G: the save beside the game (ROCKNIX's) taken"
 fi
 # size <file>: its bytes, 0 when there is none
 size() { wc -c 2>/dev/null < "$1" || echo 0; }

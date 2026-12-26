@@ -1024,7 +1024,7 @@ namespace banana
 		add(S, "gear", "Apps in play time", "Whether the time spent in apps (the Store, Activity, Banana Player, PortMaster and the other Store apps) counts as play time, in the menu and in Activity. Games and ports always count.",
 			menu, "playtime_apps", { "Counted", "Not counted" }, { "on", "off" });
 		items.back().hints = { "Apps count as play time, as games do.", "Only games count. Time already counted stays." };
-		add(S, "gear", "Updates", "New versions of Banana: checking, installing, and going back.", "", "sys_updates", {}, {}, Item::PAGE);
+		add(S, "gear", "Updates", "Check for signed Folio DS updates or return to a previous installation.", "", "sys_updates", {}, {}, Item::PAGE);
 		add(D, "picture", "Scrape artworks", "Covers, logos and title screens: fetch them, for the systems you pick.", "", "sys_boxart", {}, {}, Item::PAGE);
 		// the account the first-time setup asks for, here too (#56: skipped there, logging in meant the whole setup again):
 		// A types its name, then its password, and the site says at once whether they work (startRaCheck)
@@ -1033,11 +1033,11 @@ namespace banana
 		// the Updates page (System > Updates)
 		{
 			const char* UP = "Updates";
-			add(UP, "gear", "Update", "A new version from GitHub or the card. It starts on the next restart.", "", "update", {}, {}, Item::PAGE);
+			add(UP, "gear", "Update", "Signed Folio DS releases from GitHub or the card. Restart to activate.", "", "update", {}, {}, Item::PAGE);
 			add(UP, "gear", "Test versions", "Whether the update check counts test versions.",
 				menu, "update_prerelease", { "Included", "Left out" }, { "on", "off" });
 			items.back().hints = { "Test versions count. Every release so far is one.", "Only stable versions." };
-			add(UP, "gear", "Update check", "When Banana looks for a new version. Nothing downloads without you.",
+			add(UP, "gear", "Update check", "When Folio DS looks for a new version. Nothing downloads without you.",
 				menu, "update_daily", { "When asked", "Daily" }, { "off", "on" });
 			items.back().hints = { "Only when you choose Check for updates.", "Also once a day, when Wi-Fi connects." };
 			add(UP, "gear", "Previous version", "Restarts into the version from before the last update. Press A twice.", "", "switch", { "" }, { "" }, Item::ACTION);
@@ -4828,16 +4828,9 @@ namespace banana
 		return st.st_size;
 	}
 
-	bool Settings::betaOn() const
-	{
-		// the password kept (.beta) and the channel not turned off since (.channel says "github" then: the password stays)
-		return betaKept() && readLine(updatesDir + "/.channel") != "github";
-	}
-	bool Settings::betaKept() const
-	{
-		struct stat st;
-		return stat((updatesDir + "/.beta").c_str(), &st) == 0 && st.st_size > 0;
-	}
+	// Alpha accepts only the Folio signing key, even on a migrated card.
+	bool Settings::betaOn() const { return false; }
+	bool Settings::betaKept() const { return false; }
 	// update beta-on / beta-off / beta-forget, its one line of answer
 	std::string Settings::betaRun(const char* what)
 	{
@@ -4960,7 +4953,7 @@ namespace banana
 			int pc = t > 0 ? (int)std::min<long long>(100, a * 100 / t) : 0;
 			tag = std::to_string(pc) + "% · " + mb(a) + " of " + mb(t) + " MB";
 			act = "Cancel";
-			return "Downloading Banana " + online.latest;
+			return "Downloading Folio DS " + online.latest;
 		}
 		if (onlineNewer())
 		{
@@ -4968,12 +4961,12 @@ namespace banana
 			{
 				tag = armed == 2000 ? "Press A again" : "Downloaded";
 				act = armed == 2000 ? "Confirm" : "Install";
-				return "Install Banana " + online.latest;
+				return "Install Folio DS " + online.latest;
 			}
 			long long have = partialBytes();
 			tag = have > 0 && online.size > 0 ? "Resume: " + mb(have) + " of " + mb(online.size) + " MB" : mb(online.size) + " MB";
 			act = "Download";
-			return "Download Banana " + online.latest;
+			return "Download Folio DS " + online.latest;
 		}
 		act = "Check";
 		if (online.state == "current") tag = "Up to date";
@@ -5577,7 +5570,11 @@ namespace banana
 			if (updated) return REBOOT;			// "Restart": the new version runs from the next boot
 			if (applying) return NONE;
 			if (usel == 0) return pressOnline();
-			if (usel == 1) return pressBeta();
+			if (usel == 1) {
+                listPkgs();
+                message = pkgs.empty() ? "No Folio DS packages on the card." : "Package list refreshed.";
+                return MOVED;
+            }
 			int i = usel - 2;
 			if (armed != 1000 + i) { armed = 1000 + i; return MOVED; }	// A again to go ahead
 			armed = -1;
@@ -5619,7 +5616,7 @@ namespace banana
 			if (armed != 4000 + i) { armed = 4000 + i; return MOVED; }
 			armed = -1;
 			std::string v = pkgs[i].version;
-			message = deletePkg(i) ? "Banana " + v + "'s package deleted from banana/updates." : "Banana " + v + "'s package couldn't be deleted.";
+			message = deletePkg(i) ? "Folio DS " + v + "'s package deleted from banana/updates." : "Folio DS " + v + "'s package couldn't be deleted.";
 			listPkgs();
 			usel = std::min(usel, 1 + (int)pkgs.size()); utop = std::min(utop, std::max(0, usel - ROWS + 1));
 			return MOVED;
@@ -5674,7 +5671,7 @@ namespace banana
 			else if (failedDl) help = "The download failed: " + dlLine.substr(8) + ".";
 			else if (!message.empty()) help = message;
 			else if (online.state == "error") help = "The check failed: " + online.error + ".";
-			else if (onlineNewer() && onlinePkg() >= 0) help = "Downloaded and checked against the release's SHA-256. A, then A again, writes it to the other slot; this version stays as it is until the restart.";
+			else if (onlineNewer() && onlinePkg() >= 0) help = "Folio DS signature and checksum verified. A, then A again, writes it to the other slot; this version stays as it is until the restart.";
 			else if (onlineNewer())
 			{
 				help = "A downloads it (" + mb(online.size) + " MB) to banana/updates on the card and checks it; nothing is installed until you choose Install. X checks again.";
@@ -5682,17 +5679,14 @@ namespace banana
 			}
 			else if (online.state == "current") help = "This handheld has the newest version. A checks again.";
 			else if (online.state == "none" && betaOn()) help = "The beta server has no test build for this handheld.";
-			else if (online.state == "none") help = "GitHub has no release for this handheld. With Settings > System > Updates > Test versions left out, only stable versions count, and there are none yet.";
+			else if (online.state == "none") help = "No matching release on Goku039/FolioDS. With Settings > System > Updates > Test versions left out, only stable versions count, and there are none yet.";
 			else if (betaOn()) help = "A asks the beta server (bananaos-cfw.dev, Wi-Fi needed) whether a newer test build is out for this handheld. Nothing is downloaded until you choose Download.";
-			else help = "A asks GitHub (Wi-Fi needed) whether a newer version is out for this handheld. Nothing is downloaded until you choose Download.";
+			else help = "A checks Goku039/FolioDS on GitHub over Wi-Fi whether a newer version is out for this handheld. Nothing is downloaded until you choose Download.";
 		}
 		else if (usel == 1)
 		{
-			if (betaJob.running()) help = "Checking the password with bananaos-cfw.dev...";
-			else if (!message.empty()) help = message;
-			else if (betaOn()) help = "Two channels: GitHub's releases, or the beta testers' builds on bananaos-cfw.dev. On: the beta builds. A, then A again, turns it off (GitHub again); the password is kept for turning it back on. X twice forgets the password.";
-			else if (betaKept()) help = "Two channels: GitHub's releases (now), or the beta testers' builds on bananaos-cfw.dev. A turns the beta channel on again with the password kept on the card; X twice forgets the password.";
-			else help = "Two channels: GitHub's releases (now), or the beta testers' builds on bananaos-cfw.dev. A asks for the beta password (once: it is checked with the site, then kept on the card for the updater only).";
+			if (!message.empty()) help = message;
+            else help = "Copy a signed Folio DS package to banana/updates on TF1 over File sharing. Press A to refresh. Connect power before installing.";
 		}
 		else if (pkgs.empty()) help = "No update packages found. Put a banana-" + (board.empty() ? std::string("<board>") : board) + "-<version>.update.tar from a release in banana/updates on the card (File sharing can copy it over Wi-Fi), then come back here.";
 		else
@@ -5731,14 +5725,14 @@ namespace banana
 			if (i == 0) { name = orow; tag = otag; hot = armed == 2000 || downloading; }
 			else if (i == 1)
 			{
-				name = "Beta channel";
-				hot = armed == 3000 || betaJob.running();
-				tag = betaJob.running() ? "Checking..." : armed == 3000 ? "Press A again" : armed == 3001 ? "Press X again: forget" : betaOn() ? "On" : betaKept() ? "Off (password kept)" : "Off";
+				name = "Packages on TF1";
+                hot = false;
+                tag = "Refresh";
 			}
 			else
 			{
 				const Pkg& k = pkgs[i - 2];
-				name = "Banana " + k.version;
+				name = "Folio DS " + k.version;
 				hot = armed == 1000 + i - 2 || armed == 4000 + i - 2 || (armed == 5000 && pkgOld(k));
 				tag = armed == 1000 + i - 2 ? "Press A again" : armed == 4000 + i - 2 ? "Press Y again: delete" : armed == 5000 && pkgOld(k) ? "Press X again: remove" : (k.board == board || board.empty() || k.board == "universal" ? (k.board == "universal" ? std::string("for both handhelds") : "for the " + k.board) : "not for this handheld");
 			}
@@ -5750,7 +5744,7 @@ namespace banana
 		float bw = faceWidth("B", "Back");
 		if (!applying) face("B", "Back", 18, bw);
 		std::string act = updated ? "Restart" : applying ? "" : usel == 0 ? oact
-			: usel == 1 ? (betaJob.running() ? "" : !betaOn() ? "Turn on" : armed == 3000 ? "Confirm" : "Turn off")
+			: usel == 1 ? "Refresh"
 			: armed == 1000 + usel - 2 ? "Confirm" : "Update";
 		if (!act.empty())
 		{
