@@ -21,8 +21,10 @@ jobs:
         run: bash tools/folio/check-source.sh
 
       - name: Exercise signed Plus releases, UI, interrupted installs and rollback
+        if: ${{ !cancelled() }}
         run: /usr/bin/python3 tools/folio/test-ota-contract.py
       - name: Verify trial rollback and persistent launcher health on synthetic cards
+        if: ${{ !cancelled() }}
         run: bash ui/tests/boot-guard.sh
       - name: Render Classic panels and capture native screens
         if: ${{ !cancelled() }}

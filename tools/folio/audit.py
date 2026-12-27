@@ -145,7 +145,7 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
     try:
         capture(';'.join(f'splash start{n} {n}' for n in (0,260,520,740,980,1300,1800,2200,2400,2850,3350,4050)))
         capture('splash initial 2850 2')
-        capture(';'.join(f'outro off{n} {n}' for n in (0,180,450,820,1050,1260,1380,1440)))
+        capture('shot beforeOff; '+';'.join(f'outro off{n} {n}' for n in (0,90,180,450,695,820,1050,1260,1380,1440)))
         subprocess.run([sys.executable,here/'test-first-run.py',launcher,root,theme,frames],
                        check=True,env=env,timeout=120)
         capture('shot home; press start; shot settings; press r; shot system; press l; press b; shot back')
@@ -224,6 +224,10 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
         assert not same('initial','start2200'), 'Returning boot lost its health notice'
         assert same('start2200','start3350') and not same('start2850','start3350')
         assert same('start2850','start4050') and same('start2850','start3350','top')
+        for panel in ('top','bot'):
+            assert same('beforeOff','off0',panel), 'Shutdown lost the menu on '+panel
+            assert not same('off0','off90',panel) and not same('off90','off180',panel)
+        assert same('off820','start2850','top') and same('off820','initial')
         # The middle title strip must show the parent, not a second "Settings".
         def parent_strip(name):
             with Image.open(frames/f'ui-{name}-top.png') as x:

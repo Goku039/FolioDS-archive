@@ -15,6 +15,13 @@ The reference is the original DS portion of the supplied recordings. Times are a
 | Initial Boot 02:10, System Settings 02:18 | Touch targets, cancel and retry. | The seven-point check does not recalibrate the digitizer. |
 | Plus recording 00:00–00:36 | Settings, Options, Home and Library. Test directional focus and A/B, L/R and touch routes. | Verify real button mapping, lid events, clock tick and audio on a new build. |
 
+## First run and sound checks
+
+- Initial Boot at 00:11–00:51 shows the language grid, confirmation, welcome, name, color, date, time and birthday. The six visible language cells use the installed translation set. L/R pages through the remaining choices. The labels can differ from the recording.
+- Folio adds Wi-Fi, time zone, RetroAchievements and box art after Birthday. Start advances offline. B returns one page, including from the final prompt. A accepts the shutdown prompt only on actual first boot. Running setup again from Settings returns to the menu.
+- At 00:57–01:00 the startup warning stays stationary while the prompt fades. Compare the initial boot with the returning boot at 2,850, 3,350 and 4,050 ms. Compare both panels at the start of shutdown to the menu immediately before it. At 820 ms the top mark must match startup.
+- The host audio test reads PCM through an ALSA test device. It exercises the mute switch, clock, pen, startup, shutdown and theme overrides. Default power cues are original effects. Compare speaker timing and levels on the handheld with the intended theme.
+
 ## Reading the evidence
 
 Open the **Folio DS source checks** run for the exact commit and download **folio-native-audit**. Look through the numbered sheets, then inspect the full-resolution top and bottom PNGs in `frames/`. Replay inputs using `routes.txt` and the setup commands in `test-first-run.py`. These are native Linux host renders with exported panels, a stand-in clock and font, synthetic titles, mock scan results and sample saves. Repeated frames include checks for blocked inputs, cancel and restoration. A count of frames is not a count of distinct menus. Sampling a transition checks its intermediate geometry, not frame pacing on hardware.

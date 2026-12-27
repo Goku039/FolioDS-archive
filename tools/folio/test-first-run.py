@@ -39,6 +39,9 @@ with tempfile.TemporaryDirectory(prefix="folio-setup-") as tmp:
         return [(s, int(c), int(saved), int(error), int(ask)) for s,c,saved,error,ask in
                 re.findall(r"setupstate: slide=(\w+) tint=(\d+) saved=(\d+) error=(\d+) ask=(\d+)", result.stdout)]
 
+    # Tapping between the two buttons must leave the question open.
+    assert run("setup;press a;touch 1 320 284;setupstate")[0][4] == 1
+    assert run("setup;press a;touch 1 440 284;setupstate")[0][0] == "welcome"
     states = run("setup;shot language;press a;shot question;setupstate;press b;setupstate;"
                  "press a;press right;press a;setupstate;shot welcome;press a;setupstate;shot keyboard;"
                  "press start;setupstate;press b;touch 1 128 177;press x;press down;press a;"
@@ -74,4 +77,8 @@ with tempfile.TemporaryDirectory(prefix="folio-setup-") as tmp:
     assert run("setupagain;press b;setupat color;setupstate")[0][1] == palette[2]
     states = run("setupat wifi;touch 1 320 450;setupstate;press b;setupstate")
     assert [s[0] for s in states] == ["timezone","wifi"], states
+    states = run("setupat timezone;press right;setupstate;press start;setupstate")
+    assert [s[0] for s in states] == ["timezone","retroachievements"]
+    assert (data/"setup-step").read_text().strip()=="retroachievements boot"
+    assert run("setupat retroachievements;press b;setupstate")[0][0]=="timezone"
     print("Classic setup checks passed")

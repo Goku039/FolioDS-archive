@@ -2143,7 +2143,9 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 			std::string name; double t = 0;
 			cs >> name >> t;
 			if (rnds::themeFiles.folioDS) {
-				ui.render();
+				// Use the same fully loaded Home frame as a headless shot.
+				// The device already has the menu on screen when power is pressed.
+				settle(); ui.render(); settle(); ui.render(); ui.render();
 				std::vector<uint32_t> src[2];
 				for (int sc=0;sc<2;sc++) src[sc].assign(be.pixels(sc),be.pixels(sc)+be.width()*be.height());
 				folio::Boot art(be,o.assets);
