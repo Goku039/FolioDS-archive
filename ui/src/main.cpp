@@ -1638,6 +1638,11 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 		else if (op == "setup") { settings.setup(); logf("setup open"); }
 		// setupagain: the setup as from Settings > System; setupat <slide>: the boot's, back on a slide (setup-step)
 		else if (op == "setupneeded") logf("setupneeded: %d", Settings::setupNeeded(o.data) ? 1 : 0);
+		else if (op == "transition") {
+			int ms=-1;
+			if(!(cs>>ms) || ms < -1 || ms > 5000 || !settings.isOpen()) return 2;
+			settings.sampleTransition(ms);
+		}
 		else if (op == "setupstate") { settings.update(now); logf("setupstate: %s", settings.setupState().c_str()); }
 		else if (op == "setupagain") { settings.setup(false); logf("setup open (again)"); }
 		else if (op == "setupat") { std::string at; cs >> at; settings.setup(true, at); logf("setup open at %s", at.c_str()); }

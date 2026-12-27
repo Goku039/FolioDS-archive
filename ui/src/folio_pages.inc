@@ -73,8 +73,8 @@ void Settings::dsBand(int y)
 
 void Settings::dsReveal()
 {
-	if(!dsEntered || scr!=1 || sync) return;
-	double t=(steadyMs()-dsEntered)/155;
+	if(scr!=1 || (sync ? dsSampleMs<0 : !dsEntered)) return;
+	double t=(sync ? dsSampleMs : steadyMs()-dsEntered)/155.;
 	if(t>=1) { dsEntered=0; return; }
 	float h=180*(1-std::clamp(t,0.,1.));
 	for(float y:{60.f,420-h}) {

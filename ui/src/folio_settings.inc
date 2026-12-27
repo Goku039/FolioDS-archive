@@ -352,6 +352,10 @@ void Settings::dsLoad(int mode)
 }
 Settings::Result Settings::dsPressEditor(Key k)
 {
+	if(dsClassic() && dsEdit==6 && k==Key::X) {
+		dsDigits[2]^=1;
+		return MOVED;
+	}
 	if(dsClassic() && dsEdit==3 && dsTarget==7 && k==Key::X) { dsTarget=0; return MOVED; }
 	if(k==Key::B || k==Key::START) {
 		dsEdit=0;
@@ -411,7 +415,7 @@ Settings::Result Settings::dsPressEditor(Key k)
 	int h=k==Key::LEFT?-1:k==Key::RIGHT?1:0;
 	int v=k==Key::UP?-1:k==Key::DOWN?1:0;
 	if(dsEdit>=4) {
-		int count=dsEdit==4 || dsEdit==6 ? 3 : 2;
+		int count=dsEdit==4 || (dsEdit==6 && !dsClassic()) ? 3 : 2;
 		dsField=(dsField+count+h)%count;
 		if(dsEdit==6 && dsField==2) {
 			if(v) dsDigits[2]^=1;
@@ -453,9 +457,8 @@ Settings::Result Settings::dsTouchEditor(float x,float y)
 		dsColor=int(x-60)/80+4*(int(y-80)/80); return MOVED;
 	}
 	if(dsEdit>=4) {
-		if(dsEdit==6 && x>=15 && x<135 && y>=185 && y<255) {
-			dsField=2;
-			return dsPressEditor(Key::UP);
+		if(dsEdit==6 && x>=330 && x<630 && y>=7 && y<53) {
+			return dsPressEditor(Key::X);
 		}
 		if(y<80 || y>=360) return NONE;
 		for(int i=0;i<(dsEdit==4?3:2);++i) {
@@ -484,7 +487,7 @@ void Settings::dsDrawEditor()
 	if(dsClassic()) {
 		std::string tip=dsEdit==1?"Select your favorite color.":dsEdit==2?"Enter your birthday.":"Tap the center of each square.";
 		if(dsEdit>=4) tip=dsClockError?"Could not set the clock. START skips.":dsEdit==4?"Set the date. START keeps the current date.":"Use the 24-hour clock. START skips.";
-		if(dsEdit==6) tip=dsClockError?"Could not save. Check TF1.":"Daily while the menu is awake. Tap On or Off to switch.";
+		if(dsEdit==6) tip=dsClockError?"Could not save. Check TF1.":"Use X to change the alarm. Sounds while the menu is awake.";
 		if(page!=SETUP && (dsEdit==4 || dsEdit==5)) tip=dsClockError?"Could not set the clock. B cancels.":dsEdit==4?"Enter today's date.":"Enter the current time in 24-hour format.";
 		if(page==SETUP) firstTop();
 		else {
@@ -526,8 +529,7 @@ void Settings::dsDrawEditor()
 		p.rect(480,240,80,80,dsPalette[dsColor]);
 	} else if((dsEdit==2 || dsEdit>=4) && dsClassic()) {
 		if(dsEdit==6) {
-			dsPanel(15,185,120,70,dsField==2);
-			dsCenter(dsDigits[2]?"On":"Off",75,220,104,35);
+			dsKey("X",dsDigits[2]?"Turn Alarm Off":"Turn Alarm On",330,7.5f,300);
 		}
 		if(dsEdit>=5) {
 			p.rect(280,160,80,120,0x777777);
@@ -680,7 +682,9 @@ Settings::Result Settings::dsAppKey(Key k)
 		dsApp=0; mOpen=false; return CLOSED;
 	}
 	if(dsApp==1) {
-		if(k==Key::LEFT || k==Key::RIGHT) dsRoom^=1;
+		if(dsClassic() && (k==Key::UP || k==Key::DOWN)) dsRoom=std::clamp(dsRoom+(k==Key::DOWN?1:-1),0,3);
+		else if(dsClassic() && (k==Key::LEFT || k==Key::RIGHT)) return NONE;
+		else if(k==Key::LEFT || k==Key::RIGHT) dsRoom^=1;
 		else if(k==Key::UP || k==Key::DOWN) dsRoom^=2;
 		else if(k==Key::A) {
 			dsApp=2; penX=-1; dsInk.assign(212*80,0);
@@ -711,6 +715,12 @@ void Settings::dsDrawApp()
 	folio::Paper p{*be,s};
 	auto show=[&](const Ink& ink,float y) {
 		p.rect(52.5,y-2.5,535,205,0x777777); p.rect(55,y,530,200,0xffffff);
+		if(dsClassic()) {
+			for(int j=1;j<4;++j) p.rect(55,y+50*j,530,2.5,0xecd9d9);
+			p.rect(52.5,y-2.5,535,2.5,dsTint());
+			p.rect(52.5,y+200,535,2.5,dsTint());
+			for(float x:{52.5f,585.f}) p.rect(x,y,2.5,200,dsTint());
+		}
 		if(ink.empty()) return;
 		for(int j=0;j<80;++j) for(int i=0;i<212;) {
 			if(!ink[j*212+i]) { ++i; continue; }
@@ -720,6 +730,32 @@ void Settings::dsDrawApp()
 		}
 	};
 	std::string title=std::string("Room ")+char('A'+dsRoom);
+	if(dsClassic() && dsApp==1) {
+		beginScreen(0);
+		p.rect(0,0,640,480,0xc6c6c6);
+		for(int y=0;y<480;y+=5) p.rect(0,y,640,2.5f,0xbcbcbc);
+		p.rect(0,0,48,480,0xffffff);
+		for(int y:{215,224,233}) p.rect(7,y,34,5,dsTint());
+		p.rect(55,420,572,51,0x666666);
+		dsCenter("PICTOCHAT",191,445,255,40,0xffffff);
+		dsCenter("Local drawing only",470,445,286,28,0xffffff);
+		be->endScreen();
+		beginScreen(1); dsBackground();
+		dsCenter("Choose a Chat Room to join.",320,30,586,34);
+		for(int i=0;i<4;++i) {
+			int y=87+82*i;
+			dsPanel(80,y,480,80);
+			dsPanel(81,y,83,80);
+			dsCenter(std::string(1,char('A'+i)),122,y+39,68,54);
+			dsCenter(std::string("Chat Room ")+char('A'+i),275,y+40,207,31);
+			p.rect(389,y+20,137,41,0x888888);
+			p.rect(392,y+23,131,35,0xfafafa);
+			dsCenter("Local",457,y+40,129,29);
+		}
+		dsFocus(80,87+82*dsRoom,480,80);
+		dsKey("B","Quit",80,430,200); dsKey("A","Join",360,430,200);
+		be->endScreen(); return;
+	}
 	beginScreen(0); p.grid();
 	if(dsApp==1) {
 		p.panel(50,89,540,302,0xffffff); iconCentred("book",320,118,3);

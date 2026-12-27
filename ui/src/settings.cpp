@@ -2363,7 +2363,15 @@ namespace banana
 			if (!downOnRow) return NONE;
 			downOnRow=false;
 			if (penX>=0) { drawFolioStroke(x,y); penX=-1; return MOVED; }
-			if (downY>=420) return dsAppKey(downX<320?Key::B:Key::A);
+			if (downY>=420) {
+				if(dsClassic() && !((downX>=80 && downX<280)||(downX>=360 && downX<560))) return NONE;
+				return dsAppKey(downX<320?Key::B:Key::A);
+			}
+			if (dsApp==1 && dsClassic()) {
+				if(downX<80 || downX>=560 || downY<87 || downY>=413 || int(downY-87)%82>=80) return NONE;
+				dsRoom=int(downY-87)/82;
+				return dsAppKey(Key::A);
+			}
 			if (dsApp==1 && downY>=125 && downY<385) {
 				dsRoom=(downX>=320)+2*(downY>=255); return dsAppKey(Key::A);
 			}
@@ -3252,7 +3260,16 @@ namespace banana
 		auto ease = [&](float& v, float to) { if (v < -0.5f) v = to; v += (to - v) * k; if (std::fabs(to - v) < 0.01f) v = to; };
 		if (inGroups && rnds::themeFiles.folioDS)
 		{
-			float step = sync ? 1.f : (float)dt / 225;
+			constexpr float duration=225;
+			if(sync && dsSampleMs>=0) {
+				// A full traversal from one endpoint. Repeated renders of the same
+				// sample must not advance it a second time.
+				const float t=std::min(1.f,dsSampleMs/duration);
+				if(dsChild>=0) { dsSlide=dsTab; dsSpread=t; }
+				else { dsSpread=0; dsSlide=dsTab?t:1-t; }
+				return;
+			}
+			float step = sync ? 1.f : (float)dt / duration;
 			dsSpread = dsChild>=0 ? std::min(1.f,dsSpread+step) : std::max(0.f,dsSpread-step);
 			dsSlide = dsTab ? std::min(1.f, dsSlide + step) : std::max(0.f, dsSlide - step);
 		}
@@ -7414,8 +7431,8 @@ namespace banana
 				AsNamed named(*this);
 				dsCenter(langList[first+i].name,x+120,y+40,223,37);
 			}
-			dsKey("B","Go back",80,430,200);
-			dsKey("A","OK",360,430,200);
+			dsKey("B","Cancel",80,430,200);
+			dsKey("A","Confirm",360,430,200);
 			dsReveal(); be->endScreen(); return;
 		}
 		const int cur = langPickSetup ? langAt : it->at;

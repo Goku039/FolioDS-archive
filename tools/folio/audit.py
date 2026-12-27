@@ -116,7 +116,7 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
         for i,name in enumerate(('options','clock','user','touch','games','device','wifi','tools')):
             capture('press start; '+('press r; ' if i>=4 else '')+'press right; '*(i%4)+
                     f'shot {name}; press a; shot {name}Open; press b; shot {name}Back')
-        capture('press start; press a; press a; shot lang; press b; press right; press a; shot screens')
+        capture('press start; press a; press a; shot lang; press b; shot langBack; press right; press a; shot screens')
         capture('press start; press right; press right; press a; press a; shot nickname')
         capture('shot touchHome; touch 1 164 230; shot touchPicto')
         capture('press a; shot rooms; press a; shot clean; touchdown 1 88 155; '
@@ -136,10 +136,33 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
         capture(profile+'press left; press a; shot editBirth')
         capture('row Recovery folio_check; shot recovery; row System folio_files; shot files; '
                 'press a; shot cards; press a; shot directory')
+        capture('press a; press down; press down; shot roomC; press a; shot padC')
+        capture('press a; touch 1 235 285; shot tapC')
+        capture('press start; press right; press a; press a; press x; shot alarmX; '
+                'touch 1 460 34; shot alarmAgain; press b')
+        capture('press start; '+'press right; '*3+'press a; shot target; '+
+                ''.join(f'touch 1 {x} {y}; ' for x,y in
+                    [(78,78),(558,398),(320,240),(45,140),(595,140),(45,355),(595,355)])+
+                'shot tested; press x; shot retry')
+        for key,section in [('folio_saves','System'),('folio_recovery','System'),
+                            ('folio_files','System'),('timezone','System'),('quick_resume','Nintendo DS')]:
+            capture(f'row {section} {key}; shot row_{key}; press a; shot open_{key}')
+        for mode,prefix in [('right','press r;'),('left','press r; shot otherPage; press l;'),
+                            ('expand','press a;'),('reveal','press a; press a;')]:
+            times=(0,45,90,135,180,225)
+            capture('press start; shot before'+mode+'; '+prefix+
+                    ';'.join(f'transition {ms}; shot {mode}{ms}' for ms in times)+
+                    '; transition -1; shot after'+mode)
         def same(a,b,side='bot'):
             with Image.open(frames/f'ui-{a}-{side}.png') as x, Image.open(frames/f'ui-{b}-{side}.png') as y:
                 return x.tobytes()==y.tobytes()
-        assert same('screens','optionsOpen') is False
+        for mode in ('left','right','expand','reveal'):
+            assert not same(mode+'45',mode+'135'), mode
+            assert same(mode+'225','after'+mode), mode
+        assert same('padC','tapC') and not same('padC','clean')
+        assert same('target','retry') and not same('target','tested')
+        assert not same('alarmX','alarmAgain')
+        assert same('langBack','optionsOpen') and not same('screens','optionsOpen')
         assert same('backalarm','clockOpen') and same('cancelled','msgBack')
         assert same('red','gap'), 'Blank area confirmed the color'
         assert not same('home','redHome','top'), 'Home ignored the saved favorite color'

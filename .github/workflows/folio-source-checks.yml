@@ -20,6 +20,8 @@ jobs:
       - name: Test native launcher, control routing, PCM and storage fixtures
         run: bash tools/folio/check-source.sh
 
+      - name: Verify trial rollback and persistent launcher health on synthetic cards
+        run: bash ui/tests/boot-guard.sh
       - name: Render Classic panels and capture native screens
         if: ${{ !cancelled() }}
         env:

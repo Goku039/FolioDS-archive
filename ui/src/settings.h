@@ -238,6 +238,8 @@ namespace banana
 		int pageWake(double nowMs) const;	// (the pages' own)
 		// run commands at once instead of in the background (the headless test)
 		void setSync(bool on) { sync = on; }
+		// Allow the headless renderer to sample a transition at a specific elapsed time.
+		void sampleTransition(int ms) { if(sync) dsSampleMs=ms; }
 
 		// a notification over the screen being drawn (between the backend's beginScreen and endScreen): a banner across
 		// the top as the toasts' (one look for all of them), its sign in the accent's square, a title and a line or
@@ -291,6 +293,7 @@ namespace banana
 		int dsTab = 0, dsTile = 0, dsChild = -1, dsEdit = 0, dsField = 0;
 		int dsColor = 0, dsMonth = 1, dsDay = 1, dsTarget = 0;
 		float dsSlide = 0, dsSpread = 0;
+		int dsSampleMs = -1;
 		int dsApp=0, dsRoom=0, penX=-1, penY=-1;
 		using Ink = std::vector<unsigned char>;
 		Ink dsInk, dsPosts[2];
