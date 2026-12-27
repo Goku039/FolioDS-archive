@@ -2,7 +2,9 @@
 
 An experimental DS-only launcher for the Anbernic RG DS Plus, built on BananaOS. [See the controls and run the desktop demo](docs/FOLIO-DS.md).
 
-**Development branch.** [Alpha 1.2.1 test guide](docs/FOLIO-ALPHA1.2.1.md) · [Interactive preview source](tools/folio/preview/). This is a private test build for the RG DS Plus. The downloads and installation instructions below belong to upstream BananaOS.
+**Development branch.** [Current launcher status and testing checklist](docs/FOLIO-NATIVE.md) · [Companion](docs/FOLIO-COMPANION.md) · [Preview source](tools/folio/preview/alpha13/)
+
+The new UI is under development. The earlier [Alpha 1.2.1 guide](docs/FOLIO-ALPHA1.2.1.md) applies to that image only. The downloads and installation instructions below belong to upstream BananaOS.
 
 ---
 

@@ -2,7 +2,7 @@
 
 ## On the handheld
 
-Set **Settings → Nintendo DS → Game companion** to **All games**. New installations default to All games. Existing Off and Pokémon only choices are preserved. The earlier On setting remains available as Pokémon only. To change a single game, open its X menu in a Folio theme, turn to Companion and choose On, Off or As in Settings. Selecting Companion alone leaves the emulator unchanged.
+Set **Settings → R → Games → Nintendo DS → Game companion** to **All games**. New installations default to All games. Existing Off and Pokémon only choices are preserved. The earlier On setting remains available as Pokémon only. To change a single game, open its X menu in a Folio theme, turn to Companion and choose On, Off or As in Settings. Selecting Companion alone leaves the emulator unchanged.
 
 Tap the upper-right page icon on the lower panel to open the companion. The game continues to run, and the game still receives its physical buttons. Tap Game to get the lower game screen back. The Anbernic button keeps its usual emulator menu function.
 
