@@ -65,6 +65,40 @@ int main(void) {
         } else assert(!undo && !m_loading);
         assert(!resume_menu_busy() && !muted && !dsflip_hold);
     }
+    // A failed manual or quick-resume write must never replace an existing slot.
+    // Exercise the same rename hook that the emulator uses.
+    hdr[32] = 14;
+    for (int j = 0; j < 4; ++j) hdr[64+j] = len >> (8*j);
+    for (int quick = 0; quick < 2; ++quick) {
+        strcpy(resume_path, slot);
+        strcpy(m_save_to, slot);
+        m_saving = !quick;
+        saving = quick;
+        for (int k = 0; k < 7; ++k) {
+            const char *tmp = "_savestate_temp.dss";
+            struct stat before, after;
+            assert(!stat(slot, &before));
+            f = fopen(tmp, "wb");
+            assert(f);
+            unsigned char h[sizeof hdr];
+            memcpy(h, hdr, sizeof h);
+            if (k == 0) h[0] ^= 1;
+            if (k == 1) h[64] ^= 1;
+            assert(fwrite(h, 1, sizeof h, f) == sizeof h);
+            unsigned long count = k == 2 ? 0 : k == 3 ? len-1 : len;
+            if (k == 4) buf[len-1] ^= 1;
+            assert(fwrite(buf, 1, count, f) == count);
+            if (k == 4) buf[len-1] ^= 1;
+            if (k == 5) assert(fputc(0, f) >= 0);
+            assert(!fclose(f));
+            assert((rename(tmp, "game_0.dss") == 0) == (k == 6));
+            assert(!stat(slot, &after) && state_readable(slot));
+            assert((before.st_ino == after.st_ino) == (k != 6));
+            assert((quick ? saved : m_saved) == (k == 6 ? 1 : -1));
+        }
+        m_saving = saving = 0;
+    }
+    puts("PASS manual and resume replacement, 12 damaged writes and two good writes");
     // A directory can open for reading on Linux but fread fails.
     assert(move_file(".", slot) == -1 && state_readable(slot));
     assert(!move_file(slot, "copy") && state_readable("copy") && access(slot, F_OK));

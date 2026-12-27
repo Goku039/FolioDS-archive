@@ -51,7 +51,7 @@ def digest(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("image", type=Path, help="Test 4 .img.gz")
+    parser.add_argument("image", type=Path, help="Folio DS Test 4 or later .img.gz")
     parser.add_argument("orchard", type=Path, help="Orchard.nds from the kit")
     parser.add_argument("--headless", action="store_true", help="text QEMU monitor on stdin")
     args = parser.parse_args()

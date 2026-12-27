@@ -3,7 +3,8 @@ import os, sys, shutil, tempfile, json, ssl, http.server, threading, subprocess,
 from pathlib import Path
 repo=Path(__file__).resolve().parents[2]
 tools=repo/'system/rootfs/usr/libexec/banana'
-work,package=map(lambda p:Path(p).resolve(),sys.argv[1:])
+work,package=map(lambda p:Path(p).resolve(),sys.argv[1:3])
+interruptions = sys.argv[3:] == ["--interruptions"]
 version=(work/'meta/version').read_text().strip()
 def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').digest()
@@ -108,7 +109,54 @@ with tempfile.TemporaryDirectory() as td:
     flip()
     assert dest.read_bytes()==b'b' and not (boot/'trial').exists()
     print('PASS unknown package, unsigned file, same version, low battery, and modified signed payload rejected before slot write',flush=True)
+    if interruptions:
+        cfg=boot/'extlinux/extlinux.conf'
+        active=root/'dev/mmcblk0p2'
+        clean_cfg=cfg.read_bytes()
+        def intact():
+            assert active.read_bytes()==b'a'
+            assert (data.parent/'banana-save.sav').read_bytes()==b'Folio'
+        # Kill only the redirected fixture shell, after the indicated operation.
+        cuts=[
+            ('unpack', '    sync\n    DT=', '    kill -KILL $$\n'),
+            ('middle of root', '        i=$((i + 1))', '        if [ "$i" = 5 ]; then kill -KILL $$; fi\n'),
+            ('root verification', '    status "verifying"', '    kill -KILL $$\n'),
+            ('boot files', '        [ "$(hash_of "$BOOT/$TO/$f")"', '        kill -KILL $$\n'),
+            ('trial before switch', '    mv -f "$E.new" "$E" ||', '    kill -KILL $$\n'),
+            ('switch before confirmation', '    [ "$(default_slot)" = "$1" ]', '    kill -KILL $$\n'),
+        ]
+        for name,anchor,injection in cuts:
+            assert script.count(anchor)==1,anchor
+            exe.write_text(script.replace(anchor,injection+anchor))
+            result=subprocess.run(['sh',exe,'apply',file],env=env,capture_output=True,timeout=180)
+            exe.write_text(script)
+            assert result.returncode==-9,(name,result)
+            intact()
+            if name=='switch before confirmation':
+                assert 'DEFAULT b' in cfg.read_text() and digest(dest)==digest(work/'payload/rootfs.squashfs')
+                (run/'slot').write_text('b\n')
+                subprocess.run(['sh',tools/'boot-guard','wait','b','a'],env=env,check=True)
+                (run/'slot').write_text('a\n')
+                assert 'DEFAULT a' in cfg.read_text() and not (boot/'trial').exists()
+            else:
+                assert cfg.read_bytes()==clean_cfg
+                if name=='trial before switch':
+                    assert (boot/'trial').read_text().strip()=='b a 0'
+                    subprocess.run(['sh',tools/'boot-guard','early'],env=env,check=True)
+                    assert not (boot/'trial').exists()
+                elif name!='unpack':
+                    assert not (boot/'b/folio-ready').exists()
+                    assert 'no completed' in run_cmd('switch',ok=False)
+                if name=='middle of root':
+                    assert dest.stat().st_size==96*1024**2
+            intact()
+            print('PASS interrupted',name,'active slot and save intact',flush=True)
+        # A cut leaves a full staging directory. Free space must be measured
+        # after discarding the orphan, to allow a single retry on a tight card.
+        assert (updates/'.unpack/rootfs.squashfs').exists()
+        exe.write_text(script.replace('    free=$(df -Pk', '    df() { if [ -d "$UPDATES/.unpack" ]; then echo "fixture 0 0 1"; else command df "$@"; fi; }\n    free=$(df -Pk'))
     run_cmd('apply',file)
+    exe.write_text(script)
     assert digest(dest)==digest(work/'payload/rootfs.squashfs')
     assert (root/'dev/mmcblk0p2').read_bytes()==b'a'
     assert (boot/'trial').read_text().strip()=='b a 0'

@@ -291,12 +291,15 @@ apply)
     status checking
     awake
     trap unawake EXIT
+    # A killed apply may have left a complete second copy on the data card.
+    # The install lock is held. Reclaim only our staging area before df.
+    DIR=$UPDATES/.unpack
+    rm -rf "$DIR" || fail "cannot clear the previous update staging area"
     free=$(df -Pk "$UPDATES" | awk 'END {print $4}')
     size=$(size_of "$P")
     [ -n "$size" ] && [ "${free:-0}" -ge $((size / 1024 + 131072)) ] ||
         fail "insufficient space for the update and save reserve"
-    DIR=$UPDATES/.unpack
-    rm -rf "$DIR" && mkdir "$DIR" || fail "cannot stage this update"
+    mkdir "$DIR" || fail "cannot stage this update"
     sums=$RUN/folio-verified
     "$verify" "$pub" "$P" "$DIR" > "$sums" || fail "invalid Folio signature or incomplete package"
     sync
