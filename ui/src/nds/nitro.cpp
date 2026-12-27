@@ -240,7 +240,7 @@ namespace banana::nds::nitro
 		uint32_t info = rd32(&in[n - 8]), grow = rd32(&in[n - 4]);
 		if (grow == 0) { out = in; return true; }
 		size_t hdr = info >> 24, packed = info & 0xffffff;
-		if (hdr < 8 || hdr > packed || packed > n || grow > MAX_UNPACKED || n + grow > MAX_UNPACKED) return false;
+		if (hdr < 8 || hdr > packed || packed > n || grow > MAX_UNPACKED || n > MAX_UNPACKED - grow) return false;
 		size_t total = n + grow;
 		Bytes o(total);
 		size_t limit = n - packed;

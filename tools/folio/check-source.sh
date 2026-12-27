@@ -24,7 +24,7 @@ run "$work/alarm"
 for test in boot saves save-transitions manager; do
     run python3 "tools/folio/test-${test}.py"
 done
-for test in settings input playtime away wav sd2-race gamesync sound-reload; do
+for test in settings input playtime away wav sd2-race gamesync sound-reload kms-retry nds-rom nds-logic; do
     run make -s -C ui "tests/$test-test"
     case "$test" in
         gamesync) run "ui/tests/$test-test" "$work/gamesync" ;;
@@ -32,7 +32,7 @@ for test in settings input playtime away wav sd2-race gamesync sound-reload; do
         *) run "ui/tests/$test-test" ;;
     esac
 done
-run make -s -C ui -j2 CXXFLAGS=-O1 host
+run make -s -C ui -j4 CXXFLAGS=-O1 host
 run python3 tools/folio/test-visual-path.py
 run python3 ui/tests/folio.py
 run python3 tools/folio/test-game-options.py ui/banana-ui
