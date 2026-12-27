@@ -1,5 +1,6 @@
 #include "layout.h"
 #include "library.h"
+#include "settings_defaults.h"
 #include "pool.h"
 #include <algorithm>
 #include <cmath>
@@ -192,6 +193,8 @@ namespace banana
 		std::vector<rnds::SysInfo> systems;
 		std::vector<rnds::GameInfo> games;
 		std::string clock, date;
+		std::map<std::string,std::string> cores;
+		std::string core, profile;
 		int folioFocus = 0;	// library, favorites, recent, card
 		mutable bool usesSeconds = false;
 		mutable std::tm local{};
@@ -645,6 +648,20 @@ namespace banana
 				else if (rest == "minute") out = EV(double(local.tm_min));
 				else if (rest == "second") { usesSeconds = true; out = EV(double(local.tm_sec)); }
 				else return false;
+				return true;
+			}
+			if (n == "folioColor") { out = EV(profile); return true; }
+			if (n == "folioEmulator")
+			{
+				auto* lib = dynamic_cast<Library*>(m->src);
+				std::string value = core;
+				if (lib && m->mGame >= 0 && m->mGame < lib->gameCount())
+				{
+					const auto& path = lib->gameAt(m->mGame).path;
+					auto it = cores.find(path.substr(path.rfind('/') + 1));
+					if (it != cores.end()) value = it->second;
+				}
+				out = EV(std::string(value == "bananads" ? "BananaDS" : "SuperDrastic"));
 				return true;
 			}
 			if (n == "folioFocus") { out = EV(double(folioFocus)); return true; }
@@ -1650,10 +1667,10 @@ namespace banana
 			return nullptr;
 		}
 
-		void render()
+		void render(bool clockOnly = false)
 		{
-			hits.clear();
-			dragLists.clear();
+			if (!clockOnly) hits.clear();
+			if (!clockOnly) dragLists.clear();
 			usedTime = false;
 			usesSeconds = sampledTime = false;
 			usedGlint = false;
@@ -1663,21 +1680,21 @@ namespace banana
 			Scope vs;
 			vs.parent = &root;
 			for (auto& v : vars) vs.set(v.first, v.second.eval(vs));
-			for (int screen = 0; screen < 2; screen++)
+			for (int screen = 0; screen < (clockOnly ? 1 : 2); screen++)
 			{
 				const char* side = screen == 0 ? "top" : "bottom";
-				m->be->beginScreen(screen);
+				if (!clockOnly) m->be->beginScreen(screen);
 				Scope ss;
 				ss.parent = &vs;
 				ss.set("screen", EV((double)screen));
 				Frame f{ 0, 0, 1, 1, screen };
-				if (const auto* nodes = screenFor(viewName(), side))
+				if (const auto* nodes = screenFor(clockOnly ? "home" : viewName(), side))
 					for (size_t i = 0; i < nodes->size(); i++) renderNode((*nodes)[i].get(), ss, f, W, H, std::string(side) + std::to_string(i));
 				auto all = screens.find(std::string("all.") + side);
 				if (all != screens.end())
 					for (size_t i = 0; i < all->second.size(); i++) renderNode(all->second[i].get(), ss, f, W, H, std::string("all.") + side + std::to_string(i));
 				if (debug && screen == 0 && !m->mErrors.empty()) drawErrors();
-				m->be->endScreen();
+				if (!clockOnly) m->be->endScreen();
 			}
 			lastFrame = monoMs();
 		}
@@ -1913,6 +1930,19 @@ namespace banana
 			d->enteredAt = d->now;
 		};
 		int k = arg.empty() ? 1 : std::max(1, atoi(arg.c_str()));
+		if (act == "deck" && mView == rnds::UI::HOME && rnds::themeFiles.folioDS)
+		{
+			if (arg != "open") d->folioFocus = std::clamp(atoi(arg.c_str()), 0, 3);
+			const int focus = d->folioFocus;
+			if (focus == 1 || focus == 2)
+			{
+				d->tapKey = focus == 1 ? "picto" : "download";
+				return true;
+			}
+			bool used = runAction(focus == 0 ? "folio:card" : "folio:library");
+			d->folioFocus = focus;
+			return used;
+		}
 		if (act == "folio" && mView == rnds::UI::HOME && rnds::themeFiles.folioDS)
 		{
 			// Keep the four touch targets independent of shelf order. Search and
@@ -2039,7 +2069,54 @@ namespace banana
 			d->enteredAt = d->now; d->moveDir = -1;
 			return true;
 		}
-		if (act == "fav") { if (n == 0) return false; src->toggleGameFav(c); d->rebuild(); return true; }
+		if (act == "fav")
+		{
+			if (!n) return false;
+			src->toggleGameFav(c);
+			// Folio can go straight to Favorites without a Home transition.
+			auto* lib = dynamic_cast<Library*>(src);
+			if (rnds::themeFiles.folioDS && lib && lib->favouritesChanged())
+			{
+				const auto id = d->systems[mSys].id;
+				lib->arrange();
+				for (int i = 0; i < lib->systemCount(); ++i) if (lib->shelf(i).def.id == id)
+				{
+					src->selectSystem(mSys = i);
+					src->openLibrary(i);
+					break;
+				}
+			}
+			d->rebuild();
+			d->scroll = (float)mGame;
+			return true;
+		}
+		if (act == "shelf" && mView == rnds::UI::LIBRARY && rnds::themeFiles.folioDS)
+		{
+			// Collection indices can change after a search or a favorite edit.
+			const char* ids[] = {"nds", "favorites", "recently-played"};
+			int direction = arg == "prev" ? -1 : 1;
+			if (arg == "next" || arg == "prev")
+			{
+				int current = 0;
+				for (int i = 0; i < 3; ++i)
+					if (mSys >= 0 && mSys < (int)d->systems.size() && d->systems[mSys].id == ids[i]) current = i;
+				arg = ids[(current + direction + 3) % 3];
+			}
+			if (arg != ids[0] && arg != ids[1] && arg != ids[2]) return false;
+			for (int i = 0; i < (int)d->systems.size(); ++i)
+			{
+				if (d->systems[i].id != arg || i == mSys) continue;
+				src->backToHome();
+				src->selectSystem(mSys = i);
+				mGame = src->openLibrary(i);
+				d->rebuild();
+				d->scroll = (float)mGame;
+				d->enteredAt = d->now;
+				d->moveDir = direction;
+				return true;
+			}
+			return false;
+		}
 		if (act == "prevSystem" || act == "nextSystem")
 		{
 			int ns = (int)d->systems.size(), dd = act == "nextSystem" ? 1 : -1, to = mSys;
@@ -2214,6 +2291,31 @@ namespace banana
 		}
 	}
 
+	void LayoutMenu::loadProfile(const std::string& dir)
+	{
+		if (!rnds::themeFiles.folioDS) return;
+		// Load on entry and on leaving settings. No filesystem reads in the cartridge animation.
+		auto prefs = readSettings(dir);
+		d->core = prefs["nds_emulator"];
+		d->profile = prefs["folio_color"];
+		d->cores.clear();
+		std::string line;
+		std::ifstream in(dir+"/nds-per-game.conf");
+		while (std::getline(in,line))
+		{
+			// Same delimiter and last-match rule as Settings::perGame.
+			auto eq = line.rfind(" = ");
+			if (eq == std::string::npos || !eq || line.front()=='#') continue;
+			auto value = line.substr(eq+3);
+			if (value=="superdrastic" || value=="bananads") d->cores[line.substr(0,eq)] = value;
+		}
+	}
+	void LayoutMenu::renderFolioClock()
+	{
+		d->clock = src->clockText();
+		d->date = src->dateText();
+		d->render(true);
+	}
 	void LayoutMenu::render() { d->render(); }
 
 	bool LayoutMenu::animating() const

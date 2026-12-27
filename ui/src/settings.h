@@ -108,6 +108,11 @@ namespace banana
 		bool watchesSync() const { return syncGroup > 0 || !pickAsked.empty(); }
 		void setWifiFacts(std::function<gamesync::WifiFacts()> f) { wifiFacts = std::move(f); }
 		std::vector<std::string> deletedFiles;	// what the last Delete game removed (DELETED)
+		std::function<void()> drawFolioClock;
+		bool openFolioApp(const std::string& key, bool locked);
+		bool drawFolioStroke(float x, float y);
+		bool folioPad() const { return mOpen && dsApp==2; }
+		bool groupGridOpen() const { return mOpen && page == LIST && inGroups; }
 		int gridCount() const;	// the groups with a tile (Power has none)
 		int powerGroup() const;	// -1: none
 		// the on-screen keyboard is up (a password or an account being typed): the flight recorder leaves touches'
@@ -148,6 +153,11 @@ namespace banana
 		std::string gamePanelView() const;
 		// a Game Boy Advance game's own emulator (the game page; banana/gba-per-game.conf, "<ROM file name> = banana|gbads",
 		// no line: as the list; gbarun.h)
+		std::string dsCompanion(const std::string& romName, const std::string& global)
+		{
+			const auto choice = perGame("nds-per-game-companion.conf", romName);
+			return choice == "all" || choice == "off" ? choice : global;
+		}
 		std::string gbaEmulator(const std::string& romName) { return perGame("gba-per-game.conf", romName); }
 		// a button pressed while the game runs (its evdev code; the game has it too): F shows the menu (its tiles, where
 		// F's combos are printed), a button whose job is Companion (Settings > Other systems > Buttons > Game Boy
@@ -276,6 +286,24 @@ namespace banana
 		std::map<std::string, std::string> groupIcon;	// a section's icon: its first row's as build adds them, whatever ORDER puts first
 		int gsel = 0;
 		bool inGroups = true;
+		int dsTab = 0, dsTile = 0, dsChild = -1, dsEdit = 0, dsField = 0;
+		int dsColor = 0, dsMonth = 1, dsDay = 1, dsTarget = 0;
+		float dsSlide = 0;
+		int dsApp=0, dsRoom=0, penX=-1, penY=-1;
+		using Ink = std::vector<unsigned char>;
+		Ink dsInk, dsPosts[2];
+		void dsDrawApp();
+		Result dsAppKey(Key k);
+		void dsCenter(const std::string&, float, float, float, float, uint32_t = 0x25252a);
+		void dsBars(const std::string&, const std::string&, const std::string&);
+		void dsLoad(int);
+		void dsDrawEditor();
+		Result dsPressEditor(Key);
+		Result dsTouchEditor(float, float);
+		void dsDrawGroups();
+		Result dsPressGroups(Key);
+		Result dsTouchGroups(float, float);
+		void dsDrawSetup(const char*, const char*, const std::string&, const std::string&);
 		int groupOf(int item) const;			// the group an item is in
 		int groupStart(int g) const, groupEnd(int g) const;	// its items: [start, end)
 		std::string groupHint(int g, int names = 2) const;	// what is in it, for its tile (its first rows' names)
@@ -411,7 +439,7 @@ namespace banana
 		std::string pgTitle, pgRom;
 		int pgRow = 0, pgTop = 0, pgEmu = 0, pgShader = 0, pg3d = 0, pgMic = 0, pgRes = 0, pgTiming = 0, pgCpu = 0;	// (pg3d, pgMic, pgRes, pgTiming, pgCpu: 0 as in Settings)
 		bool pgNds = true;
-		enum PgRow { PG_EMU, PG_SHADER, PG_3D, PG_MIC, PG_NAME, PG_SORT, PG_ART, PG_DELETE, PG_RES, PG_TIMING, PG_CPU, PG_ACH, PG_GUIDE, PG_ART_TOP, PG_ART_BOTTOM, PG_GBA, PG_SYNC, PG_RA = 32 };
+		enum PgRow { PG_EMU, PG_SHADER, PG_3D, PG_MIC, PG_NAME, PG_SORT, PG_ART, PG_DELETE, PG_RES, PG_TIMING, PG_CPU, PG_ACH, PG_GUIDE, PG_ART_TOP, PG_ART_BOTTOM, PG_GBA, PG_SYNC, PG_COMPANION, PG_RA = 32 };
 		int pgGba = 0;	// a Game Boy Advance game's own emulator (PG_GBA, with GBA DS on the card): 0 as the list, GBA_EMUS
 		// Save sync (paired with RomM): off keeps this game's saves on this handheld, its line "<system folder>/<ROM file
 		// name>" in banana/homesync-local.txt, which banana-sync reads
@@ -457,6 +485,10 @@ namespace banana
 		int pgArtTop = 0, pgArtBottom = 0;	// the game's own cover for each screen: GAME_ART_VALUES (0 as for its system)
 		std::string pgArtTopOf, pgArtBottomOf;	// what "As for <system>" means now (its system's or all games')	// a cover fetched on the page: the library read again when it closes
 		std::vector<PgRow> pgRows;
+		bool pgTiles = false;
+		int pgPick = -1, pgCompanion = 0;
+		std::vector<std::string> pgChoices;
+		int gamePicker(PgRow row);
 		std::vector<std::string> pgShaderNames, pgShaderValues;
 		std::string gameEmulator(const std::string& rom);
 		void setGameEmulator(const std::string& rom, const std::string& emu);
@@ -495,7 +527,7 @@ namespace banana
 		// the first-time setup (owner, 2026-10-27: "one thing at a time"): a slide per step, each a title, what it is
 		// for, the result so far and its choices (bottom panel), B back and A on a choice, START past it. Run once after
 		// the installation (banana/setup-done written at the end) and from Settings > System > First-time setup
-		enum Slide { SL_LANG, SL_WIFI, SL_TZ, SL_NAME, SL_RA, SL_ART, SL_DONE };
+		enum Slide { SL_LANG, SL_WIFI, SL_TZ, SL_NAME, SL_RA, SL_ART, SL_DONE, SL_COLOR, SL_BIRTH };
 		enum SetupAct { SA_NEXT, SA_SKIP, SA_LANG, SA_NETWORKS, SA_TEST, SA_TZ, SA_NAME, SA_RA, SA_RACHECK, SA_ART, SA_FINISH, SA_WAIT };
 		struct Choice { std::string label, value; SetupAct act; };
 		std::vector<Slide> slides;
@@ -536,7 +568,7 @@ namespace banana
 		int asel = 0, atop = 0;
 		bool artMatching = false;
 		std::string artWords;
-		void saveGameRows();
+		void saveGameRow(PgRow row);
 		bool pgChanged = false;	// a DS row changed (and kept) since the game page opened
 		Result pressArt(Key k);
 		Result touchArt(float cx, float cy);

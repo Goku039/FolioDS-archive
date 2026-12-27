@@ -1,0 +1,42 @@
+--- a/bananads/src/companion.cpp
++++ b/bananads/src/companion.cpp
+@@ -59,7 +59,22 @@
+     bcomp_set_state(&prod, 2, 0);
+ }
+ 
++extern "C" int folio_activity(unsigned*, unsigned*, char*, unsigned);
+ void companion_frame(uint64_t frame) {
++    // ra_frame has already evaluated the current frame. Only reuse an existing session.
++    if (prod.shm && frame%60==0) {
++        unsigned count=0, total=0;
++        char message[512]={};
++        if (folio_activity(&count,&total,message,sizeof(message))) {
++            bcomp_ra_begin(&prod);
++            auto& ra=prod.shm->ra;
++            ra.state=BCOMP_RA_ACTIVE;
++            ra.unlocked=count;
++            ra.total=total;
++            snprintf(ra.rp,sizeof(ra.rp),"%s",message);
++            bcomp_ra_end(&prod);
++        }
++    }
+     if (prod.shm) bcomp_service(&prod, frame);
+ }
+ 
+--- a/bananads/src/ra.c
++++ b/bananads/src/ra.c
+@@ -487,6 +487,14 @@
+     return 1;
+ }
+ 
++int folio_activity(unsigned* count, unsigned* total, char* text, unsigned cap) {
++    if (!cap || !ra_progress(count,total)) return 0;
++    if (rc_client_has_rich_presence(rc))
++        rc_client_get_rich_presence_message(rc,text,cap);
++    text[cap-1]=0;
++    return 1;
++}
++
+ int ra_recent(ra_recent_t* out, int max) {
+     if (!rc || !game_loaded || max <= 0) return 0;
+     rc_client_achievement_list_t* l = rc_client_create_achievement_list(rc, RC_CLIENT_ACHIEVEMENT_CATEGORY_CORE,

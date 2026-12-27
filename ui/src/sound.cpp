@@ -109,9 +109,22 @@ namespace banana
 		if (rnds::themeFiles.folioDS)
 		{
 			const auto& sounds = rnds::themeFiles.sounds;
-			auto boot = sounds.find("boot");
-			if (boot == sounds.end() || (boot->second != "off" && !load(boot->second, "boot")))
-				if (got.count("ready")) got["boot"] = got["ready"];
+			// Optional Folio events share their fallback clip on older themes.
+			auto event = [&](const char* name, const char* fallback)
+			{
+				auto own = sounds.find(name);
+				if (own != sounds.end() && (own->second == "off" || load(own->second, name))) return;
+				if (got.count(fallback)) got[name] = got[fallback];
+			};
+			event("boot", "ready");
+			event("continue", "select");
+			event("confirm", "select");
+			event("group", "select");
+			event("collapse", "back");
+			event("key", "scroll");
+			event("color", "scroll");
+			event("up", "select");
+			event("down", "select");
 		}
 		std::lock_guard<std::mutex> l(m);
 		clips.swap(got);

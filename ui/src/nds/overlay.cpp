@@ -1,5 +1,6 @@
 // banana-ui: the DS companion's overlay (overlay.h).
 #include "overlay.h"
+#include "label_center.h"
 #include "../lang.h"
 #include "../settings_draw.h"
 #include <algorithm>
@@ -117,6 +118,14 @@ namespace banana::nds
 	}
 	static std::shared_ptr<rnds::Font> font(bool medium)
 	{
+		static std::string paths[2];
+		const std::string path = rnds::themeFiles.folioDS ? (medium ? rnds::themeFiles.fontMedium : rnds::themeFiles.fontRegular) : "";
+		if (paths[medium] != path)
+		{
+			paths[medium] = path;
+			fonts[medium].reset();
+		}
+		if (!fonts[medium] && !path.empty()) fonts[medium] = rnds::Font::load(path);
 		if (!fonts[medium]) fonts[medium] = rnds::Font::load(assetsDir + (medium ? "/fonts/PixelifySans-Medium.ttf" : "/fonts/PixelifySans-Regular.ttf"));
 		return fonts[medium];
 	}
@@ -173,16 +182,12 @@ namespace banana::nds
 			const int B = (int)std::lround(22 * k);
 			const int bx = right ? 0 : pic.w - B, by = bottom ? 0 : S + O - B;
 			rnds::blit(pic, box(B, B, B / 2.0f, Color::hex(0xe8574d), std::max(1.0f, std::round(2 * k)), cream), bx, by);
-			int px = 0, py = 0;
-			float tw = 0;
 			const std::string n = badge > 9 ? "9+" : std::to_string(badge);
-			Bitmap t = textA8(n, true, badge > 9 ? 12 : 15, k, &px, &py, &tw);
+			Bitmap t = textA8(n, true, badge > 9 ? 12 : 15, k);
 			if (!t.empty())
 			{
-				rnds::TextStyle st;
-				st.font = font(true);
-				const float asc = st.font ? st.font->ascent(badge > 9 ? 12 : 15) * k : 0, desc = st.font ? st.font->descent(badge > 9 ? 12 : 15) * k : 0;
-				rnds::blit(pic, tint(t, 0xffffff), bx + (int)std::lround((B - tw) / 2) - px, by + (int)std::lround((B - (asc + desc)) / 2) - py);
+				const auto center = LabelCenter::from(t);
+				rnds::blit(pic, tint(t, 0xffffff), center.left(bx + B * 0.5f), center.top(by + B * 0.5f));
 			}
 		}
 		return pic;

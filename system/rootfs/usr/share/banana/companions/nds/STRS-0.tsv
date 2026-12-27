@@ -1,0 +1,4 @@
+# BananaDS stressrom/crt9.s. ARM9 load base 02000000, cfg after branch.
+02000008	4	2	Load mode
+0200000c	4	10	Fixed level
+02000010	4	1000000	Ramp frames

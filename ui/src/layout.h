@@ -42,6 +42,8 @@ namespace banana
 		std::string takeTapKey() override;
 		void update(double nowMs) override;
 		void render() override;
+		void renderFolioClock();
+		void loadProfile(const std::string& dataDir);
 		int nextWake() const override;
 		bool workOnce() override;
 		void finishWork() override { while (workOnce()) {} }

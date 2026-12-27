@@ -683,6 +683,14 @@ namespace banana
 		// the DS's own name (its firmware's user name), in both emulators at once: what a game calls you (#30)
 		add(N, "nds", "DS name", "What DS games call you. Up to 10 characters.",
 			"", "ds_name", {}, {}, Item::PAGE);
+		// Preserve the original on value for owners who enabled only Pokémon.
+		add(N, "nds", "Game companion", "Tap the top-right icon on the lower screen. The game keeps running.",
+			menu, "nds_companion", { "Off", "Pokémon only", "All games" }, { "off", "on", "all" });
+		items.back().hints = { "No companion.", "Party, battles, guide and Pokédex for supported games.",
+			"Keep the Pokémon pages. Other games get session stats, local guides and a sketch pad." };
+		add(N, "nds", "Challenge mode", "For a Nuzlocke-style run. Needs the NDS Pokémon companion on.",
+			menu, "nds_challenge", { "Off", "On" }, { "off", "on" });
+		items.back().hints = { "The companion shows everything as usual.", "The companion keeps your first encounter on each route and the Pokémon you lost." };
 		// each emulator's own page, the one in use marked
 		add(N, "nds", "Emulator configurations", "Each DS emulator's own settings: picture, speed, sound and hotkeys.", "", "nds_emus", {}, {}, Item::PAGE);
 		{
@@ -734,14 +742,6 @@ namespace banana
 			add(BD, "nds", "Mic sensitivity", "How loud a sound must be to reach the game.",
 				bds, "mic.threshold", { "Medium", "High", "Low", "Gate off" }, { "0.05", "0.02", "0.15", "0" });
 			items.back().hints = { "Words and blows get through, the room's noise doesn't.", "Even quiet sounds get through.", "Only loud sounds get through.", "Everything the microphone hears, the speaker's sound too." };
-			// the DS Pokémon companion (ui/src/nds, docs/superpowers/specs/2026-11-02-nds-pokemon-companion-design.md): the
-			// owner's name for it, "(alpha)" until the owner drops it. BananaDS only: SuperDrastic has no memory export
-			add(BD, "nds", "NDS Pokémon companion (alpha)", "A helper for DS Pokémon games on the touch screen. Early version, BananaDS only.",
-				menu, "nds_companion", { "Off", "On" }, { "off", "on" });
-			items.back().hints = { "No companion.", "A small icon in the touch screen's corner opens your battle, party, what to catch here, a guide and the Pokédex. The game keeps running." };
-			add(BD, "nds", "Challenge mode", "For a Nuzlocke-style run. Needs the NDS Pokémon companion on.",
-				menu, "nds_challenge", { "Off", "On" }, { "off", "on" });
-			items.back().hints = { "The companion shows everything as usual.", "The companion keeps your first encounter on each route and the Pokémon you lost." };
 			add(BD, "nds", "Hotkeys", "The buttons that do something in BananaDS's games.", "", "hotkeys_bds", {}, {}, Item::PAGE);
 			add(BD, "nds", "Reset BananaDS", "Restores BananaDS's settings. Saves, states and game clocks stay. Press A twice.",
 				"", "nds-reset-bananads", { "" }, { "" }, Item::ACTION);
@@ -1605,6 +1605,9 @@ namespace banana
 	}
 	void Settings::open()
 	{
+		dsApp = dsTab = dsTile = dsEdit = 0;
+		dsSlide = 0;
+		dsChild = -1;
 		returnTo.clear();
 		// a core downloaded (or deleted) in RetroArch since the rows were made: a system's emulator row comes or goes
 		if (coreSignature() != coreSig) { items.clear(); groups.clear(); build(); sel = 0; top = 0; }
@@ -2305,8 +2308,11 @@ namespace banana
 		page = LIST;
 	}
 
+	#include "folio_settings.inc"
+
 	Settings::Result Settings::pressGroups(Key k)
 	{
+		if (rnds::themeFiles.folioDS) return dsPressGroups(k);
 		int n = gridCount();
 		switch (k)
 		{
@@ -2331,6 +2337,27 @@ namespace banana
 	Settings::Result Settings::touch(float x, float y, bool down, Key* key)
 	{
 		float cx = x / s, cy = y / s;
+		if (dsApp==1 || dsApp==2)
+		{
+			if (down) {
+				penX=-1;
+				downX=cx; downY=cy; downOnRow=true;
+				if (dsApp==2 && cx>=55 && cx<585 && cy>=135 && cy<335) {
+					penX=int((cx-55)/2.5f); penY=int((cy-135)/2.5f);
+					drawFolioStroke(x,y);
+				}
+				return NONE;
+			}
+			if (!downOnRow) return NONE;
+			downOnRow=false;
+			if (penX>=0) { drawFolioStroke(x,y); penX=-1; return MOVED; }
+			if (downY>=420) return dsAppKey(downX<320?Key::B:Key::A);
+			if (dsApp==1 && downY>=125 && downY<385) {
+				dsRoom=(downX>=320)+2*(downY>=255); return dsAppKey(Key::A);
+			}
+			if (dsApp==2 && downY>=350 && downY<407 && downX>=225 && downX<415) return dsAppKey(Key::X);
+			return NONE;
+		}
 		if (down) { downX = cx; downY = cy; downOnRow = true; return NONE; }
 		if (!downOnRow) return NONE;
 		downOnRow = false;
@@ -2396,6 +2423,7 @@ namespace banana
 		if (page == SERVERS) return touchServers(cx, cy);
 		if (page == SETUP)
 		{
+			if (dsEdit) return dsTouchEditor(downX, downY);
 			// the chips (B Back, START Skip, A OK), and a choice: one tap does it (a value row: its left or right half)
 			if (downY >= 418 && downY <= 466) return pressSetup(downX < 220 ? Key::B : downX < 420 ? Key::START : Key::A);
 			auto ch = setupChoices();
@@ -2425,6 +2453,7 @@ namespace banana
 		}
 		if (inGroups)
 		{
+			if (rnds::themeFiles.folioDS) return dsTouchGroups(downX, downY);
 			if (downY >= 418 && downY <= 466)
 			{
 				Key k = downX < 220 ? Key::B : downX < 420 ? Key::Y : Key::A;
@@ -3145,6 +3174,7 @@ namespace banana
 	{
 		if (mOpen && mqMoving) return true;	// a marquee scrolling
 		if (!mOpen || page != LIST) return false;
+		if (inGroups && rnds::themeFiles.folioDS) return !dsApp && !dsEdit && dsSlide != dsTab;
 		if (inGroups) return aCol != gsel % 3 || aRow != gsel / 3;
 		return aPick != sel || aTop != top;
 	}
@@ -3156,7 +3186,12 @@ namespace banana
 		aLast = t;
 		float k = rnds::themeFiles.folioDS && page == LIST ? 1.0f : 1 - (float)std::exp(-dt / 55.0);
 		auto ease = [&](float& v, float to) { if (v < -0.5f) v = to; v += (to - v) * k; if (std::fabs(to - v) < 0.01f) v = to; };
-		if (inGroups) { ease(aCol, (float)(gsel % 3)); ease(aRow, (float)(gsel / 3)); }
+		if (inGroups && rnds::themeFiles.folioDS)
+		{
+			float step = (float)dt / 225;
+			dsSlide = dsTab ? std::min(1.f, dsSlide + step) : std::max(0.f, dsSlide - step);
+		}
+		else if (inGroups) { ease(aCol, (float)(gsel % 3)); ease(aRow, (float)(gsel / 3)); }
 		else
 		{
 			int g = groupOf(sel);
@@ -3168,6 +3203,7 @@ namespace banana
 
 	void Settings::renderGroups()
 	{
+		if (rnds::themeFiles.folioDS) { dsDrawGroups(); return; }
 		SPal p = pal(light);
 		int g0 = std::max(0, std::min(gsel, (int)groups.size() - 1));
 		const Item& first = items[groupStart(g0)];
@@ -3189,53 +3225,6 @@ namespace banana
 			for (int i = groupStart(g0); i < groupEnd(g0); i++) about += (about.empty() ? "" : ", ") + lang::tr(items[i].label);
 			about += ".";
 		}
-		if (rnds::themeFiles.folioDS)
-		{
-			folio::Paper paper{*be, s};
-			auto ink = Color::hex(0x262934);
-			auto center = [&](const std::string& str, float size, float cx, float y, float width, bool selected)
-			{
-				float w = text(str, true, size, 0, 0, ink, false, 0, true);
-				if (w <= width) text(str, true, size, cx - w / 2, y, ink);
-				else textFit(str, true, size, cx - width / 2, y, width, ink, selected);
-			};
-			beginScreen(0);
-			paper.grid();
-			paper.panel(30, 55, 580, 370, 0xffffff);
-			paper.rect(37.5, 62.5, 565, 52.5, 0xe1e4e9);
-			paper.rect(37.5, 115, 565, 2.5, 0x91959c);
-			center("Settings", 32, 320, 70, 540, false);
-			iconCentred(folio::groupSprite(groups[g0]), 120, 159, 3);
-			textFit(groups[g0], true, 34, 205, 167, 365, ink, true);
-			char count[40];
-			snprintf(count, sizeof count, "%d settings", groupEnd(g0) - groupStart(g0));
-			text(count, true, 25, 205, 214, Color::hex(0x515868));
-			paper.rect(65, 282.5, 510, 2.5, 0xc2c6cd);
-			wrapped(about, rnds::themeFiles.fontRegular.empty() ? 20 : 25, 68, 303, 504, 4, ink);
-			be->endScreen();
-
-			beginScreen(1);
-			paper.grid();
-			paper.panel(18, 14, 604, 54, 0xeff0f4);
-			center("Choose a group", 28, 320, 25, 560, false);
-			advance();
-			aGroup = -1;
-			for (int g = 0; g < gridCount(); ++g)
-			{
-				float x = 18 + (g % 3) * 204, y = 82 + (g / 3) * 166;
-				bool chosen = g == gsel;
-				paper.panel(x, y, 196, 158, chosen ? 0xffffff : 0xeff0f4, chosen);
-				paper.rect(x + 7.5, y + 108, 181, 2.5, 0xb4b8c4);
-				iconCentred(folio::groupSprite(groups[g]), x + 98, y + 10, 3);
-				center(groups[g], rnds::themeFiles.fontMedium.empty() ? 21 : 24, x + 98, y + 119, 180, chosen);
-			}
-			face("B", "Close", 18, 196);
-			if (powerGroup() >= 0) face("Y", "Power", 222, 196);
-			face("A", "Open", 426, 196);
-			be->endScreen();
-			return;
-		}
-
 		beginScreen(0);
 		box("screen", false, 0, 0, 640, 480);
 		box("hero", false, 18, 20, 604, 436);
@@ -3778,6 +3767,7 @@ namespace banana
 			// the keys (bananad) move the volume and the backlights while this page is open: read them again each
 			// second (two small files and one run of the volume script in the background, not every frame)
 			nextLevels = now + 1000;
+			if (rnds::themeFiles.folioDS && page==LIST && inGroups && !dsEdit && !dsApp) levels=true;
 			if (levelsShowing())
 			{
 				for (auto& it : items)
@@ -5691,6 +5681,7 @@ namespace banana
 		case Key::B: case Key::LEFT:
 			if (applying) return NONE;			// not while a slot is being written (a download goes on)
 			page = LIST; armed = -1; message.clear();
+			if (dsApp==3) { dsApp=0; mOpen=false; return CLOSED; }
 			return MOVED;
 		case Key::START:
 			if (applying) return NONE;
@@ -7332,7 +7323,7 @@ namespace banana
 			int which = hotAsk;
 			hotAsk = 0;
 			if (!hotYes) return MOVED;	// (the value as it was: nothing saved)
-			if (which == 2) { pgRes = hotAt; saveGameRows(); return MOVED; }
+			if (which == 2) { pgRes = hotAt; saveGameRow(PG_RES); return MOVED; }
 			for (auto& it : items)
 				if (it.key == "render.scale" && hotAt < (int)it.values.size()) { it.at = hotAt; save(it); return CHANGED; }
 			return MOVED;
@@ -7653,6 +7644,15 @@ namespace banana
 		return gone;
 	}
 
+	// Match run-drastic and the one-time render.scale fallback in run-bananads.
+	static std::string gameScaleDefault(bool bananaDS)
+	{
+		std::string hires = getConfValue("/data/drastic/config/drastic.cfg", "hires_3d",
+			getConfValue("/usr/share/drastic/config/drastic.cfg", "hires_3d", "1"));
+		const char* scale = hires == "0" ? "1" : "2";
+		return bananaDS ? getConfValue("/data/bananads/bananads.conf", "render.scale", scale) : scale;
+	}
+
 	std::string Settings::gameEmulator(const std::string& rom) { return perGame("nds-per-game.conf", rom); }
 	void Settings::setGameEmulator(const std::string& rom, const std::string& emu) { setPerGame("nds-per-game.conf", rom, emu); }
 
@@ -7666,6 +7666,9 @@ namespace banana
 		pgSystem = system;
 		gameKey = key; gameName = name; gameSort = sort;
 		pgRows.clear();
+		pgTiles = nds && rnds::themeFiles.folioDS;
+		pgPick = -1;
+		pgChoices.clear();
 		if (nds) pgRows = { PG_EMU, PG_SHADER, PG_RES, PG_3D, PG_MIC, PG_TIMING, PG_CPU };
 		pg3d = pgMic = pgRes = pgTiming = pgCpu = 0;
 		{
@@ -7740,7 +7743,7 @@ namespace banana
 			for (const char* ext : { ".txt", ".md" })
 				if (pgGuide.empty() && stat((dir + "/" + base + ext).c_str(), &st) == 0 && S_ISREG(st.st_mode)) pgGuide = dir + "/" + base + ext;
 		}
-		if (!pgGuide.empty()) pgRows.insert(pgRows.begin(), PG_GUIDE);
+		if (!pgTiles && !pgGuide.empty()) pgRows.insert(pgRows.begin(), PG_GUIDE);
 		if (!key.empty()) { pgRows.push_back(PG_NAME); pgRows.push_back(PG_SORT); }
 		pgArtTop = pgArtBottom = 0;
 		pgArtPicked = false;
@@ -7769,6 +7772,13 @@ namespace banana
 			pgRows.push_back(PG_SYNC);
 			auto l = readListFile(data + "/homesync-local.txt");
 			pgLocal = std::find(l.begin(), l.end(), pgLocalKey) != l.end();
+		}
+		if (pgTiles)
+		{
+			if (!pgGuide.empty()) pgRows.push_back(PG_GUIDE);
+			const auto choice = perGame("nds-per-game-companion.conf", romName);
+			pgCompanion = choice == "all" ? 1 : choice == "off" ? 2 : 0;
+			pgRows.push_back(PG_COMPANION);
 		}
 		if (nds && !path.empty()) pgRows.push_back(PG_ACH);
 		pgGba = 0;
@@ -7812,19 +7822,56 @@ namespace banana
 		return writeListFile(path, "Home server: the games whose saves stay on this handheld (the game page's Save sync)", lines);
 	}
 
-	// the DS rows' values into their per-game files (only a row that changed is written: setPerGame keeps the rest)
-	void Settings::saveGameRows()
+	// Only persist the edited option. Other rows may have unrecognized values
+	// from a newer version of the firmware, which the UI shows as defaults.
+	void Settings::saveGameRow(PgRow row)
 	{
 		if (!pgNds) return;
 		pgChanged = true;
-		if (gameEmulator(pgRom) != GAME_EMUS[pgEmu]) setGameEmulator(pgRom, GAME_EMUS[pgEmu]);
-		auto put = [&](const char* file, const std::string& v) { if (perGame(file, pgRom) != v) setPerGame(file, pgRom, v); };
-		put("nds-per-game-shader.conf", pgShaderValues[pgShader]);
-		put("nds-per-game-3d.conf", GAME_3D_VALUES[pg3d]);
-		put("nds-per-game-res.conf", GAME_RES_VALUES[pgRes]);
-		put("nds-per-game-mic.conf", GAME_MIC_VALUES[pgMic]);
-		put("nds-per-game-timing.conf", GAME_TIMING_VALUES[pgTiming]);
-		put("nds-per-game-cpu.conf", GAME_CPU_VALUES[pgCpu]);
+		switch (row)
+		{
+		case PG_EMU: setGameEmulator(pgRom, GAME_EMUS[pgEmu]); break;
+		case PG_SHADER: setPerGame("nds-per-game-shader.conf", pgRom, pgShaderValues[pgShader]); break;
+		case PG_3D: setPerGame("nds-per-game-3d.conf", pgRom, GAME_3D_VALUES[pg3d]); break;
+		case PG_RES: setPerGame("nds-per-game-res.conf", pgRom, GAME_RES_VALUES[pgRes]); break;
+		case PG_MIC: setPerGame("nds-per-game-mic.conf", pgRom, GAME_MIC_VALUES[pgMic]); break;
+		case PG_TIMING: setPerGame("nds-per-game-timing.conf", pgRom, GAME_TIMING_VALUES[pgTiming]); break;
+		case PG_COMPANION: setPerGame("nds-per-game-companion.conf", pgRom, pgCompanion == 1 ? "all" : pgCompanion == 2 ? "off" : ""); break;
+		case PG_CPU: setPerGame("nds-per-game-cpu.conf", pgRom, GAME_CPU_VALUES[pgCpu]); break;
+		default: break;
+		}
+	}
+
+	// Build a pending choice list on A. Only confirmation reaches the
+	// existing per-game writers (including art, sync and the 4x warning).
+	int Settings::gamePicker(PgRow row)
+	{
+		pgChoices.clear();
+		auto names = [&](const auto& list, int index) {
+			pgChoices.assign(std::begin(list), std::end(list));
+			if (pgChoices[0].empty()) pgChoices[0] = "As in Settings";
+			return index;
+		};
+		switch (row)
+		{
+		case PG_EMU: return names(GAME_EMU_NAMES, pgEmu);
+		case PG_SHADER: return names(pgShaderNames, pgShader);
+		case PG_RES: return names(GAME_RES_NAMES, pgRes);
+		case PG_MIC: return names(GAME_MIC_NAMES, pgMic);
+		case PG_3D: return names(GAME_3D_NAMES, pg3d);
+		case PG_TIMING: return names(GAME_TIMING_NAMES, pgTiming);
+		case PG_CPU: return names(GAME_CPU_NAMES, pgCpu);
+		case PG_COMPANION: pgChoices = { "As in Settings", "On", "Off" }; return pgCompanion;
+		case PG_ART_TOP: case PG_ART_BOTTOM:
+		{
+			int at = names(GAME_ART_NAMES, row == PG_ART_TOP ? pgArtTop : pgArtBottom);
+			pgChoices[0] = "System";
+			return at;
+		}
+		case PG_SYNC: pgChoices = { "On", "Off" }; return pgLocal ? 1 : 0;
+		case PG_DELETE: pgChoices = { "Keep saves and art", "Include saves and art" }; return 0;
+		default: return -1;
+		}
 	}
 
 	Settings::Result Settings::pressGame(Key k)
@@ -7832,6 +7879,43 @@ namespace banana
 		int n = (int)pgRows.size();
 		if (!n) { if (k == Key::B || k == Key::A) { close(); return CLOSED; } return NONE; }
 		PgRow row = pgRows[std::min(pgRow, n - 1)];
+		int chosen = -1;
+		if (pgTiles)
+		{
+			if (k == Key::A && pgPick >= 0)
+			{
+				chosen = pgPick;
+				pgPick = -1;
+				if (row == PG_DELETE)
+				{
+					pgDelAll = chosen == 1;
+					pgDelArmed = true;
+					return MOVED;
+				}
+				if (chosen == gamePicker(row)) return MOVED;
+				k = Key::RIGHT; // use the same commit path as the list layout
+			}
+			else if (k == Key::A && !pgDelArmed)
+			{
+				message.clear();
+				pgPick = gamePicker(row);
+				if (pgPick >= 0) return MOVED;
+			}
+			else if (k == Key::B && pgPick >= 0) { pgPick = -1; return MOVED; }
+			else if (k == Key::LEFT || k == Key::RIGHT || k == Key::UP || k == Key::DOWN || k == Key::L || k == Key::R)
+			{
+				pgDelArmed = false;
+				message.clear();
+				int& index = pgPick >= 0 ? pgPick : pgRow;
+				int last = (pgPick >= 0 ? (int)pgChoices.size() : n) - 1;
+				int d = k == Key::LEFT ? -1 : k == Key::RIGHT ? 1 : k == Key::UP ? -2 : k == Key::DOWN ? 2 : k == Key::L ? -6 : 6;
+				index = std::clamp(index + d, 0, last);
+				return MOVED;
+			}
+		}
+		// B consumes an armed confirmation below. Only an uninterrupted
+		// second A on the same row may proceed with deletion.
+		if (k != Key::B && (k != Key::A || row != PG_DELETE)) pgDelArmed = false;
 		switch (k)
 		{
 		case Key::UP: case Key::DOWN:
@@ -7843,6 +7927,7 @@ namespace banana
 		case Key::LEFT: case Key::RIGHT:
 		{
 			int d = k == Key::LEFT ? -1 : 1;
+			auto step = [&](int index, int count) { return chosen < 0 ? (index + d + count) % count : chosen; };
 			if (row >= PG_RA && row - PG_RA < (int)pgRa.size())
 			{
 				// kept at once, in the game's line of its row's file
@@ -7853,7 +7938,7 @@ namespace banana
 				pgChanged = true;
 				return MOVED;
 			}
-			if (row == PG_EMU) pgEmu = (pgEmu + d + 3) % 3;
+			if (row == PG_EMU) pgEmu = step(pgEmu, 3);
 			else if (row == PG_GBA)
 			{
 				pgGba = (pgGba + d + 3) % 3;
@@ -7861,24 +7946,30 @@ namespace banana
 				setPerGame("gba-per-game.conf", pgRom, GBA_EMUS[pgGba]);	// (kept at once, as the DS rows)
 				return MOVED;
 			}
-			else if (row == PG_3D) pg3d = (pg3d + d + 3) % 3;
+			else if (row == PG_3D) pg3d = step(pg3d, 3);
 			else if (row == PG_RES)
 			{
-				int to = (pgRes + d + 5) % 5;
+				int to = step(pgRes, 5);
 				if (std::string(GAME_RES_VALUES[to]) == "4" && std::string(GAME_RES_VALUES[pgRes]) != "4")
 				{
 					// to 4x: asked first (it runs hot), before anything is saved; "Keep" leaves the value as it was
 					hotAsk = 2; hotAt = to; hotYes = false;
 					if (pgRes > 0) hotOld = GAME_RES_NAMES[pgRes];
-					else { std::string g = getConfValue("/data/bananads/bananads.conf", "render.scale", "1"); hotOld = g + "x"; }	// (as in Settings, as the page shows it)
+					else
+					{
+						const std::string emu = pgEmu ? GAME_EMUS[pgEmu] : getConfValue(data + "/settings.conf", "nds_emulator",
+							getConfValue("/etc/banana/settings.conf", "nds_emulator", "superdrastic"));
+						hotOld = gameScaleDefault(emu == "bananads") + "x";
+					}
 					if (hotOld.find(' ') != std::string::npos) hotOld.resize(hotOld.find(' '));
 					return MOVED;
 				}
 				pgRes = to;
 			}
-			else if (row == PG_MIC) pgMic = (pgMic + d + 5) % 5;
-			else if (row == PG_TIMING) pgTiming = (pgTiming + d + 4) % 4;
-			else if (row == PG_CPU) pgCpu = (pgCpu + d + 7) % 7;
+			else if (row == PG_MIC) pgMic = step(pgMic, 5);
+			else if (row == PG_TIMING) pgTiming = step(pgTiming, 4);
+			else if (row == PG_COMPANION) pgCompanion = step(pgCompanion, 3);
+			else if (row == PG_CPU) pgCpu = step(pgCpu, 7);
 			else if (row == PG_DELETE) { pgDelAll = !pgDelAll; pgDelArmed = false; }
 			else if (row == PG_SYNC)
 			{
@@ -7890,7 +7981,7 @@ namespace banana
 			else if (row == PG_ART_TOP || row == PG_ART_BOTTOM)
 			{
 				int& at = row == PG_ART_TOP ? pgArtTop : pgArtBottom;
-				at = (at + d + 5) % 5;
+				at = step(at, 5);
 				// kept at once, as the other rows; the library is read again when the page closes
 				if (!boxart::setGame(data + "/boxart-pick.tsv", gameKey, GAME_ART_VALUES[pgArtTop], GAME_ART_VALUES[pgArtBottom]))
 					message = "The card couldn't be written.";
@@ -7900,12 +7991,12 @@ namespace banana
 			else if (row == PG_SHADER)
 			{
 				int ns = (int)pgShaderValues.size();
-				pgShader = (pgShader + d + ns) % ns;
+				pgShader = step(pgShader, ns);
 			}
 			else return NONE;
 			// kept at once, as every other row in Settings is (QA: the values were kept only by A "Done"; B, the way
 			// out of every other page, dropped them without a word)
-			if (row != PG_DELETE) saveGameRows();
+			if (row != PG_DELETE) saveGameRow(row);
 			return MOVED;
 		}
 		case Key::A: case Key::START:
@@ -7952,15 +8043,40 @@ namespace banana
 	Settings::Result Settings::touchGame(float cx, float cy)
 	{
 		(void)cx; (void)cy;
+		if (pgTiles)
+		{
+			// A destructive tap must start and end on the confirmation control.
+			if (downY >= 418 && downY <= 466 && cy >= 418 && cy <= 466)
+			{
+				if (downX < 200 && cx < 200) return pressGame(Key::B);
+				if (downX > 440 && cx > 440) return pressGame(Key::A);
+			}
+			pgDelArmed = false;
+			message.clear();
+			if ((pgPick < 0 ? pgRows.size() : pgChoices.size()) > 6 && downY >= 14 && downY <= 68 && downX >= 388 && (downX <= 456 || downX >= 554))
+				return pressGame(downX <= 456 ? Key::L : Key::R);
+			int& index = pgPick < 0 ? pgRow : pgPick;
+			const int count = pgPick < 0 ? (int)pgRows.size() : (int)pgChoices.size();
+			for (int i = 0; i < 6; i++)
+			{
+				int target = index / 6 * 6 + i;
+				int x = 18 + (i % 2) * 306, y = 80 + (i / 2) * 111;
+				if (target >= count || downX < x || downX >= x + 298 || downY < y || downY >= y + 103) continue;
+				index = target;
+				return pgPick < 0 ? pressGame(Key::A) : MOVED;
+			}
+			return MOVED;
+		}
 		if (downY >= 418 && downY <= 466) return pressGame(downX < 320 ? Key::B : Key::A);
 		for (int r = pgTop; r < (int)pgRows.size() && r < pgTop + ROWS; r++)
 		{
 			float ry = 82 + (r - pgTop) * 64;
 			if (downY < ry || downY > ry + 56) continue;
-			if (r != pgRow) { pgRow = r; return MOVED; }
+			if (r != pgRow) { pgDelArmed = false; pgRow = r; return MOVED; }
 			if (pgRows[r] == PG_NAME || pgRows[r] == PG_SORT || pgRows[r] == PG_ART || pgRows[r] == PG_DELETE || pgRows[r] == PG_ACH || pgRows[r] == PG_GUIDE) return pressGame(Key::A);	// a tap again: the keyboard (Delete: its two steps; Achievements, Guide: its page)
 			return pressGame(downX < 320 ? Key::LEFT : Key::RIGHT);	// the value's left or right half steps it
 		}
+		if (pgDelArmed) { pgDelArmed = false; return MOVED; }
 		return NONE;
 	}
 
@@ -7969,6 +8085,14 @@ namespace banana
 	std::string Settings::gameHelpOf(int row)
 	{
 		const bool plus = board_() == "rgds-plus";
+		if (pgTiles && !message.empty()) return message;
+		if (pgTiles && row == PG_SHADER)
+			return "Changes this game only. The menus stay unchanged. L and R turn pages. Choose As in Settings to follow the emulator default. Some effects can slow down demanding games.";
+		if (row == PG_COMPANION)
+			return "Turn on, then tap the top-right icon on the touch screen. The game keeps running. Supported Pokémon games keep their special pages. Works with both DS emulators.";
+		if (pgTiles && row == PG_DELETE)
+			return pgDelArmed ? (pgDelAll ? "A permanently removes the game, saves, states and artwork. B cancels." : "A removes only the game. Saves and artwork stay on the card. B cancels.")
+				: "Choose what to remove, then confirm. B cancels without changing the card.";
 		if (row >= PG_RA && row - PG_RA < (int)pgRa.size()) return pgRa[row - PG_RA].help;
 		return row == PG_GBA
 				? "GBA DS: kyannon's emulator, its map or HUD on the bottom screen for the games it supports. BananaOS's: RetroArch "
@@ -8041,9 +8165,10 @@ namespace banana
 		if (emu == "bananads" && getConfValue("/data/bananads/bananads.conf", "mic.source", "device") == "none") gmicName = "Off";
 		else if (emu == "bananads" && atof(gmic.c_str()) == 0) gmicName = "Gate off";
 		const std::string v3d = pg3d ? std::string(GAME_3D_NAMES[pg3d]) : "As in Settings (" + std::string(g3d == "1" ? "On" : "Off") + ")";
-		std::string gres = getConfValue("/data/bananads/bananads.conf", "render.scale", "1");
+		const std::string gres = gameScaleDefault(emu == "bananads");
 		const std::string gresName = gres == "4" ? "4x (experimental)" : gres == "3" ? "3x (experimental)" : gres == "2" ? "2x" : "1x";
-		const std::string vres = pgRes ? std::string(GAME_RES_NAMES[pgRes]) : "As in Settings (" + gresName + ")";
+		const std::string vres = pgRes > 2 && emu == "superdrastic" ? std::string(GAME_RES_VALUES[pgRes]) + "x (2x in SuperDrastic)"
+			: pgRes ? std::string(GAME_RES_NAMES[pgRes]) : "As in Settings (" + gresName + ")";
 		const std::string vmic = pgMic ? std::string(GAME_MIC_NAMES[pgMic]) : "As in Settings (" + gmicName + ")";
 		const std::string gslice = getConfValue("/data/bananads/bananads.conf", "core.slice", "64");
 		const std::string gcpu = getConfValue("/data/bananads/bananads.conf", "core.arm9_mhz", "67");
@@ -8053,11 +8178,11 @@ namespace banana
 		const int n = (int)pgRows.size();
 		const PgRow row = n ? pgRows[std::min(pgRow, n - 1)] : PG_NAME;
 		const std::string nameValue = gameName.empty() ? "As scraped" : gameName, sortValue = gameSort.empty() ? "By its name" : gameSort;
-		auto label = [&](PgRow r) -> std::string { if (r >= PG_RA && r - PG_RA < (int)pgRa.size()) return pgRa[r - PG_RA].label; return r == PG_EMU || r == PG_GBA ? "Emulator" : r == PG_SHADER ? "Shader" : r == PG_3D ? "Threaded 3D" : r == PG_RES ? "3D resolution" : r == PG_MIC ? "Microphone" : r == PG_TIMING ? "Timing" : r == PG_CPU ? "DS CPU speed"
+		auto label = [&](PgRow r) -> std::string { if (r >= PG_RA && r - PG_RA < (int)pgRa.size()) return pgRa[r - PG_RA].label; return r == PG_COMPANION ? "Companion" : r == PG_EMU || r == PG_GBA ? "Emulator" : r == PG_SHADER ? "Shader" : r == PG_3D ? "Threaded 3D" : r == PG_RES ? "3D resolution" : r == PG_MIC ? "Microphone" : r == PG_TIMING ? "Timing" : r == PG_CPU ? "DS CPU speed"
 			: r == PG_NAME ? "Name" : r == PG_SORT ? "Sort title" : r == PG_DELETE ? "Delete game..." : r == PG_SYNC ? "Save sync" : r == PG_ACH ? "Achievements" : r == PG_GUIDE ? "Guide"
 			: r == PG_ART_TOP ? "Box art, top screen" : r == PG_ART_BOTTOM ? "Box art, bottom screen" : "Box art"; };
 		auto artValue = [&](int at, const std::string& of) { return at ? lang::tr(GAME_ART_NAMES[at]) : lang::tr("System") + ": " + lang::tr(of); };
-		auto value = [&](PgRow r) -> std::string { if (r >= PG_RA && r - PG_RA < (int)pgRa.size()) return pgRa[r - PG_RA].names[pgRa[r - PG_RA].at]; return r == PG_GBA ? gbaValue : r == PG_EMU ? emuValue : r == PG_SHADER ? shValue : r == PG_3D ? v3d : r == PG_RES ? vres : r == PG_MIC ? vmic : r == PG_TIMING ? vtiming : r == PG_CPU ? vcpu
+		auto value = [&](PgRow r) -> std::string { if (r >= PG_RA && r - PG_RA < (int)pgRa.size()) return pgRa[r - PG_RA].names[pgRa[r - PG_RA].at]; return r == PG_COMPANION ? (pgCompanion == 1 ? "On" : pgCompanion == 2 ? "Off" : "As in Settings") : r == PG_GBA ? gbaValue : r == PG_EMU ? emuValue : r == PG_SHADER ? shValue : r == PG_3D ? v3d : r == PG_RES ? vres : r == PG_MIC ? vmic : r == PG_TIMING ? vtiming : r == PG_CPU ? vcpu
 			: r == PG_NAME ? nameValue : r == PG_SORT ? sortValue : r == PG_SYNC ? std::string(pgLocal ? "Off: saves stay here" : "On") : r == PG_ACH ? pgAchValue : r == PG_GUIDE ? pgGuide.substr(pgGuide.rfind('/') + 1)
 			: r == PG_ART_TOP ? artValue(pgArtTop, pgArtTopOf) : r == PG_ART_BOTTOM ? artValue(pgArtBottom, pgArtBottomOf)
 			: r == PG_DELETE ? std::string(pgDelArmed ? (pgDelAll ? "A again: the game, saves and art" : "A again: the game (saves kept)") : pgDelAll ? "With its saves, states and art" : "Keep its saves and art")
@@ -8067,10 +8192,10 @@ namespace banana
 		box("screen", false, 0, 0, 640, 480);
 		box("hero", false, 18, 20, 604, 436);
 		icon(pgNds ? "nds" : "gamepad", 50, HEAD_ICON_Y, 3);
-		text(row >= PG_RA && row - PG_RA < (int)pgRa.size() ? pgRa[row - PG_RA].head : row == PG_EMU || row == PG_GBA ? "This game's emulator" : row == PG_SHADER ? "This game's shader" : row == PG_3D ? "This game's 3D" : row == PG_RES ? "This game's 3D resolution" : row == PG_MIC ? "This game's microphone" : row == PG_TIMING ? "This game's timing" : row == PG_CPU ? "This game's DS CPU speed" : row == PG_NAME ? "This game's name" : row == PG_SORT ? "This game's sort title" : row == PG_DELETE ? "Delete this game" : row == PG_SYNC ? "This game's saves" : row == PG_ACH ? "This game's achievements" : row == PG_GUIDE ? "This game's guide" : row == PG_ART_TOP ? "This game's top screen cover" : row == PG_ART_BOTTOM ? "This game's bottom screen cover" : "This game's box art",
+		text(row == PG_COMPANION ? "Game companion" : row >= PG_RA && row - PG_RA < (int)pgRa.size() ? pgRa[row - PG_RA].head : row == PG_EMU || row == PG_GBA ? "This game's emulator" : row == PG_SHADER ? "This game's shader" : row == PG_3D ? "This game's 3D" : row == PG_RES ? "This game's 3D resolution" : row == PG_MIC ? "This game's microphone" : row == PG_TIMING ? "This game's timing" : row == PG_CPU ? "This game's DS CPU speed" : row == PG_NAME ? "This game's name" : row == PG_SORT ? "This game's sort title" : row == PG_DELETE ? "Delete this game" : row == PG_SYNC ? "This game's saves" : row == PG_ACH ? "This game's achievements" : row == PG_GUIDE ? "This game's guide" : row == PG_ART_TOP ? "This game's top screen cover" : row == PG_ART_BOTTOM ? "This game's bottom screen cover" : "This game's box art",
 			true, 17, 170, HEAD_SECTION_Y, p.muted, true, 1.4f);
 		{ AsNamed named(*this); textFit(pgTitle, true, 30, 170, HEAD_LABEL_Y, 420, p.ink, true); }
-		textFit(value(row), true, 22, 170, HEAD_VALUE_Y, 420, row == PG_DELETE && pgDelArmed ? Color::hex(0xff8a96) : p.accent, true);
+		textFit(pgPick >= 0 ? pgChoices[pgPick] : value(row), true, 22, 170, HEAD_VALUE_Y, 420, row == PG_DELETE && pgDelArmed ? Color::hex(0xff8a96) : p.accent, true);
 		float helpTop = HELP_TOP;
 		if (!pgPath.empty())
 		{
@@ -8085,6 +8210,46 @@ namespace banana
 		beginScreen(1);
 		box("screen", false, 0, 0, 640, 480);
 		box("bubble", false, 18, 14, 604, 54);
+		if (pgTiles)
+		{
+			const bool editing = pgPick >= 0;
+			const int count = editing ? (int)pgChoices.size() : n;
+			const int selected = editing ? pgPick : pgRow, first = selected / 6 * 6;
+			textFit(editing ? label(row) : "This game", true, 25, 36, 26, 335, p.ink, false);
+			if (count > 6)
+			{
+				box("slot", false, 388, 17, 68, 48);
+				box("slot", false, 554, 17, 68, 48);
+				text("L", true, 24, 416, 26, p.ink);
+				text("R", true, 24, 581, 26, p.ink);
+				text(std::to_string(first / 6 + 1) + " / " + std::to_string((count + 5) / 6), true, 23, 479, 27, p.ink);
+			}
+			auto centered = [&](const std::string& str, int x, int y, float size, Color color) {
+				std::string part = fit(str, true, size, 274);
+				float w = text(part, true, size, 0, 0, color, false, 0, true);
+				text(part, true, size, x + (298 - w) / 2, y, color);
+			};
+			for (int i = 0; i < 6 && first + i < count; i++)
+			{
+				int index = first + i, x = 18 + (i % 2) * 306, y = 80 + (i / 2) * 111;
+				bool on = index == selected;
+				box(on ? "pick" : "slot", on, x, y, 298, 103);
+				Color c = on ? p.onPick : p.ink;
+				if (editing) centered(pgChoices[index], x, y + 36, 24, c);
+				else
+				{
+					PgRow tile = pgRows[index];
+					centered(label(tile), x, y + 18, 24, c);
+					std::string v = value(tile);
+					if (v.find("As in Settings") == 0) v = "As in Settings";
+					centered(v, x, y + 54, 20, on ? c : p.muted);
+				}
+			}
+			face("B", editing || pgDelArmed ? "Cancel" : "Back", 18, 182);
+			face("A", pgDelArmed ? "Delete" : editing ? "Confirm" : "Select", 440, 182);
+			be->endScreen();
+			return;
+		}
 		text("This game", true, 22, 38, 28, p.ink);
 		for (int r = pgTop; r < n && r < pgTop + ROWS; r++)
 		{
@@ -8547,7 +8712,7 @@ namespace banana
 	// it; setup-done is written at the end, as before.
 	const char* Settings::slideKey(Slide sl)
 	{
-		static const char* k[] = { "language", "wifi", "timezone", "name", "retroachievements", "boxart", "done" };
+		static const char* k[] = { "language", "wifi", "timezone", "name", "retroachievements", "boxart", "done", "color", "birthday" };
 		return k[sl];
 	}
 
@@ -8583,7 +8748,9 @@ namespace banana
 		page = SETUP;
 		slides.clear();
 		for (auto& it : items) if (it.key == "language") { slides.push_back(SL_LANG); langAt = it.at; }
-		for (Slide sl : { SL_WIFI, SL_TZ, SL_NAME, SL_RA, SL_ART, SL_DONE }) slides.push_back(sl);
+		if (rnds::themeFiles.folioDS)
+			for (Slide sl : { SL_NAME, SL_COLOR, SL_BIRTH, SL_WIFI, SL_TZ, SL_RA, SL_ART, SL_DONE }) slides.push_back(sl);
+		else for (Slide sl : { SL_WIFI, SL_TZ, SL_NAME, SL_RA, SL_ART, SL_DONE }) slides.push_back(sl);
 		wskipped.assign(slides.size(), false);
 		tLink = tNet = tTime = -1;
 		testing = testAfterJoin = autoTested = raAuto = false;
@@ -8599,6 +8766,8 @@ namespace banana
 	{
 		wsel = std::max(0, std::min((int)slides.size() - 1, slide));
 		wpick = 0;
+		dsApp=0;
+		dsLoad(slides[wsel] == SL_COLOR ? 1 : slides[wsel] == SL_BIRTH ? 2 : 0);
 		message.clear();
 		// (the boot's setup only, and each slide as it is reached: a restart finds the setup again there)
 		if (wizardBoot || slides[wsel] == SL_LANG)
@@ -8693,6 +8862,7 @@ namespace banana
 		for (auto& it : items) { if (it.key == "timezone") tz = &it; if (it.key == "language") lg = &it; }
 		switch (slides[wsel])
 		{
+		case SL_COLOR: case SL_BIRTH: r.push_back({ "Confirm", "", SA_NEXT }); break;
 		case SL_LANG:
 			// (Next first: A through the setup keeps what the card has; left and right change the value from either row)
 			r.push_back({ "Next", "", SA_NEXT });
@@ -8840,6 +9010,7 @@ namespace banana
 
 	Settings::Result Settings::pressSetup(Key k)
 	{
+		if (dsEdit) return dsPressEditor(k);
 		auto ch = setupChoices();
 		int n = (int)ch.size();
 		wpick = std::max(0, std::min(n - 1, wpick));
@@ -8893,6 +9064,7 @@ namespace banana
 
 	void Settings::renderSetup()
 	{
+		if (dsEdit) { dsDrawEditor(); return; }
 		SPal p = pal(light);
 		const Slide sl = slides[wsel];
 		Item* tz = nullptr;
@@ -8927,6 +9099,7 @@ namespace banana
 		std::string status, help;
 		switch (sl)
 		{
+		case SL_COLOR: case SL_BIRTH: return;
 		case SL_LANG:
 			help = "The menu's language, and the settings' and the emulators' menus. The rest of the setup is in the language picked.";
 			break;
@@ -8965,6 +9138,7 @@ namespace banana
 		}
 
 		// ---- top panel: the step, its title and state, what it is for, the result ----
+		if (rnds::themeFiles.folioDS) { dsDrawSetup(titles[sl], icons[sl], help, status); return; }
 		beginScreen(0);
 		box("screen", false, 0, 0, 640, 480);
 		box("hero", false, 18, 20, 604, 436);

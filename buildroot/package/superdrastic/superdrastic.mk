@@ -22,11 +22,13 @@ SUPERDRASTIC_RC = src/third_party/rcheevos
 # libc. A release build has no use for the asserts anyway (upstream builds with clang, which doesn't do this).
 SUPERDRASTIC_CFLAGS = $(filter-out -D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64,$(TARGET_CFLAGS)) -DNDEBUG
 define SUPERDRASTIC_BUILD_CMDS
+	cp $(BR2_EXTERNAL_BANANA_PATH)/../ui/src/bcomp.[ch] $(BR2_EXTERNAL_BANANA_PATH)/../ui/src/bovl.[ch] \
+		$(BR2_EXTERNAL_BANANA_PATH)/package/superdrastic/folio_companion.[ch] $(@D)/src/
 	cd $(@D) && $(HOST_DIR)/bin/python3 src/rast/kerngen.py src/rast/rast_kern.S
 	cd $(@D) && \
 		rm -rf obj && mkdir -p obj && \
 		DS_VER="$$(cat VERSION)-banana" && \
-		SRCS="src/dsflip.c src/shader.c src/audio.c src/ra.c src/ui.c src/volume.c src/cpugov.c src/resume.c src/menu.c src/lang.c src/lid.c \
+		SRCS="src/dsflip.c src/folio_companion.c src/bcomp.c src/bovl.c src/shader.c src/audio.c src/ra.c src/ui.c src/volume.c src/cpugov.c src/resume.c src/menu.c src/lang.c src/lid.c \
 			$(SUPERDRASTIC_RC)/src/rc_client.c $(SUPERDRASTIC_RC)/src/rc_compat.c $(SUPERDRASTIC_RC)/src/rc_util.c \
 			$(SUPERDRASTIC_RC)/src/rc_version.c $(SUPERDRASTIC_RC)/src/rcheevos/*.c $(SUPERDRASTIC_RC)/src/rapi/*.c \
 			$(SUPERDRASTIC_RC)/src/rhash/*.c \

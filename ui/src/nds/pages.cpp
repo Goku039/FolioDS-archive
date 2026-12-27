@@ -1,4 +1,5 @@
 #include "pages.h"
+#include "label_center.h"
 #include "logic.h"
 #include "../settings_draw.h"
 #include "../lang.h"
@@ -221,7 +222,7 @@ namespace banana::nds
 			: o(owner), be(b), screen(sc), W(w), H(h), s(w / 640.0f), assets(a), light(l)
 		{
 			loadFonts();
-			p = pal(light);
+			setColors(light);
 		}
 		~Impl()
 		{
@@ -235,7 +236,7 @@ namespace banana::nds
 		}
 
 		// ---- caches -------------------------------------------------------------------------------------------------
-		struct Cached { rnds::TexPtr tex; int ox = 0, oy = 0; float w = 0; uint64_t used = 0; bool drawn = false; };
+		struct Cached { rnds::TexPtr tex; int ox = 0, oy = 0; float w = 0; uint64_t used = 0; bool drawn = false; LabelCenter center; };
 		std::unordered_map<std::string, Cached> cache;
 		uint64_t frame = 1;
 		struct SprTex { rnds::TexPtr tex; int w = 0, h = 0; uint64_t used = 0; };	// a sprite frame cropped to its picture
@@ -419,6 +420,17 @@ namespace banana::nds
 			for (auto& m : lv.daycare) want(m.species, m.female, m.form);
 		}
 
+		void setColors(bool isLight)
+		{
+			p = pal(isLight);
+			if (rnds::themeFiles.folioDS)
+			{
+				p.line = Color::hex(0x82878c);
+				p.panelLow = Color::hex(0xcbd1d6);
+				p.panelBody = Color::hex(0xf9f9fc);
+				p.accent = Color::hex(rnds::accent.dark);
+			}
+		}
 		void loadFonts()
 		{
 			const auto& f = rnds::themeFiles;
@@ -566,9 +578,61 @@ namespace banana::nds
 			return true;
 		}
 
+		// Keep game content, scrolling and hit targets owned by the original page.
+		void folioBox(const std::string& kind, float x, float y, float w, float h, uint32_t tint)
+		{
+			const Color white = Color::hex(0xffffff), edge = Color::hex(0x42464b);
+			const Color base = Color::hex(rnds::accent.base);
+			const Color pale = rnds::mix(base, 0.15f, white);
+			const float px = std::max(1.0f, std::round(s));
+			if (kind == "screen")
+			{
+				fill(0, 0, w, h, Color::hex(0xf9f9f9));
+				for (int j = 0; j < h; j += 5) fill(0, j, w, 1, Color::hex(0xe3e3e3));
+				for (int i = 0; i < w; i += 40) fill(i, 0, 2, h, Color::hex(0xc1c3c5));
+				for (int i = 0; i < 56; i++)
+					fill(0, i, w, 1, rnds::mix(white, 0.86f - 0.46f*i/55, base));
+				fill(0, 55, w, 2, edge);
+				return;
+			}
+			if (kind == "chip" || kind == "stage")
+			{
+				const Color tone = Color::hex(tint);
+				fill(x, y, w, h, kind == "chip" ? tone : rnds::mix(tone, 0.19f, white));
+				outline(x, y, w, h, px, rnds::mix(tone, 0.68f, edge));
+				return;
+			}
+			const bool chosen = kind == "tab" || kind == "pick" || kind == "best";
+			const bool button = kind == "back" || kind == "dock" || kind == "tab" || kind == "pick";
+			if (kind == "slot" || kind == "well")
+			{
+				fill(x, y, w, h, kind == "well" ? pale : Color::hex(0xf7f8fa));
+				outline(x, y, w, h, px, Color::hex(0xa2a7ae));
+				return;
+			}
+			fill(x, y, w, h, white);
+			if (button)
+			{
+				for (int i = 1; i < h-1; ++i)
+					fill(x+1, y+i, w-2, 1, rnds::mix(white, 1-i/h, chosen ? pale : Color::hex(0xd7d7d7)));
+			}
+			else fill(x+3, y+3, w-6, h-6, chosen ? pale : Color::hex(0xf9f9fc));
+			outline(x, y, w, h, std::round(1.6f*s), edge);
+			if (w > 8 && h > 8) outline(x+3,y+3,w-6,h-6,px,Color::hex(0xc1c4c9));
+			if (chosen)
+			{
+				for (int a : {0,1}) for (int b : {0,1})
+				{
+					fill(x-2+a*(w-10), y-2+b*(h-1), 14, 5, base);
+					fill(x-2+a*(w-1), y-2+b*(h-10), 5, 14, base);
+				}
+			}
+		}
+
 		void box(const std::string& kind, float x, float y, float w, float h, uint32_t tint = 0)
 		{
 			if (!visible(y - 6, h + 12)) return;
+			if (rnds::themeFiles.folioDS) return folioBox(kind, x, y, w, h, tint);
 			if (glassLook.blur > 0 && glassBox(kind, x, y, w, h, tint)) return;
 			if (kind == "dock") { box("bubble", x, y, w, h, tint); return; }	// (the dock's and its tab's own kinds: glass themes)
 			if (kind == "tab") { box("pick", x, y, w, h, tint); return; }
@@ -653,7 +717,7 @@ namespace banana::nds
 		// a line of text. raw: the game's own text (names from the ROM), not looked up in the menu's translations.
 		// maxW > 0: cut with an ellipsis to fit. Returns its width (CSS px)
 		float text(const std::string& t, bool medium, float size, float x, float top, const Color& c, bool raw = false,
-			float maxW = 0, bool measureOnly = false)
+			float maxW = 0, bool measureOnly = false, bool centered = false)
 		{
 			if (t.empty()) return 0;
 			// a name ending in the male or female sign (NIDORAN♀): the sign drawn in pixels, the fonts have none
@@ -667,7 +731,7 @@ namespace banana::nds
 				return w + sw;
 			}
 			rnds::TextStyle st;
-			st.font = medium ? M : R; st.size = size;
+			st.font = medium ? M : R; st.size = rnds::themeFiles.folioDS ? std::round(size * 1.27f) : size;
 			if (!st.font) return 0;
 			int mw = maxW > 0 ? (int)maxW : 0;
 			std::string key = "txt:" + t + (medium ? "|m" : "|r") + std::to_string(size) + (raw ? "|raw" : "") + "|" + std::to_string(mw);
@@ -676,23 +740,35 @@ namespace banana::nds
 			if (fresh) it = cache.emplace(key, Cached()).first;
 			Cached& cc = it->second;
 			cc.used = frame;
-			if (!measureOnly && !visible(top - 4, size * 1.6f + 8)) return cc.w > 0 || !fresh ? cc.w : measureLine(t, st, raw, mw, cc);
+			if (!measureOnly && !visible(top - (centered ? size : 4), size * 1.6f + 8)) return cc.w > 0 || !fresh ? cc.w : measureLine(t, st, raw, mw, cc);
 			if (fresh || (!measureOnly && !cc.drawn))
 			{
 				rnds::TextLine l = layout(t, st, raw, mw);
 				cc.w = l.width;
 				if (!measureOnly)
 				{
-					float asc = st.font->ascent(size);
+					float asc = st.font->ascent(st.size) - (st.size - size) * 0.36f;
 					rnds::TextBitmap tb = rnds::renderLine(l, st, s, asc);
-					if (!tb.bmp.empty()) cc.tex = be->upload(tb.bmp, true);
+					if (!tb.bmp.empty())
+					{
+						cc.tex = be->upload(tb.bmp, true);
+						if (rnds::themeFiles.folioDS) cc.center = LabelCenter::from(tb.bmp);
+					}
 					cc.ox = tb.padX; cc.oy = tb.padY;
 					cc.drawn = true;
 				}
 			}
 			if (!measureOnly && cc.tex)
-				be->draw(cc.tex, std::floor(X(x)) - cc.ox, std::floor(X(top)) - cc.oy, (float)cc.tex->w, (float)cc.tex->h, c);
+			{
+				float dx = centered ? cc.center.left(X(x)) : std::floor(X(x)) - cc.ox;
+				float dy = centered ? cc.center.top(X(top)) : std::floor(X(top)) - cc.oy;
+				be->draw(cc.tex, dx, dy, (float)cc.tex->w, (float)cc.tex->h, c);
+			}
 			return cc.w;
+		}
+		void centeredLabel(const std::string& t, float size, float cx, float cy, float maxW, const Color& ink, bool raw = true, bool medium = true)
+		{
+			text(t, medium, size, cx, cy, ink, raw, maxW, false, true);
 		}
 		float measureLine(const std::string& t, const rnds::TextStyle& st, bool raw, int mw, Cached& cc)
 		{
@@ -729,7 +805,7 @@ namespace banana::nds
 			if (it == cache.end())
 			{
 				rnds::TextStyle st;
-				st.font = medium ? M : R; st.size = size;
+				st.font = medium ? M : R; st.size = rnds::themeFiles.folioDS ? std::round(size * 1.27f) : size;
 				rnds::Translator tf = rnds::translator();
 				if (raw) rnds::setTranslator(nullptr);
 				std::vector<rnds::TextLine> ls = rnds::layoutWrap(rnds::utf8to32(t), st, (int)width, maxLines);
@@ -765,7 +841,8 @@ namespace banana::nds
 			float w = std::round(measure(label, true, 12, raw) + 14);
 			if (measureOnly) return w;
 			box("chip", x, y, w, h, rgb);
-			text(label, true, 12, x + 7, y + (h - 15) / 2, Color::hex(rnds::inkOn(rgb)), raw);
+			if (rnds::themeFiles.folioDS) centeredLabel(label, 12, x + w / 2, y + h / 2, w - 4, Color::hex(rnds::inkOn(rgb)), raw);
+			else text(label, true, 12, x + 7, y + (h - 15) / 2, Color::hex(rnds::inkOn(rgb)), raw);
 			return w;
 		}
 		float typeChip(Type t, float x, float y, bool measureOnly = false, float h = 18)
@@ -1280,9 +1357,12 @@ namespace banana::nds
 			bool on = usable && pg == o.cur;
 			bool dim = !usable || (pg == Page::BATTLE && !inBattle());
 			std::string label = tr(pageName(pg));
-			if (on) box("tab", tx + 1, 430, cell - 2, 36);
+			if (rnds::themeFiles.folioDS)
+				box(on ? "tab" : "back", tx + 1, 428, cell - 2, 40);
+			else if (on) box("tab", tx + 1, 430, cell - 2, 36);
 			float lw = measure(label, true, 14, true);
-			text(label, true, 14, tx + cell / 2 - lw / 2, 439, on ? p.onPick : dim ? p.line : p.ink, true, cell - 6);
+			if (rnds::themeFiles.folioDS) centeredLabel(label, 14, tx + cell / 2, 448, cell - 6, on ? p.onPick : dim ? p.line : p.ink);
+			else text(label, true, 14, tx + cell / 2 - lw / 2, 439, on ? p.onPick : dim ? p.line : p.ink, true, cell - 6);
 			int cnt = usable ? noticeCount(pg) : 0;
 			if (cnt > 0 && !on)
 			{
@@ -1293,7 +1373,8 @@ namespace banana::nds
 				(void)kk;
 				box("chip", cx, cy, d, d, BADGE_RED);
 				float cw = measure(c, true, 12, true);
-				text(c, true, 12, cx + d / 2 - cw / 2, cy + 0.5f, Color::hex(0xffffff), true);
+				if (rnds::themeFiles.folioDS) centeredLabel(c, 12, cx + d / 2, cy + d / 2, d - 2, Color::hex(0xffffff));
+				else text(c, true, 12, cx + d / 2 - cw / 2, cy + 0.5f, Color::hex(0xffffff), true);
 			}
 			if (usable) hit(tx, 424, cell, 52, [this, pg] { o.show(pg); });
 		}
@@ -1301,7 +1382,17 @@ namespace banana::nds
 		std::string b = tr(o.backLabel.empty() ? "Back to game" : o.backLabel.c_str());
 		float bw = measure(b, true, 14, true);
 		float cxm = (bx0 + bx1) / 2;
-		if (bw > bx1 - bx0 - 16 && o.backLabel.empty())
+		if (rnds::themeFiles.folioDS)
+		{
+			const float cy = (by0 + by1) / 2, width = bx1 - bx0 - 10;
+			if (bw > width && o.backLabel.empty())
+			{
+				centeredLabel(tr("Back"), 14, cxm, cy - 9, width, p.onPick);
+				centeredLabel(tr("to game"), 14, cxm, cy + 9, width, p.onPick);
+			}
+			else centeredLabel(b, 14, cxm, cy, width, p.onPick);
+		}
+		else if (bw > bx1 - bx0 - 16 && o.backLabel.empty())
 		{
 			std::string a = tr("Back"), c = tr("to game");
 			text(a, true, 14, cxm - measure(a, true, 14, true) / 2, by0 + 8, p.onPick, true);
@@ -1656,7 +1747,8 @@ namespace banana::nds
 				if (mx + w > 614) { mx = 26; my += 26; }
 				if (my > bottom - 20) break;
 				box("slot", mx, my - 3, w, 22);
-				text(k2, true, 13, mx + 9, my + 1, p.ink, true);
+				if (rnds::themeFiles.folioDS) centeredLabel(k2, 13, mx + w / 2, my + 8, w - 6, p.ink);
+				else text(k2, true, 13, mx + 9, my + 1, p.ink, true);
 				mx += w + 6;
 			}
 			if (teamW > 0)
@@ -1909,12 +2001,15 @@ namespace banana::nds
 		notices(Page::TEAM, 12, y, 616);
 		// the score: big, then its parts as bars
 		box("hero", 12, y, 216, 222);
-		text(tr("Team score"), false, 13, 120 - measure(tr("Team score"), false, 13) / 2, y + 14, p.muted, true);
+		if (rnds::themeFiles.folioDS) centeredLabel(tr("Team score"), 13, 120, y + 22, 196, p.muted, true, false);
+		else text(tr("Team score"), false, 13, 120 - measure(tr("Team score"), false, 13) / 2, y + 14, p.muted, true);
 		std::string sc = a ? std::to_string(a->teamScore) : "-";
 		float sw = measure(sc, true, 64, true);
-		text(sc, true, 64, 120 - sw / 2, y + 30, p.accent, true);
+		if (rnds::themeFiles.folioDS) centeredLabel(sc, 64, 120, y + 70, 196, p.accent);
+		else text(sc, true, 64, 120 - sw / 2, y + 30, p.accent, true);
 		std::string of = tr("out of 100");
-		text(of, false, 12, 120 - measure(of, false, 12) / 2, y + 108, p.muted, true);
+		if (rnds::themeFiles.folioDS) centeredLabel(of, 12, 120, y + 114, 196, p.muted, true, false);
+		else text(of, false, 12, 120 - measure(of, false, 12) / 2, y + 108, p.muted, true);
 		if (a)
 		{
 			float py = y + 134;
@@ -2069,7 +2164,8 @@ namespace banana::nds
 				const std::string& nm = r.regionMaps[i].name;
 				float w = measure(nm, true, 13, true) + 24;
 				if (on) box("pick", x, top, w, 28); else box("bubble", x, top, w, 28);
-				text(nm, true, 13, x + 12, top + 6, on ? p.onPick : p.ink, true);
+				if (rnds::themeFiles.folioDS) centeredLabel(nm, 13, x + w / 2, top + 14, w - 8, on ? p.onPick : p.ink);
+				else text(nm, true, 13, x + 12, top + 6, on ? p.onPick : p.ink, true);
 				const int pickIdx = i;
 				hit(x, top, w, 28, [this, pickIdx, onMap, loc] { mapPick = onMap && loc->spot.map == pickIdx ? -1 : pickIdx; });
 				x += w + 8;
@@ -2151,7 +2247,8 @@ namespace banana::nds
 		{
 			const float w = measure(mapTapped, true, 14, true) + 28;
 			box("bubble", 320 - w / 2, ay + ah - 44, w, 36);
-			text(mapTapped, true, 14, 320 - w / 2 + 14, ay + ah - 36, p.ink, true);
+			if (rnds::themeFiles.folioDS) centeredLabel(mapTapped, 14, 320, ay + ah - 26, w - 10, p.ink);
+			else text(mapTapped, true, 14, 320 - w / 2 + 14, ay + ah - 36, p.ink, true);
 			const double nx = mapTappedUntil;
 			if (animNext < 0 || nx < animNext) animNext = nx;
 		}
@@ -2217,7 +2314,8 @@ namespace banana::nds
 				if (on) box("pick", x0 + i * cw, y + 9, cw - 12, 26);
 				std::string l = tr(seasonName((uint8_t)i));
 				float lw = measure(l, true, 13, true);
-				text(l, true, 13, x0 + i * cw + (cw - 12) / 2 - lw / 2, y + 13, on ? p.onPick : p.muted, true);
+				if (rnds::themeFiles.folioDS) centeredLabel(l, 13, x0 + i * cw + (cw - 12) / 2, y + 22, cw - 18, on ? p.onPick : p.muted);
+				else text(l, true, 13, x0 + i * cw + (cw - 12) / 2 - lw / 2, y + 13, on ? p.onPick : p.muted, true);
 				hit(x0 + i * cw - 4, y, cw, 44, [this, i] { o.pickedSeason = i; });
 			}
 			y += 52;
@@ -2559,7 +2657,8 @@ namespace banana::nds
 				if (on) box("pick", x + 2 + i * hw, sy + 2, hw - 4, 22);
 				std::string l = tr(i ? "Shiny" : "Normal");
 				float lw = measure(l, true, 13, true);
-				text(l, true, 13, x + i * hw + hw / 2 - lw / 2, sy + 5, on ? p.onPick : p.muted, true);
+				if (rnds::themeFiles.folioDS) centeredLabel(l, 13, x + i * hw + hw / 2, sy + 13, hw - 8, on ? p.onPick : p.muted);
+				else text(l, true, 13, x + i * hw + hw / 2 - lw / 2, sy + 5, on ? p.onPick : p.muted, true);
 				bool shiny = i == 1;
 				hit(x + i * hw, sy - 4, hw, 34, [this, shiny] { o.dexShiny = shiny; });
 			}
@@ -2855,7 +2954,7 @@ namespace banana::nds
 	void Pages::setLook(bool light)
 	{
 		d->light = light;
-		d->p = pal(light);
+		d->setColors(light);
 		d->cache.clear(); d->glassCache.clear(); d->wrapLines.clear(); d->sprites.clear();
 		std::fill(std::begin(d->warmed), std::end(d->warmed), false);
 		d->loadFonts();

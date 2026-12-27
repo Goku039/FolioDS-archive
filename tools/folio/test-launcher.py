@@ -1,0 +1,68 @@
+"""Exercise the Folio deck with a local generated theme and disposable state."""
+import argparse
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+
+def test():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary", type=Path)
+    parser.add_argument("root", type=Path, help="extracted system root with usr/share/banana")
+    parser.add_argument("theme", type=Path, help="generated folio-blue.json")
+    args = parser.parse_args()
+    share = args.root / "usr/share/banana"
+    with tempfile.TemporaryDirectory(prefix="folio-deck-") as tmp:
+        t = Path(tmp)
+        (t / "data").mkdir()
+        (t / "roms/nds").mkdir(parents=True)
+        for name in ("Alpine", "Breeze", "Castle"):
+            (t / "roms/nds" / (name + ".nds")).write_bytes(bytes(4096))
+        env = dict(os.environ, BANANA_DS_ROOT=tmp, BANANA_ROOT=tmp, BANANA_RUN=tmp)
+        def run(script):
+            command = [args.binary.resolve(), "--headless", str(t / "view-"), "--size", "1024x768",
+                       "--assets", share / "rnds", "--banana", share / "banana",
+                       "--systems", args.root / "etc/banana/systems.conf", "--roms", t / "roms",
+                       "--data", t / "data", "--theme", args.theme.resolve(), "--script", script]
+            result = subprocess.run(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    text=True, timeout=120)
+            assert result.returncode == 0, result.stdout
+            return result.stdout
+        def picture(name, screen="bot"):
+            return (t / f"view-{name}-{screen}.png").read_bytes()
+        output = run("setup; setupstate; press start; setupstate; press start; setupstate; "
+                     "press right; press a; setupstate; press up; press right; press up; press a; "
+                     "setupstate; press start; setupstate; press start; setupstate; press start; "
+                     "setupstate; press start; setupstate; press a; setupneeded")
+        steps = re.findall(r"setupstate: slide=(\w+)", output)
+        assert steps == ["language","name","color","birthday","wifi","timezone","retroachievements","boxart","done"], output
+        assert "setupneeded: 0" in output and not (t / "data/setup-step").exists()
+        prefs = (t / "data/settings.conf").read_text().splitlines()
+        assert {"folio_color = 1", "folio_day = 2", "folio_month = 2"}.issubset(prefs)
+        run("setupat birthday; press up; press b; press start; press start; setupstate")
+        assert "folio_month = 2" in (t / "data/settings.conf").read_text().splitlines()
+        print("PASS offline setup, local profile, restart checkpoint and cancel")
+        result = run("wait 500; shot start; touch 1 320 350; wait 400; shot current; press y; shot starred; "
+                     "press r; wait 400; shot favorites; press y; shot empty; press l; press y; press r; "
+                     "wait 400; shot restored; press l; press right; press x")
+        assert "game page title: Breeze" in result, result
+        assert picture("current","top") != picture("starred","top")
+        assert picture("favorites") == picture("restored") != picture("empty")
+        assert "Alpine.nds" in (t / "data/favorites.txt").read_text()
+        print("PASS Home touch, single step, adding and removing the last favorite, X options")
+        result = run("wait 500; shot loading; shot home; press start; shot settings; press r; press a; shot games; "
+                     "press b; press l; press b; shot back; touch 1 164 230; shot rooms; press a; "
+                     "shot clean; touchdown 1 88 155; touchmove 1 443 285; touchup 1 450 301; shot ink; "
+                     "press a; shot sent; press b; press b; touch 1 468 238; shot update; press b; press up; shot exit")
+        assert "touch: key picto" in result and "touch: key download" in result, result
+        assert picture("home") == picture("back")
+        assert picture("clean") == picture("sent") != picture("ink")
+        assert picture("clean","top") != picture("sent","top")
+        assert picture("exit") == picture("back") and picture("update") != picture("back")
+        print("PASS Settings return, stylus strokes, local post, updater entry and exit")
+
+
+if __name__ == "__main__":
+    test()

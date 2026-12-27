@@ -26,6 +26,7 @@
 #include "settings.h"
 #include "complink.h"
 #include "nds/overlay.h"
+#include "nds/game_page.h"
 #include "nds/pages_page.h"
 #include "nds/session.h"
 #include "gba/host.h"
@@ -1330,6 +1331,11 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 	};
 	ui.setHome(0);
 	Settings settings(&be, o.assets, o.data, o.h / 480.0f, variant);
+	if (auto* layout = dynamic_cast<LayoutMenu*>(&ui))
+	{
+		layout->loadProfile(o.data);
+		settings.drawFolioClock = [layout] { layout->renderFolioClock(); };
+	}
 	settings.setFontDir(o.banana + "/fonts");
 	settings.setVariant(theme);	// (as the handheld: a theme's look and fonts, Carts' and Glass' Inter)
 	settings.thumbArgs = "--assets " + shellQuote(o.assets) + " --splash " + shellQuote(o.splash) + " --banana " + shellQuote(o.banana) +
@@ -1598,12 +1604,17 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 				}
 				logf("press %s: settings %s", b.c_str(), settings.isOpen() ? ("result " + std::to_string(r)).c_str() : "closed");
 				if (settings.takeSetupFinished()) logf("setup finished: the welcome");
-				if (!settings.isOpen()) recordEvent("settings", "closed");
+				if (!settings.isOpen())
+				{
+					if (auto* layout = dynamic_cast<LayoutMenu*>(&ui)) layout->loadProfile(o.data);
+					recordEvent("settings", "closed");
+				}
 				continue;
 			}
 			if (!uiButton(it->second, btn)) { logf("unknown button %s", b.c_str()); return 2; }
 			bool used = btn == rnds::UI::B && closeGroup(lib, ui);
 			if (!used) used = ui.press(btn);
+			if (used) settings.openFolioApp(ui.takeTapKey(), lib.parentalOn());
 			if (openGroup(lib, ui)) used = true;
 			recordView(ui, lib);
 			logf("press %s: %s, view %d sys %d game %d", b.c_str(), used ? "used" : "unused", (int)ui.view(), ui.systemIndex(), ui.gameIndex());
@@ -1755,7 +1766,8 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 				std::string tk = ui.takeTapKey();
 				if (!tk.empty()) logf("touch: key %s", tk.c_str());
 				if (tk == "select") settings.openSearch(lib.searchQuery());
-				else if (tk == "start") settings.open();
+				else if (tk == "start") { if (lib.parentalOn()) settings.openLocked(); else settings.open(); }
+				else settings.openFolioApp(tk, lib.parentalOn());
 			}
 		}
 		else if (op == "touchdown" || op == "touchmove" || op == "touchup")
@@ -1764,6 +1776,12 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 			int scr = 1; float x = 0, y = 0;
 			cs >> scr >> x >> y;
 			float k = o.h / 480.0f;
+			if (scr == 1 && settings.folioPad())
+			{
+				if (op == "touchmove") settings.drawFolioStroke(x*k, y*k);
+				else settings.touch(x*k, y*k, op=="touchdown");
+				continue;
+			}
 			if (op == "touchdown")
 			{
 				settle(); ui.render();
@@ -2317,7 +2335,7 @@ static void folioContinue(Input& input, Sound& sound, int sig)
 				});
 		}
 	}
-	if (skip) sound.play("select");
+	if (skip) sound.play("continue");
 }
 
 static Splash gSplash;
@@ -2979,7 +2997,13 @@ int main(int argc, char** argv)
 	{
 		if (theme == "carts") return new CartMenu(&lib, &be, o.banana + "/fonts", sc);
 		std::string layout = themePath(theme);
-		if (isLayoutTheme(layout)) { applyTheme(theme, settings["accent"]); return new LayoutMenu(&lib, &be, layout, sc, o.assets + "/fonts", o.banana + "/fonts"); }
+		if (isLayoutTheme(layout))
+		{
+			applyTheme(theme, settings["accent"]);
+			auto* menu = new LayoutMenu(&lib, &be, layout, sc, o.assets + "/fonts", o.banana + "/fonts");
+			menu->loadProfile(o.data);
+			return menu;
+		}
 		return new RndsMenu(&lib, &be, o.assets, sc, applyTheme(theme, settings["accent"]) == "light" ? "light" : "dark");
 	};
 	// the ROM folders and the second card's folder, watched before the library is read: bananad's sd2 scan mounts the
@@ -3050,6 +3074,7 @@ int main(int argc, char** argv)
 	}
 	float scale = disp.height() / 480.0f;
 	Settings settingsView(&be, o.assets, o.data, scale, variant);
+	settingsView.drawFolioClock = [&ui] { if (auto* layout = dynamic_cast<LayoutMenu*>(ui)) layout->renderFolioClock(); };
 	settingsView.thumbArgs = "--assets " + shellQuote(o.assets) + " --splash " + shellQuote(o.splash) + " --banana " + shellQuote(o.banana) +
 		" --systems " + shellQuote(o.systems) + " --roms " + shellQuote(o.roms);	// (the theme gallery's pictures)
 	settingsView.setSystems(shelfSystems(lib), gameSystems(lib));
@@ -3112,7 +3137,7 @@ int main(int argc, char** argv)
 	std::string gameRomPath;	// the running game's file (the game panel's save states)
 	std::string gameSysId;		// its system (the game panel's achievements list)
 	CompLink compLink;	// the emulator's memory export (complink.h), when the emulator attaches to it (BananaFront, BananaDS)
-	nds::Overlay ndsOverlay;	// the DS companion's picture for BananaDS's bottom screen (nds/overlay.h)
+	nds::Overlay ndsOverlay;	// the DS companion's picture for the emulator's bottom screen (nds/overlay.h)
 	gcomp::Engine gameComp;		// or its game companion (gamecomp.h), for another GBA game with a definition
 	if (settingsView.bshareReceiving()) Settings::bshareServe(true);	// (Bshare's Receive on: seen from the start)
 	LowBattery low;
@@ -3198,7 +3223,7 @@ int main(int argc, char** argv)
 	};
 
 	// what a change on the settings screen means for the menu (called with uiLock held)
-	auto applySettings = [&](Settings::Result r, Key key = Key::NONE)
+	auto applySettings = [&](Settings::Result r, Key key, bool wasGrid, bool wasTyping)
 	{
 		switch (r)
 		{
@@ -3208,8 +3233,14 @@ int main(int argc, char** argv)
 			if (!launchPath(lib, settingsView.launchPath)) logf("launch: %s isn't in the library", settingsView.launchPath.c_str());
 			break;
 		case Settings::MOVED:
-			if (rnds::themeFiles.folioDS && key == Key::B) sound.play("back");
-			else if (rnds::themeFiles.folioDS && (key == Key::A || key == Key::Y)) sound.play("select");
+			if (!rnds::themeFiles.folioDS) sound.play("scroll");
+			else if (wasGrid && !settingsView.groupGridOpen()) sound.play("group");
+			else if (!wasGrid && settingsView.groupGridOpen()) sound.play("collapse");
+			else if (key == Key::B) sound.play("back");
+			else if (wasTyping && settingsView.typing() && (key == Key::A || key == Key::NONE || key == Key::X))
+				sound.play("key");
+			else if (settingsView.colorsOpen() && (key == Key::LEFT || key == Key::RIGHT)) sound.play("color");
+			else if (key == Key::A || key == Key::Y) sound.play("select");
 			else sound.play("scroll");
 			break;
 		case Settings::LANGUAGE:
@@ -3230,7 +3261,9 @@ int main(int argc, char** argv)
 			sound.enabled = settings["sounds"] != "off"; sound.gain = settings["sounds"] == "quiet" ? 0.4f : 1.0f;
 			bottomReload();	// the idle dim's timeout or level may have changed
 			ui->dataChanged();
-			sound.play("select");
+			if (!rnds::themeFiles.folioDS) sound.play("select");
+			else if (key == Key::LEFT || key == Key::RIGHT) sound.play(key == Key::LEFT ? "down" : "up");
+			else sound.play("confirm");
 			break;
 		}
 		case Settings::THEME:
@@ -3260,6 +3293,7 @@ int main(int argc, char** argv)
 			break;
 		}
 		case Settings::CLOSED:
+			if (auto* layout = dynamic_cast<LayoutMenu*>(ui)) layout->loadProfile(o.data);
 			if (lib.dsOnly) lib.dsOwner = settingsView.ownerName();
 			sound.play("back");
 			recordEvent("settings", "closed");
@@ -3340,17 +3374,29 @@ int main(int argc, char** argv)
 		if (settingsView.isOpen())
 		{
 			std::lock_guard<std::mutex> l(worker.uiLock);
-			if (ev.type == InputEvent::TOUCH_DOWN && ev.screen == 1) settingsView.touch(ev.x, ev.y, true);
+			if (ev.type == InputEvent::TOUCH_DOWN && ev.screen == 1)
+			{
+				settingsView.touch(ev.x, ev.y, true);
+				if (settingsView.folioPad()) { dirty=true; sound.play("key"); }
+			}
+			else if (ev.type == InputEvent::TOUCH_MOVE && ev.screen == 1 && settingsView.drawFolioStroke(ev.x,ev.y))
+			{
+				dirty=true;
+				static double lastStroke=0;
+				if (ev.t-lastStroke>90) { sound.play("tick"); lastStroke=ev.t; }
+			}
 			else if (ev.type == InputEvent::TOUCH_UP && ev.screen == 1)
 			{
 				Key key = Key::NONE;
+				bool grid = settingsView.groupGridOpen(), typing = settingsView.typing();
 				auto result = settingsView.touch(ev.x, ev.y, false, &key);
-				applySettings(result, key);
+				applySettings(result, key, grid, typing);
 			}
 			else if (ev.type == InputEvent::RELEASE) { if (rep.key == ev.key) rep.key = Key::NONE; }
 			else if (ev.type == InputEvent::PRESS)
 			{
-				applySettings(settingsView.press(ev.key), ev.key);
+				bool grid = settingsView.groupGridOpen(), typing = settingsView.typing();
+				applySettings(settingsView.press(ev.key), ev.key, grid, typing);
 				if (ev.key == Key::UP || ev.key == Key::DOWN || ev.key == Key::LEFT || ev.key == Key::RIGHT)
 				{
 					rep.key = ev.key; rep.since = rep.last = nowMs();
@@ -3418,6 +3464,7 @@ int main(int argc, char** argv)
 				if (ev.type == InputEvent::TOUCH_MOVE) dirty |= ui->touchMove(ev.screen, ev.x, ev.y);
 				else dirty |= ui->touch(ev.screen, ev.x, ev.y, ev.type == InputEvent::TOUCH_DOWN);
 				if (ev.type == InputEvent::TOUCH_UP) k = ui->takeTapKey();
+				if (settingsView.openFolioApp(k,lib.parentalOn())) { dirty=true; sound.play("select"); }
 				const char* s = touchSound(before, sysBefore, gameBefore, ui->view(), ui->systemIndex(), ui->gameIndex());
 				if (openGroup(lib, *ui)) dirty = true;
 				// (a tap on one of the menu's own pages' tiles, Files: its page opens with no cartridge going in, as A's select)
@@ -3492,6 +3539,7 @@ int main(int argc, char** argv)
 		}
 		if (ui->press(b))
 		{
+			settingsView.openFolioApp(ui->takeTapKey(),lib.parentalOn());
 			dirty = true;
 			if (const char* s = soundOf(ev.key, before, ui->view())) sound.play(s);
 		}
@@ -3903,33 +3951,32 @@ int main(int argc, char** argv)
 			else logf("game companion: %s (%s%s%s)", gameComp.game()->title.c_str(), gameComp.game()->file.c_str(),
 				gameComp.game()->translation.empty() ? "" : ", words from ", gameComp.game()->translation.c_str());
 		}
-		// the DS Pokémon companion (alpha; settings.conf nds_companion): no panel of its own beside a DS game, so its
-		// pages go to BananaDS through the companion overlay (nds/overlay.h), which BananaDS shows on the bottom screen
-		// when its icon is tapped. test: the overlay's test page for any DS game (the overlay's own checks and cost
-		// runs); on: the companion's pages for the nine games, wired with them (nds/pages). SuperDrastic never
-		// attaches: then nothing shows and the loop below just waits for the game, as before
-		// (read at each start: a test flips it in the file between two games, and the Settings row writes the file)
+		// Both DS emulators own the panels. Keep the original Pokémon-only mode and test page.
+		// The optional all-games mode uses the same shared-memory presenter.
 		std::unique_ptr<nds::OverlayPage> ndsPage;
 		nds::PagesPage* ndsPages = nullptr;
 		std::future<nds::PageData> ndsLoad;	// (the ROM's data read in the background while the game starts)
 		auto ndsStop = std::make_shared<std::atomic<bool>>(false);	// (the game ended: ndsLoad stops waiting for an unpacked zip)
 		auto ndsHints = std::make_shared<nds::RamHints>();			// (ndsLoad's too: what the ROM tells the RAM reader)
 		uint8_t ndsHdr[0x200] = {};
-		const std::string ndsMode = !panel && sd.id == "nds" && disp.isOpen() ? getConfValue(o.data + "/settings.conf", "nds_companion", "off") : "off";
-		if (ndsMode == "test" || ndsMode == "on")
+		const auto basename = rom.substr(rom.find_last_of('/') + 1);
+		const auto ndsMode = !panel && sd.id == "nds" && disp.isOpen() ?
+			settingsView.dsCompanion(basename, getConfValue(o.data + "/settings.conf", "nds_companion", "all")) : "off";
+		const bool universal = ndsMode == "all";
+		if (ndsMode == "test" || ndsMode == "on" || universal)
 		{
 			nds::Game g;
-			if (ndsMode == "on")
+			if (ndsMode != "test")
 			{
-				// (a zipped game: the header of the DS game inside it - the library lists .zip for the DS)
 				if (!nds::romHeader(rom, ndsHdr)) memset(ndsHdr, 0, sizeof ndsHdr);
 				g = nds::detectGame(ndsHdr, sizeof ndsHdr);
 			}
 			nds::setAssets(o.assets);
-			const bool known = g.id != nds::GameId::NONE || (ndsMode == "on" && nds::maybeRomHack(ndsHdr, sizeof ndsHdr));	// (the reader decides)
-			if ((ndsMode == "test" || known) && ndsOverlay.create(disp.width(), disp.height()))
+			const bool known = g.id != nds::GameId::NONE || ((ndsMode == "on" || universal) && nds::maybeRomHack(ndsHdr, sizeof ndsHdr));	// (the reader decides)
+			if ((ndsMode == "test" || known || universal) && ndsOverlay.create(disp.width(), disp.height()))
 			{
 				if (ndsMode == "test") ndsPage = nds::makeTestPage(ndsOverlay);
+				else if (!known) ndsPage = nds::makeGamePage(ndsOverlay, compLink, rom, lib.gameAt(game).title, o.data, o.assets, ndsHdr);
 				else
 				{
 					auto pp = std::make_unique<nds::PagesPage>(ndsOverlay, o.assets, variant == "light");
@@ -3977,10 +4024,10 @@ int main(int argc, char** argv)
 					});
 				}
 			}
-			if (!ndsPage) { if (ndsMode == "test" || known) logf("nds companion: no overlay file: %s", strerror(errno)); ndsOverlay.close(); }
+			if (!ndsPage) { if (ndsMode == "test" || known || universal) logf("nds companion: no overlay file: %s", strerror(errno)); ndsOverlay.close(); }
 			else
 			{
-				logf("nds companion: %s (%dx%d)", ndsMode == "test" ? "the overlay's test page" : g.title.c_str(), disp.width(), disp.height());
+				logf("nds companion: %s (%dx%d)", ndsMode == "test" ? "test" : known ? g.title.c_str() : "game page", disp.width(), disp.height());
 				if (!compLink.create()) logf("companion: no shared memory: %s", strerror(errno));
 			}
 		}
@@ -4104,6 +4151,12 @@ int main(int argc, char** argv)
 					if (ndsLoad.valid() && ndsLoad.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
 					{
 						ndsBase = ndsLoad.get();
+						if (universal && !ndsBase.rom)
+						{
+							ndsPages->fallback = nds::makeGamePage(ndsOverlay, compLink, rom, lib.gameAt(game).title, o.data, o.assets, ndsHdr);
+							ndsPages = nullptr;
+							return;
+						}
 						ndsPages->setData(ndsBase);
 						if (ndsBase.rom && ndsBase.guide)
 						{
@@ -4488,7 +4541,11 @@ int main(int argc, char** argv)
 		{
 			rnds::UI::Button b;
 			std::lock_guard<std::mutex> l(worker.uiLock);
-			if (settingsView.isOpen()) applySettings(settingsView.press(rep.key));
+			if (settingsView.isOpen())
+			{
+				bool grid = settingsView.groupGridOpen(), typing = settingsView.typing();
+				applySettings(settingsView.press(rep.key), rep.key, grid, typing);
+			}
 			else if (uiButton(rep.key, b) && ui->press(b)) { dirty = true; sound.play("scroll"); }
 		}
 		// the clock on the top screen

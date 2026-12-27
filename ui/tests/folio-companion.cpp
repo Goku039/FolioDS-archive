@@ -1,0 +1,166 @@
+// Host integration check. A simulated BananaDS producer drives the real UI over bcomp and bovl.
+#define STB_IMAGE_IMPLEMENTATION
+#include "../third_party/stb_image.h"
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "../third_party/stb_image_write.h"
+#include "nds/game_page.h"
+#include "nds/model.h"
+#include "nds/title_status.h"
+#include <cassert>
+#include <fstream>
+#include <filesystem>
+#include <cstring>
+using namespace banana;
+using namespace banana::nds;
+int main(int argc,char** argv)
+{
+	assert(argc == 2);
+	std::string d = argv[1];
+	std::filesystem::create_directories(d+"/companions/nds");
+	std::ofstream(d+"/companions/nds/TST1-0.tsv") << "02000000 1 100 Laps\n02000002 2 5000 Points\n";
+	std::ofstream(d+"/Trial.txt") << "First turn\nPass the windmill\nTurn right\nJump the gap\nFollow the river\nFind the flag\nLap two\n";
+	setAssets("assets/rnds");
+	uint8_t hdr[512] = {};
+	for (auto id : {"IRBE","IPGE","ADAE","APAE","CPUE","IPKE","IRAE","IREO","IRDO"})
+	{
+		memcpy(hdr+12,id,4);
+		assert(detectGame(hdr,512).id != GameId::NONE);
+	}
+	memcpy(hdr+12,"TST1",4);
+	assert(detectGame(hdr,512).id == GameId::NONE);
+	for (int w : {640,1024})
+	{
+		const int h=w*3/4;
+		memcpy(hdr+12,"TST1",4);
+		std::string path=d+"/mem";
+		CompLink link;
+		assert(link.create(path));
+		bcomp_producer producer{};
+		assert(!bcomp_attach(&producer,path.c_str()));
+		uint8_t ram[4]={2,0,0x34,0x02};
+		assert(!bcomp_add_region(&producer,"main",0x02000000,4,BCOMP_R_RAM,0,ram));
+		bcomp_publish(&producer);
+		bcomp_service(&producer,3600);
+		Overlay ov;
+		assert(ov.create(w,h,d+"/picture"));
+		auto p=makeGamePage(ov,link,d+"/Trial.nds","Circuit Trial",d,"assets/rnds",hdr);
+		assert(!p->tick(0) && !link.waiting());
+		bovl_set_open(ov.raw(),1);
+		p->opened();
+		assert(p->tick(1) && link.waiting());
+		bcomp_service(&producer,3660);
+		assert(p->tick(1001));
+		auto draw=[&](std::string name){
+			ov.begin(); p->draw(ov.backend(),w,h,ov.iconRect()); ov.compose();
+			auto pixels=ov.pixels();
+			std::vector<uint8_t> rgb(w*h*3);
+			for (int i=0;i<w*h;i++) for (int j=0;j<3;j++) rgb[i*3+j]=(pixels[i]>>(16-j*8))&255;
+			if(w==1024 && !name.empty()) assert(stbi_write_png((d+"/"+name+".png").c_str(),w,h,3,rgb.data(),w*3));
+			return rgb;
+		};
+		auto tap=[&](int x,int y){
+			for (auto action : {Touch::DOWN,Touch::UP}) p->touch({action,x*w/640,y*h/480,0});
+		};
+		auto status=draw("Status");
+		ram[0]=3;
+		bcomp_service(&producer,3661);
+		assert(p->tick(1003));
+		assert(status!=draw(""));
+		tap(320,435); auto guide=draw("Guide");
+		tap(520,350); assert(guide!=draw(""));
+		tap(90,350); assert(guide==draw(""));
+		tap(520,435); auto blank=draw("");
+		p->touch({Touch::DOWN,w/3,h/3}); p->touch({Touch::MOVE,w/2,h/2}); p->touch({Touch::UP,w*2/3,h/3});
+		assert(blank!=draw("Sketch")); tap(70,350); assert(blank==draw(""));
+		tap(534,30); assert(p->wantsClose());
+		bovl_set_open(ov.raw(),0); assert(!p->tick(5000) && !link.waiting());
+		std::vector<uint8_t> matching;
+		for (int rev : {1,2})
+		{
+			if (rev==2) std::ofstream(d+"/companions/nds/TST1-2.tsv") << "03000000 4 10 Invalid\n";
+			hdr[30]=rev;
+			p=makeGamePage(ov,link,d+"/Trial.nds","Circuit Trial",d,"assets/rnds",hdr);
+			bovl_set_open(ov.raw(),1); p->opened(); assert(p->tick(9000) && !link.waiting());
+			auto fallback=draw("Standard");
+			bcomp_ra_begin(&producer);
+			producer.shm->ra.state=BCOMP_RA_ACTIVE;
+			producer.shm->ra.unlocked=7;
+			producer.shm->ra.total=25;
+			strcpy(producer.shm->ra.rp,"Windmill circuit | Lap 2 of 3");
+			bcomp_ra_end(&producer);
+			assert(p->tick(10001) && !link.waiting());
+			assert(fallback!=draw("Progress"));
+			bcomp_ra_begin(&producer);
+			producer.shm->ra.state=BCOMP_RA_NONE;
+			bcomp_ra_end(&producer);
+			// Guides installed by code work for renamed ROMs. Never guess revisions.
+			std::ofstream(d+"/companions/nds/TST1-1.txt") << "A packed guide\n";
+			p=makeGamePage(ov,link,d+"/Renamed.nds","Circuit Trial",d,"assets/rnds",hdr);
+			p->opened(); tap(320,435); auto packed=draw("");
+			if (rev==1) matching=packed;
+			else assert(packed!=matching);
+		}
+		hdr[30]=0;
+		// Synthetic RAM. ROM filenames deliberately do not identify the game.
+		// A direct cartridge supplies the name even after the file was renamed.
+		std::vector<uint8_t> cart(0x640);
+		hdr[105]=2; cart[0x200]=1;
+		memcpy(cart.data(),hdr,512);
+		cart[0x540]='D'; cart[0x542]='S';
+		std::ofstream(d+"/Label.nds",std::ios::binary).write((char*)cart.data(),cart.size());
+		p=makeGamePage(ov,link,d+"/Label.nds","Label",d,"assets/rnds",hdr);
+		auto named=draw("");
+		hdr[105]=0;
+		p=makeGamePage(ov,link,d+"/Label.nds","DS",d,"assets/rnds",hdr);
+		assert(named==draw(""));
+		std::vector<uint8_t> memory(4*1024*1024);
+		auto write32=[&](unsigned offset,unsigned value){
+			for (int i=0;i<4;i++) memory.at(offset+i)=value>>(i*8);
+		};
+		bcomp_clear_regions(&producer);
+		assert(!bcomp_add_region(&producer,"main",0x02000000,memory.size(),BCOMP_R_RAM,0,memory.data()));
+		bcomp_publish(&producer);
+		unsigned now=15000;
+		for (const std::string id : {"A2DE","C2SE","C2SP"})
+		{
+			const bool eu=id=="C2SP";
+			memcpy(hdr+12,id.data(),4);
+			memcpy(memory.data()+0x3ffe0c,id.data(),4);
+			if (id=="A2DE") {
+				memory[0x3bd34]=3; memory[0x85a14]=4; memory[0x85a18]=1;
+				memory[0x8b324]=2; write32(0x8b364,7); write32(0x8b37c,25); write32(0x8b384,47300);
+			} else {
+				unsigned table=eu?0x2ac720:0x2abde0, roster=table+0x936c;
+				write32(table+0x984c,0x02000000+roster);
+				memory[table+0x9850]=2;
+				for (int i=0;i<2;i++) {
+					unsigned off=roster+i*104;
+					memory[off]=1; memory[off+2]=12+i;
+					memcpy(memory.data()+off+0x5e,i?"Pip":"Sky",3);
+				}
+				unsigned dungeon=eu?0x1ba674:0x1b9d34;
+				write32(eu?0x354138:0x353538,0x02000000+dungeon);
+				memory[dungeon+0x748]=7; memory[dungeon+0x749]=4;
+				write32(eu?0x2abfd4:0x2ab694,7350);
+			}
+			p=makeGamePage(ov,link,d+"/Renamed.nds","Sample "+id,d,"assets/rnds",hdr);
+			p->opened(); assert(p->tick(now) && link.waiting());
+			bcomp_service(&producer,4000);
+			auto reply=link.receive();
+			auto rows=status::decode(id,0,reply);
+			assert(!rows.empty() && status::decode(id,1,reply).empty());
+			assert(status::decode(id,0,reply.substr(0,reply.size()/2)).empty());
+			if (id=="A2DE") assert(rows.size()==5 && rows[0].second=="2-4" && rows[3].second=="47300");
+			else assert(rows.size()==4 && rows[0].first=="Apple Woods" && rows[3].first=="Pip" && rows[3].second=="Lv. 13");
+			now+=300; p->tick(now); bcomp_service(&producer,4001);
+			assert(p->tick(now+1)); auto valid=draw(id);
+			memory[0x3ffe1e]=1;
+			p->tick(now+300); bcomp_service(&producer,4002);
+			assert(p->tick(now+301) && draw("")!=valid);
+			memory[0x3ffe1e]=0;
+			now+=2000;
+		}
+		bcomp_detach(&producer);
+	}
+	puts("PASS shared-memory counters, touch, guide, sketch, close, progress, packed guides, version checks, both panel sizes");
+}

@@ -1,0 +1,164 @@
+--- a/src/dsflip.c
++++ b/src/dsflip.c
+@@ -62,6 +62,7 @@
+ #include <xf86drmMode.h>
+ #include <drm_fourcc.h>
+ #include "touchroute.h"
++#include "folio_companion.h"
+ 
+ #ifndef DSFLIP_VERSION
+ #define DSFLIP_VERSION "dev"            /* build.sh passes the repo's VERSION file */
+@@ -866,6 +867,7 @@
+     }
+     for (int i = 0; i < 2; i++) if (src[i]) {
+         release(src[i]);
++        if (i == 1 && folio_showing()) { release(dst[i]); continue; }
+         if (bad[i]) { dst[i]->state = FREE; st_drop++; continue; }
+         dst[i]->state = READY; dst[i]->fseq = src[i]->fseq;
+         enqueue(i, dst[i], tr);
+@@ -1039,7 +1041,7 @@
+ static dbuf mscr[2][2]; static int mscr_ok = -1;
+ int dsflip_drastic_menu(void) { return menu_touch; }
+ int dsflip_battery(int *charging) { return battery_pct(charging); }
+-int dsflip_menu_canvas(int i, uint32_t **px, int *pitch, int *w, int *h) {
++static int panel_canvas(int i, uint32_t **px, int *pitch, int *w, int *h, int wait) {
+     if (!ok || i < 0 || i > 1) return -1;
+     if (mscr_ok < 0) {
+         mscr_ok = 1;
+@@ -1048,7 +1050,7 @@
+         LOG("[menu] screen buffers: %s\n", mscr_ok ? "ok" : "alloc failed");
+     }
+     if (!mscr_ok) return -1;
+-    for (int tries = 0; tries < 100; tries++) {   /* both busy: one is on screen, the other's flip is pending */
++    for (int tries = 0; tries < (wait ? 100 : 1); tries++) {   /* both busy: one is on screen, the other's flip is pending */
+         lock(&mu);
+         for (int k = 0; k < 2; k++) {
+             dbuf *b = &mscr[i][k];
+@@ -1057,9 +1059,16 @@
+             if (!busy) { unlock(&mu); *px = b->map; *pitch = (int)b->pitch; *w = (int)b->w; *h = (int)b->h; return k; }
+         }
+         unlock(&mu);
++        if (!wait) return -2;
+         usleep(2000);
+     }
+     return -1;
++}
++int dsflip_menu_canvas(int i, uint32_t **px, int *pitch, int *w, int *h) {
++    return panel_canvas(i,px,pitch,w,h,1);
++}
++int dsflip_companion_canvas(uint32_t **px, int *pitch, int *w, int *h) {
++    return panel_canvas(1,px,pitch,w,h,0);
+ }
+ void dsflip_menu_show(int i, int k) {
+     lock(&mu);
+@@ -1157,6 +1166,7 @@
+     if (touch_inv_x) x = xmax - x;      /* raw touch is already aligned with the panel on the RG DS */
+     if (touch_inv_y) y = ymax - y;
+     if (panel == 1 && menu_touch_event(down_change, down, x, y, xmax, ymax)) return;   /* the in-game menu is up (menu.c) */
++    if (panel == 1 && !menu_touch && folio_touch(down_change,down,x,y,xmax,ymax)) return;
+     /* the stylus is the DS's bottom screen's: the bottom panel's touch, or the top panel's while the screens are swapped
+      * and there is one (touchroute.h; DraStic's menu, on the bottom panel, takes none either way). A touch held across
+      * a swap is let go. */
+@@ -1560,6 +1570,7 @@
+     anim_log = getenv("DSFLIP_UI_DEMO") != 0;
+     { int v[4], pw = P[1].mode.hdisplay ? P[1].mode.hdisplay : 640, ph = P[1].mode.vdisplay ? P[1].mode.vdisplay : 480;
+       if (shader_on && shader_viewport(v, pw, ph)) { vp_x = v[0]; vp_y = v[1]; vp_w = v[2]; vp_h = v[3]; } }
++    folio_view(vp_x,vp_y,vp_w,vp_h);
+     const char *inv = getenv("DSFLIP_TOUCH_INVERT");        /* "x", "y", "xy" or unset/"none" */
+     if (inv) { touch_inv_x = strchr(inv, 'x') != 0; touch_inv_y = strchr(inv, 'y') != 0; }
+     const char *tp = getenv("DSFLIP_TOUCH");
+@@ -1847,7 +1858,8 @@
+ 
+ void SDL_RenderPresent(void *rn) {
+     REAL(void, SDL_RenderPresent, void *);
+-    if (!ok) { real(rn); return; }
++    if (!ok) { folio_tick(!dsflip_hold); real(rn); return; }
++    folio_tick(!dsflip_hold && (pending_route[1] ? pending_route[1]->kind == K_SCREEN : !menu_touch));
+     int held = 0;                       /* this present waited on a full queue */
+     if (queue_wait_us && queue_depth && pacing_latch) {
+         /* a full queue would drop its oldest frame for this one: hold DraStic until a commit makes room (it then
+@@ -1910,7 +1922,7 @@
+         if (!s) continue;
+         dbuf *b;
+         if (s->kind == K_SCREEN && !dsflip_hold) screen = 1;
+-        if (dsflip_hold && s->kind == K_SCREEN) {    /* the menu's screen stays up: this frame is dropped */
++        if ((dsflip_hold || (i == 1 && folio_showing())) && s->kind == K_SCREEN) {    /* the menu's screen stays up: this frame is dropped */
+             if (s->written >= 0 && s->b[s->written].state == WRITTEN) s->b[s->written].state = FREE;
+             s->written = -1;
+             continue;
+@@ -1923,6 +1935,7 @@
+         } else {
+             if (s->written < 0 || s->b[s->written].state != WRITTEN) continue;
+             b = &s->b[s->written]; s->written = -1; b->state = READY; b->fseq = ll_fseq;
++            if (i == 1 && s->kind == K_SCREEN) folio_comp_icon(b->map,b->pitch,b->w,b->h);
+             if (shader_on && s->kind == K_SCREEN) {   /* the presenter shades it into a panel buffer */
+                 if (P[i].src) { release(P[i].src); st_drop++; st_drop_src++; }
+                 P[i].src = b; P[i].src_t = tp; P[i].src_held = held;
+--- a/src/menu.c
++++ b/src/menu.c
+@@ -1678,8 +1678,10 @@
+     }
+ }
+ 
++#include "folio_companion.h"
+ static void menu_run(int start) {
+     if (!setup()) { enabled = 0; return; }
++    folio_comp_menu();
+     snd_on = banana_menu_sounds();
+     static int (*poll_real)(void *);
+     if (!poll_real) poll_real = (int (*)(void *))dlsym(RTLD_NEXT, "SDL_PollEvent");
+--- a/src/ra.c
++++ b/src/ra.c
+@@ -165,9 +165,8 @@
+ }
+ 
+ /* ---------- memory ---------- */
+-static void dtcm_map(void) {
+-    if (dtcm) return;
+-    DIR *d = opendir("/proc/self/fd"); if (!d) return;
++int drastic_memory_fd(void) {
++    DIR *d = opendir("/proc/self/fd"); if (!d) return -1;
+     struct dirent *e; int fd = -1;
+     while ((e = readdir(d)) && fd < 0) {
+         char l[64], t[256]; snprintf(l, sizeof l, "/proc/self/fd/%s", e->d_name);
+@@ -175,6 +174,11 @@
+         if (!strncmp(t, "/dev/shm/drastic_mapped_memory.dat", 34)) fd = atoi(e->d_name);
+     }
+     closedir(d);
++    return fd;
++}
++static void dtcm_map(void) {
++    if (dtcm) return;
++    int fd = drastic_memory_fd();
+     if (fd < 0) { dsflip_log("[ra] DTCM: DraStic's shared memory file not open, DTCM achievements unavailable\n"); return; }
+     void *p = mmap(0, DTCM_SIZE, PROT_READ, MAP_SHARED, fd, DTCM_FILE_OFF);
+     if (p == MAP_FAILED) { dsflip_log("[ra] DTCM: mmap failed: %s\n", strerror(errno)); return; }
+@@ -683,6 +687,17 @@
+     while (ev_pending) pthread_cond_wait(&ev_cv, &ev_mu);
+     pthread_mutex_unlock(&ev_mu);
+ }
++#include "folio_companion.h"
++static void companion_progress(void) {
++    if (!folio_progress_due()) return;
++    char message[512] = {0};
++    if (rc_client_has_rich_presence(rc))
++        rc_client_get_rich_presence_message(rc, message, sizeof(message));
++    message[sizeof(message)-1] = 0;
++    rc_client_user_game_summary_t s;
++    rc_client_get_user_game_summary(rc,&s);
++    folio_progress(s.num_unlocked_achievements,s.num_core_achievements,message);
++}
+ static void ra_do_frame(void) {
+     if (ev_thread < 0) {
+         const char *e = getenv("DSFLIP_RA_THREAD");
+@@ -691,8 +706,9 @@
+         if (ev_thread) { pthread_detach(t); pthread_setname_np(t, "dsf-ra"); }
+         dsflip_log("[ra] achievements evaluated %s\n", ev_thread ? "on their own thread (dsf-ra)" : "on DraStic's main thread");
+     }
+-    if (!ev_thread) { rc_client_do_frame(rc); return; }
++    if (!ev_thread) { rc_client_do_frame(rc); companion_progress(); return; }
+     ev_wait_idle();
++    companion_progress();
+     rc_client_do_frame_update(rc);
+     pthread_mutex_lock(&ev_mu);
+     ev_pending = 1;

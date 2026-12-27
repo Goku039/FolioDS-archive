@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Add the Folio controls to a local DS Hardware theme pack. No network needed."""
 import argparse
+import wave
 import json
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -41,18 +42,30 @@ def original_home(theme, original, root):
         cells = []
         if width == 473:
             cells.append(image("top-active-text-panel", 0, 0, 473, 114))
+        def caption(t, x, y, w, h, size):
+            return dict(label, text=t, x=x, y=y, w=w, h=h, size=size, spacing=0,
+                        wrap=False, maxLines=1, ellipsis=True, align="center", valign="middle")
+
         if index == 0:
             cells += [dict(icon, x=19, y=17, w=80, h=80, fit="pixelContain"),
-                      dict(label, x=124, y=32, w=335, h=50, size=42, spacing=0.45)]
+                      caption("=nds.played?nds.resumeTitle:'Nintendo DS'", 120, 12, 344, 49, 38),
+                      caption("=nds.played?'Last played':'Browse games'", 120, 60, 344, 40, 29)]
         elif index < 3:
-            cells += [dict(icon, x=13, y=24, w=64, h=64, fit="pixelContain"),
-                      dict(label, x=88, y=36, w=135, h=40, size=31, spacing=0.45)]
+            cells += [dict(x=4, y=4, w=225, h=105, fill="#eeeeee"),
+                      dict(x=4, y=4, w=225, h=49, fill="#fafafa")]
+            if index == 1:
+                cells += [caption("PICTOCHAT", 6, 16, 221, 54, 41),
+                          image("topbar-wifi", 182, 63, 40, 40, "pixelContain")]
+            else:
+                cells += [caption("DS Download Play", 4, 4, 225, 42, 30),
+                          image("hardware/nds", 44, 50, 56, 54, "pixelContain"),
+                          image("hardware/nds", 135, 50, 56, 54, "pixelContain")]
+                for j in range(3):
+                    cells.append(dict(x=104+10*j, y=74-6*j, w=4, h=7+12*j, fill="#353535"))
         else:
-            # Reuse both labels so a fresh card still shows the library count.
-            cells += [image("icons/cartopenicon", 42, 28, 38, 58, "contain"),
-                      dict(label, x=124, y=17, w=335, h=27, size=24, spacing=0.45),
-                      dict(source["children"][8], x=124, y=43, w=335, h=47, size=36,
-                           maxLines=1, wrap=False, ellipsis=True, spacing=0.45)]
+            cells += [image("hardware/cart", 17, 16, 82, 82, "pixelContain"),
+                      caption("Game Library", 120, 12, 344, 49, 40),
+                      caption("=plural(nds.games,'game')", 120, 60, 344, 40, 30)]
         # Crop the original four focus corners without stretching their pixels.
         corners = []
         for right in (0, 1):
@@ -62,7 +75,7 @@ def original_home(theme, original, root):
                                     children=[image("select-0", -451*right, -92*lower, 487, 128, "pixel")]))
         cells.append(dict(x=-7, y=-7, w=width+14, h=128, children=corners,
                           visible=f"=folioFocus=={index}"))
-        result.append(dict(x=x, y=y, w=width, h=113, children=cells, onTap=source["onTap"]))
+        result.append(dict(x=x, y=y, w=width, h=113, children=cells, onTap=f"do:deck:{index}"))
 
     # The arrows select the adjacent shortcut. A opens the selection.
     for x, direction in ((0, "left"), (560, "right")):
@@ -72,6 +85,93 @@ def original_home(theme, original, root):
                    dict(old[6], children=[image("footer-ds", 74, 1.5, 50, 50, "pixel")]),
                    dict(old[7], children=[image("footer-end", 147, 15.5, 26, 28, "pixel")])])
     return result
+
+
+def cartridge_library(theme, root):
+    """One game cursor drives the moving rail and the fixed touch panel."""
+    def rect(x, y, w, h, fill, **kw):
+        return dict(x=x, y=y, w=w, h=h, fill=fill, **kw)
+
+    def text(value, x, y, w, h, size, color="#24242a", **kw):
+        return dict(x=x, y=y, w=w, h=h, text=value, font="nds", size=size,
+                    align="center", valign="middle", color=color, ellipsis=True, **kw)
+
+    def image(path, x, y, w, h, **kw):
+        return dict(src=root + path + ".png", x=x, y=y, w=w, h=h, fit="pixelContain", **kw)
+
+    def plate(x, y, w, h, **kw):
+        return dict(x=x, y=y, w=w, h=h, children=[
+            rect(0, 0, w, h, "#48484b"), rect(2, 2, w-4, h-4, "#aaaab0"),
+            rect(2, 2, w-8, h-8, "#ffffff"), rect(6, 6, w-12, h-12, "#f5f5f6")], **kw)
+
+    card = [rect(3, 4, 96, 104, "#16172335")]
+    for offset, color in enumerate(("#101218", "#82838b", "#383b41")):
+        k = offset
+        card.append(rect(k, 8+k, 96-2*k, 96-2*k, color))
+        for j in range(8):
+            card.append(rect(8-j+k, j+k, 88+j-2*k, 1.2, color))
+    card.extend([
+        rect(92, 7, 4, 9, "#16171b"), rect(6, 9, 84, 81, "#202127"),
+        rect(7, 10, 82, 79, "#91939b"), rect(8, 11, 80, 77, "#ffffff"),
+        text("Nintendo DS", 8, 11, 80, 11, 11),
+        rect(8, 22, 80, 58, "=item.art?'#1b2232':accent"),
+        dict(x=8, y=22, w=80, h=58, src="=either(item.label,item.box,item.cart)", fit="contain",
+             visible="=item.art", fallback=root+"hardware/nds.png"),
+        dict(x=30, y=25, w=36, h=34, src="=item.romIcon", fit="pixelContain",
+             fallback=root+"hardware/nds.png", visible="=!item.art"),
+        text("=item.title", 10, 59, 76, 20, 10, "#ffffff", maxLines=2, wrap=True, visible="=!item.art"),
+        text("=item.title", 10, 80, 76, 8, 8),
+    ])
+    for j in range(5):
+        card += [rect(43+j, 94+j, 10-2*j, 1.2, "#73757b"), rect(43+j, 93+j, 10-2*j, 1.2, "#191b20")]
+    card += [rect(0, 0, 96, 104, "#f7f8f950", visible="=!sel"),
+             image("footer-star", 78, -5, 24, 24, visible="=item.fav")]
+    rail = dict(x=0, y=43, w=640, h=417, source="games", direction="row", scrollMode="center",
+                clip=True, itemW=292.5, itemH=417, loop="=count>=3",
+                item=dict(x=146.25, y="=374+sel*420*max(0,min(1,(launch.progress-0.25)*1.6))",
+                          ax=.5, ay=1, w=96, h=104, scale="=3.17-0.96*min(1,abs(pos))", children=card))
+    bar = [rect(0, 0, 640, 60, "=accent"), rect(0, 58, 640, 2, "#424242")]
+    top = [dict(use="paper"), rect(0, 0, 640, 42, "=accent"),
+           text("Nintendo DS", 0, 0, 180, 42, 34, "#ffffff"),
+           text("=empty?'0 / 0':str(cursor+1)+' / '+str(count)", 436, 0, 194, 42, 31, "#ffffff"),
+           rect(130, 442, 380, 28, "#787b83"), rect(133, 445, 374, 22, "#ffffff"),
+           rect(138, 448, 364, 19, "#28292c"), rail, rect(0, 460, 640, 20, "#c2c3c7"),
+           text("=empty.title", 20, 125, 600, 65, 39, visible="=empty"),
+           text("=empty.hint", 35, 196, 570, 120, 29, visible="=empty", wrap=True, maxLines=3)]
+    bottom = [dict(use="paper"), *bar, text("L", 0, 0, 50, 60, 35, "#ffffff", onTap="l"),
+              text("R", 525, 0, 50, 60, 35, "#ffffff", onTap="r"),
+              image("hardware/search", 578, 5, 50, 50, onTap="select")]
+    for i, (name, shelf) in enumerate((("All games", "nds"), ("Favorites", "favorites"), ("Recent", "recently-played"))):
+        active = "sys.id=='" + shelf + "'"
+        x = 50+159*i
+        bottom += [plate(x, 6, 157, 48, visible="="+active),
+                   text(name, x, 6, 157, 48, 30, "="+active+"?'#222222':'#ffffff'", onTap="do:shelf:"+shelf)]
+    panel = plate(72, 85, 496, 310, visible="=!empty")
+    panel["children"].extend([
+        dict(x=198, y=16, w=100, h=100, src="=either(game.marquee,game.romIcon)", fit="pixelContain", fallback=root+"hardware/nds.png"),
+        text("=game.title", 18, 116, 460, 90, 44, maxLines=2, wrap=True),
+        text("=either(game.publisher,game.developer,'Nintendo DS')", 24, 206, 448, 37, 30, "#535359"),
+        rect(8, 245, 480, 2.5, "#aaaaaa"), rect(248, 252, 2.5, 47, "#aaaaaa"),
+        text("=plural(game.plays,'play')", 10, 249, 230, 53, 31),
+        text("=folioEmulator", 255, 249, 225, 53, 31)])
+    for i in range(2):
+        for j in range(2):
+            panel["children"] += [rect(-6+i*484, -6+j*314, 25, 9, "=accent"), rect(-6+i*498, -6+j*299, 10, 24, "=accent")]
+    bottom += [panel, text("No games here.", 35, 180, 570, 120, 38, visible="=empty"),
+               image("home-arrow-left", 10, 193, 50, 90, onTap="left", visible="=count>1"),
+               image("home-arrow-right", 580, 193, 50, 90, onTap="right", visible="=count>1"),
+               rect(0, 420, 640, 60, "=accent")]
+    for i, label in enumerate(["Back", "=game.fav?'Unstar':'Star'", "Options", "Play"]):
+        key = "BYXA"[i]
+        btn = plate(5+i*160, 426, 150, 48, visible="=!empty" if i else "=true", onTap=key.lower())
+        btn["children"] += [rect(11, 9, 30, 30, "#25262b", radius=15),
+                            text(key, 11, 9, 30, 30, 25, "#ffffff"), text(label, 42, 0, 100, 48, 29)]
+        bottom.append(btn)
+    theme["screens"]["library"] = dict(top=top, bottom=bottom)
+    theme["screens"]["launch"]["top"] = top
+    theme["input"]["library"].update(left="prev", right="next", l="shelf:prev", r="shelf:next",
+                                     swipeLeft="next", swipeRight="prev", up="prevLetter", down="nextLetter")
+    theme["behavior"].update(scrollMs=65, wrap=True)
 
 
 def convert(original, color):
@@ -119,6 +219,10 @@ def convert(original, color):
         "weekdayBaseYear", "weekdayIndex", "weekdayShort", "firstWeekday",
         "daysThisMonth", "calendarRowsVisible")}
     theme["vars"].update(dMonth="=rtc.month", dDay="=rtc.day", calendarYear="=rtc.year")
+    palette = ("62849b b84b00 f31217 f386fc ff9100 f2c400 9bdf00 00c900 "
+               "009c3b 00a993 00aeef 0058ed 070992 8d10ca d518dc f91b85")
+    top.append(dict(x=0, y=0, w=7.5, h=37.5, visible="=folioColor!=''",
+                    fill="=pick(num(folioColor)," + ",".join("'#" + c + "'" for c in palette.split()) + ")"))
     theme["screens"]["home"]["top"] = top
     theme["components"]["paper"]["children"] = original["screens"]["home"]["bottom"][:2]
     theme["screens"]["home"]["bottom"] = original_home(theme, original, root)
@@ -126,6 +230,8 @@ def convert(original, color):
     theme["screens"]["launch"]["bottom"] = [{"use": "paper"}, launch]
     for key in ("launchMs", "cues"):
         theme["behavior"][key] = original["behavior"][key]
+    theme["input"]["home"].update(a="deck:open", x="deck:0", y="deck:3")
+    cartridge_library(theme, root)
     return theme
 
 
@@ -135,6 +241,7 @@ def main():
     parser.add_argument("output", type=Path, help="New ZIP path")
     parser.add_argument("--sounds", type=Path, help="Optional local dsi-dark-blue theme ZIP")
     parser.add_argument("--boot-sound", type=Path, help="Optional PCM WAV for the Folio startup")
+    parser.add_argument("--sound-dir", type=Path, help="Optional local Folio event WAVs, overriding the theme ZIP")
     args = parser.parse_args()
     clips = {}
     if args.sounds:
@@ -142,6 +249,19 @@ def main():
             for event, name in (("scroll", "nav_blip"), ("select", "touch_continue"),
                                 ("back", "settings_back"), ("boot", "app_launch")):
                 clips[event] = sounds.read("dsi-dark-blue/sounds/" + name + ".wav")
+    if args.sound_dir:
+        if not args.sound_dir.is_dir():
+            parser.error("Sound folder does not exist")
+        events = "boot continue scroll select back confirm group collapse key color up down tick fav ready insert notify"
+        for event in events.split():
+            path = args.sound_dir / (event + ".wav")
+            if not path.is_file():
+                continue
+            with wave.open(str(path), "rb") as f:
+                if (f.getsampwidth() != 2 or f.getnchannels() not in (1, 2)
+                        or not 8000 <= f.getframerate() <= 96000 or not 0 < f.getnframes() <= 5*f.getframerate()):
+                    parser.error(f"{path} needs 16-bit mono or stereo PCM, up to five seconds")
+            clips[event] = path.read_bytes()
     if args.boot_sound:
         clips["boot"] = args.boot_sound.read_bytes()
     with ZipFile(args.source) as src:

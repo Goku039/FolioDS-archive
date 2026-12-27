@@ -1,0 +1,407 @@
+// Included inside namespace banana. These shortcuts share the stock Item objects,
+// their validation, and the existing settings and recovery handlers.
+namespace {
+struct DsEntry { const char* name; const char* dest; const char* icon; };
+struct DsGroup { const char* label; uint32_t tint; std::vector<DsEntry> rows; };
+const DsGroup dsGroups[] = {
+	{"Options",0xc51967,{{"Language","@language","book"},{"Quick resume","@quick_resume","cart"},{"Screens","Screens","picture"},{"First-time setup","@setup","nds"}}},
+	{"Clock",0x1754d4,{{"Time zone","@timezone","recent"},{"Date format","@date_format","book"},{"Clock format","@clock","recent"}}},
+	{"User",0x17ac32,{{"User name","@ds_name","nds"},{"Color","#color","picture"},{"Birthday","#birth","star"}}},
+	{"Touch Screen",0xd49d00,{}},
+	{"Games",0x6b47af,{{"Nintendo DS","Nintendo DS","nds"},{"SuperDrastic","SuperDrastic","cart"},{"BananaDS","BananaDS","nds"},{"DS buttons","DS buttons","gamepad"},{"Other systems","Other systems","gba"}}},
+	{"Display & audio",0x008796,{{"Screens","Screens","picture"},{"Sound","Sound","music"},{"Look & sound","Look & sound","gear"},{"Scrape artworks","Scrape artworks","picture"}}},
+	{"Connections",0xd76223,{{"Network","Network","phone"},{"Bluetooth","Bluetooth","phone"},{"File sharing","File sharing","files"},{"Home server","Home server","computer"}}},
+	{"Device",0x4f627e,{{"System","System","gear"},{"Sleep & power","Sleep & power","moon"},{"Save Manager","@folio_saves","cart"},{"Recovery","Recovery","tools"},{"Updates","Updates","computer"},{"Power","Power","moon"}}}
+};
+const uint32_t dsPalette[] = {0x62849b,0xb84b00,0xf31217,0xf386fc,0xff9100,0xf2c400,0x9bdf00,0x00c900,
+	0x009c3b,0x00a993,0x00aeef,0x0058ed,0x070992,0x8d10ca,0xd518dc,0xf91b85};
+int birthdayDays(int month) {
+	static const int days[] = {31,29,31,30,31,30,31,31,30,31,30,31};
+	return days[month-1];
+}
+const int dsTargets[][2] = {{78,78},{558,398},{320,240},{45,140},{595,140},{45,355},{595,355}};
+
+// Sixteen-pixel, monochrome sprites on the two distinct sets of tile colors.
+void dsBadge(folio::Paper& p,int id,float x,float y,bool active)
+{
+	static const uint16_t glyph[][16] = {
+		{0,0x1800,0x4c00,0x6600,0x7e00,0x7e00,0x3f00,0x1f80,0x03c0,0x01e0,0xf0,0x78,0x3c,0x1c,8,0},
+		{0,0x0ffe,0x0ffe,0x0802,0x0ffe,0x0aaa,0x3e02,0x7f2a,0x7782,0x77fe,0x73c0,0x79c0,0x7fc0,0x3f80,0x1f00,0},
+		{0,0x07e0,0x0810,0x1008,0x1008,0x1008,0x0810,0x0810,0x1008,0x2004,0x4002,0x4002,0x4002,0x4002,0x7ffe,0},
+		{0x180,0x180,0x180,0x180,0xff0,0x990,0x990,0xffff,0xffff,0x990,0x990,0xff0,0x180,0x180,0x180,0x180},
+		{0,0,0,0x1ff8,0x3ffc,0x37ec,0x77fe,0x41b6,0x77fe,0x77ee,0x7ffe,0x7c3e,0x781e,0x300c,0,0},
+		{0,0x001e,0x01fe,0x07fe,0x0606,0x0606,0x0606,0x0606,0x0606,0x063e,0x067e,0x3e7e,0x7e3c,0x7e00,0x3c00,0},
+		{0,0,0x07e0,0x3ffc,0x781e,0x6006,0x07e0,0x1ff8,0x1818,0,0x03c0,0x07e0,0,0x0180,0x0180,0},
+		{0,0x1ff8,0x1008,0x13c8,0x13c8,0x13c8,0x1008,0x1ff8,0x3ffc,0x2004,0x2bdd,0x3bc4,0x2bd4,0x2004,0x3ffc,0}
+	};
+	p.panel(x,y,120,120,dsGroups[id].tint,active);
+	for(int j=0;j<16;++j) for(int i=0;i<16;++i)
+		if(glyph[id][j] & (0x8000>>i)) p.rect(x+20+5*i,y+20+5*j,5,5,0xffffff);
+}
+}
+
+void Settings::dsCenter(const std::string& value,float cx,float cy,float width,float size,uint32_t rgb)
+{
+	auto ink = Color::hex(rgb);
+	float w = text(value,true,size,0,0,ink,false,0,true);
+	if(w>width) { size = std::max(21.f, std::floor(size*width/w)); w = text(value,true,size,0,0,ink,false,0,true); }
+	if(w>width) textFit(value,true,size,cx-width/2,cy-size*.54f,width,ink,false);
+	else text(value,true,size,cx-w/2,cy-size*.54f,ink);
+}
+
+void Settings::dsBars(const std::string& title,const std::string& back,const std::string& next)
+{
+	folio::Paper p{*be,s};
+	p.rect(0,0,640,60,rnds::accent.base);
+	p.rect(0,58,640,2,0x353535);
+	p.rect(0,420,640,60,rnds::accent.base);
+	p.rect(0,420,640,2,0x353535);
+	dsCenter(title,320,29,580,34,0xffffff);
+	for(int i=0;i<2;++i) {
+		float x = i ? 360 : 80;
+		p.panel(x,427,200,46,0xf0f0f0);
+		std::string label=i?next:back;
+		if(label.size()>4 && label[1]==' ') {
+			// Center the key and the word as a unit, with the letter on the disk's center.
+			auto word=label.substr(4);
+			float width=text(word,true,29,0,0,Color::hex(0),false,0,true);
+			float cx=x+95-std::min(125.f,width)/2;
+			for(int j=-6;j<=6;++j) {
+				float half=std::round(std::sqrt(42.25f-j*j))*2.5f;
+				p.rect(cx-half,448.75f+j*2.5f,half*2,2.5,0x272727);
+			}
+			dsCenter(label.substr(0,1),cx,450,26,25,0xffffff);
+			dsCenter(word,cx+25+std::min(125.f,width)/2,450,125,29);
+		} else dsCenter(label,x+100,450,182,30);
+	}
+}
+
+Settings::Result Settings::dsPressGroups(Key k)
+{
+	if(dsApp==1 || dsApp==2) return dsAppKey(k);
+	if(dsEdit) return dsPressEditor(k);
+	if(k==Key::START || (k==Key::B && dsChild<0)) { mOpen=false; return CLOSED; }
+	if(k==Key::B) { dsChild=-1; return MOVED; }
+	if(k==Key::Y) { openPower(); return MOVED; }
+	if(k==Key::L || k==Key::R) {
+		dsTab=k==Key::R; dsChild=-1;
+		return MOVED;
+	}
+	auto& g=dsGroups[4*dsTab+dsTile];
+	int& pos=dsChild<0 ? dsTile : dsChild;
+	int count=dsChild<0 ? 4 : (int)g.rows.size();
+	if(k==Key::LEFT||k==Key::RIGHT||k==Key::UP||k==Key::DOWN) {
+		int dir = k==Key::LEFT||k==Key::UP ? -1 : 1;
+		pos=(pos+dir+count)%count;
+		return MOVED;
+	}
+	if(k!=Key::A) return NONE;
+	if(dsChild<0) {
+		if(g.rows.empty()) dsLoad(3);
+		else dsChild=0;
+		return MOVED;
+	}
+	std::string to=g.rows[dsChild].dest;
+	if(to[0]=='#') { dsLoad(to=="#color"?1:2); return MOVED; }
+	if(to[0]=='@') {
+		for(int j=0;j<(int)items.size();++j) if(items[j].key==to.substr(1)) {
+			inGroups=false; sel=j; top=std::max(groupStart(groupOf(j)),j-2); armed=-1;
+			return items[j].kind==Item::PAGE || items[j].key=="language" ? press(Key::A) : MOVED;
+		}
+		// A single-language installation has no menu language row.
+		if(to=="@language") { openSection("Nintendo DS"); return MOVED; }
+	} else openSection(to);
+	if(inGroups) openSection("System");
+	return MOVED;
+}
+
+Settings::Result Settings::dsTouchGroups(float x,float y)
+{
+	if(dsEdit) return dsTouchEditor(x,y);
+	if(y<60 && ((!dsTab && x>350)||(dsTab && x<290))) return dsPressGroups(dsTab?Key::L:Key::R);
+	if(y>=420 && x>=80 && x<=560 && std::abs(x-320)>=40) return dsPressGroups(x<320?Key::B:Key::A);
+	if(y>=300 && y<420 && x>=80 && x<560) {
+		dsTile=int(x-80)/120; dsChild=-1; return dsPressGroups(Key::A);
+	}
+	if(dsChild>=0 && x>=64 && x<576 && y>=72 && y<294) {
+		int hit=int(y-72)/74*2+int(x>=320);
+		if(hit<(int)dsGroups[dsTab*4+dsTile].rows.size()) { dsChild=hit; return dsPressGroups(Key::A); }
+	}
+	return NONE;
+}
+
+void Settings::dsDrawGroups()
+{
+	if(dsApp==1 || dsApp==2) { dsDrawApp(); return; }
+	if(dsEdit) { dsDrawEditor(); return; }
+	advance(); aGroup=-1;
+	const int id=4*dsTab+dsTile;
+	auto& g=dsGroups[id];
+	folio::Paper p{*be,s};
+	beginScreen(0);
+	p.grid();
+	if(drawFolioClock) drawFolioClock();
+	p.panel(0,360,120,120,0xeeeef1);
+	if(dsChild<0) iconCentred("gear",60,372,3);
+	else dsBadge(p,id,0,360,false);
+	p.rect(120,360,520,42,0xd7d7d7);
+	p.rect(120,402,520,78,0x282828);
+	text(dsTab?"Settings  /  Folio":"Settings",true,29,130,364,Color::hex(0x222222));
+	text(g.label,true,30,130,405,Color::hex(0xffffff));
+	text(dsChild<0 ? (id==3?"Test stylus accuracy.":"Select a setting to change.") : g.rows[dsChild].name,
+		true,27,130,440,Color::hex(0xffffff));
+	be->endScreen();
+	beginScreen(1);
+	p.grid();
+	for(int i=1;i<8;++i) p.rect(i*80,60,2.5,360,0xbababa);
+	for(int j=1;j<3;++j) p.rect(0,60+120*j,640,2.5,0xbababa);
+	dsBars("",dsChild<0?"B   Home":"B   Go back","A   Select");
+	float hx=dsTab?20:360;
+	p.panel(hx,7,260,46,0xefefef);
+	dsCenter(dsTab?"L   DS Settings":"Folio   R",hx+130,30,235,31);
+	float slide=dsSlide*dsSlide*(3-2*dsSlide);
+	for(int t=0;t<2;++t) for(int i=0;i<4;++i) {
+		float x=80+120*i+std::round((t-slide)*640);
+		if(x>-120 && x<640) dsBadge(p,i+t*4,x,300,t==dsTab && i==dsTile);
+	}
+	if(dsChild>=0) for(int i=0;i<(int)g.rows.size();++i) {
+		float x=64+256*(i%2), y=72+74*(i/2);
+		p.panel(x,y,255,70,0xf6f6f6,i==dsChild);
+		p.rect(x+9,y+10,6,50,g.tint);
+		dsCenter(g.rows[i].name,x+131,y+35,215,29);
+	}
+	be->endScreen();
+}
+
+void Settings::dsLoad(int mode)
+{
+	dsEdit=mode; dsField=dsTarget=0;
+	if(!mode) return;
+	auto read=[&](const char* key,int lo,int hi) {
+		int value=atoi(getConfValue(data+"/settings.conf",key,"0").c_str());
+		return std::clamp(value,lo,hi);
+	};
+	dsColor=read("folio_color",0,15);
+	dsMonth=read("folio_month",1,12);
+	dsDay=read("folio_day",1,birthdayDays(dsMonth));
+}
+Settings::Result Settings::dsPressEditor(Key k)
+{
+	if(k==Key::B || k==Key::START) {
+		dsEdit=0;
+		return page==SETUP ? pressSetup(k) : MOVED;
+	}
+	if(k==Key::A) {
+		if(dsEdit==3 && dsTarget<7) return NONE;
+		if(dsEdit==1) setConfValue(data+"/settings.conf","folio_color",std::to_string(dsColor));
+		if(dsEdit==2) {
+			setConfValue(data+"/settings.conf","folio_month",std::to_string(dsMonth));
+			setConfValue(data+"/settings.conf","folio_day",std::to_string(dsDay));
+		}
+		dsEdit=0;
+		return page==SETUP?setupAct(SA_NEXT):MOVED;
+	}
+	int h=k==Key::LEFT?-1:k==Key::RIGHT?1:0;
+	int v=k==Key::UP?-1:k==Key::DOWN?1:0;
+	if(dsEdit==1) dsColor=(dsColor+h+v*8+16)%16;
+	else if(dsEdit==2) {
+		if(h) dsField=1-dsField;
+		int& value=dsField?dsDay:dsMonth;
+		int n=dsField?birthdayDays(dsMonth):12;
+		value=1+(value-1-v+n)%n;
+		dsDay=std::min(dsDay,birthdayDays(dsMonth));
+	}
+	return h||v ? MOVED : NONE;
+}
+Settings::Result Settings::dsTouchEditor(float x,float y)
+{
+	if(y>=420) {
+		if(page==SETUP && x>=220 && x<420) return dsPressEditor(Key::START);
+		return dsPressEditor(x<320?Key::B:Key::A);
+	}
+	if(dsEdit==3 && dsTarget<7 && std::abs(x-dsTargets[dsTarget][0])<=22 && std::abs(y-dsTargets[dsTarget][1])<=22) {
+		++dsTarget; return MOVED;
+	}
+	if(dsEdit==1 && x>=40 && x<600 && y>=168 && y<308) {
+		dsColor=int(x-40)/70+8*(int(y-168)/70); return MOVED;
+	}
+	if(dsEdit==2 && x>=95 && x<545 && y>=120 && y<360) {
+		dsField=x>=320;
+		return y<200?dsPressEditor(Key::UP):y>=280?dsPressEditor(Key::DOWN):MOVED;
+	}
+	return NONE;
+}
+void Settings::dsDrawEditor()
+{
+	folio::Paper p{*be,s};
+	const char* title=dsEdit==1?"Favorite color":dsEdit==2?"Birthday":"Touch Screen";
+	beginScreen(0);
+	p.grid();
+	p.panel(42,84,556,310,0xfafafa);
+	dsBadge(p,dsEdit==3?3:2,260,108,false);
+	dsCenter(title,320,269,500,42);
+	dsCenter(dsEdit==1?"Choose your profile color.":dsEdit==2?"Choose the month and day.":"Tap the center of each square.",320,333,518,31);
+	be->endScreen();
+	beginScreen(1);
+	p.grid();
+	dsBars(title,page==SETUP?"":"B   Back",page==SETUP?"":"A   Confirm");
+	if(page==SETUP) {
+		p.panel(65,427,150,46,0xf6f6f6); p.panel(219,427,202,46,0xf6f6f6); p.panel(425,427,150,46,0xf6f6f6);
+		dsCenter("B   Back",140,450,140,30); dsCenter("Start   Skip",320,450,190,28); dsCenter("A   OK",500,450,140,30);
+	}
+	if(dsEdit==1) {
+		for(int i=0;i<16;++i) p.panel(40+70*(i%8),168+70*(i/8),68,68,dsPalette[i],i==dsColor);
+		p.panel(220,336,200,56,dsPalette[dsColor]);
+	} else if(dsEdit==2) {
+		for(int i=0;i<2;++i) {
+			float x=95+i*225;
+			dsCenter(i?"Day":"Month",x+112,101,190,31);
+			p.panel(x+38,124,148,60,0xededed); dsCenter("+",x+112,154,132,38);
+			p.panel(x+12,192,200,96,0xffffff,i==dsField);
+			dsCenter(std::to_string(i?dsDay:dsMonth),x+112,240,178,56);
+			p.panel(x+38,296,148,60,0xededed); dsCenter("-",x+112,326,132,38);
+		}
+	} else if(dsTarget<7) {
+		auto t=dsTargets[dsTarget];
+		p.rect(t[0]-17,t[1]-17,34,34,0xd02032);
+		p.rect(t[0]-11,t[1]-11,22,22,0xffffff);
+		p.rect(t[0]-3,t[1]-3,6,6,0xd02032);
+	} else dsCenter("All seven targets reached.",320,240,580,36);
+	be->endScreen();
+}
+
+void Settings::dsDrawSetup(const char* title,const char* iconName,const std::string& help,const std::string& status)
+{
+	folio::Paper p{*be,s};
+	beginScreen(0); p.grid();
+	p.panel(32,35,576,410,0xfafafa);
+	p.rect(40,43,560,52,rnds::accent.base);
+	dsCenter("Folio DS",320,69,520,36,0xffffff);
+	iconCentred(iconName,320,112,3);
+	dsCenter(title,320,242,508,42);
+	std::string line=status;
+	switch(slides[wsel]) {
+	case SL_LANG: line="Select the language for your system."; break;
+	case SL_NAME: line="User name   "+status; break;
+	case SL_DONE: line=dsName().empty()?"Player":dsName(); break;
+	case SL_RA: if(!raLine.empty()) line=raLine; break;
+	case SL_WIFI: if(tLink>=0) line=tLink==0?"Could not connect":tNet==0?"Connected without internet":tNet==1?"Connected to the internet":status; break;
+	default: break;
+	}
+	dsCenter(line,320,300,516,31);
+	static const char* copy[]={"You can change this later in Settings.","You can continue offline.","Left and right change your region.",
+		"Enter up to 10 characters.","An account is optional.","Covers are optional.","Select Finish to open the menu."};
+	dsCenter(copy[slides[wsel]],320,366,516,28,0x52545a);
+	be->endScreen();
+	beginScreen(1); p.grid();
+	dsBars(std::string(title)+"     "+std::to_string(wsel+1)+" / "+std::to_string(slides.size()),"","");
+	auto choices=setupChoices();
+	wpick=std::clamp(wpick,0,std::max(0,(int)choices.size()-1));
+	for(int i=0;i<(int)choices.size();++i) {
+		auto& ch=choices[i];
+		float y=SETUP_Y+i*SETUP_PITCH;
+		p.panel(18,y,604,SETUP_H,0xf6f6f6,i==wpick);
+		auto value=ch.value.empty()?ch.label:ch.label+"     "+ch.value;
+		if(ch.act==SA_TZ) value="<   "+value+"   >";
+		dsCenter(value,320,y+SETUP_H/2,560,31,ch.act==SA_WAIT?0x858585:0x222222);
+	}
+	if(slides[wsel]==SL_DONE) {
+		dsCenter(wstat.connected?"Wi-Fi connected":"Offline",320,213,560,32);
+		dsCenter(account("ra_user").empty()?"No achievement account":"Achievement account saved",320,269,560,29);
+		dsCenter(scraping()?"Fetching artwork":scrapeShort(),320,324,560,28);
+	}
+	for(int i=0;i<3;++i) {
+		p.panel(22+200*i,427,196,46,0xeeeeee);
+		dsCenter(i==0?"B   Back":i==1?(slides[wsel]==SL_DONE?"Start   Finish":"Start   Skip"):"A   Select",120+200*i,450,178,28);
+	}
+	be->endScreen();
+}
+
+bool Settings::openFolioApp(const std::string& key, bool locked)
+{
+	if(!rnds::themeFiles.folioDS || (key!="picto" && key!="download")) return false;
+	if(locked) { openLocked(); return true; }
+	open();
+	if(key=="download") { dsApp=3; openUpdates(); }
+	else { dsRoom=0; dsApp=1; }
+	return true;
+}
+Settings::Result Settings::dsAppKey(Key k)
+{
+	if(k==Key::B || k==Key::START) {
+		penX=-1;
+		if(dsApp==2 && k==Key::B) { dsApp=1; return MOVED; }
+		dsApp=0; mOpen=false; return CLOSED;
+	}
+	if(dsApp==1) {
+		if(k==Key::LEFT || k==Key::RIGHT) dsRoom^=1;
+		else if(k==Key::UP || k==Key::DOWN) dsRoom^=2;
+		else if(k==Key::A) {
+			dsApp=2; penX=-1; dsInk.assign(212*80,0);
+			for(auto& post:dsPosts) post.clear();
+		} else return NONE;
+	} else {
+		if(k==Key::A) { dsPosts[0].swap(dsPosts[1]); dsPosts[1]=dsInk; }
+		else if(k!=Key::X) return NONE;
+		penX=-1; dsInk.assign(212*80,0);
+	}
+	return MOVED;
+}
+bool Settings::drawFolioStroke(float x,float y)
+{
+	if(!folioPad() || penX<0) return false;
+	int tx=std::clamp(int((x/s-55)/2.5f),0,211), ty=std::clamp(int((y/s-135)/2.5f),0,79);
+	int dx=tx-penX,dy=ty-penY,steps=std::max(1,std::max(std::abs(dx),std::abs(dy)));
+	for(int i=0;i<=steps;++i) {
+		int u=penX+dx*i/steps,v=penY+dy*i/steps;
+		dsInk[u+v*212]=1;
+		if(u<211) dsInk[u+1+v*212]=1;
+		if(v<79) dsInk[u+(v+1)*212]=1;
+	}
+	penX=tx; penY=ty; return true;
+}
+void Settings::dsDrawApp()
+{
+	folio::Paper p{*be,s};
+	auto show=[&](const Ink& ink,float y) {
+		p.rect(52.5,y-2.5,535,205,0x777777); p.rect(55,y,530,200,0xffffff);
+		if(ink.empty()) return;
+		for(int j=0;j<80;++j) for(int i=0;i<212;) {
+			if(!ink[j*212+i]) { ++i; continue; }
+			int left=i;
+			while(i<212 && ink[j*212+i]) ++i;
+			p.rect(55+left*2.5,y+j*2.5,(i-left)*2.5,2.5,0x222222);
+		}
+	};
+	std::string title=std::string("Room ")+char('A'+dsRoom);
+	beginScreen(0); p.grid();
+	if(dsApp==1) {
+		p.panel(50,89,540,302,0xffffff); iconCentred("book",320,118,3);
+		dsCenter("PictoChat",320,244,460,44);
+		dsCenter("Local drawing only",320,306,480,31);
+		dsCenter("Drawings clear when you re-enter.",320,351,490,26);
+	} else {
+		p.rect(0,0,640,42,rnds::accent.base);
+		dsCenter(title+"   /   Local",320,21,580,31,0xffffff);
+		show(dsPosts[0],50); show(dsPosts[1],265);
+	}
+	be->endScreen();
+	beginScreen(1); p.grid();
+	if(dsApp==1) {
+		dsBars("PictoChat","B   Home","A   Enter");
+		dsCenter("Choose a room.",320,93,560,31);
+		for(int i=0;i<4;++i) {
+			int x=66+256*(i%2),y=125+130*(i/2);
+			p.panel(x,y,248,118,0xf9f9f9,i==dsRoom);
+			p.rect(x+14,y+14,18,90,dsGroups[i].tint);
+			dsCenter(std::string("Room ")+char('A'+i),x+132,y+59,198,38);
+		}
+	} else {
+		dsBars(title,"B   Leave","A   Send");
+		dsCenter("Draw a message.",320,99,500,32);
+		show(dsInk,135);
+		p.panel(225,350,190,57,0xfafafa);
+		dsCenter("X   Clear",320,378,170,31);
+	}
+	be->endScreen();
+}

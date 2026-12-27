@@ -1,0 +1,87 @@
+# Folio DS game companion
+
+## On the handheld
+
+Set **Settings → Nintendo DS → Game companion** to **All games**. New installations default to All games. Existing Off and Pokémon only choices are preserved. The earlier On setting remains available as Pokémon only. To change a single game, open its X menu in a Folio theme, turn to Companion and choose On, Off or As in Settings. Selecting Companion alone leaves the emulator unchanged.
+
+Tap the upper-right page icon on the lower panel to open the companion. The game continues to run, and the game still receives its physical buttons. Tap Game to get the lower game screen back. The Anbernic button keeps its usual emulator menu function.
+
+Supported Pokémon games keep the existing party, location, battle and guide experience. Other DS games use three touch tabs.
+
+* **Status** shows cartridge code, time and a sampled frame rate. BananaDS counts emulated frames. SuperDrastic counts SDL frame presentations, estimates display time at 59.8261 presents per second and shows Display FPS. Frame skipping, fast forward and the desktop test environment can change these numbers. The first reading takes about a second. Additional counters need a verified game profile.
+* **Guide** reads the first 128 KiB of a matching .txt or .md file beside the game, as plain text. For Forest.nds or Forest.zip, use Forest.txt. Use Previous and Next to change pages.
+* **Sketch** keeps a session-only drawing in memory. It survives closing and reopening the overlay. Undo supports 12 actions including clearing. Leaving the game discards the drawing.
+
+These features make no save-file changes. Per-game choices use nds-per-game-companion.conf on the settings card. SuperDrastic stays the default. A RetroAchievements login is unnecessary. The changes require a rebuilt launcher and SuperDrastic library. Existing stock installations cannot use them just by changing themes.
+
+For Pokémon on SuperDrastic use a direct .nds file for testing. DraStic can open ZIPs directly, while the specialized ROM reader looks for an extracted copy in the BananaDS cache. A zipped title can therefore wait for that copy and lack specialist data. Do not change an existing game's file name or save location to test this. The two emulators have independent save states. Pokémon Black has not been verified on SuperDrastic.
+
+## Automatic recognition in Alpha 1.3.10
+
+The companion opens on first contact with the small page icon in the upper-right corner of the lower game viewport. Lifting the finger after opening it cannot activate a page control. A stylus stroke that starts outside the icon remains a game gesture. The Anbernic button opens the emulator menu. The browser shortcut **Companion** starts on a captured Star Orchard frame. Tap the small icon to try the interaction.
+
+The launcher reads the four-byte game code and revision from the DS header when available. Direct .nds files can supply an English banner title even after a rename. A library title is the fallback. Archives with no readable header can still display the general page. No file selection or per-game setup is needed during play.
+
+| Coverage | What the Status page can show | Evidence |
+| --- | --- | --- |
+| Nine supported mainline Pokémon releases | Existing specialized party, guide, map and battle pages | Existing BananaDS readers. SuperDrastic retail verification pending |
+| New Super Mario Bros., US A2DE revision 0 | Stage or map, lives, coins, score and power-up in supported scenes | Experimental. Synthetic data at both screen sizes |
+| Explorers of Sky, North American C2SE and European C2SP revision 0 | Active roster names and levels, play time, dungeon and floor when available | Experimental. Synthetic data at both screen sizes |
+| Other recognized RetroAchievements titles | Unlocked achievement count and any current activity text supplied by the set | Both adapters compiled for ARM64. Simulated progress tested, no live account tested |
+| Other games | Game title, code, timing, optional local guide and sketch pad | General fallback. No story, team or location inferred |
+| Star Orchard FORC revision 1 | Stars caught, stars remaining and basket position | SuperDrastic running the supplied homebrew in a disposable QEMU session |
+
+RetroAchievements is optional. If enabled and connected already, the adapters reuse the emulator's current session. They do not turn the service on or create a second login. Its activity text can describe an area, mission or score, depending on the set. Achievement counts measure unlocks for the account. They do not establish the current save's completion. No game saves are uploaded by this companion. The browser uses only examples.
+
+### Adding coverage
+
+The same ui/src/nds/title_status.h readers work through both emulators. Each declares a bounded set of main RAM ranges, sampled together at most four times per second while Status is visible. The game code and revision in the emulated header must agree with the selected reader. Invalid, missing and mismatched replies fall back. A code and revision cannot uniquely identify a modified ROM. The roster pointer is checked against the expected table and is never followed. Levels are roster snapshots, usually updated at floor entry. Names outside printable ASCII use a member number. Dungeons after the first 43 are identified by number. This version does not infer completed missions or parse save files.
+
+For broad coverage, reuse existing activity summaries first. For missing data, prioritize the exact regional releases people play. Use an existing fixed counter profile for simple values. For structured data, add a plan, decoder and representative snapshots to ui/tests/folio-companion.cpp. Check transitions, loading a state and changing areas against the actual game before calling that reader verified. An installed counter profile takes precedence over the experimental reader. A matching CODE-REV.txt in the same folder as the profiles can provide a guide across filenames. A guide beside the game wins.
+
+Memory map references include [the US stage declarations](https://github.com/MammaMiaTeam/NSMB-Code-Reference/blob/f0d558928cc0ba879c0f7f822251788773e89254/include/nsmb/game/game.hpp), [the symbol table](https://github.com/MammaMiaTeam/NSMB-Code-Reference/blob/f0d558928cc0ba879c0f7f822251788773e89254/symbols9.x), [Explorers RAM](https://github.com/UsernameFodder/pmdsky-debug/blob/master/symbols/ram.yml), [roster structure](https://github.com/UsernameFodder/pmdsky-debug/blob/master/headers/types/common/common.h) and [dungeon structure](https://github.com/UsernameFodder/pmdsky-debug/blob/master/headers/types/dungeon_mode/dungeon.h).
+
+## Source map and scope
+
+The FolioDS base is 6bb5256e. The BananaLinux upstream snapshot inspected was 644f9793. The build pins the BananaDS sources at b735f96 and SuperDrastic at 38ddea8 in the Bananalinux/SuperDrastic repository.
+
+* ui/src/main.cpp chooses the overlay at launch. ui/src/nds/model.cpp recognizes nine Pokémon game families and specific cartridge language codes. ui/src/nds/rom.cpp and guide.cpp load game resources. ui/src/nds/ram.cpp, session.cpp and logic.cpp provide the live data and advice for those supported games. A failed ROM decode falls back to the general page in All games mode.
+* ui/src/nds/overlay.cpp and bananads/src/compoverlay.cpp exchange pixels and touches. BananaDS uses bananads/src/companion.cpp and frontend_kms.cpp to publish frame counts and answer read requests through CompLink. A game definition for a different platform cannot supply these DS fields.
+* buildroot/package/superdrastic/0003-folio-companion.patch and folio_companion.c add a presenter to the pinned SuperDrastic build. Only an enabled launcher session provides the overlay. The adapter uses read-only views of DraStic's emulated main RAM and DTCM through its existing memory file. It serves requested ranges via bcomp, copies new page frames to the lower menu buffer, and leaves the upper game display running. It yields to the emulator menu. The core game binary, shader selection and save paths are unchanged.
+* ui/src/nds/game_page.cpp implements the three general pages. Status reads attached producer data only when visible. The sketch pad uses a bounded bitmap, with no separate graphics shader. Browser samples are illustrations of these pages. Real hardware checks are outstanding for latency, storage, lid transitions, frame pacing and heat.
+
+## Optional read-only profiles
+
+Use a file named CODE-REV.tsv under banana/companions/nds on the settings card, or under /usr/share/banana/companions/nds in the image. CODE is the exact four-character cartridge code. REV is the decimal revision byte. A match alone cannot verify a patched ROM. Check the specific version before trusting values.
+
+Each line lists a hexadecimal main RAM address, a width of 1, 2 or 4 bytes, a decimal maximum and a short label. Separate fields with tabs. Only unsigned little-endian counters wholly inside the first 4 MiB of DS main RAM are supported. Each profile is limited to 4 KiB and three fields. No scripting, writes or memory searches are supported. Unavailable or out-of-range results show two dashes. No profile is required for the three tabs.
+
+FORC-1.tsv is for the supplied Star Orchard revision 1 demo. Its source deliberately publishes stars caught, stars left and basket position. The older revision 0 has no such fields. Keep Orchard.txt beside Orchard.nds for a sample guide. This is a separate GPL-3.0 homebrew example. Use Python 3 with clang, ld.lld and llvm-objcopy on PATH to rebuild it with python3 build.py.
+
+STRS-0.tsv is an example for the BananaDS stressrom configuration in stressrom/crt9.s. It shows test configuration values. No retail game counters are bundled for the generic overlay. More complex per-title advice needs game-specific readers and tested guide data.
+
+## Host checks
+
+Build banana-ui for the host and run python3 tools/folio/test-game-options.py from the project root. From ui, build and run the companion and normalization tests with a temporary output directory.
+
+    make tests/folio-companion tests/settings-test
+    tests/folio-companion "$(mktemp -d)"
+    tests/settings-test
+
+The overlay test substitutes a local memory producer and a synthetic cartridge. It checks both panel sizes, a changed value, an unmatched revision, an invalid profile, guide paging, sketch undo and the request to return to gameplay. A native test image shows synthetic readings. The Pokémon guide and page tests use the existing fixtures in ui/tests.
+
+
+Test the SuperDrastic adapter from the project root with a C compiler and pthreads.
+
+    d=buildroot/package/superdrastic
+    cc -Iui/src -I"$d" -pthread tools/folio/test-superdrastic-companion.c "$d"/folio_companion.c ui/src/bovl.c ui/src/bcomp.c -o /tmp/folio-presenter-test
+    /tmp/folio-presenter-test 640
+    /tmp/folio-presenter-test 1024
+
+These two tests use simulated display buffers and a temporary file as emulated RAM. They cover input ownership, read ranges, presentation, busy buffers, stale frame rejection, menu priority and painter shutdown.
+
+## Virtual display verification
+
+The launcher and companion library were cross-compiled for ARM64. A separate QEMU user-mode run launched Star Orchard with the actual DraStic executable and the patched SuperDrastic library. In a disposable directory, the counters changed from 0 caught and 12 left to 1 caught and 11 left, and simulated right input changed basket position from 128 to 170. A second run connected the native host UI to the ARM64 library through both shared files. A virtual 1024 × 768 panel received nine frames. In Alpha 1.3.10 the guest display adapter also simulated touch-down on the icon, dragged away, then released. Star-Orchard-live.png is the resulting virtual lower panel. A2DE.png, C2SE.png and Progress.png are native renders with synthetic test data. The sample frame rate reflects desktop emulation. No emulator executable, user ROM, save file or firmware image is distributed here.
+
+Before daily use, check both screens, stylus alignment, opening and closing the menu, swapping screens, frame pacing with shaders, lid sleep and resume, and state reloads on an RG DS Plus with disposable saves. Confirm supported Pokémon readers against known party and battle data separately.
