@@ -2,7 +2,7 @@
 
 ## Changes after Test 5 on folio/ds-first-run
 
-Source changes only. No new image has passed the build, native tests, or physical checks. Keep the existing card and backup intact. Rebuild the launcher **and** regenerate its themes before testing. The old classic theme burns the text “Folio DS” into the second line.
+Alpha 1.5 Test 6 candidate, version 0.9.0-folio.11. A passed source workflow does not establish hardware readiness. Keep the existing card and backup intact. Rebuild the launcher **and** regenerate its themes before testing. The old classic theme burns the text “Folio DS” into the second line.
 
 | Input | Home | Game Library |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ In Test 1 an erased file or a truncated file with a plausible size could replace
 | Game Library | Native | The lower Game Library tile opens a single moving cartridge row. The fixed lower screen shows the title, play count and emulator. Card artwork comes from local media with an icon fallback. | Check long titles, large collections, ZIP files and real cover art. Compare insertion and return timing on both screens. |
 | Home & resume | Native | The last game occupies the top tile. In Test 5 a fresh card also opens the library from this tile. The branch removes that fallback. The lower tile always opens Game Library. Search and Settings remain in the footer. | Check the return from a real game and resume with a disposable save. The footer still differs from the original DS. |
 | Boot & sound | Partial | The launcher renders the dual-screen startup, health notice and touch prompt. The private theme carries sound clips. The public source omits the reference recordings. | Check the cold-boot handoff, speaker volume, silence mode, cue timing and missed taps on hardware. |
-| First-time setup | Native | The revised Classic setup asks for language, then shows a welcome screen and five steps for nickname, colour, date, time and birthday. Wi-Fi, time zone, achievements and artwork remain in Settings. | Check power interruption and resuming each step. Check the colour preview and retained selection. Emulator birthday propagation is unverified. |
+| First-time setup | Native | The revised Classic setup asks for language, then shows a welcome screen and five steps for nickname, colour, date, time and birthday. Wi-Fi, time zone, RetroAchievements and box art follow Birthday before the final prompt. Start advances past each optional page. These options also remain available in Settings. | Check power interruption and resuming each step. Check the colour preview and retained selection. Emulator birthday propagation is unverified. |
 | DS settings | Native | Start opens four DS tiles. The upper clock and calendar stay visible. B goes back, with no shutdown prompt. The touch test checks seven targets. | Check stylus accuracy on both physical panels. The test does not change calibration. Some nested editors still use existing layouts. |
 | Folio settings | Native | R slides in Games, Display & audio, Connections and Device. L returns to the DS page. The shortcuts use existing BananaOS settings. Y still opens power controls. | Verify the shoulder buttons, lid behavior and every shortcut on the installed build. Check every label in longer languages. |
 | Favorites & search | Native | Press Y to star a game. L and R change shelves. The Favorites list now refreshes immediately, including removal of its last game. Select opens search. | Test searching and switching shelves with a large TF2. The screenshots use disposable sample titles. |
