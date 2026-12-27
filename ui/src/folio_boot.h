@@ -1,7 +1,9 @@
 #pragma once
 #include "soft.h"
+#include "folio_shutdown.h"
 #include <cmath>
 #include <algorithm>
+#include <vector>
 
 namespace banana::folio
 {
@@ -61,6 +63,63 @@ namespace banana::folio
 		}
 
 		bool classic() const { return word && ds && seal && outline && warning && prompt; }
+
+		// Keep just the small boot mark. No reads from either card on shutdown.
+		void keepMark() {
+			warning.reset(); prompt.reset(); upper.reset(); lower.reset();
+			glow.reset(); accent.reset(); font.reset(); logo.reset();
+		}
+
+		static void drawShutdown(SoftBackend& backend, const Boot* art,
+			const std::vector<uint32_t>* snapshot, double ms)
+		{
+			const int w=backend.width(), h=backend.height();
+			if (ms<Shutdown::clearMs || ms>=Shutdown::duration) {
+				for(int side=0;side<2;++side) {
+					auto out=backend.canvas(side);
+					if(ms>=Shutdown::duration) std::fill_n(out,w*h,0xff000000u);
+					else Shutdown::clear(out,snapshot[side].data(),w*h,ms);
+				}
+				return;
+			}
+			const float unit=h/192.f;
+			const bool mark=art && art->word && art->ds && art->seal && art->outline;
+			const float cx=mark?153.5f:128.f, cy=mark?79.5f:96.f;
+			auto ring=[&](float x,float y,float width,float height,uint32_t rgb,float alpha) {
+				if(alpha<=0) return;
+				const float l=(x-width*.5f)*unit, top=(y-height*.5f)*unit;
+				auto col=rnds::Color::hex(rgb,alpha);
+				if(mark) backend.draw(art->outline,l,top,width*unit,height*unit,col);
+				else {
+					// A minimal pair of screens also works without the private layers.
+					for(int i=0;i<2;++i) {
+						backend.fill(l,top+i*(height-1)*unit,width*unit,unit,col);
+						backend.fill(l+i*(width-1)*unit,top,unit,height*unit,col);
+					}
+				}
+			};
+			for(int side=0;side<2;++side) {
+				backend.beginScreen(side);
+				backend.fill(0,0,w,h,rnds::Color(1,1,1));
+				if(side==0) {
+					if(mark && Shutdown::ink(ms)>0) {
+						auto color=rnds::Color(1,1,1,Shutdown::ink(ms));
+						backend.draw(art->word,24*unit,63*unit,120*unit,17*unit,color);
+						backend.draw(art->ds,164*unit,62*unit,72*unit,34*unit,color);
+						backend.draw(art->seal,65*unit,133*unit,126*unit,34*unit,color);
+					}
+					for(int dir : {-1,1}) {
+						for(int j=0;j<3;++j) {
+							const auto e=Shutdown::echo(ms,j);
+							ring(cx+dir*e.offsetX,cy+dir*(8+e.offsetY),e.width,e.width*.82f,0x666666,e.alpha);
+						}
+						ring(cx,cy+dir*8,18,15,dir==1?0x999999:0x111111,Shutdown::screens(ms));
+					}
+				}
+				if(Shutdown::dim(ms)>0) backend.fill(0,0,w,h,rnds::Color(0,0,0,Shutdown::dim(ms)));
+				backend.endScreen();
+			}
+		}
 
 		void draw(double ms, bool first = false)
 		{

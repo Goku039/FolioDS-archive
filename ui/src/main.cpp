@@ -2139,10 +2139,11 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 			cs >> name >> t;
 			if (rnds::themeFiles.folioDS) {
 				ui.render();
-				for (int sc=0;sc<2;sc++) {
-					std::vector<uint32_t> src(be.pixels(sc),be.pixels(sc)+be.width()*be.height());
-					folio::Shutdown::frame(be.canvas(sc),src.data(),be.width(),be.height(),sc!=0,t);
-				}
+				std::vector<uint32_t> src[2];
+				for (int sc=0;sc<2;sc++) src[sc].assign(be.pixels(sc),be.pixels(sc)+be.width()*be.height());
+				folio::Boot art(be,o.assets);
+				art.keepMark();
+				folio::Boot::drawShutdown(be,&art,src,t);
 			} else {
 				static Splash sp;
 				static bool loaded = false;
@@ -3087,7 +3088,7 @@ int main(int argc, char** argv)
 	input.open(o.touch, disp.width(), disp.height());
 	if (folioBoot)
 	{
-		folioBoot.reset();
+		folioBoot->keepMark();
 		if (!setupNow) folioContinue(input, sound, sigPipe[0]);
 	}
 	float scale = disp.height() / 480.0f;
@@ -4888,8 +4889,7 @@ int main(int argc, char** argv)
 			const double start=nowMs();
 			for (;;) {
 				double ms=nowMs()-start;
-				for(int sc=0;sc<2;++sc)
-					folio::Shutdown::frame(be.canvas(sc),snapshot[sc].data(),be.width(),be.height(),sc!=0,ms);
+				folio::Boot::drawShutdown(be,folioBoot.get(),snapshot,ms);
 				showFrame(disp,be,-1);
 				if(ms>=folio::Shutdown::duration) break;
 			}

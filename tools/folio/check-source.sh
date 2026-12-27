@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Disposable Linux host tests. No partition or production keys are used.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+export PYTHONOPTIMIZE=0 PYTHONDONTWRITEBYTECODE=1
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+fail=0
+run() {
+    printf '\n== %s ==\n' "$*"
+    if timeout 600 "$@" >"$work/log" 2>&1; then
+        tail -n 6 "$work/log"
+        printf 'PASS %s\n' "$*"
+    else
+        printf 'FAIL %s (exit %s)\n' "$*" "$?"
+        tail -n 100 "$work/log"
+        fail=1
+    fi
+}
+run c++ -std=c++17 -O2 -Wall -Wextra tools/folio/test-home.cpp -o "$work/home"
+run "$work/home"
+run c++ -std=c++17 -O2 -Iui/src ui/tests/folio-alarm.cpp -o "$work/alarm"
+run "$work/alarm"
+for test in boot saves save-transitions manager; do
+    run python3 "tools/folio/test-${test}.py"
+done
+for test in settings input playtime away wav sd2-race gamesync sound-reload; do
+    run make -s -C ui "tests/$test-test"
+    case "$test" in
+        gamesync) run "ui/tests/$test-test" "$work/gamesync" ;;
+        sd2-race|wav) run "ui/tests/$test-test" "$work" ;;
+        *) run "ui/tests/$test-test" ;;
+    esac
+done
+run make -s -C ui -j2 CXXFLAGS=-O1 host
+run python3 tools/folio/test-visual-path.py
+run python3 tools/folio/test-game-options.py ui/banana-ui
+if [[ $# == 2 ]]; then
+    run python3 tools/folio/test-launcher.py ui/banana-ui "$1" "$2"
+elif [[ $# != 0 ]]; then
+    echo 'Expected both an extracted root and generated theme.' >&2
+    exit 2
+else
+    echo 'SKIP real theme and first-run suite (needs staged root and generated Classic theme)'
+fi
+echo 'Separate checks required for ARM image, virtual games, updates and physical device.'
+exit "$fail"

@@ -60,7 +60,7 @@ int main()
 	if (fd < 0) return 1;
 	{ std::ofstream f(config); f << "pcm.!default { type file slave.pcm { type null } file \"" << fifo << "\" format \"raw\" }\n"; }
 	setenv("ALSA_CONFIG_PATH", config.c_str(), 1);
-	std::atomic<bool> done{false}, first{false}, second{false}, fallback{false};
+	std::atomic<bool> done{false}, first{false}, second{false}, fallback{false}, tick{false};
 	std::thread reader([&] {
 		unsigned char b[4096];
 		while (!done) {
@@ -70,6 +70,7 @@ int main()
 				if (v == 6000) first = true;
 				if (v == 9000) second = true;
 				if (v == 3000) fallback = true;
+				if (v == 2000) tick = true;
 			}
 			if (n <= 0) std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		}
@@ -79,6 +80,22 @@ int main()
 		return flag.load();
 	};
 	int result = 0;
+	{
+		// Read actual PCM from ALSA. A timer event alone cannot catch a missing clip.
+		rnds::themeFiles.folioDS=true;
+		rnds::themeFiles.sounds["tick"]=root + "/first.wav";
+		banana::Sound clock(root);
+		clock.enabled=false;
+		clock.play("clockTick");
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+		if (device || tick) { fprintf(stderr,"FAIL muted clock produced audio\n"); result=1; }
+		clock.enabled=true;
+		clock.play("clockTick");
+		if (!heard(tick)) { fprintf(stderr,"FAIL missing clock PCM\n"); result=1; }
+		clock.release();
+		rnds::themeFiles.folioDS=false;
+		rnds::themeFiles.sounds.clear();
+	}
 	{
 		rnds::themeFiles.sounds["select"] = root + "/first.wav";
 		banana::Sound sound(root);

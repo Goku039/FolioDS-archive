@@ -26,17 +26,33 @@ int main() {
 	assert(!t.advance(96,true,away));
 	assert(t.advance(97,true,away));
 
+	assert(Shutdown::duration<1900);
+	assert(Shutdown::ink(180)==0 && Shutdown::screens(180)==0);
+	assert(Shutdown::ink(820)==1 && Shutdown::screens(820)==1);
+	assert(Shutdown::ink(1110)==0 && Shutdown::screens(1110)>0);
+	assert(Shutdown::screens(1220)==0 && Shutdown::dim(1440)==1);
+	for(int j=0;j<3;++j) {
+		float prev=55.f, peak=0;
+		for(int ms=0;ms<=Shutdown::duration;++ms) {
+			auto e=Shutdown::echo(ms,j);
+			assert(e.offsetY<=prev && e.offsetY>=0 && std::abs(e.offsetX)<=45);
+			assert(e.width>=17.999f && e.width<=33.001f);
+			assert(e.alpha>=0 && e.alpha<=.46f);
+			if(ms>=760) assert(e.alpha==0 && e.offsetY==0);
+			peak=std::max(peak,e.alpha);
+			prev=e.offsetY;
+			assert(Shutdown::dim(ms)>=Shutdown::dim(ms-1));
+		}
+		assert(peak>.45f);
+	}
 	for(int w : {256,640,1024}) {
-		int h=w*3/4;
-		std::vector<uint32_t> src(w*h,0xffc0dfafu), a(w*h), b(w*h);
-		for(int ms : {0,120,480,660,740,820,1200}) {
-			Shutdown::frame(a.data(),src.data(),w,h,false,ms);
-			Shutdown::frame(b.data(),src.data(),w,h,true,ms);
-			if (!ms) assert(a==src && b==src);
-			for(int y=0;y<h;++y)
-				for(int x=0;x<w;++x) assert(a[y*w+x]==b[(h-y-1)*w+x]);
-			bool black=std::all_of(a.begin(),a.end(),[](uint32_t v){return v==0xff000000u;});
-			assert(black==(ms>=Shutdown::duration));
+		int n=w*(w*3/4);
+		std::vector<uint32_t> src(n,0xffc0dfafu), out(n+2,123);
+		for(int ms : {0,90,180}) {
+			Shutdown::clear(out.data()+1,src.data(),n,ms);
+			assert(out.front()==123 && out.back()==123);
+			uint32_t expected=ms==0?0xffc0dfafu:ms==90?0xffe0efd7u:0xffffffffu;
+			assert(std::all_of(out.begin()+1,out.end()-1,[&](uint32_t v){return v==expected;}));
 		}
 	}
 }

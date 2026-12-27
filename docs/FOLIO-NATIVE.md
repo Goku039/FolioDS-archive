@@ -21,7 +21,7 @@ These follow the stock [CartMenu controls](https://github.com/Bananalinux/Banana
 - In Options move from Language up to Start-up, down to Language, then right to Screens. A blocked direction should keep the cursor still and stay silent. B should return one level each time.
 - Try X before a play, after a four-second launch, after a recorded session of the second game, and after removing that game from the fixture. Check card touch and Y persistence independently. Verify on the physical buttons too.
 - Record at least ten seconds of the Home clock through speakers and headphones. Check Normal, Quiet, Off, motion off, other pages, game entry, lid close, charging and wake. Check idle power with ticking enabled since the amp can stay awake. A software event alone does not establish audibility.
-- Capture both panels during normal shutdown. Both should fold towards the hinge and finish black in about 820 ms. Check splash disabled and the post-game bypass. Confirm saves are flushed. No physical checks are recorded as passed.
+- Capture both panels during normal shutdown. The menu should fade to white, the boot outlines should gather around the original mark and both screens should reach black together by 1440 ms. The lower panel should have no health notice or touch prompt. Check splash disabled and the post-game bypass. Confirm saves are flushed. No physical checks are recorded as passed.
 
 ## Test 5 history
 
@@ -62,6 +62,14 @@ In Test 1 an erased file or a truncated file with a plausible size could replace
 | Game companion | Partial | The lower-screen corner opens the companion. Native tests cover counters, guides, sketch and closing the overlay. The Pokémon pages shown use synthetic data. Rich information requires a profile for each game and revision. | Test live data, display speed and audio on both emulators. Pokémon Black and the experimental game profiles still need real-device validation. |
 | Clock, alarm & message | Native | Clock opens Alarm, Date and Time. The daily alarm uses the existing launcher minute check. User → Message stores up to 26 characters in the local profile. Start saves and Select cancels. | Check notification volume and time zone on hardware. The reminder cannot wake the device or interrupt a game. Messages stay on TF1. |
 | Full image & gameplay | Hardware | Cold boot, repeat boot and clean shutdown passed in QEMU. | Use spare media to test real boot, touch, Wi-Fi, lid events, performance and all save slots in both emulators. |
+
+## Repeatable Linux checks
+
+In a disposable Linux build checkout, run `bash tools/folio/check-source.sh`. It runs the host build, fixture-based navigation, both panel sizes, real ALSA file output, input, alarm, clock, boot decisions, save handling and second-card tests. It continues through independent failures and exits nonzero if any command fails. The renderer fixture uses solid tiles. It verifies behaviour without reproducing the private theme's artwork.
+
+Supply the extracted root and actual generated theme as the two arguments to include the real launcher and first-run tests. Retain the commit ID, test logs, output frames and the package digest together. A source-only result cannot certify the installer, both card slots, the audio hardware, lid suspend, physical boot, or game compatibility.
+
+For an image candidate, follow [the stress checks](FOLIO-STRESS.md) with the matching emulator revision and exact signed payload. Record the full update separately from the small interruption fixture. A timeout or skipped check remains open. Use a disposable virtual disk, compare both card images before and after, and run the same package through setup, a cold restart and all eight slot round trips. Compare the generated screens and audio to the reference clips before a device trial.
 
 ## Local checks
 

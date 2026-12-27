@@ -4,39 +4,42 @@
 #include <cstdint>
 
 namespace banana::folio {
-// Two halves of one closing handheld, aligned at the physical hinge.
-// Frames use a snapshot and elapsed time. Even a skipped frame ends in black.
+// The menu clears to the same white as boot. Three pairs of screen outlines
+// return to the mark. The ink lifts first, then both LCDs dim together.
+// Absolute timestamps allow the presenter to drop frames on a busy system.
 struct Shutdown {
-	static constexpr int duration = 820;
-	static double ease(double t) {
-		t=std::clamp(t,0.,1.);
-		return t*t*(3.-2.*t);
+	static constexpr int clearMs = 180;
+	static constexpr int duration = 1440;
+	struct Echo { float offsetX, offsetY, width, alpha; };
+	static float ramp(double t, double start, double end) {
+		float x = float(std::clamp((t-start)/(end-start),0.,1.));
+		return x*x*(3.f-2.f*x);
 	}
-	static void frame(uint32_t* out, const uint32_t* src, int w, int h, bool lower, double ms) {
-		const uint32_t black=0xff000000u;
-		std::fill_n(out,w*h,black);
-		if(ms>=duration || w<=0 || h<=0) return;
-		const double fold=ease(ms/480.);
-		int half=std::lround(w*(.5-.44*fold));
-		int high=std::lround(h*(1.-.89*fold));
-		int edge=std::max(1,h/192);
-		int gap=std::lround(edge*3*fold);
-		if(ms>480) high=std::lround(high*(1.-ease((ms-480)/180)));
-		if(ms>660) half=std::lround(half*(1.-ease((ms-660)/140)));
-		int light=std::lround(255*(1.-ease(ms/455)));
-		int glow=std::lround(255*ease(ms/210)*(1.-ease((ms-730)/90)));
-		auto dim=[](uint32_t p,int k) {
-			auto channel=[&](int n){return ((((p>>n)&255u)*k+127)/255)<<n;};
-			return 0xff000000u | channel(16) | channel(8) | channel(0);
-		};
-		const int left=std::max(0,w/2-half), right=w-left;
-		for(int d=0;d<std::max(high,edge) && d+gap<h;++d) {
-			int y=lower ? gap+d : h-1-gap-d;
-			for(int x=left;x<right;++x) {
-				int i=y*w+x;
-				bool rim=d<edge || d>=high-edge || x<left+edge || x>=right-edge;
-				out[i]=rim && ms>=60 ? dim(ms<660?0xb2d9f0:0x88edb5,glow) : dim(src[i],light);
-			}
+	static float ink(double t) {
+		return ramp(t,clearMs,375)*(1-ramp(t,860,1110));
+	}
+	static float screens(double t) {
+		return ramp(t,clearMs,345)*(1-ramp(t,1010,1220));
+	}
+	static float dim(double t) { return ramp(t,1080,duration); }
+	static Echo echo(double t, int j) {
+		const double start=205+(2-j)*65;
+		const float u=ramp(t,start,start+425);
+		const float distance=1-u;
+		return {(j-1)*45.f*distance,55.f*distance,
+			18.f+15.f*std::sin(3.14159265f*u),
+			.46f*ramp(t,start,start+130)*(1-ramp(t,start+300,start+425))};
+	}
+
+	// Only the first 180 ms need the original menu pixels.
+	static void clear(uint32_t* out,const uint32_t* src,int count,double t) {
+		const uint32_t k=uint32_t(std::lround(256*ramp(t,0,clearMs)));
+		for(int i=0;i<count;++i) {
+			const uint32_t p=src[i];
+			auto channel=[&](int shift) {
+				return (((((p>>shift)&255u)*(256-k)+255*k)+128)>>8)<<shift;
+			};
+			out[i]=0xff000000u|channel(16)|channel(8)|channel(0);
 		}
 	}
 };

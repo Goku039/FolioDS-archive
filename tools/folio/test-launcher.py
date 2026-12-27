@@ -203,13 +203,19 @@ def test():
         result = run("wait 500; shot removed; press x; touch 1 310 105; wait 5000; shot checked")
         assert "press x: unused" in result and "touch 310 105: unused" in result, result
         assert not re.search(r"launch \d+:", result), result
-        result = run("outro pair 480; outro pin 675; outro black 820; outro late 1000")
+        result = run("splash reference 2200; outro clear 180; outro return 440; outro settled 820; "
+                     "outro dim 1260; outro black 1440; outro late 2000")
         assert "outro cue" not in result
-        for screen in ("top","bot"):
-            assert picture("black",screen) == picture("late",screen)
-            assert len({picture(n,screen) for n in ("pair","pin","black")}) == 3
-        assert picture("black","top") == picture("black","bot")
-        print("PASS failed launch, Continue, removed game and both shutdown frames")
+        # A settled shutdown mark must match the actual boot mark, pixel for pixel.
+        if classic:
+            assert picture("settled","top") == picture("reference","top")
+            assert picture("settled") != picture("reference")  # no health text or prompt
+        assert picture("clear","top") == picture("clear")
+        assert picture("clear") == picture("return") == picture("settled")
+        assert len({picture(n,"top") for n in ("clear","return","settled","dim","black")}) == 5
+        assert picture("dim","top") == picture("dim")
+        assert picture("black","top") == picture("black") == picture("late") == picture("late","top")
+        print("PASS failed launch, Continue, removed game and shutdown matched to boot")
 
 
 if __name__ == "__main__":
