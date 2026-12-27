@@ -16,10 +16,12 @@ jobs:
       - name: Install host build libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y imagemagick g++ make pkg-config libasound2-dev libdrm-dev libfreetype-dev libssl-dev zlib1g-dev
+          sudo apt-get install -y imagemagick g++ make pkg-config libasound2-dev libdrm-dev libfreetype-dev libssl-dev zlib1g-dev python3-cryptography
       - name: Test native launcher, control routing, PCM and storage fixtures
         run: bash tools/folio/check-source.sh
 
+      - name: Exercise signed Plus releases, UI, interrupted installs and rollback
+        run: /usr/bin/python3 tools/folio/test-ota-contract.py
       - name: Verify trial rollback and persistent launcher health on synthetic cards
         run: bash ui/tests/boot-guard.sh
       - name: Render Classic panels and capture native screens

@@ -4,11 +4,30 @@ from pathlib import Path
 repo=Path(__file__).resolve().parents[2]
 tools=repo/'system/rootfs/usr/libexec/banana'
 work,package=map(lambda p:Path(p).resolve(),sys.argv[1:3])
-interruptions = sys.argv[3:] == ["--interruptions"]
+interruptions = "--interruptions" in sys.argv[3:]
+fixture = "--fixture" in sys.argv[3:]
 version=(work/'meta/version').read_text().strip()
 def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').digest()
 class Server(http.server.SimpleHTTPRequestHandler):
+    failure=0
+    slow=False
+    def do_GET(self):
+        if self.failure:
+            self.send_error(self.failure)
+            return
+        super().do_GET()
+    def copyfile(self,source,outputfile):
+        if self.slow and self.path.endswith('.tar'):
+            import time
+            try:
+                while chunk:=source.read(65536):
+                    outputfile.write(chunk)
+                    time.sleep(.03)
+            except (BrokenPipeError,ConnectionResetError,ssl.SSLError):
+                pass
+        else:
+            super().copyfile(source,outputfile)
     def log_message(self, *args):pass
 with tempfile.TemporaryDirectory() as td:
     root=Path(td)
@@ -80,6 +99,60 @@ with tempfile.TemporaryDirectory() as td:
     (data/'settings.conf').write_text('update_repo = Bananalinux/BananaLinux\n')
     (updates/'.beta').write_text('unused')
     assert 'state=newer' in run_cmd('check')
+    if fixture:
+        import fcntl
+        import re
+        import time
+        check = updates/'.check'
+        settings=data/'settings.conf'
+        good=check.read_text()
+        assert 'repo=Goku039/FolioDS' in good and 'latest='+version in good
+        old=env['BANANA_VERSION']
+        env['BANANA_VERSION']=version
+        assert 'state=current' in run_cmd('check')
+        env['BANANA_VERSION']=old
+        settings.write_text('update_prerelease = off\n')
+        assert 'skipped_prerelease=1' in run_cmd('check')
+        settings.write_text('update_daily = on\n')
+        assert not run_cmd('check','--daily')
+        settings.write_text('')
+        env['BANANA_UPDATE_REUSE']='0'
+        for mutation,reason in [
+            (dict(draft=True),'state=none'),(dict(tag_name=tag+'9'),'state=none'),
+            (dict(assets=feed[0]['assets'][:1]),'skipped_no_sums=1'),
+            (dict(assets=[dict(size=1,browser_download_url='https://github.com/'+release+'/banana-rgds-'+version+'.update.tar')]),'skipped_other_board=1'),
+            (dict(assets=[dict(asset(package.name),browser_download_url='https://example.invalid/'+package.name),asset(sums)]),'state=none')]:
+            api.write_text(json.dumps([dict(feed[0],**mutation)]))
+            assert reason in run_cmd('check'),(reason,check.read_text())
+        api.write_text(json.dumps(feed))
+        assert 'state=newer' in run_cmd('check')
+        Server.failure=429
+        assert '60 checks' in run_cmd('check',ok=False) and 'last_state=newer' in check.read_text()
+        Server.failure=0
+        env.pop('BANANA_UPDATE_REUSE')
+        assert 'state=newer' in run_cmd('check')
+        for field in ('repo','url','sums','tag','board','file'):
+            check.write_text(re.sub('^'+field+'=.*', field+'=unexpected',good,flags=re.M))
+            run_cmd('download',ok=False)
+        check.write_text(good)
+        env['BANANA_UPDATE_FREE_KB']='2'
+        assert 'not enough space' in run_cmd('download',ok=False)
+        env.pop('BANANA_UPDATE_FREE_KB')
+        # Partial files must never be listed as installable. Cancel a slow transfer.
+        Server.slow=True
+        partial=updates/'.partial'/package.name
+        proc=subprocess.Popen(['sh',exe,'download'],env=env)
+        try:
+            for _ in range(150):
+                if partial.exists() and partial.stat().st_size>0: break
+                time.sleep(.04)
+            assert partial.exists() and partial.stat().st_size
+        finally:
+            if proc.poll() is None: proc.terminate()
+            proc.wait(timeout=10)
+            Server.slow=False
+        assert 'cancelled' in (run/'update-download').read_text() and not run_cmd('list').strip()
+        print('PASS OTA repository, board, draft, version order, sums, rate limit, storage and cancel', flush=True)
     file=updates/package.name
     run_cmd('download')
     assert digest(file)==digest(package)
@@ -109,6 +182,51 @@ with tempfile.TemporaryDirectory() as td:
     flip()
     assert dest.read_bytes()==b'b' and not (boot/'trial').exists()
     print('PASS unknown package, unsigned file, same version, low battery, and modified signed payload rejected before slot write',flush=True)
+    if fixture:
+        cfg=boot/'extlinux/extlinux.conf'
+        text=cfg.read_text()
+        def refused(reason):
+            assert reason in run_cmd('apply',file,ok=False),reason
+            assert dest.read_bytes()==b'b' and not (boot/'trial').exists()
+            assert (root/'dev/mmcblk0p2').read_bytes()==b'a'
+        for src,repl in [('/b/Image','/a/Image'),('root=PARTLABEL=banana-root-b','root=PARTLABEL=banana-root-a'),('/b/rk3568','/a/rk3568')]:
+            cfg.write_text(text.replace(src,repl))
+            refused('entry in extlinux')
+        cfg.write_text(text)
+        label=sysfs/'block/mmcblk0p3/uevent'
+        label.write_text('PARTNAME=banana-data\n')
+        refused('not banana-root-b')
+        label.write_text('PARTNAME=banana-root-b\n')
+        other=sysfs/'block/mmcblk2p2'
+        other.mkdir()
+        (other/'uevent').write_text('PARTNAME=banana-root-a\n')
+        refused('another BananaOS card')
+        assert 'another BananaOS card' in run_cmd('switch',ok=False)
+        shutil.rmtree(other)
+        for p,bad,why in [(run/'disk','unknown','another BananaOS card'),
+                          (root/'proc/mounts','','read-only'),(root/'proc/cmdline','','boot arguments'),
+                          (label.parent/'size','1',"doesn't fit")]:
+            was=p.read_bytes()
+            p.write_text(bad)
+            refused(why)
+            p.write_bytes(was)
+        with (run/'update-apply.lock').open('a') as lock:
+            fcntl.flock(lock,fcntl.LOCK_EX)
+            refused('already')
+        print('PASS competing install, wrong mounts, labels, slot size, second card and boot config',flush=True)
+        # A verified package can be selected in the native Update screen.
+        launcher=repo/'ui/banana-ui'
+        if launcher.exists():
+            exe.chmod(0o700)
+            (root/'roms').mkdir()
+            script_ui='home nds; press start; row System sys_updates; press a; press a; upstate; press a; upstate; press b'
+            result=subprocess.run([launcher,'--headless',str(root/'ui-'),'--size','640x480','--assets',repo/'ui/assets/rnds',
+                '--systems',repo/'system/rootfs/etc/banana/systems.conf','--roms',root/'roms','--data',data,'--script',script_ui],
+                env=dict(env,BANANA_UPDATE=str(exe)),capture_output=True,text=True,check=True,timeout=35)
+            lines='\n'.join(x for x in result.stderr.splitlines() if 'upstate' in x)
+            assert 'Install Folio DS '+version in lines and 'act "Confirm"' in lines,lines
+            assert dest.read_bytes()==b'b'
+            print('PASS native Install, Confirm and Back with no writes')
     if interruptions:
         cfg=boot/'extlinux/extlinux.conf'
         active=root/'dev/mmcblk0p2'

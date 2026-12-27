@@ -1376,9 +1376,9 @@ PY
 done
 # the Achievements page and the game panel's list against made-up RetroAchievements replies, at both sizes
 OUT="$OUT" sh "$HERE/tests/achievements.sh" || fail=1
-# updates over the air (#69): the update script against a stand-in for GitHub, and the Update page
-OUT="$OUT" "$HERE/tests/ota.sh" || fail=1
-OUT="$OUT" bash "$HERE/tests/update-apply.sh" || fail=1
+# The upstream scripts model unsigned Banana releases and a password channel.
+# Folio uses the real packer, verifier, Update UI and file-backed Plus slots.
+python3 "$HERE/../tools/folio/test-ota-contract.py" || fail=1
 OUT="$OUT" bash "$HERE/tests/boot-guard.sh" || fail=1
 # home server sync (banana-sync) against a stand-in RomM and, when its source is here, the real Romhost
 OUT="$OUT" "$HERE/tests/sync.sh" || fail=1

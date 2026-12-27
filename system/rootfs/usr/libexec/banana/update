@@ -276,7 +276,8 @@ switch)
     ready
     to=${2:-$(other $SLOT)}
     [ "$to" = "$(other "$SLOT")" ] && [ -f "$BOOT/$to/folio-ready" ] || fail "no completed Folio update to switch to"
-    [ -f "$BOOT/$to/Image" ] || fail "slot $to holds no system"
+    [ -s "$BOOT/$to/Image" ] && [ "$(cat "$BOOT/$to/boot-confirm" 2>/dev/null)" = 1 ] &&
+        label_fits "$to" "$BOOT/$to" || fail "slot $to cannot confirm a safe boot"
     set_default $to
     status "switched $to"
     echo "the next boot runs slot $to"
@@ -480,13 +481,15 @@ check)
     }
     function done() {
         if (tag == "") return
-        if (tag !~ /^v0[.]9[.]0-folio[.][1-9][0-9]*$/ || tag != "v" ver ||
-            url != "https://github.com/" repo "/releases/download/" tag "/" pkg ||
-            sums != "https://github.com/" repo "/releases/download/" tag "/SHA256SUMS-" board ".txt") { tag=""; return }
+        if (board != "rgds-plus" || tag !~ /^v0[.]9[.]0-folio[.][1-9][0-9]*$/ ||
+            length(tag) > length("v0.9.0-folio.1234567")) { tag=""; return }
         if (draft == "true") { tag = ""; return }
         if (prerel == "true" && pre != "on") { skippedpre++; tag = ""; return }
         if (pkg == "") { if (other) wrong++; tag = ""; return }
         if (sums == "") { nosums++; tag = ""; return }
+        if (tag != "v" ver || pkg != "banana-" board "-" ver ".update.tar" ||
+            url != "https://github.com/" repo "/releases/download/" tag "/" pkg ||
+            sums != "https://github.com/" repo "/releases/download/" tag "/SHA256SUMS-" board ".txt") { tag=""; return }
         # on the beta channel a test version without a suffix is the first beta of it (0.5.0 = 0.5.0-beta.1, before
         # 0.5.0-beta.2): the first 0.5.0 beta was published as plain 0.5.0
         key = ver; if (chan == "beta" && prerel == "true" && index(ver, "-") == 0) key = ver "-beta.1"
@@ -538,6 +541,7 @@ download)
     # what an earlier download of another version left goes
     for f in "$PARTIAL"/*; do [ -e "$f" ] && [ "${f##*/}" != "$F" ] && rm -f "$f"; done
     T=$PARTIAL/$F
+    [ ! -L "$T" ] && [ ! -L "$UPDATES/$F" ] || dfail "invalid update path"
     [ -f "$UPDATES/$F" ] && T=$UPDATES/$F      # already here (a download that finished, or copied over): checked again
     have=$(size_of "$T"); have=${have:-0}
     [ "$TOTAL" -gt 0 ] && [ "$have" -gt "$TOTAL" ] && { rm -f "$T"; have=0; }
