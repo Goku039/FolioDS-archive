@@ -157,6 +157,14 @@ extern "C"
 		// picked in Settings, in the theme's own shade of it. Passing no name left the theme's own "accent" colour,
 		// which the handheld replaces with "accents.<name>" (Plaza drew cyan in the Studio and yellow on the card)
 		applyTheme("file:" + themeFile, cardAccent(), &why);
+		// Match main.cpp when switching between Folio and a multi-system theme.
+		// In particular, Recently played must be built after applying the DS filter.
+		if (lib->dsOnly != rnds::themeFiles.folioDS) {
+			lib->dsOnly = rnds::themeFiles.folioDS;
+			lib->scan();
+			keep = 0;
+			sys = 0;
+		}
 		lastLog.clear();
 		if (!why.empty()) lastLog += "theme: " + why + "\n";
 		if (!isLayoutTheme(themeFile))

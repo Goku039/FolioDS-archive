@@ -192,6 +192,19 @@ function png(w, h, rgb) {
     }
   }
 
+  // Changing theme rebuilds the visible collection. No stale GBA entries or
+  // indices from the previous theme, even when the editor asks to keep selection.
+  api.init(640, 480, 0);
+  const collectionIds = () => B.ccall("bt_systemIds", "string", [], []).trim().split("\n");
+  const beforeSwitch = collectionIds();
+  for (const name of ["folio-ds", "canvas"]) {
+    B.FS.writeFile("/switch.json", fs.readFileSync(path.join(ROOT, "system/rootfs/usr/share/banana/themes", name + ".json")));
+    api.load("/switch.json", 1);
+    const ids = collectionIds();
+    if (name === "folio-ds" && (!ids.includes("nds") || ids.includes("gba") || ids.length >= beforeSwitch.length))
+      fail("Folio must show just the DS collection and its shortcuts: " + ids);
+    if (name === "canvas" && ids.join() !== beforeSwitch.join()) fail("lost systems on leaving Folio: " + ids);
+  }
   // the live calls: a frame draws, a button moves the selection, a tap on the bottom screen is used
   api.init(640, 480, 0); api.host(76, 0, 0, 1, 0);
   B.FS.writeFile("/theme-live.json", fs.readFileSync(path.join(ROOT, "system/rootfs/usr/share/banana/themes/canvas.json")));
