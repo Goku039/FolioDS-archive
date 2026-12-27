@@ -121,7 +121,10 @@ void Settings::dsCenter(const std::string& value,float cx,float cy,float width,f
 {
 	auto ink = Color::hex(rgb);
 	float w = text(value,true,size,0,0,ink,false,0,true);
-	if(w>width) { size = std::max(21.f, std::floor(size*width/w)); w = text(value,true,size,0,0,ink,false,0,true); }
+	while(w>width && size>15) {
+		size=std::max(15.f,std::min(size-1,std::floor(size*width/w)));
+		w=text(value,true,size,0,0,ink,false,0,true);
+	}
 	if(w>width) textFit(value,true,size,cx-width/2,cy-size*.54f,width,ink,false);
 	else text(value,true,size,cx-w/2,cy-size*.54f,ink);
 }
@@ -202,7 +205,7 @@ Settings::Result Settings::dsPressGroups(Key k)
 	std::string to=g.rows[dsChild].dest;
 	if(to=="#message") {
 		std::string saved=getConfValue(data+"/folio-profile.conf","message","");
-		if(saved.size()<2 || saved.size()>28 || saved.front()!='|' || saved.back()!='|') saved="||";
+		if(saved.size()<2 || saved.size()>106 || rnds::utf8to32(saved).size()>28 || saved.front()!='|' || saved.back()!='|') saved="||";
 		startEntry(ENTRY_DS_MESSAGE,"Personal message","26 characters at most",LIST,saved.substr(1,saved.size()-2));
 		entryHelp="START saves. SELECT cancels. Save an empty message to clear it.";
 		return MOVED;
@@ -210,6 +213,11 @@ Settings::Result Settings::dsPressGroups(Key k)
 	if(to[0]=='#') { dsLoad(to=="#color"?1:2); return MOVED; }
 	if(to[0]=='@') {
 		for(int j=0;j<(int)items.size();++j) if(items[j].key==to.substr(1)) {
+			if(dsClassic() && to=="@ds_name") {
+				startEntry(ENTRY_DS_NAME,"User Name","10 characters at most",LIST,dsName());
+				return MOVED;
+			}
+			if(dsClassic() && to=="@language") { openLangPick(false); return MOVED; }
 			inGroups=false; sel=j; top=std::max(groupStart(groupOf(j)),j-2); armed=-1;
 			return items[j].kind==Item::PAGE || items[j].key=="language" ? press(Key::A) : MOVED;
 		}
@@ -344,6 +352,7 @@ void Settings::dsLoad(int mode)
 }
 Settings::Result Settings::dsPressEditor(Key k)
 {
+	if(dsClassic() && dsEdit==3 && dsTarget==7 && k==Key::X) { dsTarget=0; return MOVED; }
 	if(k==Key::B || k==Key::START) {
 		dsEdit=0;
 		return page==SETUP ? pressSetup(k) : MOVED;
@@ -431,9 +440,12 @@ Settings::Result Settings::dsPressEditor(Key k)
 Settings::Result Settings::dsTouchEditor(float x,float y)
 {
 	if(y>=420) {
+		if(dsClassic() && !((x>=80 && x<280)||(x>=360 && x<560))) return NONE;
 		if(page==SETUP && !dsClassic() && x>=220 && x<420) return dsPressEditor(Key::START);
 		return dsPressEditor(x<320?Key::B:Key::A);
 	}
+	if(dsEdit==3 && dsTarget==7 && dsClassic() && y>=7 && y<53 && x>=360 && x<560)
+		return dsPressEditor(Key::X);
 	if(dsEdit==3 && dsTarget<7 && std::abs(x-dsTargets[dsTarget][0])<=22 && std::abs(y-dsTargets[dsTarget][1])<=22) {
 		++dsTarget; return MOVED;
 	}
@@ -547,6 +559,11 @@ void Settings::dsDrawEditor()
 		p.rect(t[0]-17,t[1]-17,34,34,0xd02032);
 		p.rect(t[0]-11,t[1]-11,22,22,0xffffff);
 		p.rect(t[0]-3,t[1]-3,6,6,0xd02032);
+	} else if(dsClassic()) {
+		dsKey("X","Try again",360,7.5f,200);
+		p.rect(0,120,640,240,0xfafafa);
+		dsCenter("Touch check complete.",320,216,570,32);
+		dsCenter("Press X to try again.",320,254,570,32);
 	} else dsCenter("All seven targets reached.",320,240,580,36);
 	dsReveal();
 	if(page==SETUP && dsClassic()) firstPrompt();

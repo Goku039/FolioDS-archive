@@ -189,7 +189,7 @@ void Settings::dsHeader(const std::string& title,const std::string& subtitle,con
 	if(expanded) {
 		dsCenter("Y   Close",380,y+100,466,28,0xffffff);
 		helpText(copy,y+132,465,Color::hex(0xffffff));
-	} else wrapped(copy,30,130,408,497,2,Color::hex(0xffffff));
+	} else wrapped(copy,26,130,401,497,2,Color::hex(0xffffff));
 }
 
 void Settings::dsListDraw()

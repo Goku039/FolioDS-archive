@@ -48,7 +48,10 @@ def public_theme(tmp):
     path = pack/'folio-blue.json'
     t = json.loads(path.read_text())
     t['components']['paper'] = base['components']['paper']
-    t['screens']['home']['top'] = base['screens']['home']['top'] + t['screens']['home']['top'][-1:]
+    band = next(node for node in t['screens']['home']['top'] if 'children' in node)
+    t['screens']['home']['top'] = base['screens']['home']['top']
+    t['components']['status'] = base['components']['status']
+    t['components']['status']['children'].insert(1,band)
     t['vars'].update(base['vars'])
     path.write_text(json.dumps(t))
     (out/'README.txt').write_text(
@@ -102,6 +105,7 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=90)
         print(p.stdout)
         p.check_returncode()
+        return p.stdout
 
     try:
         capture(';'.join(f'splash start{n} {n}' for n in (0,260,520,740,980,1300,1800,2400)))
@@ -114,12 +118,37 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
                     f'shot {name}; press a; shot {name}Open; press b; shot {name}Back')
         capture('press start; press a; press a; shot lang; press b; press right; press a; shot screens')
         capture('press start; press right; press right; press a; press a; shot nickname')
-        capture('touch 1 164 230; shot rooms; press a; shot clean; touchdown 1 88 155; '
+        capture('shot touchHome; touch 1 164 230; shot touchPicto')
+        capture('press a; shot rooms; press a; shot clean; touchdown 1 88 155; '
                 'touchmove 1 443 285; touchup 1 450 301; shot ink; press a; shot sent')
-        capture('touch 1 468 238; shot update; press b; shot return')
-        capture('touch 1 320 350; wait 400; shot library; press y; shot star; press r; '
+        capture('press right; press a; shot update; press b; shot return')
+        capture('press down; press a; wait 400; shot library; press y; shot star; press r; '
                 'wait 400; shot favorites; press x; shot gameOptions')
+        for name,directions in [('alarm',''),('date','press up;'),('time','press right;')]:
+            capture('press start; press right; press a; '+directions+
+                    'press a; shot edit'+name+'; press b; shot back'+name)
+        profile='press start; press right; press right; press a; '
+        capture(profile+'press right; press a; shot message; '+'press a; '*14+
+                'shot line2; press start; shot msgBack')
+        capture(profile+'press right; press a; shot reloaded; press select; shot cancelled')
+        capture(profile+'press up; press a; press right; press right; shot red; '
+                'touch 1 325 440; shot gap; press a; press b; press b; shot redHome')
+        capture(profile+'press left; press a; shot editBirth')
         capture('row Recovery folio_check; shot recovery; row System folio_files; shot files; '
                 'press a; shot cards; press a; shot directory')
+        def same(a,b,side='bot'):
+            with Image.open(frames/f'ui-{a}-{side}.png') as x, Image.open(frames/f'ui-{b}-{side}.png') as y:
+                return x.tobytes()==y.tobytes()
+        assert same('screens','optionsOpen') is False
+        assert same('backalarm','clockOpen') and same('cancelled','msgBack')
+        assert same('red','gap'), 'Blank area confirmed the color'
+        assert not same('home','redHome','top'), 'Home ignored the saved favorite color'
+        assert not same('line2','message') and not same('message','reloaded')
+        assert '1'*14 in (root/'data/folio-profile.conf').read_text()
+        assert not same('home','library') and not same('home','update')
+        assert not same('rooms','clean') and not same('clean','ink')
+        assert not same('sent','clean','top')
+        assert same('touchPicto','rooms'), 'Touch did not enter PictoChat'
+        print('PASS native screen transitions and persisted profile')
     finally:
         sheets()

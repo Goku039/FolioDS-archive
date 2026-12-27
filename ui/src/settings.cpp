@@ -4272,6 +4272,7 @@ namespace banana
 
 	Settings::Result Settings::pressKeyboard(Key k)
 	{
+		if(dsClassic() && (entry==ENTRY_DS_MESSAGE || entry==ENTRY_DS_NAME)) return firstPress(k);
 		int d = k == Key::LEFT || k == Key::UP ? -1 : 1;
 		switch (k)
 		{
@@ -4346,6 +4347,7 @@ namespace banana
 
 	Settings::Result Settings::touchKeyboard(float cx, float cy)
 	{
+		if(dsClassic() && (entry==ENTRY_DS_MESSAGE || entry==ENTRY_DS_NAME)) return firstTouch(downX,downY);
 		(void)cx; (void)cy;
 		if (downY >= 418 && downY <= (dsClassic()?474:466)) return pressKeyboard(chipAt(keyboardChips(), downX));
 		int row = (int)std::floor((downY - KY) / KROW);
@@ -4746,6 +4748,17 @@ namespace banana
 
 	void Settings::renderKeyboard()
 	{
+		if(dsClassic() && (entry==ENTRY_DS_MESSAGE || entry==ENTRY_DS_NAME)) {
+			const bool personal=entry==ENTRY_DS_MESSAGE;
+			beginScreen(0);
+			dsBackground(false);
+			if(drawFolioClock) drawFolioClock();
+			dsHeader("User",personal?"Message":"User Name",
+				message.empty()?(personal?"Enter a personal message.":"Enter your nickname."):message,false);
+			be->endScreen();
+			beginScreen(1); dsBackground(); firstKeyboard(); dsReveal(); be->endScreen();
+			return;
+		}
 		if (dsClassic()) {
 			const bool secret=entry==ENTRY_WIFI || entry==ENTRY_RA_PASS || entry==ENTRY_SS_PASS ||
 				entry==ENTRY_IGDB_SECRET || entry==ENTRY_SMB_PASS || entry==ENTRY_HS_CODE ||
@@ -8533,6 +8546,10 @@ namespace banana
 		// (a server's address, a start folder, a password: up to 255)
 		entryMax = e == ENTRY_DS_MESSAGE ? 26 : e == ENTRY_DS_NAME ? 10 : e == ENTRY_FOLDER || e == ENTRY_RENAME ? 765 : e == ENTRY_SERVER || e == ENTRY_HS_URL ? 255 : e == ENTRY_HS_PORT ? 5 : 63;
 		pw = start;
+		if(dsClassic() && (entry==ENTRY_DS_MESSAGE || entry==ENTRY_DS_NAME)) {
+			dsFirst=FirstRun{};
+			dsFirst.name=pw;
+		}
 		layer = 0; krow = 1; kcol = 0;
 		message.clear();
 		page = KEYBOARD;
@@ -8798,8 +8815,9 @@ namespace banana
 		case ENTRY_DS_NAME:
 		{
 			std::string v = trim(pw);
-			if (v.size() > 10) { message = "The DS takes 10 characters at most; this one has " + std::to_string(v.size()) + "."; return MOVED; }
+			if (rnds::utf8to32(v).size() > 10) { message = "Enter at most 10 characters."; return MOVED; }
 			setDsName(v);
+			if(dsName()!=v) { message="Could not save the name. Check TF1."; return MOVED; }
 			pw.clear();
 			page = entryBack;
 			message.clear();

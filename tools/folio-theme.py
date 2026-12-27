@@ -51,7 +51,7 @@ def original_home(theme, original, root):
             cells += [dict(icon, x=19, y=17, w=80, h=80, fit="pixelContain",
                            src="=nds.hasResume?either(nds.resumeLabel,nds.resumeArt,nds.icon):nds.icon",
                            opacity="=nds.hasResume?1:0.28"),
-                      dict(caption("=nds.hasResume?nds.resumeTitle:'There is no DS Card'", 120, 12, 344, 49, 36),
+                      dict(caption("=nds.hasResume?nds.resumeTitle:'There is no DS Card'", 117, 12, 350, 49, 30),
                            color="=nds.hasResume?'#242424':'#838383'"),
                       dict(caption("=nds.hasResume?'Continue':'inserted.'", 120, 60, 344, 40, 32),
                            color="=nds.hasResume?'#242424':'#838383'")]
@@ -242,7 +242,20 @@ def convert(original, color):
     palette = ("62849b b84b00 f31217 f386fc ff9100 f2c400 9bdf00 00c900 "
                "009c3b 00a993 00aeef 0058ed 070992 8d10ca d518dc f91b85")
     theme["vars"]["profileInk"] = "=pick(num(folioColor)," + ",".join("'#" + c + "'" for c in palette.split()) + ")"
-    top.append(dict(x=0, y=0, w=7.5, h=37.5, visible="=folioColor!=''", fill="=profileInk"))
+    # Draw behind the status graphics, including the owner, time and battery.
+    # Leave an unconfigured profile on its theme's original header.
+    def status_foreground(node):
+        if "text" in node:
+            return True
+        return ("src" in node and isinstance(node.get("w"), (float, int))
+                and node["w"] < 640 and isinstance(node.get("y"), (float, int))
+                and node["y"] < 37.5)
+
+    first = next((i for i, node in enumerate(top[:9]) if status_foreground(node)), 8)
+    band = [dict(x=0, y=0, w=640, h=37.5, fill="=profileInk")]
+    band.extend(dict(x=0, y=2.5*i, w=640, h=2.5, fill="#ffffff", opacity=(12-i)*.027)
+                for i in range(12))
+    top.insert(first, dict(x=0, y=0, w=640, h=37.5, visible="=folioColor!=''", children=band))
     theme["screens"]["home"]["top"] = top
     theme["components"]["paper"]["children"] = original["screens"]["home"]["bottom"][:2]
     theme["screens"]["home"]["bottom"] = original_home(theme, original, root)

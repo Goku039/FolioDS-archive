@@ -77,6 +77,10 @@ void Settings::firstSaved(const std::string& label)
 Settings::Result Settings::firstType()
 {
 	if(dsFirst.row==5) {
+		if(page==KEYBOARD) {
+			pw=dsFirst.name;
+			return finishEntry();
+		}
 		auto name=trim(dsFirst.name);
 		auto letters=firstLetters(name);
 		if(letters.empty() || letters.size()>10) { dsFirst.error="Enter 1 to 10 characters."; return MOVED; }
@@ -99,7 +103,7 @@ Settings::Result Settings::firstType()
 	case Erase: return firstPress(Key::B);
 	case Space: return firstPress(Key::Y);
 	case Character:
-		if(firstLetters(dsFirst.name).size()>=10) return NONE;
+		if(firstLetters(dsFirst.name).size()>=(page==KEYBOARD?entryMax:10)) return NONE;
 		dsFirst.name+=key.label;
 		dsFirst.shift=false;
 		break;
@@ -113,7 +117,7 @@ Settings::Result Settings::firstPress(Key k)
 	if(k==Key::NONE) return NONE;
 	if(!dsFirst.error.empty()) { dsFirst.error.clear(); return MOVED; }
 	if(!dsFirst.saved.empty()) return NONE;
-	Slide sl=slides[wsel];
+	const Slide sl=page==KEYBOARD ? SL_NAME : slides[wsel];
 	if(sl==SL_LANG) {
 		if(dsFirst.askLanguage) {
 			if(k==Key::LEFT || k==Key::RIGHT) { dsFirst.yes=k==Key::RIGHT; return MOVED; }
@@ -157,9 +161,13 @@ Settings::Result Settings::firstPress(Key k)
 		return wizardBoot && !sync ? POWEROFF : CLOSED;
 	}
 	if(sl==SL_NAME) {
+		if(page==KEYBOARD && k==Key::SELECT) {
+			page=entryBack; pw.clear(); message.clear(); return MOVED;
+		}
 		if(k==Key::B) {
 			auto letters=firstLetters(dsFirst.name);
 			if(!letters.empty()) dsFirst.name.resize(dsFirst.name.size()-letters.back().size());
+			else if(page==KEYBOARD) return firstPress(Key::SELECT);
 			else if(!wizardBoot) { setupGo(0); }
 			return MOVED;
 		}
@@ -170,9 +178,10 @@ Settings::Result Settings::firstPress(Key k)
 			if(dsFirst.saved.empty()) { dsFirst.row=row; dsFirst.col=col; }
 			return result;
 		}
-		if(k==Key::A) return firstType();
+		if(k==Key::A) return page==KEYBOARD && dsFirst.row==5 && dsFirst.col==1 ?
+			firstPress(Key::SELECT) : firstType();
 		if(k==Key::Y) {
-			if(firstLetters(dsFirst.name).size()>=10) return NONE;
+			if(firstLetters(dsFirst.name).size()>=(page==KEYBOARD?entryMax:10)) return NONE;
 			dsFirst.name+=" "; return MOVED;
 		}
 		if(k==Key::X) { dsFirst.shift=!dsFirst.shift; return MOVED; }
@@ -180,6 +189,7 @@ Settings::Result Settings::firstPress(Key k)
 		int v=k==Key::UP?-1:k==Key::DOWN?1:0, h=k==Key::LEFT?-1:k==Key::RIGHT?1:0;
 		if(!v && !h) return NONE;
 		if(dsFirst.row==5) {
+			if(h && page==KEYBOARD) { dsFirst.col=h<0; return MOVED; }
 			if(!v) return NONE;
 			dsFirst.row=v>0?0:4; dsFirst.col=0;
 		} else if(dsFirst.col==-1 && v) {
@@ -207,7 +217,7 @@ Settings::Result Settings::firstPress(Key k)
 Settings::Result Settings::firstTouch(float x,float y)
 {
 	if(!dsFirst.error.empty() || !dsFirst.saved.empty()) return firstPress(Key::A);
-	auto sl=slides[wsel];
+	auto sl=page==KEYBOARD ? SL_NAME : slides[wsel];
 	if(sl==SL_WELCOME) return firstPress(Key::A);
 	if(sl==SL_LANG) {
 		if(dsFirst.askLanguage) {
@@ -233,6 +243,7 @@ Settings::Result Settings::firstTouch(float x,float y)
 	if(sl==SL_DONE) return NONE;
 	if(sl!=SL_NAME) return dsTouchEditor(x,y);
 	x/=2.5f; y/=2.5f;
+	if(page==KEYBOARD && y>=143 && y<160 && x>=40 && x<140) return firstPress(Key::SELECT);
 	if(y>=143 && y<160 && x>=140 && x<240) return firstPress(Key::START);
 	if(y<63 || y>=143) return NONE;
 	int row=(int(y)-63)/16;
@@ -309,18 +320,20 @@ void Settings::firstKeyboard()
 {
 	folio::Paper dot{*be,2.5f*s};
 	auto letters=firstLetters(dsFirst.name);
-	for(int i=0;i<10;++i) {
-		int x=48+16*i;
-		dot.rect(x,31,16,17,0x555555);
-		dot.rect(x+1,32,14,15,0x292929);
-		if(i<(int)letters.size()) dsCenter(letters[i],(x+8)*2.5f,99,34,31,0xffffff);
+	const bool two=page==KEYBOARD && entry==ENTRY_DS_MESSAGE;
+	const int left=two?24:48;
+	for(int i=0;i<(two?26:10);++i) {
+		int x=left+16*(i%13), dy=two?(i/13*16-7):0;
+		dot.rect(x,31+dy,16,17,0x555555);
+		dot.rect(x+1,32+dy,14,15,0x292929);
+		if(i<(int)letters.size()) dsCenter(letters[i],(x+8)*2.5f,99+dy*2.5f,34,31,0xffffff);
 		else if(i==(int)letters.size()) {
-			dot.rect(x,31,16,17,0xffffff);
-			dot.rect(x+1,32,14,15,0xe96800);
+			dot.rect(x,31+dy,16,17,0xffffff);
+			dot.rect(x+1,32+dy,14,15,0xe96800);
 		}
 	}
-	for(int j=1;j<=8;++j) for(int x:{48-j*2,207+j*2})
-		dot.rect(x,31,1,17,(86+18*j)*0x010101);
+	for(int j=1;j<=8;++j) for(int x:{left-j*2,255-left+j*2})
+		dot.rect(x,two?24:31,1,two?33:17,(86+18*j)*0x010101);
 	dot.rect(40,63,200,81,0x555555);
 	dot.rect(41,64,198,79,0xfafafa);
 	auto focus=[&](int x,int y,int w) {
@@ -340,14 +353,15 @@ void Settings::firstKeyboard()
 			bool small=key.action==Space || key.action==Shift || key.action==Caps;
 			bool active=(key.action==Caps && dsFirst.caps)||(key.action==Shift && dsFirst.shift);
 			dot.rect(key.x+1,y+1,key.w-1,15,active?dsTint():key.action==Character?0xeeeeee:0xcccccc);
-			dsCenter(key.label,(key.x+key.w*.5f)*2.5f,(y+8)*2.5f,2.5f*key.w-3,small?18:30,active?0xffffff:0x202020);
+			dsCenter(key.label,(key.x+key.w*.5f)*2.5f,(y+8)*2.5f,2.5f*key.w-3,small?16:30,active?0xffffff:0x202020);
 			if(dsFirst.row==row && dsFirst.col==i) focus(key.x,y,key.w);
 		}
 	}
 	dot.rect(40,143,200,17,0x333333);
-	dot.rect(41,144,98,15,0xcdcdcd);
-	bool valid=!trim(dsFirst.name).empty() && letters.size()<=10;
-	dot.rect(141,144,98,15,dsFirst.row==5?dsTint():0xcdcdcd);
+	dot.rect(41,144,98,15,page==KEYBOARD && dsFirst.row==5 && dsFirst.col==1?dsTint():0xcdcdcd);
+	if(page==KEYBOARD) dsCenter("Cancel",225,379,234,32);
+	bool valid=page==KEYBOARD || (!trim(dsFirst.name).empty() && letters.size()<=10);
+	dot.rect(141,144,98,15,dsFirst.row==5 && !dsFirst.col?dsTint():0xcdcdcd);
 	if(valid) dsCenter("Confirm",475,379,234,32);
 	dsKey("B","Erase",80,430,200);
 	dsKey("A","Input",360,430,200);
@@ -372,7 +386,9 @@ void Settings::firstPrompt()
 		if(j>=4 && j<h-4) dot.rect(28+cut,top+j,200-cut*2,1,j%2?0x262626:0x202020);
 	}
 	auto line=[&](const std::string& value,int offset) {
-		textFit(value,true,31,103,(top+offset)*2.5f,436,Color::hex(0xffffff),false);
+		int size=31;
+		while(size>16 && text(value,true,size,0,0,Color(),false,0,true)>438) --size;
+		text(value,true,size,101,(top+offset)*2.5f+(31-size)*.5f,Color::hex(0xffffff));
 	};
 	if(!dsFirst.error.empty() || !dsFirst.saved.empty()) {
 		dsCenter(dsFirst.error.empty()?dsFirst.saved:dsFirst.error,320,(top+33)*2.5f,468,31,0xffffff);
