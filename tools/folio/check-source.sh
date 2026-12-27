@@ -34,6 +34,7 @@ for test in settings input playtime away wav sd2-race gamesync sound-reload; do
 done
 run make -s -C ui -j2 CXXFLAGS=-O1 host
 run python3 tools/folio/test-visual-path.py
+run python3 ui/tests/folio.py
 run python3 tools/folio/test-game-options.py ui/banana-ui
 if [[ $# == 2 ]]; then
     run python3 tools/folio/test-launcher.py ui/banana-ui "$1" "$2"
@@ -41,7 +42,7 @@ elif [[ $# != 0 ]]; then
     echo 'Expected both an extracted root and generated theme.' >&2
     exit 2
 else
-    echo 'SKIP real theme and first-run suite (needs staged root and generated Classic theme)'
+    echo 'SKIP private theme verification (needs staged root and generated Classic theme)'
 fi
 echo 'Separate checks required for ARM image, virtual games, updates and physical device.'
 exit "$fail"

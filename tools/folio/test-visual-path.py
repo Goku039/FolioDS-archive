@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import struct
 import subprocess
+import sys
 import tempfile
 import zlib
 
@@ -94,3 +95,12 @@ with tempfile.TemporaryDirectory(prefix="folio-render-") as tmp:
     game.unlink()
     assert 'press x: unused' in run('press x')
     print('PASS system star, last played and missing title')
+    # Give the setup suite the real language files and fonts in a mock root.
+    # Artwork is still synthetic. Visually checking the private pack is separate.
+    root = folder/'root'
+    share = root/'usr/share'
+    share.mkdir(parents=True)
+    (share/'banana').symlink_to(ui/'assets',target_is_directory=True)
+    (root/'etc').symlink_to(repo/'system/rootfs/etc',target_is_directory=True)
+    subprocess.run([sys.executable, repo/'tools/folio/test-first-run.py', ui/'banana-ui',
+                    root, folder/'test.json', folder/'setup'], check=True, env=env, timeout=100)

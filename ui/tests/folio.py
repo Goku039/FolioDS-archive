@@ -33,10 +33,11 @@ def check(folder):
 
     # Folio adds a renderer only. Touch and the pad open the same sections,
     # and backing out of a nested emulator page returns to its parent.
-    run("press start; shot groups; press a; shot ds; press up; press a; shot emus; "
-        "press a; shot first; press b; press down; press a; shot second; "
-        "press b; press b; press b; shot back; press b; frame")
-    run("frame; touch 1 320 445; frame; touch 1 100 150; shot tapped")
+    # The fallback theme has a second four-tile tab and two-column submenus.
+    run("press start; press r; shot groups; press a; shot ds; press right; press a; shot first; "
+        "press b; shot emus; press down; press a; shot second; "
+        "press b; press b; press b; press b; shot back; press b; frame")
+    run("frame; touch 1 320 445; frame; touch 1 490 30; frame; touch 1 140 360; shot tapped")
 
     def image(name, side="bot"):
         return (folder / f"{name}-{side}.png").read_bytes()
@@ -46,9 +47,13 @@ def check(folder):
         assert image("ds", side) == image("tapped", side)
         assert image("first", side) != image("second", side)
         assert image("emus", side) != image("ds", side)
-    run("press start; " + "; ".join(f"shot tab{i}; press right" for i in range(6)) + "; shot wrap")
-    assert len({image(f"tab{i}") for i in range(6)}) == 6
-    assert image("tab0") == image("wrap")
+    run("press start; " + "; ".join(f"shot tab{i}; press right" for i in range(4)) +
+        "; shot edge; press r; " + "; ".join(f"shot tab{i}; press left" for i in range(4)) +
+        "; shot otherEdge; press l; shot restored")
+    assert len({image(f"tab{i}") for i in range(8)}) == 8
+    assert image("tab3") == image("edge")
+    assert image("tab7") == image("otherEdge")
+    assert image("tab0") == image("restored")
     run("splash start 0; splash flash 470; splash end 970")
     assert image("start") != image("end")
     assert image("flash", "top") != image("end", "top")
@@ -71,7 +76,7 @@ def check(folder):
     assert "not on the shelf" in run("homeid gba", status=2)
     assert "homeid gba: tile" in run("homeid gba", THEMES / "canvas.json")
     assert "shelf 0, 0 games" in run("search Orchard; press start")
-    log = run("search Puzzle; press start; press b; press y; press a; wait 1400; frame")
+    log = run("search Puzzle; press start; press b; press x; wait 1400; frame")
     assert "shelf 0, 1 games" in log and "Banana Kart DS.nds (system nds)" in log, log
     log = run("press down; press a; press a; wait 1400; frame")
     assert "Peel Quest.nds (system nds)" in log, log
@@ -93,20 +98,21 @@ def check(folder):
     pins = data / "favorite-systems.txt"
     pins.write_text("snes\ngba\n")
     favorites = data / "favorites.txt"
-    run("press y; press y; frame")
+    # Y on Home is a system pin. Enter the library before starring a game.
+    run("press a; press y; frame")
     assert pins.read_text() == "snes\ngba\n"
     assert "gba/Orchard Tactics.gba" in favorites.read_text()
     assert "nds/Banana Kart DS.nds" in favorites.read_text()
     saved = favorites.read_bytes()
     favorites.rename(data / "favorites.keep")
     favorites.symlink_to(favorites.name)
-    log = run("press y; press y; frame")
+    log = run("press a; press y; frame")
     assert "disabling writes" in log and favorites.is_symlink(), log
     favorites.unlink()
     (data / "favorites.keep").rename(favorites)
     # A full or unavailable destination must roll back the on-screen star.
     (data / "favorites.txt.new").mkdir()
-    log = run("press y; wait 1000; frame; wait 1000; shot before; press y; wait 1000; shot after")
+    log = run("press a; wait 1000; frame; wait 1000; shot before; press y; wait 1000; shot after")
     assert "favorite unchanged" in log and favorites.read_bytes() == saved, log
     assert image("before") == image("after")
     (data / "favorites.txt.new").rmdir()
@@ -116,7 +122,7 @@ def check(folder):
     assert "view 1" in log and "launch 0:" not in log, log
     # Empty collections and a fresh card must remain navigable.
     (folder / "roms/nds").rename(folder / "held")
-    log = run("press l; press a; press b; press r; press a; press b; press y; press a; frame")
+    log = run("press l; press a; press b; press r; press a; press b; press up; press a; press a; frame")
     assert log.count("press a: unused, view 1") == 3, log
 
 
