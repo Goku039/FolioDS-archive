@@ -182,7 +182,9 @@ void Settings::dsHeader(const std::string& title,const std::string& subtitle,con
 		                group==0 ? (dsEdit==7?1:0) : group==2 ? dsEdit : dsEdit==6 ? 0 : dsEdit==4 ? 1 : 2;
 		const std::string id=std::to_string(group);
 		dsArt("help",0,280,640,120);
-		dsArt("help-"+id,0,320,640,160);
+		dsArt("badge-"+id,0,320,120,120);
+		dsPanel(120,320,520,40);
+		textFit(dsGroups[group].label,true,32,130,323,492,Color::hex(0x222222),false);
 		p.rect(0,360,640,120,0xffffff);
 		dsArt("child-"+id+"-"+std::to_string(leaf),0,360,120,120);
 		dsPanel(120,360,520,40);

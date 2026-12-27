@@ -215,6 +215,12 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
         def same(a,b,side='bot'):
             with Image.open(frames/f'ui-{a}-{side}.png') as x, Image.open(frames/f'ui-{b}-{side}.png') as y:
                 return x.tobytes()==y.tobytes()
+        # The middle title strip must show the parent, not a second "Settings".
+        def parent_strip(name):
+            with Image.open(frames/f'ui-{name}-top.png') as x:
+                return x.crop(tuple(round(i*x.width/640) for i in (125,322,350,356))).tobytes()
+        assert parent_strip('nickname') == parent_strip('message')
+        assert len({parent_strip(n) for n in ('nickname','alarmX','manual')}) == 3
         for mode in ('left','right','expand','reveal'):
             assert not same(mode+'45',mode+'135'), mode
             assert same(mode+'225','after'+mode), mode
