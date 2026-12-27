@@ -165,6 +165,7 @@ extern "C"
 			return lastLog.c_str();
 		}
 		ui.reset(new LayoutMenu(lib.get(), be.get(), themeFile, H / 480.0f, std::string(ASSETS) + "/fonts", std::string(BANANA) + "/fonts"));
+		ui->loadProfile(DATA);
 		be->invalidate();
 		if (sys < 0 || sys >= lib->systemCount()) sys = 0;
 		if (keep && view != (int)rnds::UI::HOME)

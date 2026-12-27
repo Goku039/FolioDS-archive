@@ -42,14 +42,13 @@ jobs:
           fi
           magick -version
       # banana-fetch's 7z and RAR checks: the official 7zz (Ubuntu's 7zip has no RAR), the version the image builds
-      - name: Cache CI host tools (7zz, libsmb2, Buildroot)
+      - name: Cache CI host tools (7zz, libsmb2)
         id: ci-tools-cache
         uses: actions/cache@v5
         with:
           path: |
             /tmp/ci-tools
-            /tmp/br
-          key: ci-tools-v1-7z2603-libsmb2-6.2-br-2026.02.3
+          key: ci-tools-v2-7z2603-libsmb2-6.2
       - name: 7-Zip
         run: |
           if [ ! -x /tmp/ci-tools/bin/7zz ]; then
@@ -78,35 +77,99 @@ jobs:
           pkg-config --modversion libsmb2
       - name: banana-ui and its helpers (headless test, both panel sizes; Files' servers; archives, the session, the runner)
         run: make test
-      # the runner's Chrome and Firefox load the page; the wasm engine is the committed one (no Emscripten here):
-      # engine.test.js compares its pictures with banana-ui's and warns when it was built from other sources
-      - name: Theme Studio (expressions, the browser's engine against banana-ui, the preview server, Chrome, Firefox, the schema)
+
+  studio:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # tools/systems-history.sh --check reads every earlier systems.conf from git
+      - name: Packages
+        run: sudo apt-get update && sudo apt-get install -y libfreetype-dev libdrm-dev libasound2-dev zlib1g-dev imagemagick g++-aarch64-linux-gnu libcurl4-openssl-dev libssh2-1-dev libssl-dev cmake shellcheck python3-jsonschema python3-cryptography
+      # ui/tests/scrape-test.sh and ui/tests/run.sh read a picture to raw rgb with ImageMagick 7's `magick`. Ubuntu
+      # 24.04's `imagemagick` package is ImageMagick 6, which has no `magick` binary: the probe raises
+      # FileNotFoundError and `make test` fails before any later step runs (main has been red since 2026-11-24).
+      # Both probes are `magick <picture> [-resize 1x1!] -depth 8 rgb:-`, which IM6's `convert` takes the same way,
+      # so a shim runs the very same probes: no test is skipped, edited or weakened.
+      - name: ImageMagick (the tests' `magick`)
+        run: |
+          if ! command -v magick >/dev/null; then
+            command -v convert >/dev/null || { echo "neither magick nor convert is installed"; exit 1; }
+            printf '%s\n' '#!/bin/sh' 'exec convert "$@"' | sudo tee /usr/local/bin/magick >/dev/null
+            sudo chmod 755 /usr/local/bin/magick
+          fi
+          magick -version
+      - name: Build the browser renderer from this checkout
+        run: |
+          git clone --depth 1 --branch 4.0.20 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install 4.0.20
+          "$RUNNER_TEMP/emsdk/emsdk" activate 4.0.20
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          sh tools/theme-studio/wasm/build.sh
+      - name: Compare native and browser previews and test the editor
         run: make theme-studio
+      - uses: actions/upload-artifact@v6
+        with:
+          name: folio-theme-studio
+          path: tools/theme-studio/
+          if-no-files-found: error
+
+  platform:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # tools/systems-history.sh --check reads every earlier systems.conf from git
+      - name: Packages
+        run: sudo apt-get update && sudo apt-get install -y libfreetype-dev libdrm-dev libasound2-dev zlib1g-dev imagemagick g++-aarch64-linux-gnu libcurl4-openssl-dev libssh2-1-dev libssl-dev cmake shellcheck python3-jsonschema python3-cryptography
+      # ui/tests/scrape-test.sh and ui/tests/run.sh read a picture to raw rgb with ImageMagick 7's `magick`. Ubuntu
+      # 24.04's `imagemagick` package is ImageMagick 6, which has no `magick` binary: the probe raises
+      # FileNotFoundError and `make test` fails before any later step runs (main has been red since 2026-11-24).
+      # Both probes are `magick <picture> [-resize 1x1!] -depth 8 rgb:-`, which IM6's `convert` takes the same way,
+      # so a shim runs the very same probes: no test is skipped, edited or weakened.
+      - name: ImageMagick (the tests' `magick`)
+        run: |
+          if ! command -v magick >/dev/null; then
+            command -v convert >/dev/null || { echo "neither magick nor convert is installed"; exit 1; }
+            printf '%s\n' '#!/bin/sh' 'exec convert "$@"' | sudo tee /usr/local/bin/magick >/dev/null
+            sudo chmod 755 /usr/local/bin/magick
+          fi
+          magick -version
       - name: banana-ui with ALSA
+        if: ${{ !cancelled() }}
         run: |
           make -j"$(nproc)" -C ui banana-ui tests/sound-reload-test
           timeout 15s ui/tests/sound-reload-test
       - name: bananad (native and aarch64)
+        if: ${{ !cancelled() }}
         run: |
           make -C system/bananad CFLAGS="-O2 -Werror"
           make -C system/bananad clean
           make -C system/bananad CC=aarch64-linux-gnu-gcc CFLAGS="-O2 -Werror"
       - name: Sleep (bananad against a made-up /sys in its own namespaces)
+        if: ${{ !cancelled() }}
         run: sudo system/bananad/tests/sleep-test.sh
       - name: Stick calibration (the runtime axis maths, host C99)
+        if: ${{ !cancelled() }}
         run: cc -std=c99 -Wall -Wextra -Werror -O2 buildroot/board/rgds/kernel/stick-cal-test.c -o /tmp/stick-cal-test && /tmp/stick-cal-test
       - name: DS launchers (run-drastic's drastic.cfg changes, nds-saves, against a made-up card)
+        if: ${{ !cancelled() }}
         # (as root: run-port's mounts for a port on the second card, in a namespace of their own)
         run: sudo sh system/tests/launchers-test.sh
       - name: Crash records (ramoops in both device trees, boot-log's copy of pstore against made-up files)
+        if: ${{ !cancelled() }}
         run: sh system/tests/pstore-test.sh
       - name: Build stamp (post-build.sh records the build id a build names itself, against a made-up target)
+        if: ${{ !cancelled() }}
         run: sh system/tests/post-build-test.sh
       - name: Artifacts (the executable bits of what a build made, against made-up images and a 7-Zip stand-in)
+        if: ${{ !cancelled() }}
         run: sh system/tests/artifact-exec-test.sh
       - name: The universal card (every package both handhelds' defconfigs turn on is in banana_universal_defconfig)
+        if: ${{ !cancelled() }}
         run: sh system/tests/universal-defconfig-test.sh
       - name: Shell scripts parse
+        if: ${{ !cancelled() }}
         run: for f in system/rootfs/etc/init.d/* system/rootfs/usr/bin/* system/rootfs/usr/libexec/banana/* system/rootfs/etc/banana/sleep.d/* buildroot/board/rgds/*.sh tools/*.sh; do [ -f "$f" ] || continue; case "$(head -n 1 "$f")" in '#!'*python*) continue;; esac; sh -n "$f" || exit 1; done
       # past parsing: what ShellCheck calls a warning or an error in the same scripts, read as dash (the nearest it
       # has to the image's busybox ash: local and -nt are fine there). Left out, the scripts' own idioms: word
@@ -114,8 +177,10 @@ jobs:
       # "|| exit" (SC2164), local x=$(...) (SC2155), "G= START=" (SC1007), a literal ~ or ? to compare with
       # (SC2088, SC2125), MODE=test (SC2209)
       - name: Windows GPT refresh and card recovery
+        if: ${{ !cancelled() }}
         run: python3 -I system/tests/gpt-test.py
       - name: Shell scripts (ShellCheck's warnings)
+        if: ${{ !cancelled() }}
         run: |
           shellcheck --version
           for f in system/rootfs/etc/init.d/* system/rootfs/usr/bin/* system/rootfs/usr/libexec/banana/* system/rootfs/etc/banana/sleep.d/* buildroot/board/rgds/*.sh tools/*.sh; do
@@ -126,6 +191,7 @@ jobs:
       # the Store reads the catalogue and the theme editors the schema: neither may stop being JSON (the themes
       # themselves aren't read this way: they may hold comments)
       - name: The Store's catalogue and the theme schema are JSON
+        if: ${{ !cancelled() }}
         run: |
           for f in store/catalog.json docs/theme.schema.json; do
             python3 -c 'import json, sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$f" || { echo "$f isn't valid JSON"; exit 1; }
@@ -133,11 +199,18 @@ jobs:
       # a version_match that reads a fixed number of segments cuts a version short, and the Store then refuses the
       # package ("Wrong version inside", #531): the catalog's patterns must read a whole version
       - name: The Store's catalogue (every version_match reads a whole version)
+        if: ${{ !cancelled() }}
         run: python3 -I store/check-catalog.py
       # docs/COMPANIONS.md asks for this of every new definition; the image's own are held to it here
       - name: Game companions (every definition the image ships, against its schema)
+        if: ${{ !cancelled() }}
         run: python3 -I tools/companions/validate.py -q
+      - uses: actions/cache@v5
+        with:
+          path: /tmp/br
+          key: ci-buildroot-2026.02.3
       - name: Buildroot defconfigs keep every option
+        if: ${{ !cancelled() }}
         run: |
           if [ ! -f /tmp/br/Makefile ]; then
             git clone --depth 1 --branch 2026.02.3 https://github.com/buildroot/buildroot /tmp/br
@@ -151,7 +224,7 @@ jobs:
 
   image:
     if: github.event_name == 'workflow_dispatch' && inputs.image
-    needs: checks
+    needs: [checks, studio, platform]
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     strategy:
