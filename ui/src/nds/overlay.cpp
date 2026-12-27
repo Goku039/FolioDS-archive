@@ -157,25 +157,24 @@ namespace banana::nds
 		pic.w = O + S;
 		pic.h = bottom ? O + S + D : S + std::max(O, D);
 		pic.px.assign((size_t)pic.w * pic.h * 4, 0);
-		const Color cream(236 / 255.0f, 228 / 255.0f, 210 / 255.0f, 1), ink = Color::hex(0x1c1b21);
-		int ox, oy;
-		// the plate: the theme's accent, a cream lip, a drop under it; see-through so the game shows under the corner
-		Color plate = Color::hex(rnds::accent.base, 0.75f);
-		Color edge = cream;
-		edge.a = 0.86f;
-		Bitmap b = box(S, S, 10 * k, plate, std::max(1.0f, std::round(3 * k)), edge, &ox, &oy,
-			{ rnds::Shadow{ 0, (float)D, 0, Color(12 / 255.0f, 11 / 255.0f, 15 / 255.0f, 0.6f), false } });
-		rnds::blit(pic, b, plateX - ox, plateY - oy);
-		// the glyph: two pages, the front one with three lines (the companion's pages)
-		Color back = ink;
-		back.a = 0.9f;
-		rnds::blit(pic, box((int)std::lround(18 * k), (int)std::lround(22 * k), 0, back), plateX + (int)std::lround(12 * k), plateY + (int)std::lround(10 * k));
-		Color page = cream;
-		page.a = 0.94f;
-		rnds::blit(pic, box((int)std::lround(18 * k), (int)std::lround(22 * k), 0, page), plateX + (int)std::lround(16 * k), plateY + (int)std::lround(14 * k));
-		for (int i = 0; i < 3; i++)
-			rnds::blit(pic, box((int)std::lround(12 * k), std::max(1, (int)std::lround(2 * k)), 0, ink),
-				plateX + (int)std::lround(19 * k), plateY + (int)std::lround((19 + 5 * i) * k));
+		const Color cream=Color::hex(0xffffff);
+		static const char* const rows[]={
+			#include "folio_icon.inc"
+		};
+		// Snap each shared edge once, including at non-integer display scales.
+		for(int y=0;y<20;++y) for(int x=0;x<20;++x) {
+			const char code=rows[y][x];
+			if(code=='.') continue;
+			uint32_t color=code=='#'?0x20283b:code=='W'?0xffffff:code=='S'?0x96afc3:
+				code=='B'?0x315887:code=='L'?0x84d9ed:0xffdc35;
+			for(int j=y*S/20;j<(y+1)*S/20;++j) for(int i=x*S/20;i<(x+1)*S/20;++i) {
+				size_t offset=((plateY+j)*pic.w+plateX+i)*4;
+				pic.px[offset]=color>>16;
+				pic.px[offset+1]=(color>>8)&255;
+				pic.px[offset+2]=color&255;
+				pic.px[offset+3]=255;
+			}
+		}
 		// the badge: a red dot with the count over the plate's inner corner
 		if (badge > 0)
 		{

@@ -80,6 +80,7 @@ namespace banana
 
 		Settings* ui;
 		bool sync = false;
+		bool fromSystem = false;
 		Sub sub = FOLDER;
 		int sel[SUBS] = {}, top[SUBS] = {};
 		std::string message;		// the top panel's word: what happened, what went wrong
@@ -496,6 +497,11 @@ namespace banana
 			{
 			case CARDS:
 				if (pick) { pick = NO_PICK; message.clear(); log("no folder chosen"); ui->pickCancelled(); return MOVED; }	// (the download's folder as it was)
+				if (fromSystem) {
+					fromSystem = false;
+					ui->page = LIST;
+					return MOVED;
+				}
 				ui->close();
 				return CLOSED;
 			case SETTINGS: message.clear(); home(); return MOVED;
@@ -800,7 +806,7 @@ namespace banana
 			(void)cx;
 			float dx = ui->downX, dy = ui->downY;
 			std::vector<Row> r = rows();
-			if (dy >= 418 && dy <= 466)
+			if (dy >= 418 && dy <= (ui->dsClassic()?474:466))
 			{
 				Key k = ui->chipAt(chips(r), dx);
 				return k == Key::NONE ? NONE : press(k);
@@ -823,6 +829,7 @@ namespace banana
 				float ry = 82 + i * 64;
 				if (dy < ry || dy > ry + 56) continue;
 				int at = t + i;
+				if(ui->dsClassic() && (dx<18 || dx>=622)) return NONE;
 				// a folder's row: the tick's place marks and unmarks
 				if (sub == FOLDER && dx < 70) { s = at; return press(Key::Y); }
 				if (at != s) { s = at; armed = -1; return MOVED; }
@@ -1085,6 +1092,55 @@ namespace banana
 			std::vector<Row> r = rows();
 			Top t = topPanel(r);
 			rnds::Backend* be = ui->be;
+			if(ui->dsClassic()) {
+				int& current=sel[sub];
+				int& first=top[sub];
+				current=std::clamp(current,0,std::max(0,(int)r.size()-1));
+				first=std::clamp(first,std::max(0,current-ROWS+1),current);
+				ui->beginScreen(0);
+				ui->dsBackground(false);
+				ui->dsArt("child-6-2",12,16,108,108);
+				ui->dsPanel(125,16,500,50);
+				ui->textFit(headerPath(t.label,31,468),true,31,138,24,473,Color::hex(0x252525),false);
+				{ Settings::AsNamed raw(*ui,sub==FOLDER);
+				  ui->textFit(t.title,true,35,136,77,480,Color::hex(0x243451),false); }
+				ui->dsCenter(t.accent,320,158,598,31,0x375778);
+				be->fill(0,ui->X(194),ui->X(640),ui->X(286),Color::hex(0x272727));
+				ui->helpText(t.help,210,t.meter?352:462,Color::hex(0xffffff));
+				if(t.meter) {
+					ui->meter(50,371,540,t.fraction);
+					ui->dsCenter(t.meterLine,320,427,550,28,0xffffff);
+				}
+				be->endScreen();
+				ui->beginScreen(1);
+				ui->dsBackground();
+				std::string heading=sub==CARDS?(pick?"Choose a folder":"File manager"):sub==SETTINGS?"File settings":
+					sub==ACTIONS?"Actions":sub==CLASH?"Already here":sub==JOB?t.label:dir.empty()?"Files":headerPath(where(dir),32,413);
+				ui->textFit(heading,true,32,22,12,405,Color::hex(0xffffff),false);
+				std::string count=r.empty()?"":std::to_string(current+1)+" / "+std::to_string(r.size());
+				if(sub==FOLDER && !marked.empty()) count=std::to_string(marked.size())+" marked";
+				ui->dsCenter(count,524,30,178,30,0xffffff);
+				for(int i=0;i<ROWS && first+i<(int)r.size();++i) {
+					const Row& row=r[first+i];
+					float y=82+64*i;
+					ui->dsPanel(18,y,604,56,current==first+i && sub!=JOB);
+					Color ink=Color::hex(row.warn?0x9f2033:0x202020);
+					float x=37;
+					if(sub==FOLDER) {
+						ui->dsPanel(33,y+11,32,34);
+						if(row.mark) ui->tick(39,y+20,Color::hex(0x255a8d));
+						x=78;
+					}
+					if(row.glyph>=0) { glyph(row.glyph,x,y+19,ink); x+=32; }
+					float vw=std::min(222.f,ui->text(row.value,true,28,0,0,ink,false,0,true));
+					{ Settings::AsNamed raw(*ui,row.kind==R_ENTRY || row.kind==R_SERVER);
+					  ui->textFit(row.label,true,31,x,y+10,590-x-vw,ink,false); }
+					if(!row.value.empty()) ui->textFit(row.value,true,28,603-vw,y+12,vw,Color::hex(row.warn?0xa82028:0x315887),false);
+				}
+				if(r.empty()) ui->dsCenter(sub==FOLDER?"An empty folder.":"Nothing to show.",320,213,569,34);
+				ui->drawChips(chips(r));
+				ui->dsReveal(); be->endScreen(); return;
+			}
 			ui->beginScreen(0);
 			ui->box("screen", false, 0, 0, 640, 480);
 			ui->box("hero", false, 18, 20, 604, 436);
@@ -1148,7 +1204,7 @@ namespace banana
 			const Row* cur = sel[sub] < (int)r.size() ? &r[sel[sub]] : nullptr;
 			const files::Card* c = cardOf(dir);
 			bool atRoot = dir.empty() || !c || dir == c->root;
-			std::vector<Settings::Chip> cs = { { Key::B, "B", sub == CARDS ? (pick ? "Cancel" : "Close") :
+			std::vector<Settings::Chip> cs = { { Key::B, "B", sub == CARDS ? (pick ? "Cancel" : fromSystem ? "Back" : "Close") :
 				sub == FOLDER ? (atRoot ? "Back" : "Up") : sub == CLASH ? "Cancel" : "Back" } };
 			std::string a;
 			switch (sub)
@@ -1198,6 +1254,7 @@ namespace banana
 			fm = std::make_shared<Files>();
 			fm->ui = this;
 		}
+		fm->fromSystem = mOpen && page == LIST && sel >= 0 && sel < (int)items.size() && items[sel].key == "folio_files";
 		fm->sync = sync && !filesAsync;
 		fm->now = now;
 		mOpen = true;

@@ -39,9 +39,9 @@ Select a game, press **X** and use **L** and **R** to turn pages. Use the D-pad 
 
 ## Game companion
 
-Click **Companion** in the sidebar to start with Star Orchard. Tap the small page icon in the top-right corner of the lower screen, then tap Status, Guide or Sketch. Click or drag inside the sketch pad. Try Clear, then Undo. Tap Game to return to the game view, then tap the top-right icon to reopen the overlay. Escape twice returns to the library. The preview also maps L and R to tabs. On the handheld, use touch so the physical buttons remain with the game.
+Click **Companion** in the sidebar to start with Star Orchard. Tap the small DS and star icon in the top-right corner of the lower screen, then tap Status, Guide or Sketch. Click or drag inside the sketch pad. Try Clear, then Undo. Tap Game to return to the game view, then tap the top-right icon to reopen the overlay. Escape twice returns to the library. The preview also maps L and R to tabs. On the handheld, use touch so the physical buttons remain with the game.
 
-To use the normal path, select a cartridge and launch with A. All games is the default. Press X on a cartridge and R twice for its Companion override. Tap the page icon on the lower screen. Open the Anbernic menu with M. The offline browser uses sample values and artwork. A local game will never be executed. The native Pokémon pages require the actual emulator and supported game.
+To use the normal path, select a cartridge and launch with A. All games is the default. Press X on a cartridge and R twice for its Companion override. Tap the DS and star icon on the lower screen. Open the Anbernic menu with M. The offline browser uses sample values and artwork. A local game will never be executed. The native Pokémon pages require the actual emulator and supported game.
 
 **SuperDrastic** offers Threaded 3D and renders at most 2×. **BananaDS** offers timing and emulated DS CPU speed, with experimental 3× and 4× rendering. The 4× prompt starts on Cancel. A higher setting can cost speed and battery life. The default is to follow Settings.
 
@@ -135,3 +135,9 @@ With the classic layers installed, the launcher uses the native item table for e
 The wizard resumes from the saved step name and accepts the earlier setup marker. A device confirmation of an edited date or time sets the local system clock. Start skips the step. A later network clock sync can replace a manual time. The headless launcher never sets the host clock. The native Finish action opens the menu. The browser simulates a restart.
 
 Run the launcher tests with disposable fixture paths as above. The tests cover draft cancellation, language touch, page movement, clock controls, setup completion and returning home. A device test is still required for frame pacing, clock persistence, translations, network authentication and actual writes.
+
+### Classic device tools
+
+Build the offline walkthrough from the local Alpha 1.3.3 HTML with `build.py`, then run `test.py` against the resulting HTML. Use Browse all menus to open Wi-Fi networks, File manager or Recovery. Choose the first locked network to try masked typing with a made-up password. Tap a row to highlight it, then tap it again to open it. Press X in a folder for file actions.
+
+The browser uses in-memory examples. Its scanner, card operations and recovery actions do not affect a device. The launcher uses the existing Wi-Fi service, card browser and Folio manager. Both interfaces draw the companion shortcut from the same pixel grid in `ui/src/nds/folio_icon.inc`.

@@ -91,6 +91,34 @@ def test():
         assert picture("clean","top") != picture("sent","top")
         assert picture("exit") == picture("back") and picture("update") != picture("back")
         print("PASS Settings return, stylus strokes, local post, updater entry and exit")
+        if classic:
+            # Use two disposable cards and a deterministic scan. Never connect to a real AP.
+            (t / "card2/roms").mkdir(parents=True)
+            wifi = t / "wifi"
+            wifi.write_text("#!/bin/sh\n[ \"$1\" = scan ] || exit 0\n"
+                            "printf '02:00:00:00:00:01\\t2437\\t-39\\t[WPA2-PSK-CCMP][ESS]\\tTest Wi-Fi\\n'\n")
+            wifi.chmod(0o700)
+            env.update(BANANA_WIFI=str(wifi), BANANA_SD2=str(t / "card2"))
+            (t / "data/settings.conf").write_text("wifi = on\n")
+            info = run("wait 500; row Network network; press a; wait 350; shot scan; "
+                       "press a; shot blank; press a; shot first; press b; press right; press a; shot second; "
+                       "press b; press b; press b; row Recovery folio_check; shot recovery; "
+                       "press r; shot power; press l; shot restored; row System folio_files; shot system; "
+                       "press a; shot cards; press a; shot directory; press x; shot actions; "
+                       "press b; press b; press b; shot systemback")
+            assert picture("scan") != picture("blank") != picture("first") != picture("second"), info
+            assert picture("first","top") == picture("second","top")
+            assert picture("recovery") == picture("restored") != picture("power")
+            assert len({picture(k) for k in ("cards","directory","actions")}) == 3, info
+            assert "files: actions for" in info, info
+            assert picture("system") == picture("systemback"), info
+            config = t / "data/wifi.conf"
+            config.write_text('network={\n ssid="Test Wi-Fi"\n}\n')
+            run("row Network network; press a; wait 350; press y; press b")
+            assert "Test Wi-Fi" in config.read_text()
+            run("row Network network; press a; wait 350; press y; press y")
+            assert "Test Wi-Fi" not in config.read_text()
+            print("PASS offline scan, private keyboard, recovery paging and Files navigation")
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ function drawHandheld(active){
 }
 
 // Pixel symbols on the same 48-pixel buttons as the original four groups.
-const swatches=['#8541bc','#db591c','#008e92','#48526b'];
+const swatches=['#8541bc','#db591c','#008e92','#48526b','#00a026'];
 function osIcon(c,key,tint,x,y,size=48){
  plate(c,x,y,size,size);
  c.save();c.translate(x+size/12,y+size/12);c.scale(size/48,size/48);
@@ -45,6 +45,7 @@ function osIcon(c,key,tint,x,y,size=48){
  function screen(){outline(2,2,12,9);b(7,11,2,2);b(4,13,8)}
  function cart(){outline(3,1,10,14);outline(5,3,6,6);for(let i=5;i<12;i+=2)b(i,11,1,3)}
  switch(key){
+ case 'name':outline(1,4,14,8);b(3,4,1,8);b(6,7,7);break;
  case 'banana':
   b(11,1,2,3);b(10,4,4,3);b(9,7,5,2);b(7,9,6,2);b(4,11,7,2);b(1,10,3,2);b(5,13,4);break;
  case 'pad':
@@ -238,6 +239,12 @@ function drawOptions(ctx){
   const idx=first+i,label=labels[idx],r=items()[idx];
   const v=editing?'':r.detail||value(r);
   plate(D,x,y,w,h,editing&&idx===item.at);
+  if(!editing&&p.name==='Recovery'){
+   const symbol=['sliders','save','picture','sliders','update','share','power','power'][idx];
+   osIcon(D,symbol,[3,3,1,0,3,2,3,3][idx],x+5,y+7,22);
+   text(D,idx===2?'Restore theme':label,x+30,y+h/2,w-34,12,[2,6,7].includes(idx)?'#97233c':'#222','left');
+   return
+  }
   const mid=x+w/2;
   if(editing&&idx===item.at&&!(p.name==='This game'&&p.idx===0)){
    fill(D,x+5,y+h/2-2.5,5,5,accent())
@@ -267,20 +274,19 @@ function drawOsPage(){
  const ctx=osContext(),hub=ctx.root||ctx.branch>=0;
  const {p,item}=ctx;
  if(hub)drawOsHub(ctx);
- else if(p.typing){
-  osHelp(ctx.category,ctx.key,p.name,p.typing.name,p.typing.allowEmpty?'Enter a title or leave it empty to reset.':'Use sample text only. Do not enter real passwords.');
-  grid(D,true);bars();typePanel();footer('Erase','Input')
- }else if(isPercent(p,item))drawPercent(ctx);
+ else if(p.typing)drawInput(p);
+ else if(isTool(p))drawTool(p);
+ else if(isPercent(p,item))drawPercent(ctx);
  else drawOptions(ctx);
  if(hub)panelID='';
  else{
   const view=osChoices();
-  revealPanel(['options',p.name,p.typing?'keyboard':view.editing?p.idx:'list',view.page].join('/'))
+  revealPanel(['options',p.name,p.typing?'keyboard':isTool(p)?(p.actions?'actions':p.dirs?.length||0):view.editing?p.idx:'list',view.page].join('/'))
  }
  const label=p.choice===undefined?value(item):item.opts[p.choice];
  const live=[p.name,item.label,label].filter(Boolean).join(', ');
  if($('#live').textContent!==live)$('#live').textContent=live;
- const tip=p.info?'Y or B closes the help panel.':p.name==='This game'&&p.idx===0&&!p.typing?(item.kind===3?item.help:p.choice===undefined?'L/R turns pages. Find Companion on Extras. Choose Emulator to override the default.':'The check shows the saved choice. Press A to confirm or B to cancel.'):ctx.root?'Press L or tap DS to return to the original settings. B returns Home.':p.typing?'Type sample text. Enter confirms and Esc cancels.':isPercent(p,item)?'Use the arrows to adjust. Press A to confirm or B to cancel.':hub?'Choose an icon. The upper screen describes it. B goes back one level.':
+ const tip=!p.typing&&isTool(p)?toolTip(p):p.info?'Y or B closes the help panel.':p.name==='This game'&&p.idx===0&&!p.typing?(item.kind===3?item.help:p.choice===undefined?'L/R turns pages. Find Companion on Extras. Choose Emulator to override the default.':'The check shows the saved choice. Press A to confirm or B to cancel.'):ctx.root?'Press L or tap DS to return to the original settings. B returns Home.':p.typing?'Type sample text. Enter confirms and Esc cancels.':isPercent(p,item)?'Use the arrows to adjust. Press A to confirm or B to cancel.':hub?'Choose an icon. The upper screen describes it. B goes back one level.':
   p.choice!==undefined?'Choose a value, then press A to confirm. B cancels the change.':
   'Tap an option to open it. Y shows details. Turn pages with L and R or the arrows above.';
  if($('#tip').textContent!==tip)$('#tip').textContent=tip;
@@ -308,10 +314,14 @@ function osKey(k){
  $('#toast').replaceChildren();
  if(p.typing){
   if(k==='b')return type(typed.length?'Erase':'Cancel');
-  if(k==='a')return chooseKey(kbd);
+  if(k==='a')return inputKey(kbd);
+  if(k==='x')return type('SHIFT');
+  if(k==='y')return type('SPACE');
+  if(k==='l')return inputKey(41);
   if(k==='start')return type('Confirm');
   kbd=direction(keys.map(t=>[t.x+t.w/2,t.y]),kbd,k);cue('scroll');return paint()
  }
+ if(isTool(p))return toolKey(p,k);
  if(root&&k==='l')return changeSettingsPage(false);
  if(root&&k==='r')return;
  if(p.info&&(k==='a'||k==='y')){p.info=false;cue('back');return paint()}
@@ -348,12 +358,14 @@ function osKey(k){
 }
 function osTap(x,y,swipe){
  const {p,root,branch}=osContext();
+ if(!p.typing&&isTool(p))return toolTap(p,x,y,swipe);
+ if(p.typing&&y>=168)return osKey(x<49?'b':x<89?'x':x<145?'y':'start');
  if(root&&y<24&&x<=68)return osKey('l');
  if(y>=168)return osKey(x<128?'b':'a');
  const inside=([a,b,w=48,h=48])=>x>=a&&x<a+w&&y>=b&&y<b+h;
  if(p.typing){
-  const i=keys.findIndex(r=>inside([r.x,r.y,r.w,16]));
-  if(i>=0)chooseKey(i);return
+  const i=keys.findIndex(r=>inside([r.x,r.y,r.w,23]));
+  if(i>=0)inputKey(i);return
  }
  if(isPercent(p,selected())){
   if(inside([80,32,96,32]))return osKey('up');
@@ -392,11 +404,13 @@ function drawPercent({p,item,category,key}){
  text(D,val,128,155,96,14)
 }
 openKeys=function(name,accept){
- typed='';kbd=5;keyset=0;
- state().typing={name,accept,max:name==='DS name'?10:26};cue('group');paint()
+ typed='';kbd=10;keyset=0;
+ const secret=state().name==='Wi-Fi networks'||/password|pin|secret/i.test(name);
+ state().typing={name,accept,secret,max:secret?63:name==='DS name'?10:26};cue('group');paint()
 };
 function endOsText(save){
  const target=state().typing;
+ if(save&&target.secret&&state().name==='Wi-Fi networks'&&typed.length<8)return toast('Use at least 8 sample characters.');
  if(save&&!target.allowEmpty&&!typed.trim())return toast('Enter sample text first.');
  delete state().typing;
  if(save)target.accept(typed.trim());

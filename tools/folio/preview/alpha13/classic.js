@@ -321,6 +321,7 @@ function modal(){
 // @cards
 // @library
 // @local-files
+// @utilities
 // The two reference-only wireless pages stay inside this tab.
 let room=0,stroke=null,posts=[],inkDistance=0,lastInkSound=0;
 // @download
@@ -442,7 +443,7 @@ function paint(){
  if(dialog)modal();
  if(anim==='reveal'&&elapsed()<180)for(let c of [U,D]){c.globalAlpha=1-clamp(elapsed()/180);fill(c,0,0,256,192,'white');c.globalAlpha=1}
  let hint=hints[scene];
- if(scene==='companion')hint=companionShown?'Tap Game to return. L/R switch tabs in this preview. M opens the emulator menu.':'Tap the small page icon in the top-right corner of the lower screen. M opens the emulator menu.';
+ if(scene==='companion')hint=companionShown?'Tap Game to return. L/R switch tabs in this preview. M opens the emulator menu.':'Tap the small DS and star icon in the top-right corner of the lower screen. M opens the emulator menu.';
  if(scene==='deviceSetup')hint=deviceSetup.index===4?'Choose Finish to restart the preview, or review your choices.':'Tap a choice or use the arrows and A. Start skips this step. All services are simulated.';
  if(localScene())hint='Offline demonstration. No wireless connections are made. Press B to leave.';
  if(scene==='download')hint='Update simulation only. No connection, download or card writes. B goes back.';
@@ -747,7 +748,7 @@ function tap(px,py,swipe){
 jumps.splice(0,jumps.length,['Home','nds'],['Settings','gear'],['Library','book'],['Folio','tools'],['Save Manager','cart'],['In-game menu','gamepad'],['Companion','book']);
 install=function(){
  base.install();starred.add(0);
- installFolio();installUpdates();installFiles();
+ installFolio();installUpdates();installFiles();installTools();
  const resumeAction=data['In-game menu'][0].run;
  data['In-game menu'][0].run=()=>scene==='companion'&&returnMode==='classic'?back():resumeAction();
  for(const setting of [byKey.nds_companion,byKey.nds_challenge].filter(Boolean)){

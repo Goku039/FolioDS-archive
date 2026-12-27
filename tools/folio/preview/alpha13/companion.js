@@ -47,8 +47,14 @@ function drawCompanion(){
    wrap(D,gameTitle(game),128,107,184,2,17,'#222','center');
    text(D,'Game preview',128,139,190,13,'#435c74')
   }
-  // Native 84 x 84 RG DS Plus bitmap with a three-panel-pixel margin.
-  D.drawImage(photos['page-icon'],234.25,.75,21,21);
+  // The overlay reserves the inner corner for notification counts.
+  const rows=/* companion pixels */[], colors={'#':'#20283b',W:'#fff',S:'#96afc3',B:'#315887',L:'#84d9ed',Y:'#ffdc35'};
+  D.save();D.resetTransform();
+  rows.forEach((row,j)=>[...row].forEach((code,i)=>{
+   if(code==='.')return;
+   const edge=k=>Math.floor(k*70/20);
+   fill(D,951+edge(i),3+edge(j),edge(i+1)-edge(i),edge(j+1)-edge(j),colors[code])
+  }));D.restore();
   return
  }
  bars();text(D,orchardDemo?'Star Orchard':gameTitle(game),7,12,180,15,'white','left');

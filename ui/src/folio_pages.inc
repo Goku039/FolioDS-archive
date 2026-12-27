@@ -29,18 +29,21 @@ void Settings::dsPanel(float x,float y,float w,float h,bool active)
 void Settings::dsKey(const char* key,const std::string& label,float x,float y,float width)
 {
 	dsPanel(x,y,width,45);
-	float w=std::min(width-46,text(label,true,32,0,0,Color(),false,0,true));
+	int size=32;
+	while(size>20 && text(label,true,size,0,0,Color(),false,0,true)>width-46) size-=2;
+	float w=std::min(width-46,text(label,true,size,0,0,Color(),false,0,true));
 	float cx=x+(width-w)/2-4;
 	folio::Paper p{*be,s};
 	for(int j=-6;j<=6;++j) {
 		float half=std::sqrt(42.25f-j*j)*2.4f;
 		p.rect(cx-half,y+21.25f+2.5f*j,2*half,2.5,0x242424);
 	}
-	static const int masks[][7]={{14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{17,17,10,4,4,4,4}};
-	auto& mask=masks[*key=='A'?0:*key=='B'?1:2];
+	static const int masks[][7]={{14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{17,17,10,4,4,4,4},
+		{17,17,10,4,10,17,17},{16,16,16,16,16,16,31}};
+	auto& mask=masks[*key=='A'?0:*key=='B'?1:*key=='X'?3:*key=='L'?4:2];
 	for(int j=0;j<7;++j) for(int i=0;i<5;++i)
 		if(mask[j]&(16>>i)) p.rect(cx-6.25f+i*2.5f,y+13.75f+j*2.5f,2.5,2.5,0xffffff);
-	dsCenter(label,cx+21+w/2,y+22.5f,w+1,32);
+	dsCenter(label,cx+21+w/2,y+22.5f,w+1,size);
 }
 
 void Settings::dsBackground(bool bars)
@@ -98,6 +101,7 @@ Settings::Result Settings::dsListKey(Key k)
 	if(k==Key::B) { dsChoice=-1; return MOVED; }
 	dsInfo=false;
 	auto& item=items[sel];
+	if(item.section=="Recovery") message.clear();
 	if(k==Key::A) {
 		if(dsChoice>=0) {
 			int delta=dsChoice-item.at;
@@ -144,6 +148,7 @@ Settings::Result Settings::dsListTouch(float x,float y,Key* key)
 		if(downX<pg.x(i) || downX>=pg.x(i)+pg.width() || downY<pg.y(i) || downY>=pg.y(i)+pg.height()) continue;
 		if(dsChoice>=0) { dsChoice=pg.first+i; return MOVED; }
 		if(sel!=pg.first+i) {
+			if(items[sel].section=="Recovery") message.clear();
 			sel=pg.first+i; armed=-1; dsInfo=false;
 			if(items[sel].kind==Item::INFO) refreshInfo();
 			// Keep actions and service launches behind a separate deliberate activation.
@@ -164,7 +169,10 @@ void Settings::dsHeader(const std::string& title,const std::string& subtitle,con
 		textFit(j?subtitle:title,true,32,130,y+3+40*j,492,Color::hex(0x222222),false);
 	}
 	std::string icon="badge-"+std::to_string(4*dsTab+dsTile);
-	if(langPick>=0) icon="child-0-0";
+	if(page==NETWORKS) icon="child-6-0";
+	else if(page==LIST && !inGroups && items[sel].section=="Recovery") icon="child-7-3";
+	else if(page==LIST && !inGroups && items[sel].key=="folio_files") icon="child-6-2";
+	else if(langPick>=0) icon="child-0-0";
 	else if(dsEdit==1 || dsEdit==2) icon="child-2-"+std::to_string(dsEdit);
 	else if(dsChild>=0) icon="child-"+std::to_string(4*dsTab+dsTile)+"-"+std::to_string(dsChild);
 	dsArt(icon,0,y,120,120);
@@ -181,6 +189,8 @@ void Settings::dsListDraw()
 	bool editing=dsChoice>=0;
 	std::string title=editing?cur.label:cur.section;
 	std::string desc=helpOf(sel);
+	bool recovery=cur.section=="Recovery";
+	if(recovery && dsInfo && !message.empty() && (cur.key=="folio_check" || cur.key=="folio_report")) desc=message;
 	int at=editing?dsChoice:cur.at;
 	if(at>=0 && at<(int)cur.hints.size() && !cur.hints[at].empty()) desc=cur.hints[at]+" "+desc;
 	bool more=dsInfo || armed==sel;
@@ -219,6 +229,15 @@ void Settings::dsListDraw()
 		int idx=pg.first+i;
 		float x=pg.x(i),y=pg.y(i),w=pg.width(),h=pg.height();
 		dsPanel(x,y,w,h,idx==pg.pos);
+		if(recovery && !editing) {
+			const auto& row=items[idx];
+			const auto& k=row.key;
+			std::string layer=k=="folio_check"?"child-7-0":k=="folio_restore"?"child-7-2":k=="folio_theme"?"child-5-2":
+				k=="folio_reset"?"badge-0":k=="folio_previous"?"child-7-4":k=="folio_report"?"child-6-2":"child-7-5";
+			dsArt(layer,x+12,y+18,54,54);
+			textFit(idx==armed?"Press A again":k=="folio_theme"?"Restore theme":row.label,true,30,x+73,y+28,w-85,Color::hex(row.kind==Item::ACTION?0x97233c:0x222222),false);
+			continue;
+		}
 		bool raw=false;
 		std::string v=editing?"":rowValue(idx,raw);
 		if(editing && idx==cur.at) {

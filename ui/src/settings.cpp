@@ -1026,6 +1026,7 @@ namespace banana
 			menu, "playtime_apps", { "Counted", "Not counted" }, { "on", "off" });
 		items.back().hints = { "Apps count as play time, as games do.", "Only games count. Time already counted stays." };
 		add(S, "gear", "Save Manager", "Protect, export or recover DS saves on TF1. Both emulators share progress.", "", "folio_saves", {}, {}, Item::PAGE);
+		add(S, "files", "File manager", "Browse storage, mark files and open the actions menu.", "", "folio_files", {}, {}, Item::PAGE);
 		add(S, "gear", "Recovery", "Storage checks, display, resets and rollback. Hold Start and Select while booting to open in safe mode.", "", "folio_recovery", {}, {}, Item::PAGE);
 		add(S, "gear", "TF2 writes", "Protected by default. Press A twice to change future boots. Restart to apply.", "", "folio_access", { "" }, { "" }, Item::ACTION);
 		const char* F = "Recovery";
@@ -1298,7 +1299,7 @@ namespace banana
 			{ "Network", { "Wi-Fi", "Bluetooth", "File sharing", "Home server", "Network" } },
 			{ "Sleep & power", { "Sleep when idle", "Closing the lid", "Dim when idle", "Power off after sleeping", "Waking up", "LEDs" } },
 			// (the two rows main gained since: the RetroAchievements account and Apps in play time)
-			{ "System", { "Save Manager", "Recovery", "TF2 writes", "Language", "Time zone", "Updates", "Second SD card", "Hotkeys", "First-time setup", "Reset options", "Parental controls", "RetroAchievements account", "Apps in play time", "About", "Credits", "Developer options" } },
+			{ "System", { "Save Manager", "Recovery", "File manager", "TF2 writes", "Language", "Time zone", "Updates", "Second SD card", "Hotkeys", "First-time setup", "Reset options", "Parental controls", "RetroAchievements account", "Apps in play time", "About", "Credits", "Developer options" } },
 			{ "SuperDrastic", { "Shader", "3D resolution", "CPU clock", "Frame pacing", "Threaded 3D", "Microphone", "Low latency (experimental)", "Hotkeys", "Reset buttons", "Reset DraStic" } },
 			{ "BananaDS", { "Shader", "3D resolution", "CPU clock", "Frame pacing", "Timing", "DS CPU speed", "Microphone", "Mic sensitivity", "Edge marking", "Fog", "Low latency (experimental)", "Hotkeys", "Reset BananaDS" } },
 			{ "Picture & sound", { "Shader", "Screen border", "Picture size", "VSync", "Audio latency", "Integer scaling", "Game Boy colours", "GBC colour correction" } },
@@ -1836,12 +1837,17 @@ namespace banana
 				if (it.key == "folio_previous") toRow("switch");
 				return MOVED;
 			}
+			if (it.key == "folio_files") { openFiles(); return MOVED; }
 			if (it.key == "folio_check" || it.key == "folio_report")
 			{
 				bool report = it.key == "folio_report";
 				FILE* f = popen(report ? "/usr/libexec/banana/folio-manager report" : "/usr/libexec/banana/folio-manager health", "r");
 				char buf[256] = {};
 				if (f) { if (!fgets(buf, sizeof buf, f)) buf[0] = 0; pclose(f); }
+				if(dsClassic()) {
+					message=*buf?trim(buf):"Storage service unavailable. Check TF1 and restart.";
+					dsInfo=true; return MOVED;
+				}
 				toast(report ? "Diagnostics" : "Storage check", *buf ? trim(buf) : "Check TF1 and restart.", 0x73a5cd, 1, 6500);
 				return MOVED;
 			}
@@ -3006,7 +3012,7 @@ namespace banana
 	// the menu's B / A chips (RndsUI's drawFace)
 	void Settings::face(const std::string& key, const std::string& label, float x, float w)
 	{
-		if(dsClassic() && (key=="A" || key=="B" || key=="Y") && w>=86) {
+		if(dsClassic() && (key=="A" || key=="B" || key=="Y" || key=="X" || key=="L") && w>=86) {
 			dsKey(key.c_str(),label,x,426,w);
 			return;
 		}
@@ -3563,6 +3569,8 @@ namespace banana
 		if (dsClassic() && !sync) {
 			// Change scenes only on navigation, never when a service updates a value.
 			std::string id = std::to_string(page)+"/"+std::to_string(dsEdit)+"/"+std::to_string(langPick>=0);
+			if (page==NETWORKS) id+="/"+std::to_string(ntop);
+			if (page==KEYBOARD) id+="/"+std::to_string(entry);
 			if (page==SETUP) id+="/"+std::to_string(wsel);
 			if (page==LIST && !inGroups) {
 				auto view=dsPage();
@@ -4106,6 +4114,10 @@ namespace banana
 	Settings::Result Settings::pressNetworks(Key k)
 	{
 		int n = (int)nets.size();
+		if (k != Key::Y && message.rfind("Press Y again to forget ", 0) == 0) {
+			message.clear();
+			if (k == Key::B) return MOVED;
+		}
 		switch (k)
 		{
 		case Key::UP: case Key::DOWN:
@@ -4154,6 +4166,11 @@ namespace banana
 		{
 			if (!n || !nets[nsel].saved) return NONE;
 			std::string name = nets[nsel].ssid;
+			if (dsClassic()) {
+				const auto prompt = "Press Y again to forget " + name + ". B cancels.";
+				if (message != prompt) { message = prompt; return MOVED; }
+				message.clear();
+			}
 			if (wifi::forget(wifiConf, name))
 			{
 				message = name + " forgotten: its password is gone from banana/wifi.conf.";
@@ -4278,6 +4295,21 @@ namespace banana
 
 	Settings::Result Settings::touchNetworks(float cx, float cy)
 	{
+		if(dsClassic()) {
+			if (downY < 420 && message.rfind("Press Y again to forget ", 0) == 0) message.clear();
+			if(std::abs(cy-downY)>40 && !nets.empty()) {
+				ntop=std::clamp(ntop+(cy<downY?ROWS:-ROWS),0,std::max(0,(int)nets.size()-ROWS));
+				nsel=ntop; return MOVED;
+			}
+			if(downY<60 && downX>=444 && downX<624) return pressNetworks(Key::X);
+			if(downY>=420) {
+				if(downX>=22 && downX<216) return pressNetworks(Key::B);
+				if(downX>=223 && downX<417) return pressNetworks(Key::Y);
+				if(downX>=424 && downX<618) return pressNetworks(Key::A);
+				return NONE;
+			}
+			if(downX<28 || downX>=612) return NONE;
+		}
 		if (downY >= 418 && downY <= 466)
 		{
 			if (downX < 320) return pressNetworks(Key::B);
@@ -4303,7 +4335,7 @@ namespace banana
 	Settings::Result Settings::touchKeyboard(float cx, float cy)
 	{
 		(void)cx; (void)cy;
-		if (downY >= 418 && downY <= 466) return pressKeyboard(chipAt(keyboardChips(), downX));
+		if (downY >= 418 && downY <= (dsClassic()?474:466)) return pressKeyboard(chipAt(keyboardChips(), downX));
 		int row = (int)std::floor((downY - KY) / KROW);
 		if (row < 0 || row > 4 || downY - KY - row * KROW > KH) return NONE;
 		int col = (int)std::floor((downX - KX) / KPITCH);
@@ -4378,6 +4410,49 @@ namespace banana
 
 	void Settings::renderNetworks()
 	{
+		if (dsClassic()) {
+			const wifi::Network* net=nsel>=0 && nsel<(int)nets.size()?&nets[nsel]:nullptr;
+			std::string status=!wifiEnabled?"Wi-Fi off":!joining.empty()?"Joining "+joining:
+				wstat.connected?"Connected to "+wstat.ssid:scanning?"Searching...":"Not connected";
+			beginScreen(0);
+			dsBackground(false);
+			dsArt("child-6-0",260,24,120,120);
+			{ AsNamed raw(*this); dsCenter(status,320,177,590,36); }
+			if(net) {
+				AsNamed raw(*this);
+				dsCenter(net->ssid,320,238,580,36,0x375778);
+				dsCenter(net->unsupported?"Unsupported security":net->secured?"Password protected":"Open network",320,280,580,29);
+			}
+			if(message.empty()) dsHeader("Connections","Wi-Fi networks",!wifiEnabled?"X turns Wi-Fi on and searches.":"X searches again. A joins the selected network.",false);
+			else {
+				folio::Paper paper{*be,s}; paper.rect(0,306,640,174,0x272727);
+				wrapped(message,26,20,316,600,4,Color::hex(0xffffff));
+			}
+			be->endScreen();
+			beginScreen(1);
+			dsBackground();
+			dsCenter("Wi-Fi networks",150,30,275,34,0xffffff);
+			if(!nets.empty()) dsCenter(std::to_string(nsel+1)+" / "+std::to_string(nets.size()),364,30,136,32,0xffffff);
+			dsKey("X",wifiEnabled?"Search":"Turn on",444,7,180);
+			if(nets.empty()) {
+				dsPanel(60,180,520,106);
+				dsCenter(!wifiEnabled?"Wi-Fi is off":scanning?"Searching...":"No networks found",320,232,480,37);
+			}
+			for(int i=0;i<ROWS && ntop+i<(int)nets.size();++i) {
+				const auto& n=nets[ntop+i];
+				float y=82+64*i;
+				dsPanel(28,y,584,56,ntop+i==nsel);
+				bars(n.bars(),96,y+40,Color::hex(0x214b73),Color::hex(0xa8b3ba));
+				if(n.secured || n.unsupported) lock(114,y+18,Color::hex(0x303948));
+				{ AsNamed raw(*this); textFit(n.ssid,true,32,141,y+10,304,Color::hex(0x222222),false); }
+				dsCenter(n.unsupported?"Unsupported":n.current?"Connected":n.ssid==joining?"Joining":n.saved?"Saved":n.secured?"Locked":"Open",
+					526,y+28,145,28,n.unsupported?0xa82028:0x315887);
+			}
+			dsKey("B","Go back",22,428,194);
+			if(net && net->saved) dsKey("Y","Forget",223,428,194);
+			if(net) dsKey("A",net->current?"Select":"Join",424,428,194);
+			dsReveal(); be->endScreen(); return;
+		}
 		SPal p = pal(light);
 		const wifi::Network* cur = nsel < (int)nets.size() ? &nets[nsel] : nullptr;
 		beginScreen(0);
@@ -4659,6 +4734,67 @@ namespace banana
 
 	void Settings::renderKeyboard()
 	{
+		if (dsClassic()) {
+			const bool secret=entry==ENTRY_WIFI || entry==ENTRY_RA_PASS || entry==ENTRY_SS_PASS ||
+				entry==ENTRY_IGDB_SECRET || entry==ENTRY_SMB_PASS || entry==ENTRY_HS_CODE ||
+				entry==ENTRY_BETA_PASS || entry==ENTRY_BSHARE_PIN || entry==ENTRY_BSHARE_MYPIN ||
+				(entry==ENTRY_SERVER && (entryTitle.find("assword")!=std::string::npos || entrySub.find("assword")!=std::string::npos));
+			std::string value=secret?std::string(pw.size(),'*'):pw;
+			std::string count=std::to_string(pw.size())+" / "+std::to_string(entryMax);
+			if(entry==ENTRY_SEARCH && searchCount && !pw.empty()) count=std::to_string(searchCount(pw))+" games";
+			std::string tip=message.empty()?entryHelp:message;
+			if(tip.empty()) tip=entry==ENTRY_WIFI?"Enter the network password. START joins.":"X changes case. L shows symbols. Y inserts a space. START confirms.";
+			beginScreen(0);
+			dsBackground(false);
+			folio::Paper paper{*be,s};
+			dsArt(entry==ENTRY_WIFI?"child-6-0":entry==ENTRY_DS_NAME?"child-2-0":"child-6-2",260,28,120,120);
+			dsCenter(entryTitle,320,185,580,38);
+			{ AsNamed raw(*this); dsCenter(entrySub,320,238,585,32,0x375778); }
+			paper.rect(0,288,640,192,0x272727);
+			dsPanel(0,288,640,44);
+			dsCenter(secret?"Private input":"Text input",320,310,570,32);
+			wrapped(tip,26,24,345,592,4,Color::hex(0xffffff));
+			be->endScreen();
+
+			beginScreen(1);
+			dsBackground();
+			paper.rect(18,8,467,45,0x444444);
+			paper.rect(21,11,461,39,0xffffff);
+			{
+				AsNamed raw(*this);
+				auto visible=fitEnd(value,true,34,428);
+				float width=text(visible,true,34,31,12,Color::hex(0x222222));
+				paper.rect(33+width,15,4,29,rnds::accent.base);
+			}
+			dsCenter(count,553,30,128,28,0xffffff);
+			int fsel=krow==4?fkeyAt(kcol):-1;
+			for(int r=0;r<5;++r) {
+				bool url=r<2 && urlKeys();
+				for(int i=0;i<(r==4 || url?5:10);++i) {
+					int col=r==4?FKEYS[i].c0:url?i*2:i;
+					int span=r==4?FKEYS[i].span:url?2:1;
+					float x=KX+col*KPITCH,y=KY+r*KROW,w=span*KPITCH-6;
+					bool selected=r==4?i==fsel:r==krow && kcol/span==i;
+					bool lit=r==4 && ((i==0 && layer==1)||(i==1 && layer==2));
+					std::string label=r==4?FKEYS[i].name:url?URLKEYS[r][i]:std::string(1,keyChar(urlKeys(),layer,r,col));
+					if(r==4 && i==1 && layer==2) label="abc";
+					if(r==4 && i==4 && entry==ENTRY_WIFI) label="Join";
+					dsPanel(x,y,w,KH);
+					if(lit) paper.rect(x+5,y+5,w-10,KH-10,0xbdd4e4);
+					AsNamed raw(*this,r!=4);
+					dsCenter(label,x+w/2,y+KH/2,w-10,r==4 || url?31:39);
+					if(selected) {
+						for(int side:{0,1}) {
+							paper.rect(x,y+side*(KH-4),w,4,0xc32442);
+							paper.rect(x+side*(w-4),y,4,KH,0xc32442);
+						}
+					}
+				}
+			}
+			drawChips(keyboardChips());
+			dsReveal(); be->endScreen();
+			return;
+		}
 		SPal p = pal(light);
 		beginScreen(0);
 		box("screen", false, 0, 0, 640, 480);
@@ -8383,7 +8519,7 @@ namespace banana
 		entryHelp.clear();
 		// (a name on the card: 255 characters on exFAT and FAT32, up to 3 bytes each; files::nameProblem says what it takes)
 		// (a server's address, a start folder, a password: up to 255)
-		entryMax = e == ENTRY_FOLDER || e == ENTRY_RENAME ? 765 : e == ENTRY_SERVER || e == ENTRY_HS_URL ? 255 : e == ENTRY_HS_PORT ? 5 : 63;
+		entryMax = e == ENTRY_DS_NAME ? 10 : e == ENTRY_FOLDER || e == ENTRY_RENAME ? 765 : e == ENTRY_SERVER || e == ENTRY_HS_URL ? 255 : e == ENTRY_HS_PORT ? 5 : 63;
 		pw = start;
 		layer = 0; krow = 1; kcol = 0;
 		message.clear();

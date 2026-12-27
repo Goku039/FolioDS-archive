@@ -63,7 +63,7 @@ namespace banana::nds
 		uint32_t openSeq() const { return shm ? bovl_open_seq(shm) : 0; }
 		void requestOpen(bool open);	// (a page's own Back to game, or a test: BananaDS opens or closes)
 
-		// the icon over the game: drawn here in BananaOS's look (the accent plate with a cream lip, a page glyph, the red
+		// the icon over the game: drawn here in BananaOS's look (a star on a dual-screen handheld, the red
 		// badge with the count when badge > 0), half see-through, in ICON_CORNER
 		void setIcon(bool on, int badge);
 		// how far around the icon's picture a tap still counts (panel px; BananaDS takes it while closed)
@@ -120,7 +120,7 @@ namespace banana::nds
 
 	// the theme's folder (the menu's --assets: the Pixelify fonts in <dir>/fonts) for the icon's badge and the test page
 	void setAssets(const std::string& dir);
-	// the companion's icon (the accent plate with a cream lip, a page glyph, the red badge with the count when badge > 0)
+	// the companion's icon (a star on a dual-screen handheld, the red badge with the count when badge > 0)
 	// at scale k (CSS px -> device px), for a corner (BOVL_CORNER_*: the badge over the plate's inner corner): straight
 	// RGBA. The DS overlay's, and the GBA game panel's button that opens the companion (settings_gamepanel.cpp)
 	rnds::Bitmap iconPicture(float k, int badge, uint32_t corner = ICON_CORNER);

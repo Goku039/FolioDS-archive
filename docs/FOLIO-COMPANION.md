@@ -4,7 +4,7 @@
 
 Set **Settings → R → Games → Nintendo DS → Game companion** to **All games**. New installations default to All games. Existing Off and Pokémon only choices are preserved. The earlier On setting remains available as Pokémon only. To change a single game, open its X menu in a Folio theme, turn to Companion and choose On, Off or As in Settings. Selecting Companion alone leaves the emulator unchanged.
 
-Tap the upper-right page icon on the lower panel to open the companion. The game continues to run, and the game still receives its physical buttons. Tap Game to get the lower game screen back. The Anbernic button keeps its usual emulator menu function.
+Tap the upper-right DS and star icon on the lower panel to open the companion. The game continues to run, and the game still receives its physical buttons. Tap Game to get the lower game screen back. The Anbernic button keeps its usual emulator menu function.
 
 Supported Pokémon games keep the existing party, location, battle and guide experience. Other DS games use three touch tabs.
 
@@ -18,7 +18,7 @@ For Pokémon on SuperDrastic use a direct .nds file for testing. DraStic can ope
 
 ## Automatic recognition in Alpha 1.3.10
 
-The companion opens on first contact with the small page icon in the upper-right corner of the lower game viewport. Lifting the finger after opening it cannot activate a page control. A stylus stroke that starts outside the icon remains a game gesture. The Anbernic button opens the emulator menu. The browser shortcut **Companion** starts on a captured Star Orchard frame. Tap the small icon to try the interaction.
+The companion opens on first contact with the small DS and star icon in the upper-right corner of the lower game viewport. Lifting the finger after opening it cannot activate a page control. A stylus stroke that starts outside the icon remains a game gesture. The Anbernic button opens the emulator menu. The browser shortcut **Companion** starts on a captured Star Orchard frame. Tap the small icon to try the interaction.
 
 The launcher reads the four-byte game code and revision from the DS header when available. Direct .nds files can supply an English banner title even after a rename. A library title is the fallback. Archives with no readable header can still display the general page. No file selection or per-game setup is needed during play.
 
