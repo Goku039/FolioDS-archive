@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
       - name: Install host build libraries
@@ -19,3 +19,20 @@ jobs:
           sudo apt-get install -y imagemagick g++ make pkg-config libasound2-dev libdrm-dev libfreetype-dev libssl-dev zlib1g-dev
       - name: Test native launcher, control routing, PCM and storage fixtures
         run: bash tools/folio/check-source.sh
+
+      - name: Render Classic panels and capture native screens
+        if: ${{ !cancelled() }}
+        env:
+          FOLIO_LOG_THUMBNAILS: "1"
+        run: |
+          python3 -m venv "$RUNNER_TEMP/folio"
+          source "$RUNNER_TEMP/folio/bin/activate"
+          pip install playwright Pillow
+          ln -s "$(command -v google-chrome)" "$RUNNER_TEMP/folio/bin/chromium"
+          python3 tools/folio/audit.py audit
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: folio-native-audit
+          path: audit/
+          if-no-files-found: error
