@@ -401,11 +401,23 @@ const hints={
  intro:'Tap the lower screen or press Enter to begin setup.',
  finish:'Confirm to restart the preview with your new settings.'
 };
+// One opening motion for the DS editors, device setup and Folio value pages.
+// Only the touch surface moves. Opening a new page interrupts the previous reveal.
+let panelID='',panelStart=0;
+function revealPanel(id){
+ if(panelID!==id){panelID=id;panelStart=performance.now()}
+ const t=clamp((performance.now()-panelStart)/155);
+ if(reduced()||t===1||dialog||turn)return;
+ const edge=Math.round(288*(1-t))/4;
+ D.save();D.beginPath();D.rect(0,24,256,edge);D.rect(0,168-edge,256,edge);D.clip();gridFade();D.restore();
+ frameID=requestAnimationFrame(paint)
+}
 function paint(){
  cancelAnimationFrame(frameID);
  if(turn&&drawTurn())return;
  if(!ready)return;
  if(isOsPage())return drawOsPage();
+ if(mode!=='classic'||!['edit','deviceSetup'].includes(scene))panelID='';
  if(mode!=='classic'){base.draw();$('#tip').textContent=mode==='keyboard'?'Use sample text only. Press Enter to finish.':'Select a row with the arrows, then use A or tap it again. L and R turn pages.';return}
  set(U);set(D);
  const currentScene=scene;
@@ -417,13 +429,13 @@ function paint(){
  if(scene==='main'||scene==='group')settings();
  if(scene==='edit'){
   editor();
-  if(elapsed()<155){
-   // Reveal editor controls from the middle of the touch screen.
-   const edge=72*(1-clamp(elapsed()/155));
-   D.save();D.beginPath();D.rect(0,24,256,edge);D.rect(0,168-edge,256,edge);D.clip();gridFade();D.restore()
-  }
+  revealPanel('editor/'+edit+'/'+step)
  }
- if(scene==='deviceSetup')drawDeviceSetup();
+ if(scene==='deviceSetup'){
+  drawDeviceSetup();
+  const s=deviceSetup;
+  revealPanel('setup/'+s.index+'/'+s.stage+'/'+(s.index===1?Math.floor(s.slot/4):0))
+ }
  if(scene==='intro'){grid(U,true);grid(D,true);bars()}
  if(scene==='finish'){progress();grid(D,true);bars()}
  if(currentScene!==scene)return;
@@ -431,7 +443,7 @@ function paint(){
  if(anim==='reveal'&&elapsed()<180)for(let c of [U,D]){c.globalAlpha=1-clamp(elapsed()/180);fill(c,0,0,256,192,'white');c.globalAlpha=1}
  let hint=hints[scene];
  if(scene==='companion')hint=companionShown?'Tap Game to return. L/R switch tabs in this preview. M opens the emulator menu.':'Tap the small page icon in the top-right corner of the lower screen. M opens the emulator menu.';
- if(scene==='deviceSetup')hint='Use the arrows or tap an option. Start skips an optional step. All services here are simulated.';
+ if(scene==='deviceSetup')hint=deviceSetup.index===4?'Choose Finish to restart the preview, or review your choices.':'Tap a choice or use the arrows and A. Start skips this step. All services are simulated.';
  if(localScene())hint='Offline demonstration. No wireless connections are made. Press B to leave.';
  if(scene==='download')hint='Update simulation only. No connection, download or card writes. B goes back.';
  if(scene==='sketch')hint='Draw on the white panel. X clears, A sends locally, and B leaves the room.';
@@ -463,7 +475,7 @@ function enter(name,animation=''){
 function showHome(){step=-1;fromHome=false;enter('home','reveal')}
 function launchSettings(){folioIndex=0;home=5;step=-1;group=0;child=0;fromHome=false;cue('select',true);enter('main','launch')}
 function startBoot(setup=false){
- step=-1;bootSound=false;firstBoot=setup;
+ panelID='';step=-1;bootSound=false;firstBoot=setup;
  for(let s of Object.values(sounds))s.pause();
  // Pre-authorize the delayed chime on browsers that require a user gesture.
  let a=sounds.boot;a.muted=true;a.play().catch(()=>{});a.pause();a.muted=false;

@@ -294,6 +294,34 @@ namespace banana
 		Ink dsInk, dsPosts[2];
 		void dsDrawApp();
 		Result dsAppKey(Key k);
+		bool dsClassic() const;
+		int dsDigits[3]={}, dsOriginal[3]={};
+		bool dsClockError=false;
+		int dsDays() const;
+		void dsNumber(int,int,int,int,int);
+		int dsChoice = -1;
+		bool dsInfo = false;
+		std::string dsScene;
+		double dsEntered = 0;
+		void dsReveal();
+		void dsKey(const char*, const std::string&, float, float, float);
+		void dsPanel(float,float,float,float,bool=false);
+		void dsBackground(bool bars = true);
+		void dsHeader(const std::string&, const std::string&, const std::string&, bool);
+		void dsSetupTop(const std::string&, const std::string&, const std::string&);
+		float dsSetupY(int,int) const;
+		std::string rowValue(int, bool&);
+		struct DsPage {
+			int first, count, pos, start, end, columns, capacity;
+			float x(int) const;
+			float y(int) const;
+			float width() const;
+			float height() const;
+		};
+		DsPage dsPage();
+		Result dsListKey(Key);
+		Result dsListTouch(float,float,Key*);
+		void dsListDraw();
 		bool dsArt(const std::string&, float, float, float, float, float = 1.f);
 		void dsClassicGroups();
 		void dsCenter(const std::string&, float, float, float, float, uint32_t = 0x25252a);
@@ -529,7 +557,7 @@ namespace banana
 		// the first-time setup (owner, 2026-10-27: "one thing at a time"): a slide per step, each a title, what it is
 		// for, the result so far and its choices (bottom panel), B back and A on a choice, START past it. Run once after
 		// the installation (banana/setup-done written at the end) and from Settings > System > First-time setup
-		enum Slide { SL_LANG, SL_WIFI, SL_TZ, SL_NAME, SL_RA, SL_ART, SL_DONE, SL_COLOR, SL_BIRTH };
+		enum Slide { SL_LANG, SL_WIFI, SL_TZ, SL_NAME, SL_RA, SL_ART, SL_DONE, SL_COLOR, SL_BIRTH, SL_DATE, SL_TIME };
 		enum SetupAct { SA_NEXT, SA_SKIP, SA_LANG, SA_NETWORKS, SA_TEST, SA_TZ, SA_NAME, SA_RA, SA_RACHECK, SA_ART, SA_FINISH, SA_WAIT };
 		struct Choice { std::string label, value; SetupAct act; };
 		std::vector<Slide> slides;

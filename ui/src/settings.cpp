@@ -2,6 +2,7 @@
 #include "settings_storage.h"
 #include <ctime>
 #include "settings.h"
+#include <ctime>
 #include "boxart_pick.h"
 #include "artsystems.h"
 #include "settings_draw.h"
@@ -1607,6 +1608,7 @@ namespace banana
 	{
 		dsApp = dsTab = dsTile = dsEdit = 0;
 		dsSlide = dsSpread = 0;
+		dsChoice = -1; dsInfo = false; dsScene.clear();
 		dsChild = -1;
 		returnTo.clear();
 		// a core downloaded (or deleted) in RetroArch since the rows were made: a system's emulator row comes or goes
@@ -2118,6 +2120,8 @@ namespace banana
 		if (page == SERVERS) return pressServers(k);
 		if (page == HOMESRV) return pressHome(k);
 		if (inGroups) return pressGroups(k);
+		if (dsClassic() && (k != Key::B || dsChoice >= 0 || dsInfo) && k != Key::START)
+			return dsListKey(k);
 		int g = groupOf(sel), b = groupStart(g), e = groupEnd(g);
 		switch (k)
 		{
@@ -2369,15 +2373,13 @@ namespace banana
 		}
 		if (langPick >= 0)
 		{
-			if (slides[wsel]==SL_LANG && rnds::themeFiles.icons.count("classic-language")) {
-				if (downY<60) return pressSetup(downX<320 ? Key::L : Key::R);
-				if (downY>=420 && downX>=360 && downX<560) return pressSetup(Key::A);
-				for (auto& it : items) if (it.key=="language") {
-					int first=langAt/6*6;
-					for (int i=0;i<6 && first+i<(int)it.names.size();++i) {
-						int x=40+320*(i%2), y=80+120*(i/2);
-						if (downX>=x && downX<x+240 && downY>=y && downY<y+80) { langAt=first+i; return MOVED; }
-					}
+			if (dsClassic()) {
+				if(downY<60) return pressLangPick(downX<320?Key::L:Key::R);
+				if(downY>=420) return pressLangPick(downX<320?Key::B:Key::A);
+				int first=langPick/6*6;
+				for(int i=0;i<6 && first+i<(int)langList.size();++i) {
+					int x=40+320*(i%2), y=80+120*(i/2);
+					if(downX>=x && downX<x+240 && downY>=y && downY<y+80) { langPick=first+i; return MOVED; }
 				}
 				return NONE;
 			}
@@ -2436,6 +2438,33 @@ namespace banana
 		if (page == SETUP)
 		{
 			if (dsEdit) return dsTouchEditor(downX, downY);
+			if (slides[wsel]==SL_LANG && rnds::themeFiles.icons.count("classic-language")) {
+				if (downY<60) return pressSetup(downX<320 ? Key::L : Key::R);
+				if (downY>=420 && downX>=360 && downX<560) return pressSetup(Key::A);
+				for (auto& it : items) if (it.key=="language") {
+					int first=langAt/6*6;
+					for (int i=0;i<6 && first+i<(int)it.names.size();++i) {
+						int x=40+320*(i%2), y=80+120*(i/2);
+						if (downX>=x && downX<x+240 && downY>=y && downY<y+80) { langAt=first+i; return MOVED; }
+					}
+				}
+				return NONE;
+			}
+			if (dsClassic()) {
+				if (downY>=420) {
+					if (downX>=80 && downX<280) return pressSetup(Key::B);
+					if (downX>=360 && downX<560) return pressSetup(Key::A);
+					return NONE;
+				}
+				auto choices=setupChoices();
+				for (int i=0;i<(int)choices.size();++i) {
+					float y=dsSetupY(i,choices.size());
+					if (downY<y || downY>=y+66 || downX<65 || downX>=575) continue;
+					wpick=i;
+					return pressSetup(choices[i].act==SA_TZ ? (downX<320 ? Key::LEFT : Key::RIGHT) : Key::A);
+				}
+				return NONE;
+			}
 			// the chips (B Back, START Skip, A OK), and a choice: one tap does it (a value row: its left or right half)
 			if (downY >= 418 && downY <= 466) return pressSetup(downX < 220 ? Key::B : downX < 420 ? Key::START : Key::A);
 			auto ch = setupChoices();
@@ -2482,6 +2511,7 @@ namespace banana
 			}
 			return NONE;
 		}
+		if (dsClassic()) return dsListTouch(cx,cy,key);
 		int gEnd = groupEnd(groupOf(sel));
 		// the chips: B on the left (back to the groups), A on the right
 		if (downY >= 418 && downY <= 466)
@@ -2709,7 +2739,13 @@ namespace banana
 		if (rnds::themeFiles.folioDS)
 		{
 			folio::Paper paper{*be, s};
-			if (kind == "screen") { paper.grid(); return; }
+			if (kind == "screen") {
+				if (dsClassic()) dsBackground(scr==1); else paper.grid();
+				return;
+			}
+			if (dsClassic() && (kind=="slot" || kind=="pick" || kind=="face" || kind=="bubble")) {
+				dsPanel(x,y,w,h,kind=="pick"); return;
+			}
 			if (kind == "kbd") { paper.rect(x, y, w, h, 0x343843); return; }
 			if (kind == "pick" || kind == "slot" || kind == "hero" || kind == "bubble" || kind == "face")
 			{
@@ -2970,6 +3006,10 @@ namespace banana
 	// the menu's B / A chips (RndsUI's drawFace)
 	void Settings::face(const std::string& key, const std::string& label, float x, float w)
 	{
+		if(dsClassic() && (key=="A" || key=="B" || key=="Y") && w>=86) {
+			dsKey(key.c_str(),label,x,426,w);
+			return;
+		}
 		SPal p = pal(light);
 		box("face", false, x, rnds::themeFiles.folioDS ? 419 : 422, w, rnds::themeFiles.folioDS ? 46 : 40);
 		float kw = 12 + text(key, true, rnds::themeFiles.folioDS ? 19 : 16, 0, 0, p.ink, false, 0, true);
@@ -3184,7 +3224,9 @@ namespace banana
 
 	bool Settings::animating() const
 	{
-		if (mOpen && mqMoving) return true;	// a marquee scrolling
+		if (mOpen && mqMoving) return true;
+		if (mOpen && dsEntered>0 && steadyMs()-dsEntered<170) return true;
+		if (dsClassic() && page==LIST && !inGroups) return false;
 		if (!mOpen || page != LIST) return false;
 		if (inGroups && rnds::themeFiles.folioDS) return !dsApp && !dsEdit && (dsSlide != dsTab || dsSpread != (dsChild>=0));
 		if (inGroups) return aCol != gsel % 3 || aRow != gsel / 3;
@@ -3460,9 +3502,74 @@ namespace banana
 		return n;
 	}
 
+	std::string Settings::rowValue(int i, bool& nameValue)
+	{
+		const auto& it = items[i];
+		std::string v;
+		nameValue = false;	// (the value is a network's or the DS's name: as it is)
+		if (it.kind == Item::CHOICE || it.kind == Item::BRIGHTNESS || it.kind == Item::VOLUME) v = it.names[it.at];
+		else if (it.kind == Item::ACTION) v = armed == i ? "Press A again" : "";
+		else if (it.kind == Item::INFO && !it.mirror.empty())	// (a hotkeys page's L2 to R3: its Buttons row's job now)
+		{
+			if (const Item* b = itemByKey(it.mirror); b && b->at < (int)b->names.size()) v = b->names[b->at];
+		}
+		else if (it.kind == Item::INFO) v = it.key == "hk" && !it.names.empty() ? it.names[0] : "";	// (Hotkeys: what it does)
+		// a page's row: Network the network it is on; Update the packages waiting on the card; the others nothing
+		else if (it.kind == Item::PAGE && it.key == "art_systems")	// how many systems get artworks
+		{
+			int on = 0, all = 0;
+			for (const Item& s : items) if (s.section == "Artwork systems") { all++; if (s.at == 0) on++; }
+			v = on == all ? "All" : std::to_string(on) + " of " + std::to_string(all);
+		}
+		else if (it.kind == Item::PAGE && it.key == "nds_emus")	// the DS emulator in use
+		{
+			const Item* e = itemByKey("nds_emulator");
+			if (e && e->at < (int)e->names.size()) v = e->names[e->at];
+		}
+		else if (it.kind == Item::PAGE && (it.key == "nds_emu_sd" || it.key == "nds_emu_bds"))	// the one in use
+		{
+			const Item* e = itemByKey("nds_emulator");
+			bool bds = e && e->at < (int)e->values.size() && e->values[e->at] == "bananads";
+			if (bds == (it.key == "nds_emu_bds")) v = "In use";
+		}
+		else if (it.kind == Item::PAGE && it.key == "network") { AsNamed named(*this, wstat.connected); v = wstat.connected ? fit(wstat.ssid, true, 19, 300) : (wifiOn() ? "Choose" : ""); nameValue = wstat.connected; }
+		else if (it.kind == Item::PAGE && it.key == "bt_devices") v = btRow();
+		else if (it.kind == Item::PAGE && (it.key == "update" || it.key == "sys_updates")) v = updatesWaiting(updatesDir, runDir, version);	// (and on its page's row)
+		else if (it.kind == Item::PAGE && it.key == "share_account") v = fit(shareUser(), true, 19, 300);
+		else if (it.kind == Item::PAGE && it.key == "igdb_account") v = account("igdb_client_id").empty() || account("igdb_client_secret").empty() ? "Not set" : "Set";
+		else if (it.kind == Item::PAGE && it.key == "ds_name") { v = dsName().empty() ? "Not set" : dsName(); nameValue = v != "Not set"; }
+		else if (it.kind == Item::PAGE && it.key == "ra_account") { AsNamed named(*this, !account("ra_user").empty()); v = account("ra_user").empty() ? "Not set" : fit(account("ra_user"), true, 19, 300); nameValue = !account("ra_user").empty(); }
+		else if (it.kind == Item::PAGE && it.key == "scrape") v = scrapeShort();
+		else if (it.kind == Item::PAGE && it.key == "sys_boxart") v = artShort();
+		else if (it.kind == Item::PAGE && it.key == "homesync" && !hsStep && !homeServer().empty() && !hsSettleShort().empty()) v = hsSettleShort();	// (saves to settle: said a level up too)
+		else if (it.kind == Item::PAGE && (it.key == "homesync" || it.key == "hs_server")) v = hsStep ? "Pairing" : homeServer().empty() ? "Not paired" : fit(homeServer(), true, 19, 300);
+		else if (it.kind == Item::PAGE && it.key == "hs_saves") v = hsSettleShort();
+		else if (it.kind == Item::PAGE && it.key == "hs_name") { homeServer(); v = nameJob.running() ? "Renaming" : fit(hsPairedName, true, 19, 300); }
+		else if (it.kind == Item::PAGE && it.key == "hs_sync") v = syncShort();
+		else if (it.kind == Item::PAGE && it.key == "hs_slot") v = slotShown == "autosave" ? "Autosave" : fit(slotShown, true, 19, 300);
+		else if (it.kind == Item::PAGE && it.key == "hs_get") v = getWaiting > 0 ? std::to_string(getWaiting) + " waiting" : "";
+		else if (const Subpage* s = it.kind == Item::PAGE ? subpageFrom(it.key) : nullptr; s && !s->summary.empty())	// one of its rows' value
+		{
+			if (const Item* r = itemByKey(s->summary); r && r->kind == Item::CHOICE && r->at < (int)r->names.size()) v = r->names[r->at];
+		}
+		return v;
+	}
+
+	#include "folio_pages.inc"
+
 	void Settings::render()
 	{
 		frame++;
+		if (dsClassic() && !sync) {
+			// Change scenes only on navigation, never when a service updates a value.
+			std::string id = std::to_string(page)+"/"+std::to_string(dsEdit)+"/"+std::to_string(langPick>=0);
+			if (page==SETUP) id+="/"+std::to_string(wsel);
+			if (page==LIST && !inGroups) {
+				auto view=dsPage();
+				id+="/"+items[sel].section+"/"+std::to_string(dsChoice>=0)+"/"+std::to_string(view.first);
+			}
+			if (id!=dsScene) { dsScene=id; dsEntered=steadyMs(); }
+		}
 		renderPage();
 		evict();
 	}
@@ -3495,6 +3602,7 @@ namespace banana
 		if (page == SERVERS) { renderServers(); return; }
 		if (page == HOMESRV) { renderHome(); return; }
 		if (inGroups) { renderGroups(); return; }
+		if (dsClassic()) { dsListDraw(); return; }
 		SPal p = pal(light);
 		if (rnds::themeFiles.folioDS)
 		{
@@ -3595,53 +3703,8 @@ namespace banana
 			const Item& it = items[i];
 			bool on = std::fabs(i - aPick) < 0.5f;
 			float y = 82 + (i - aTop) * 64;
-			std::string v;
-			bool nameValue = false;	// (the value is a network's or the DS's name: as it is)
-			if (it.kind == Item::CHOICE || it.kind == Item::BRIGHTNESS || it.kind == Item::VOLUME) v = it.names[it.at];
-			else if (it.kind == Item::ACTION) v = armed == i ? "Press A again" : "";
-			else if (it.kind == Item::INFO && !it.mirror.empty())	// (a hotkeys page's L2 to R3: its Buttons row's job now)
-			{
-				if (const Item* b = itemByKey(it.mirror); b && b->at < (int)b->names.size()) v = b->names[b->at];
-			}
-			else if (it.kind == Item::INFO) v = it.key == "hk" && !it.names.empty() ? it.names[0] : "";	// (Hotkeys: what it does)
-			// a page's row: Network the network it is on; Update the packages waiting on the card; the others nothing
-			else if (it.kind == Item::PAGE && it.key == "art_systems")	// how many systems get artworks
-			{
-				int on = 0, all = 0;
-				for (const Item& s : items) if (s.section == "Artwork systems") { all++; if (s.at == 0) on++; }
-				v = on == all ? "All" : std::to_string(on) + " of " + std::to_string(all);
-			}
-			else if (it.kind == Item::PAGE && it.key == "nds_emus")	// the DS emulator in use
-			{
-				const Item* e = itemByKey("nds_emulator");
-				if (e && e->at < (int)e->names.size()) v = e->names[e->at];
-			}
-			else if (it.kind == Item::PAGE && (it.key == "nds_emu_sd" || it.key == "nds_emu_bds"))	// the one in use
-			{
-				const Item* e = itemByKey("nds_emulator");
-				bool bds = e && e->at < (int)e->values.size() && e->values[e->at] == "bananads";
-				if (bds == (it.key == "nds_emu_bds")) v = "In use";
-			}
-			else if (it.kind == Item::PAGE && it.key == "network") { AsNamed named(*this, wstat.connected); v = wstat.connected ? fit(wstat.ssid, true, 19, 300) : (wifiOn() ? "Choose" : ""); nameValue = wstat.connected; }
-			else if (it.kind == Item::PAGE && it.key == "bt_devices") v = btRow();
-			else if (it.kind == Item::PAGE && (it.key == "update" || it.key == "sys_updates")) v = updatesWaiting(updatesDir, runDir, version);	// (and on its page's row)
-			else if (it.kind == Item::PAGE && it.key == "share_account") v = fit(shareUser(), true, 19, 300);
-			else if (it.kind == Item::PAGE && it.key == "igdb_account") v = account("igdb_client_id").empty() || account("igdb_client_secret").empty() ? "Not set" : "Set";
-			else if (it.kind == Item::PAGE && it.key == "ds_name") { v = dsName().empty() ? "Not set" : dsName(); nameValue = v != "Not set"; }
-			else if (it.kind == Item::PAGE && it.key == "ra_account") { AsNamed named(*this, !account("ra_user").empty()); v = account("ra_user").empty() ? "Not set" : fit(account("ra_user"), true, 19, 300); nameValue = !account("ra_user").empty(); }
-			else if (it.kind == Item::PAGE && it.key == "scrape") v = scrapeShort();
-			else if (it.kind == Item::PAGE && it.key == "sys_boxart") v = artShort();
-			else if (it.kind == Item::PAGE && it.key == "homesync" && !hsStep && !homeServer().empty() && !hsSettleShort().empty()) v = hsSettleShort();	// (saves to settle: said a level up too)
-			else if (it.kind == Item::PAGE && (it.key == "homesync" || it.key == "hs_server")) v = hsStep ? "Pairing" : homeServer().empty() ? "Not paired" : fit(homeServer(), true, 19, 300);
-			else if (it.kind == Item::PAGE && it.key == "hs_saves") v = hsSettleShort();
-			else if (it.kind == Item::PAGE && it.key == "hs_name") { homeServer(); v = nameJob.running() ? "Renaming" : fit(hsPairedName, true, 19, 300); }
-			else if (it.kind == Item::PAGE && it.key == "hs_sync") v = syncShort();
-			else if (it.kind == Item::PAGE && it.key == "hs_slot") v = slotShown == "autosave" ? "Autosave" : fit(slotShown, true, 19, 300);
-			else if (it.kind == Item::PAGE && it.key == "hs_get") v = getWaiting > 0 ? std::to_string(getWaiting) + " waiting" : "";
-			else if (const Subpage* s = it.kind == Item::PAGE ? subpageFrom(it.key) : nullptr; s && !s->summary.empty())	// one of its rows' value
-			{
-				if (const Item* r = itemByKey(s->summary); r && r->kind == Item::CHOICE && r->at < (int)r->names.size()) v = r->names[r->at];
-			}
+			bool nameValue;
+			std::string v = rowValue(i, nameValue);
 			// a theme with "switches": a switch or a slider in place of the value and its arrows (left and right as before)
 			if (rnds::themeFiles.switches)
 			{
@@ -7130,6 +7193,10 @@ namespace banana
 		for (auto& x : items) if (x.key == "language") it = &x;
 		const int n = (int)langList.size();
 		if (!it || n == 0) { langPick = -1; return MOVED; }
+		if (dsClassic()) {
+			int step=k==Key::UP?-2:k==Key::DOWN?2:k==Key::LEFT?-1:k==Key::RIGHT?1:k==Key::L?-6:k==Key::R?6:0;
+			if(step) { langPick=std::clamp(langPick+step,0,n-1); return MOVED; }
+		}
 		switch (k)
 		{
 		case Key::UP: case Key::DOWN: case Key::L: case Key::R:
@@ -7170,6 +7237,26 @@ namespace banana
 		const Item* it = nullptr;
 		for (auto& x : items) if (x.key == "language") it = &x;
 		if (!it || langPick >= (int)langList.size()) { langPick = -1; return; }
+		if (dsClassic()) {
+			beginScreen(0);
+			dsBackground(false);
+			if(drawFolioClock) drawFolioClock();
+			dsHeader("Settings   /   Options","Language","Select the language to use.",false);
+			be->endScreen();
+			beginScreen(1);
+			dsBackground();
+			int first=langPick/6*6,total=((int)langList.size()+5)/6;
+			if(total>1) dsCenter("L    "+std::to_string(first/6+1)+" / "+std::to_string(total)+"    R",320,30,470,33,0xffffff);
+			for(int i=0;i<6 && first+i<(int)langList.size();++i) {
+				int x=40+320*(i%2), y=80+120*(i/2);
+				dsPanel(x,y,240,80,first+i==langPick);
+				AsNamed named(*this);
+				dsCenter(langList[first+i].name,x+120,y+40,223,37);
+			}
+			dsKey("B","Go back",80,430,200);
+			dsKey("A","OK",360,430,200);
+			dsReveal(); be->endScreen(); return;
+		}
 		const int cur = langPickSetup ? langAt : it->at;
 		const lang::Info& L = langList[langPick];
 		auto raw = [&](const std::string& t, bool medium, float size, float x, float top, const Color& c, bool measure = false)
@@ -8725,7 +8812,7 @@ namespace banana
 	// it; setup-done is written at the end, as before.
 	const char* Settings::slideKey(Slide sl)
 	{
-		static const char* k[] = { "language", "wifi", "timezone", "name", "retroachievements", "boxart", "done", "color", "birthday" };
+		static const char* k[] = { "language", "wifi", "timezone", "name", "retroachievements", "boxart", "done", "color", "birthday", "date", "time" };
 		return k[sl];
 	}
 
@@ -8761,7 +8848,9 @@ namespace banana
 		page = SETUP;
 		slides.clear();
 		for (auto& it : items) if (it.key == "language") { slides.push_back(SL_LANG); langAt = it.at; }
-		if (rnds::themeFiles.folioDS)
+		if (dsClassic())
+			for (Slide sl : { SL_NAME, SL_COLOR, SL_DATE, SL_TIME, SL_BIRTH, SL_WIFI, SL_TZ, SL_RA, SL_ART, SL_DONE }) slides.push_back(sl);
+		else if (rnds::themeFiles.folioDS)
 			for (Slide sl : { SL_NAME, SL_COLOR, SL_BIRTH, SL_WIFI, SL_TZ, SL_RA, SL_ART, SL_DONE }) slides.push_back(sl);
 		else for (Slide sl : { SL_WIFI, SL_TZ, SL_NAME, SL_RA, SL_ART, SL_DONE }) slides.push_back(sl);
 		wskipped.assign(slides.size(), false);
@@ -8780,7 +8869,7 @@ namespace banana
 		wsel = std::max(0, std::min((int)slides.size() - 1, slide));
 		wpick = 0;
 		dsApp=0;
-		dsLoad(slides[wsel] == SL_COLOR ? 1 : slides[wsel] == SL_BIRTH ? 2 : 0);
+		dsLoad(slides[wsel] == SL_COLOR ? 1 : slides[wsel] == SL_BIRTH ? 2 : slides[wsel] == SL_DATE ? 4 : slides[wsel] == SL_TIME ? 5 : 0);
 		message.clear();
 		// (the boot's setup only, and each slide as it is reached: a restart finds the setup again there)
 		if (wizardBoot || slides[wsel] == SL_LANG)
@@ -8875,7 +8964,7 @@ namespace banana
 		for (auto& it : items) { if (it.key == "timezone") tz = &it; if (it.key == "language") lg = &it; }
 		switch (slides[wsel])
 		{
-		case SL_COLOR: case SL_BIRTH: r.push_back({ "Confirm", "", SA_NEXT }); break;
+		case SL_COLOR: case SL_BIRTH: case SL_DATE: case SL_TIME: r.push_back({ "Confirm", "", SA_NEXT }); break;
 		case SL_LANG:
 			// (Next first: A through the setup keeps what the card has; left and right change the value from either row)
 			r.push_back({ "Next", "", SA_NEXT });
@@ -9109,7 +9198,7 @@ namespace banana
 					dsCenter(it.names[first+i],x+120,y+40,223,37);
 					if (first+i==langAt) dsArt("language-focus",x-10,y-10,260,100);
 				}
-				dsArt("language-ok",0,420,640,60);
+				dsArt("language-ok",0,420,640,60); dsReveal();
 				be->endScreen();
 				return;
 			}
@@ -9146,7 +9235,7 @@ namespace banana
 		std::string status, help;
 		switch (sl)
 		{
-		case SL_COLOR: case SL_BIRTH: return;
+		case SL_COLOR: case SL_BIRTH: case SL_DATE: case SL_TIME: return;
 		case SL_LANG:
 			help = "The menu's language, and the settings' and the emulators' menus. The rest of the setup is in the language picked.";
 			break;

@@ -1,0 +1,317 @@
+// Classic pages use the same Item, change(), save and confirmation paths as LIST.
+// The six-cell page is purely a view. Never step through intermediate values to save.
+bool Settings::dsClassic() const
+{
+	return rnds::themeFiles.folioDS && rnds::themeFiles.icons.count("classic-grid");
+}
+
+void Settings::dsPanel(float x,float y,float w,float h,bool active)
+{
+	if(w<12 || h<12) return;
+	folio::Paper p{*be,s};
+	p.rect(x,y,w,h,0x555555);
+	p.rect(x+2.5,y+2.5,w-5,h-5,0xaaaaaa);
+	p.rect(x+2.5,y+2.5,w-7.5,h-7.5,0xffffff);
+	for(int i=0;i<16;++i) {
+		int shade=255-i*3;
+		p.rect(x+5,y+5+i*(h-10)/16,w-10,(h-10)/16,shade*0x010101);
+	}
+	if(active) for(int i:{0,1}) for(int j:{0,1}) {
+		float l=x-5+i*(w+2.5f), t=y-5+j*(h+2.5f);
+		float u=x-5+i*(w-12.5f), v=y-5+j*(h-12.5f);
+		p.rect(l-2.5,v-2.5,12.5,27.5,0xffffff);
+		p.rect(u-2.5,t-2.5,27.5,12.5,0xffffff);
+		p.rect(l,v,7.5,22.5,rnds::accent.base);
+		p.rect(u,t,22.5,7.5,rnds::accent.base);
+	}
+}
+
+void Settings::dsKey(const char* key,const std::string& label,float x,float y,float width)
+{
+	dsPanel(x,y,width,45);
+	float w=std::min(width-46,text(label,true,32,0,0,Color(),false,0,true));
+	float cx=x+(width-w)/2-4;
+	folio::Paper p{*be,s};
+	for(int j=-6;j<=6;++j) {
+		float half=std::sqrt(42.25f-j*j)*2.4f;
+		p.rect(cx-half,y+21.25f+2.5f*j,2*half,2.5,0x242424);
+	}
+	static const int masks[][7]={{14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{17,17,10,4,4,4,4}};
+	auto& mask=masks[*key=='A'?0:*key=='B'?1:2];
+	for(int j=0;j<7;++j) for(int i=0;i<5;++i)
+		if(mask[j]&(16>>i)) p.rect(cx-6.25f+i*2.5f,y+13.75f+j*2.5f,2.5,2.5,0xffffff);
+	dsCenter(label,cx+21+w/2,y+22.5f,w+1,32);
+}
+
+void Settings::dsBackground(bool bars)
+{
+	folio::Paper p{*be,s};
+	p.rect(0,0,640,480,0xf8f8f8);
+	for(int y=0;y<480;y+=5) p.rect(0,y,640,2.5,0xeeeeee);
+	for(int x=0;x<640;x+=40) p.rect(x,0,2.5,480,0xc7c7c7);
+	for(int y=0;y<480;y+=40) p.rect(0,y,640,2.5,0xc7c7c7);
+	if(!bars) return;
+	for(int y:{0,420}) {
+		p.rect(0,y,640,60,rnds::accent.base);
+		for(int j=0;j<24;++j) be->fill(0,X(y+j*2.5f),X(640),X(2.5f),Color(1,1,1,(y?j:23-j)*.028f));
+		p.rect(0,y?420:57.5f,640,2.5,0x333333);
+	}
+}
+
+void Settings::dsReveal()
+{
+	if(!dsEntered || scr!=1 || sync) return;
+	double t=(steadyMs()-dsEntered)/155;
+	if(t>=1) { dsEntered=0; return; }
+	float h=180*(1-std::clamp(t,0.,1.));
+	for(float y:{60.f,420-h}) {
+		be->pushClip(0,X(y),X(640),X(h));
+		dsBackground(false);
+		be->popClip();
+	}
+}
+
+float Settings::DsPage::width() const { return columns==1?555:275; }
+float Settings::DsPage::height() const { return columns==1?75:90; }
+float Settings::DsPage::x(int i) const { return count==1 || columns==1 ? (640-width())/2 : 27.5f+310*(i%2); }
+float Settings::DsPage::y(int i) const
+{
+	float step=columns==1?87.5f:115;
+	return 240-(height()+((count-1)/columns)*step)/2+(i/columns)*step;
+}
+
+Settings::DsPage Settings::dsPage()
+{
+	bool editing=dsChoice>=0;
+	int begin=editing?0:groupStart(groupOf(sel));
+	int end=editing?(int)items[sel].names.size():groupEnd(groupOf(sel));
+	int pos=editing?dsChoice:sel;
+	int cols=2;
+	for(int i=begin;i<end;++i) if((editing?items[sel].names[i]:items[i].label).size()>25) { cols=1; break; }
+	int cap=cols==1?4:6, first=begin+((pos-begin)/cap)*cap;
+	return {first,std::min(cap,end-first),pos,begin,end,cols,cap};
+}
+
+Settings::Result Settings::dsListKey(Key k)
+{
+	if(k==Key::Y || (dsInfo && (k==Key::B || k==Key::A))) { dsInfo=!dsInfo; return MOVED; }
+	if(k==Key::B) { dsChoice=-1; return MOVED; }
+	dsInfo=false;
+	auto& item=items[sel];
+	if(k==Key::A) {
+		if(dsChoice>=0) {
+			int delta=dsChoice-item.at;
+			dsChoice=-1;
+			return delta?change(delta):MOVED;
+		}
+		if(item.key=="theme") { openThemes(); return MOVED; }
+		if(item.key!="language" && (item.kind==Item::CHOICE || item.kind==Item::VOLUME || item.kind==Item::BRIGHTNESS)
+			&& item.names.size()>1 && item.names.size()==item.values.size()) {
+			dsChoice=item.at; return MOVED;
+		}
+		return change(1);
+	}
+	auto pg=dsPage();
+	int delta=k==Key::LEFT?-1:k==Key::RIGHT?1:k==Key::UP?-pg.columns:k==Key::DOWN?pg.columns:
+		k==Key::L?-pg.capacity:k==Key::R?pg.capacity:0;
+	if(!delta) return NONE;
+	int next=std::clamp(pg.pos+delta,pg.start,pg.end-1);
+	if(next==pg.pos) return NONE;
+	armed=-1;
+	if(dsChoice>=0) dsChoice=next;
+	else { sel=next; top=dsPage().first; if(items[sel].kind==Item::INFO) refreshInfo(); }
+	return MOVED;
+}
+
+Settings::Result Settings::dsListTouch(float x,float y,Key* key)
+{
+	auto send=[&](Key k) { if(key) *key=k; return press(k); };
+	if(std::abs(y-downY)>60) return send(y<downY?Key::R:Key::L);
+	if(std::abs(x-downX)>60) return send(x<downX?Key::R:Key::L);
+	if(dsInfo && downY<420 && downX<555) return send(Key::B);
+	if(downY>=420) {
+		if(downX>=80 && downX<280) return send(Key::B);
+		if(downX>=360 && downX<560) return send(Key::A);
+		return NONE;
+	}
+	auto pg=dsPage();
+	if(downY<60) {
+		if(downX>=555) return send(Key::Y);
+		if(pg.end-pg.start>pg.capacity && downX>=315 && downX<550) return send(downX<430?Key::L:Key::R);
+		return NONE;
+	}
+	for(int i=0;i<pg.count;++i) {
+		if(downX<pg.x(i) || downX>=pg.x(i)+pg.width() || downY<pg.y(i) || downY>=pg.y(i)+pg.height()) continue;
+		if(dsChoice>=0) { dsChoice=pg.first+i; return MOVED; }
+		if(sel!=pg.first+i) {
+			sel=pg.first+i; armed=-1; dsInfo=false;
+			if(items[sel].kind==Item::INFO) refreshInfo();
+			// Keep actions and service launches behind a separate deliberate activation.
+			if(items[sel].kind==Item::ACTION || items[sel].kind==Item::PAGE) return MOVED;
+		}
+		return send(Key::A);
+	}
+	return NONE;
+}
+
+void Settings::dsHeader(const std::string& title,const std::string& subtitle,const std::string& copy,bool expanded)
+{
+	folio::Paper p{*be,s};
+	float y=expanded?60:320;
+	p.rect(0,y,640,480-y,0x252525);
+	for(int j=0;j<2;j++) {
+		dsPanel(120,y+j*40,520,40);
+		textFit(j?subtitle:title,true,32,130,y+3+40*j,492,Color::hex(0x222222),false);
+	}
+	std::string icon="badge-"+std::to_string(4*dsTab+dsTile);
+	if(langPick>=0) icon="child-0-0";
+	else if(dsEdit==1 || dsEdit==2) icon="child-2-"+std::to_string(dsEdit);
+	else if(dsChild>=0) icon="child-"+std::to_string(4*dsTab+dsTile)+"-"+std::to_string(dsChild);
+	dsArt(icon,0,y,120,120);
+	if(expanded) {
+		dsCenter("Y   Close",380,y+100,466,28,0xffffff);
+		helpText(copy,y+132,465,Color::hex(0xffffff));
+	} else wrapped(copy,30,130,408,497,2,Color::hex(0xffffff));
+}
+
+void Settings::dsListDraw()
+{
+	auto pg=dsPage();
+	auto& cur=items[sel];
+	bool editing=dsChoice>=0;
+	std::string title=editing?cur.label:cur.section;
+	std::string desc=helpOf(sel);
+	int at=editing?dsChoice:cur.at;
+	if(at>=0 && at<(int)cur.hints.size() && !cur.hints[at].empty()) desc=cur.hints[at]+" "+desc;
+	bool more=dsInfo || armed==sel;
+	beginScreen(0);
+	dsBackground(false);
+	if(!more && drawFolioClock) drawFolioClock();
+	if(!more && desc.size()>64) {
+		auto split=desc.rfind(' ',50);
+		desc=desc.substr(0,split==std::string::npos?48:split)+"...  Y More";
+	}
+	dsHeader("Folio   /   "+cur.section,editing?cur.label+"   /   "+cur.names[at]:cur.label,desc,more);
+	if(cur.key=="about" && !aboutFacts.empty() && !more) {
+		folio::Paper p{*be,s}; p.rect(0,0,640,320,0xfafafa);
+		float step=std::min(34.f,310.f/aboutFacts.size()), y=4;
+		for(const auto& row:aboutFacts) {
+			textFit(row.first,true,step*.9f,18,y,215,Color::hex(0x333333),false);
+			textFit(row.second,true,step*.9f,244,y,375,Color::hex(0x333333),false); y+=step;
+		}
+	}
+	if(!more && cur.key=="scrape" && scraping()) scrapeBar(50,273,540);
+	if(!more && cur.key=="hs_sync" && syncing()) syncBar(50,273,540);
+	be->endScreen();
+	beginScreen(1);
+	dsBackground();
+	int total=(pg.end-pg.start+pg.capacity-1)/pg.capacity;
+	textFit(title,true,32,18,12,total>1?280:520,Color::hex(0xffffff),false);
+	if(total>1) {
+		for(int i=0;i<2;++i) {
+			float x=i?485:315;
+			dsPanel(x,7.5f,62.5f,45); dsCenter(i?">":"<",x+31,30,53,35);
+		}
+		dsCenter(std::to_string((pg.first-pg.start)/pg.capacity+1)+" / "+std::to_string(total),431,30,102,31,0xffffff);
+	}
+	dsKey("Y","?",555,7.5f,72.5f);
+	for(int i=0;i<pg.count;++i) {
+		int idx=pg.first+i;
+		float x=pg.x(i),y=pg.y(i),w=pg.width(),h=pg.height();
+		dsPanel(x,y,w,h,idx==pg.pos);
+		bool raw=false;
+		std::string v=editing?"":rowValue(idx,raw);
+		if(editing && idx==cur.at) {
+			folio::Paper p{*be,s};
+			p.rect(x+12,y+h/2-6,12,12,rnds::accent.base);
+		}
+		dsCenter(editing?cur.names[idx]:items[idx].label,x+w/2,y+h/2-(v.empty()?0:15),w-(editing?54:20),v.empty()?35:32);
+		if(!v.empty()) {
+			AsNamed named(*this,raw);
+			dsCenter(v,x+w/2,y+h/2+16,w-20,31,armed==idx?0xa82028:0x375778);
+		}
+	}
+	dsKey("B",editing?"Cancel":"Go back",80,430,200);
+	dsKey("A",editing || armed==sel?"Confirm":"Select",360,430,200);
+	dsReveal();
+	be->endScreen();
+}
+
+float Settings::dsSetupY(int i,int count) const
+{
+	return 207+(i-(count-1)*.5f)*std::min(82.f,340.f/std::max(1,count));
+}
+
+void Settings::dsSetupTop(const std::string& title,const std::string& status,const std::string& description)
+{
+	folio::Paper p{*be,s};
+	beginScreen(0);
+	dsBackground(false);
+	if(slides[wsel]==SL_DONE) {
+		time_t epoch=time(nullptr); struct tm local{}; localtime_r(&epoch,&local);
+		char date[32]; strftime(date,sizeof date,"%m/%d/%Y    %H:%M",&local);
+		auto setting=[&](const std::string& name) -> std::string {
+			const Item* i=itemByKey(name);
+			return i && i->at>=0 && i->at<(int)i->names.size()?i->names[i->at]:"";
+		};
+		int y=10;
+		auto row=[&](const std::string& label,const std::string& value) {
+			p.rect(15,y,610,46,0xffffff);
+			textFit(label,true,30,25,y+5,216,Color::hex(0x555555),false);
+			dsCenter(value,430,y+23,365,32);
+			y+=51;
+		};
+		std::string language=setting("language");
+		row("Language",language.empty()?"English":language);
+		row("DS name",dsName().empty()?"Player":dsName());
+		p.rect(15,y,610,46,0xffffff);
+		text("Color",true,30,25,y+5,Color::hex(0x555555));
+		p.rect(414,y+7,32,32,dsPalette[dsColor]); y+=51;
+		row("Date and time",date);
+		row("Birthday",std::to_string(dsMonth)+" / "+std::to_string(dsDay));
+		row("Wi-Fi",wstat.connected?"Connected":"Offline");
+		row("Time zone",setting("timezone"));
+		row("Achievements",account("ra_user").empty()?"Skipped":"Account saved");
+		row("Box art",scraping()?"Fetching artwork":scrapeShort());
+		be->endScreen();
+		return;
+	}
+	static const char* icons[]={"child-2-0","child-2-1","child-1-1","child-1-2","child-2-2",
+		"child-6-0","child-1-2","child-7-3","child-5-2","child-7-2"};
+	int step=std::clamp(wsel-(int)slides.size()+10,0,9), index=step%5;
+	if(step<5) {
+		for(int i=0;i<5;++i) {
+			int x=40+120*i;
+			dsPanel(x,240,80,80,i==index);
+			p.rect(x+10,250,60,60,i<index?0xaaaaaa:0x555555);
+			dsNumber(i+1,1,x+40,255,10);
+			if(i<4) dsCenter(">",x+100,280,35,34);
+			if(i<index) {
+				for(int y=80+i*40;y<240;y+=6) p.rect(x+40,y,2.5,3,0x666666);
+				if(i==0) dsCenter(dsName().empty()?"Player":dsName(),x+40,55,145,29,rnds::accent.base);
+				else if(i==1) p.rect(x+30,85,22,22,dsPalette[dsColor]);
+				else {
+					time_t epoch=time(nullptr); struct tm t{}; localtime_r(&epoch,&t);
+					char value[16]; strftime(value,sizeof value,i==2?"%m/%d/%Y":"%H:%M",&t);
+					dsCenter(value,x+40,55+i*40,150,30,rnds::accent.base);
+				}
+			}
+		}
+		for(int j=0;j<16;++j) p.rect(80+120*index-j,320+2.5*j,2*j+2,2.5,0x777777);
+	} else {
+		dsArt(icons[step],260,15,120,120);
+		dsCenter(status.empty()?title:status,320,173,596,35);
+		for(int i=0;i<5;++i) {
+			int x=40+120*i;
+			dsArt(icons[i+5],x,230,80,80,i<index?.38f:1.f);
+			if(i==index) dsArt("focus",x-2,228,84,84);
+			if(i<4) dsCenter(">",x+100,270,35,34);
+		}
+	}
+	dsArt(icons[step],0,360,120,120);
+	dsPanel(120,360,520,40);
+	textFit(title,true,32,132,362,490,Color::hex(0x252525),false);
+	p.rect(120,400,520,80,0x262626);
+	wrapped(description,29,131,405,498,2,Color::hex(0xffffff));
+	be->endScreen();
+}

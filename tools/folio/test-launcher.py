@@ -33,11 +33,12 @@ def test():
             return result.stdout
         def picture(name, screen="bot"):
             return (t / f"view-{name}-{screen}.png").read_bytes()
-        if "classic-grid" in json.loads(args.theme.read_text()).get("icons", {}):
+        classic = "classic-grid" in json.loads(args.theme.read_text()).get("icons", {})
+        if classic:
             run("splash start 0; splash logo 2200; splash prompt 2850; "
                 "wait 500; shot loaded; press start; shot ds; press a; shot options; "
                 "press b; touch 1 139 352; shot tapped; press b; press r; shot folio; "
-                "press l; shot backds; press b; setup; shot languages; press right; shot moved; "
+                "press l; shot backds; press b; setup; shot languages; touch 1 440 110; shot moved; "
                 "press left; shot returned; press start; press start; press down; shot color; "
                 "touch 1 100 200; shot selected")
             assert picture("start","top") != picture("logo","top") == picture("prompt","top")
@@ -47,12 +48,25 @@ def test():
             assert picture("languages") == picture("returned") != picture("moved")
             assert picture("color") == picture("selected")
             print("PASS classic startup, DS tabs, submenu taps, language and palette")
+            run("row Nintendo DS nds_emulator; shot grid; press a; shot saved; press right; "
+                "shot draft; press b; shot canceled; press a; shot unchanged; press b; "
+                "press y; shot help; press b; press r; shot next; press l; shot previous; "
+                "row System language; press a; shot language; touch 1 440 110; shot alternate; "
+                "press b; setupat date; shot date; touch 1 100 111; shot later; press b; "
+                "setupat time; shot time; press start; setupstate")
+            assert picture("grid") == picture("canceled") == picture("previous") != picture("next")
+            assert picture("saved") == picture("unchanged") != picture("draft")
+            assert picture("help","top") != picture("grid","top")
+            assert picture("language") != picture("alternate")
+            assert len({picture(k) for k in ("date", "later", "time")}) == 3
+            print("PASS draft cancel, full help, page turns, language touch and clock editors")
+        clock_steps = "setupstate; press start; setupstate; press start; " if classic else ""
         output = run("setup; setupstate; press start; setupstate; press start; setupstate; "
-                     "press right; press a; setupstate; press up; press right; press up; press a; "
+                     "press right; press a; " + clock_steps + "setupstate; press up; press right; press up; press a; "
                      "setupstate; press start; setupstate; press start; setupstate; press start; "
                      "setupstate; press start; setupstate; press a; setupneeded")
         steps = re.findall(r"setupstate: slide=(\w+)", output)
-        assert steps == ["language","name","color","birthday","wifi","timezone","retroachievements","boxart","done"], output
+        assert steps == ["language","name","color"] + (["date","time"] if classic else []) + ["birthday","wifi","timezone","retroachievements","boxart","done"], output
         assert "setupneeded: 0" in output and not (t / "data/setup-step").exists()
         prefs = (t / "data/settings.conf").read_text().splitlines()
         assert {"folio_color = 1", "folio_day = 2", "folio_month = 2"}.issubset(prefs)

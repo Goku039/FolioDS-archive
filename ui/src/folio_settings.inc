@@ -101,7 +101,7 @@ void Settings::dsClassicGroups()
 		dsArt("child-"+key+"-"+std::to_string(i),x,y,120,120);
 		if(i==dsChild) dsArt("focus",x-2.5f,y-2.5f,125,125);
 	}
-	be->endScreen();
+	dsReveal(); be->endScreen();
 }
 
 void Settings::dsCenter(const std::string& value,float cx,float cy,float width,float size,uint32_t rgb)
@@ -251,10 +251,38 @@ void Settings::dsDrawGroups()
 	be->endScreen();
 }
 
+int Settings::dsDays() const
+{
+	int y=dsDigits[2],m=dsDigits[0];
+	if(m==2 && !(y%4==0 && (y%100!=0 || y%400==0))) return 28;
+	return birthdayDays(m);
+}
+
+void Settings::dsNumber(int value,int digits,int middle,int y,int scale)
+{
+	static const char* glyphs[]={"75557","26227","71747","71717","55711","74717","74757","71111","75757","75717"};
+	folio::Paper p{*be,s};
+	int x=middle+(4*digits-1)*scale/2-3*scale;
+	for(int i=0;i<digits;i++,x-=4*scale,value/=10)
+		for(int j=0;j<5;++j) for(int col=0;col<3;++col)
+			if((glyphs[value%10][j]-'0')&(4>>col)) p.rect(x+col*scale,y+j*scale,scale,scale,0xffffff);
+}
+
 void Settings::dsLoad(int mode)
 {
 	dsEdit=mode; dsField=dsTarget=0;
-	if(!mode) return;
+	if(!mode && page!=SETUP) return;
+	if(mode==4 || mode==5) {
+		time_t epoch=time(nullptr);
+		struct tm local{};
+		localtime_r(&epoch,&local);
+		dsClockError=false;
+		dsDigits[0]=mode==4?local.tm_mon+1:local.tm_hour;
+		dsDigits[1]=mode==4?local.tm_mday:local.tm_min;
+		dsDigits[2]=std::clamp(1900+local.tm_year,2000,2099);
+		std::copy_n(dsDigits,3,dsOriginal);
+		return;
+	}
 	auto read=[&](const char* key,int lo,int hi) {
 		int value=atoi(getConfValue(data+"/settings.conf",key,"0").c_str());
 		return std::clamp(value,lo,hi);
@@ -271,6 +299,20 @@ Settings::Result Settings::dsPressEditor(Key k)
 	}
 	if(k==Key::A) {
 		if(dsEdit==3 && dsTarget<7) return NONE;
+		if(dsEdit>=4 && !std::equal(dsDigits,dsDigits+3,dsOriginal)) {
+			// Preserve the unedited component. A headless walkthrough never sets its host clock.
+			time_t epoch=time(nullptr);
+			struct tm tm{};
+			localtime_r(&epoch,&tm);
+			if(dsEdit==4) { tm.tm_mon=dsDigits[0]-1; tm.tm_mday=dsDigits[1]; tm.tm_year=dsDigits[2]-1900; }
+			else { tm.tm_hour=dsDigits[0]; tm.tm_min=dsDigits[1]; tm.tm_sec=0; }
+			tm.tm_isdst=-1;
+			int hour=tm.tm_hour,minute=tm.tm_min;
+			struct timespec next{mktime(&tm),0};
+			if(next.tv_sec==-1 || hour!=tm.tm_hour || minute!=tm.tm_min || (!sync && clock_settime(CLOCK_REALTIME,&next)!=0)) {
+				dsClockError=true; return MOVED;
+			}
+		}
 		if(dsEdit==1) setConfValue(data+"/settings.conf","folio_color",std::to_string(dsColor));
 		if(dsEdit==2) {
 			setConfValue(data+"/settings.conf","folio_month",std::to_string(dsMonth));
@@ -281,7 +323,16 @@ Settings::Result Settings::dsPressEditor(Key k)
 	}
 	int h=k==Key::LEFT?-1:k==Key::RIGHT?1:0;
 	int v=k==Key::UP?-1:k==Key::DOWN?1:0;
-	if(dsEdit==1) dsColor=(dsColor+h+v*4+16)%16;
+	if(dsEdit>=4) {
+		int count=dsEdit==4?3:2;
+		dsField=(dsField+count+h)%count;
+		int low=dsEdit==5?0:dsField==2?2000:1;
+		int n=dsEdit==5?(dsField?60:24):dsField==2?100:dsField==0?12:dsDays();
+		int& value=dsDigits[dsField];
+		value=low+(value-low+n-v)%n;
+		if(dsEdit==4) dsDigits[1]=std::min(dsDays(),dsDigits[1]);
+		if(v) dsClockError=false;
+	} else if(dsEdit==1) dsColor=(dsColor+h+v*4+16)%16;
 	else if(dsEdit==2) {
 		if(h) dsField=1-dsField;
 		int& value=dsField?dsDay:dsMonth;
@@ -294,7 +345,7 @@ Settings::Result Settings::dsPressEditor(Key k)
 Settings::Result Settings::dsTouchEditor(float x,float y)
 {
 	if(y>=420) {
-		if(page==SETUP && x>=220 && x<420) return dsPressEditor(Key::START);
+		if(page==SETUP && !dsClassic() && x>=220 && x<420) return dsPressEditor(Key::START);
 		return dsPressEditor(x<320?Key::B:Key::A);
 	}
 	if(dsEdit==3 && dsTarget<7 && std::abs(x-dsTargets[dsTarget][0])<=22 && std::abs(y-dsTargets[dsTarget][1])<=22) {
@@ -302,6 +353,21 @@ Settings::Result Settings::dsTouchEditor(float x,float y)
 	}
 	if(dsEdit==1 && x>=60 && x<380 && y>=80 && y<400) {
 		dsColor=int(x-60)/80+4*(int(y-80)/80); return MOVED;
+	}
+	if(dsEdit>=4) {
+		if(y<80 || y>=360) return NONE;
+		for(int i=0;i<(dsEdit==4?3:2);++i) {
+			int left=dsEdit==4?40+i*160:160+i*200;
+			if(x<left || x>=left+(i==2?240:120)) continue;
+			dsField=i;
+			return y<160?dsPressEditor(Key::UP):y>=280?dsPressEditor(Key::DOWN):MOVED;
+		}
+		return NONE;
+	}
+	if(dsEdit==2 && dsClassic()) {
+		if(y<80 || y>=360 || !((x>=160 && x<280)||(x>=360 && x<480))) return NONE;
+		dsField=x>=360;
+		return y<160?dsPressEditor(Key::UP):y>=280?dsPressEditor(Key::DOWN):MOVED;
 	}
 	if(dsEdit==2 && x>=95 && x<545 && y>=120 && y<360) {
 		dsField=x>=320;
@@ -312,20 +378,34 @@ Settings::Result Settings::dsTouchEditor(float x,float y)
 void Settings::dsDrawEditor()
 {
 	folio::Paper p{*be,s};
-	const char* title=dsEdit==1?"Favorite color":dsEdit==2?"Birthday":"Touch Screen";
-	beginScreen(0);
-	p.grid();
-	p.panel(42,84,556,310,0xfafafa);
-	dsBadge(p,dsEdit==3?3:2,260,108,false);
-	dsCenter(title,320,269,500,42);
-	dsCenter(dsEdit==1?"Choose your profile color.":dsEdit==2?"Choose the month and day.":"Tap the center of each square.",320,333,518,31);
-	be->endScreen();
-	beginScreen(1);
-	p.grid();
-	dsBars(title,page==SETUP?"":"B   Back",page==SETUP?"":"A   Confirm");
-	if(page==SETUP) {
-		p.panel(65,427,150,46,0xf6f6f6); p.panel(219,427,202,46,0xf6f6f6); p.panel(425,427,150,46,0xf6f6f6);
-		dsCenter("B   Back",140,450,140,30); dsCenter("Start   Skip",320,450,190,28); dsCenter("A   OK",500,450,140,30);
+	const char* title=dsEdit==1?"Favorite color":dsEdit==2?"Birthday":dsEdit==4?"Date":dsEdit==5?"Time":"Touch Screen";
+	if(dsClassic()) {
+		std::string tip=dsEdit==1?"Select your favorite color.":dsEdit==2?"Enter your birthday.":"Tap the center of each square.";
+		if(dsEdit>=4) tip=dsClockError?"Could not set the clock. START skips.":dsEdit==4?"Set the date. START keeps the current date.":"Use the 24-hour clock. START skips.";
+		if(page==SETUP) dsSetupTop(title,"",tip);
+		else {
+			beginScreen(0); dsBackground(false); if(drawFolioClock) drawFolioClock();
+			dsHeader(dsEdit==3?"Settings":"Settings   /   User",title,tip,false);
+			be->endScreen();
+		}
+		beginScreen(1); dsBackground();
+		dsKey("B",page==SETUP?"Go back":"Cancel",80,430,200);
+		dsKey("A","Confirm",360,430,200);
+	} else {
+		beginScreen(0);
+		p.grid();
+		p.panel(42,84,556,310,0xfafafa);
+		dsBadge(p,dsEdit==3?3:2,260,108,false);
+		dsCenter(title,320,269,500,42);
+		dsCenter(dsEdit==1?"Choose your profile color.":dsEdit==2?"Choose the month and day.":"Tap the center of each square.",320,333,518,31);
+		be->endScreen();
+		beginScreen(1);
+		p.grid();
+		dsBars(title,page==SETUP?"":"B   Back",page==SETUP?"":"A   Confirm");
+		if(page==SETUP) {
+			p.panel(65,427,150,46,0xf6f6f6); p.panel(219,427,202,46,0xf6f6f6); p.panel(425,427,150,46,0xf6f6f6);
+			dsCenter("B   Back",140,450,140,30); dsCenter("Start   Skip",320,450,190,28); dsCenter("A   OK",500,450,140,30);
+		}
 	}
 	if(dsEdit==1) {
 		p.rect(40,80,362.5f,322.5f,0x888888); p.rect(42.5f,82.5f,357.5f,317.5f,0xffffff);
@@ -339,6 +419,23 @@ void Settings::dsDrawEditor()
 		p.rect(440,160,162.5f,202.5f,0x888888); p.rect(442.5f,162.5f,157.5f,197.5f,0xffffff);
 		dsCenter("Choose Color",520,185,150,30);
 		p.rect(480,240,80,80,dsPalette[dsColor]);
+	} else if((dsEdit==2 || dsEdit>=4) && dsClassic()) {
+		if(dsEdit==5) {
+			p.rect(280,160,80,120,0x777777);
+			for(int y:{180,240}) p.rect(308,y,24,23,0xffffff);
+		}
+		for(int i=0;i<(dsEdit==4?3:2);++i) {
+			int x=dsEdit==4?40+160*i:160+200*i,w=i==2?240:120;
+			int v=dsEdit==2?(i?dsDay:dsMonth):dsDigits[i];
+			for(int k=0;k<2;++k) {
+				int y=80+200*k;
+				dsPanel(x,y,w,80);
+				for(int j=-4;j<=4;++j) p.rect(x+w/2-3.75f+7.5f*j,y+(k?50:20)+(k?-1:1)*7.5f*std::abs(j),7.5f,7.5f,0x454545);
+			}
+			p.rect(x,160,w,120,i==dsField?rnds::accent.base:0x777777);
+			dsNumber(v,i==2?4:2,x+w/2,182,15);
+			dsCenter(dsEdit==5?(i?"Minute":"Hour"):i==2?"Year":i?"Day":"Month",x+w/2,383,w,32);
+		}
 	} else if(dsEdit==2) {
 		for(int i=0;i<2;++i) {
 			float x=95+i*225;
@@ -354,11 +451,51 @@ void Settings::dsDrawEditor()
 		p.rect(t[0]-11,t[1]-11,22,22,0xffffff);
 		p.rect(t[0]-3,t[1]-3,6,6,0xd02032);
 	} else dsCenter("All seven targets reached.",320,240,580,36);
-	be->endScreen();
+	dsReveal(); be->endScreen();
 }
 
 void Settings::dsDrawSetup(const char* title,const char* iconName,const std::string& help,const std::string& status)
 {
+	if(dsClassic()) {
+		const auto sl=slides[wsel];
+		std::string line=status;
+		std::string tip;
+		switch(sl) {
+		case SL_NAME: tip="Enter a nickname of up to ten characters."; break;
+		case SL_WIFI:
+			tip="Choose a network or continue offline.";
+			if(tLink>=0) line=tLink==0?"Could not connect":tNet==0?"Connected without internet":tNet==1?"Connected to the internet":status;
+			break;
+		case SL_TZ: tip="Use Left or Right to change the time zone."; break;
+		case SL_RA: tip="Link an account or skip this step."; if(!raLine.empty()) line=raLine; break;
+		case SL_ART: tip="Download covers for your games or skip."; break;
+		case SL_DONE: tip="Choose Finish to open the menu."; line=dsName().empty()?"Player":dsName(); break;
+		default: tip=help; break;
+		}
+		if(!message.empty() && sl!=SL_DONE) line=message;
+		dsSetupTop(title,line,tip);
+		beginScreen(1);
+		dsBackground();
+		dsCenter("Folio DS",110,30,198,35,0xffffff);
+		dsCenter(std::to_string(wsel+1)+" / "+std::to_string(slides.size()),552,30,142,32,0xffffff);
+		auto choices=setupChoices();
+		wpick=std::clamp(wpick,0,std::max(0,(int)choices.size()-1));
+		if(sl==SL_DONE) {
+			dsCenter("Ready to finish setup?",320,118,570,38);
+			dsCenter("Your choices are shown above.",320,164,566,31,0x555555);
+		}
+		for(int i=0;i<(int)choices.size();++i) {
+			auto& ch=choices[i];
+			float y=dsSetupY(i,choices.size());
+			dsPanel(65,y,510,66,i==wpick);
+			std::string label=ch.label+(ch.value.empty()?"":"   "+ch.value);
+			if(ch.act==SA_TZ) label="<   "+label+"   >";
+			dsCenter(label,320,y+33,485,33,ch.act==SA_WAIT?0x666666:0x222222);
+		}
+		dsKey("B","Go back",80,430,200); dsKey("A",sl==SL_DONE?"Finish":"Select",360,430,200);
+		dsReveal(); be->endScreen();
+		return;
+	}
 	folio::Paper p{*be,s};
 	beginScreen(0); p.grid();
 	p.panel(32,35,576,410,0xfafafa);

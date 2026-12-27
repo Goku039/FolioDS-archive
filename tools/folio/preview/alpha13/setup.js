@@ -33,7 +33,9 @@ function setupRows(){
 }
 function review(){
  const {network,zone,account,art}=deviceSetup;
- return [['Language',langs[prefs.language]],['DS name',player],['Wi-Fi',network||'Skipped'],
+ const date=now();
+ return [['Language',langs[prefs.language]],['DS name',player],['Color',''],['Date',two(date.getMonth()+1)+'/'+two(date.getDate())+'/'+date.getFullYear()],
+  ['Time',two(date.getHours())+':'+two(date.getMinutes())],['Birthday',prefs.birthday.map(two).join('/')],['Wi-Fi',network||'Skipped'],
   ['Time zone',byKey.timezone.opts[zone]],['Achievements',account?player:'Skipped'],
   ['Box art',art?names.length+' covers':'Skipped']]
 }
@@ -53,9 +55,9 @@ function drawDeviceSetup(){
  const final=s.index===4;
  if(final){
   review().forEach(([n,v],i)=>{
-   const y=10+i*21;
-   fill(U,6,y-8,244,18,'#ffffffdd');text(U,n,10,y,83,13,'#555','left');
-   text(U,v,245,y,146,14,'#222','right')
+   const y=9+i*18;
+   fill(U,6,y-8,244,17,'#ffffffdd');text(U,n,10,y,83,13,'#555','left');
+   if(n==='Color')fill(U,229,y-6,14,12,accent());else text(U,v,245,y,146,14,'#222','right')
   })
  }else{
   for(let i=0;i<5;i++){
@@ -79,11 +81,13 @@ function drawDeviceSetup(){
    text(U,status||label,128,71,240,15)
   }
  }
+ if(!final){
  osIcon(U,icon,tint,0,144);
  fill(U,48,144,208,16,ramp(U,144,16,'white','#bbb'));
  text(U,label,52,152,197,14,'#222','left');
  fill(U,48,160,208,32,'#292929');
  wrap(U,copy,52,176,200);
+ }
  text(D,'Folio DS',8,12,92,14,'#fff','left');
  if(zone){
   plate(D,102,3,30,18);text(D,'<',117,12,20,15);
@@ -100,7 +104,8 @@ function drawDeviceSetup(){
   plate(D,x,y,w,h);text(D,label,x+w/2,y+h/2,w-10,15);
   if(idx===s.slot)bracket(x,y,w,h,2)
  }
- footer('Go back',zone?'Confirm':'Select')
+ footer('Go back',zone?'Confirm':'Select');
+ if(!final){plate(D,114,172,28,18);text(D,'Skip',128,181,25,12)}
 }
 function skipSetup(){
  const s=deviceSetup;
@@ -141,7 +146,7 @@ function setupKey(k){
  s.slot=Math.max(0,Math.min(setupRows().length-1,s.slot+delta));cue('scroll');paint()
 }
 function setupTap(x,y){
- if(y>=168)return setupKey(x<128?'b':'a');
+ if(y>=168){if(x>=114&&x<142&&deviceSetup.index<4)return setupKey('start');return setupKey(x<128?'b':'a')}
  if(deviceSetup.index===1&&y<24&&x>=100)return setupKey(x<160?'l':'r');
  const box=setupBoxes().find(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h);
  if(!box)return;

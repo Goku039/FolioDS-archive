@@ -239,6 +239,9 @@ function drawOptions(ctx){
   const v=editing?'':r.detail||value(r);
   plate(D,x,y,w,h,editing&&idx===item.at);
   const mid=x+w/2;
+  if(editing&&idx===item.at&&!(p.name==='This game'&&p.idx===0)){
+   fill(D,x+5,y+h/2-2.5,5,5,accent())
+  }
   if(editing&&p.name==='This game'&&p.idx===0){
    // A check marks the committed selection. Brackets follow the pending choice.
    const cy=y+h/2;
@@ -255,7 +258,7 @@ function drawOptions(ctx){
    text(D,label,mid,y+h/2-6,w-8,13);
    text(D,v,mid,y+h/2+7,w-8,13,'#375778')
   }else if(label.length>17&&w<150)wrap(D,label,mid,y+h/2,w-10,2,13,'#222','center');
-  else text(D,label,mid,y+h/2,w-9,14)
+  else text(D,label,mid,y+h/2,w-(editing?22:9),14)
  });
  bracket(...boxes[index-first],2);
  footer(editing?'Cancel':'Go back',editing?'Confirm':item.kind===3?'Info':'Select')
@@ -269,10 +272,15 @@ function drawOsPage(){
   grid(D,true);bars();typePanel();footer('Erase','Input')
  }else if(isPercent(p,item))drawPercent(ctx);
  else drawOptions(ctx);
+ if(hub)panelID='';
+ else{
+  const view=osChoices();
+  revealPanel(['options',p.name,p.typing?'keyboard':view.editing?p.idx:'list',view.page].join('/'))
+ }
  const label=p.choice===undefined?value(item):item.opts[p.choice];
  const live=[p.name,item.label,label].filter(Boolean).join(', ');
  if($('#live').textContent!==live)$('#live').textContent=live;
- const tip=p.name==='This game'&&p.idx===0&&!p.typing?(item.kind===3?item.help:p.choice===undefined?'L/R turns pages. Find Companion on Extras. Choose Emulator to override the default.':'The check shows the saved choice. Press A to confirm or B to cancel.'):ctx.root?'Press L or tap DS to return to the original settings. B returns Home.':p.typing?'Type sample text. Enter confirms and Esc cancels.':isPercent(p,item)?'Use the arrows to adjust. Press A to confirm or B to cancel.':hub?'Choose an icon. The upper screen describes it. B goes back one level.':
+ const tip=p.info?'Y or B closes the help panel.':p.name==='This game'&&p.idx===0&&!p.typing?(item.kind===3?item.help:p.choice===undefined?'L/R turns pages. Find Companion on Extras. Choose Emulator to override the default.':'The check shows the saved choice. Press A to confirm or B to cancel.'):ctx.root?'Press L or tap DS to return to the original settings. B returns Home.':p.typing?'Type sample text. Enter confirms and Esc cancels.':isPercent(p,item)?'Use the arrows to adjust. Press A to confirm or B to cancel.':hub?'Choose an icon. The upper screen describes it. B goes back one level.':
   p.choice!==undefined?'Choose a value, then press A to confirm. B cancels the change.':
   'Tap an option to open it. Y shows details. Turn pages with L and R or the arrows above.';
  if($('#tip').textContent!==tip)$('#tip').textContent=tip;
@@ -306,6 +314,7 @@ function osKey(k){
  }
  if(root&&k==='l')return changeSettingsPage(false);
  if(root&&k==='r')return;
+ if(p.info&&(k==='a'||k==='y')){p.info=false;cue('back');return paint()}
  if(k==='b'){
   if(root){cue('back');return showHome()}
   if(p.info){p.info=false;cue('back');return paint()}

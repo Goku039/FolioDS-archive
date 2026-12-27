@@ -1,6 +1,12 @@
-# Folio DS Alpha 1.3.10
+# Folio DS settings preview 1.3.11
 
-Open FolioDS-Alpha-1.3.10.html in a modern desktop browser. The page includes all the fonts, sound samples and artwork. It works offline. Refresh the page to clear the demo profile. Enter sample text only.
+Open FolioDS-Settings-HD.html in a modern desktop browser. The page includes all the fonts, sound samples and artwork. It works offline. Refresh the page to clear the demo profile. Enter sample text only.
+
+## Settings and setup
+
+The screen picker lets you inspect individual pages without running first setup. Press S on Home to open settings, R to visit the device groups and L to go back. In a group, L and R change pages. Use Y for more help, A to select or confirm and B to leave a pending choice unchanged. The small square identifies the saved choice. The blue corners follow the cursor. The touch display opens from the center as you change pages. The preview respects the browser’s reduced motion preference for this effect.
+
+First setup has a language screen, five DS profile steps and five device steps. In the device steps, use the small Skip button or Start to continue without configuring a service. Review shows the profile and service selections together. All credentials, game saves, time changes and service calls in this HTML are simulated.
 
 ## First visit
 
@@ -120,3 +126,12 @@ To build the optional native layers, use a local copy of the BIOS typeface from 
 Keep the shared classic directory next to the theme JSON files. The launcher falls back to the earlier graphics for themes without these layers. The first setup screen uses the translations installed on the card with six choices per page. First-time setup is available again through Device → System. The native launcher retains Game Library, the device clock, real settings actions and the offline boot timeout. The HTML alone does not replace the launcher.
 
 Keep source recordings, extracted media and generated personal themes outside the public repository.
+
+
+### Native settings behavior
+
+With the classic layers installed, the launcher uses the native item table for each settings grid. Choice changes stay pending until A. A committed choice uses the existing settings handler, including its parental controls, heat warnings and persistence. A separate touch selects a previously unselected action or service. Dedicated screens such as the keyboard, network scanner, file manager and recovery tools retain their own controls. They share the DS styling where they use the common panel renderer.
+
+The wizard resumes from the saved step name and accepts the earlier setup marker. A device confirmation of an edited date or time sets the local system clock. Start skips the step. A later network clock sync can replace a manual time. The headless launcher never sets the host clock. The native Finish action opens the menu. The browser simulates a restart.
+
+Run the launcher tests with disposable fixture paths as above. The tests cover draft cancellation, language touch, page movement, clock controls, setup completion and returning home. A device test is still required for frame pacing, clock persistence, translations, network authentication and actual writes.
