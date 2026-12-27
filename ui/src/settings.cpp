@@ -1609,6 +1609,7 @@ namespace banana
 	void Settings::open()
 	{
 		dsApp = dsTab = dsTile = dsEdit = 0;
+		if(dsClassic()) dsStoredColor=std::clamp(atoi(getConfValue(data+"/settings.conf","folio_color","0").c_str()),0,15);
 		dsSlide = dsSpread = 0;
 		dsChoice = -1; dsInfo = false; dsScene.clear();
 		dsChild = -1;
@@ -2444,6 +2445,7 @@ namespace banana
 		if (page == SERVERS) return touchServers(cx, cy);
 		if (page == SETUP)
 		{
+			if (dsClassic()) return firstTouch(downX,downY);
 			if (dsEdit) return dsTouchEditor(downX, downY);
 			if (slides[wsel]==SL_LANG && rnds::themeFiles.icons.count("classic-language")) {
 				if (downY<60) return pressSetup(downX<320 ? Key::L : Key::R);
@@ -3232,6 +3234,7 @@ namespace banana
 	bool Settings::animating() const
 	{
 		if (mOpen && mqMoving) return true;
+		if (mOpen && page==SETUP && dsClassic() && !sync && steadyMs()-dsFirst.entered<200) return true;
 		if (mOpen && dsEntered>0 && steadyMs()-dsEntered<170) return true;
 		if (dsClassic() && page==LIST && !inGroups) return false;
 		if (!mOpen || page != LIST) return false;
@@ -3936,6 +3939,10 @@ namespace banana
 		// the setup's Wi-Fi slide: the network joined from it followed until it has an address, then tested
 		if (page == SETUP && wizard)
 		{
+			if(dsClassic() && !dsFirst.saved.empty() && now>=dsFirst.until) {
+				setupGo(wsel+1);
+				changed0=true;
+			}
 			if ((!joining.empty() || testAfterJoin) && now >= nextStatus) pollStatus();
 			if (testAfterJoin && joining.empty() && wstat.connected && !wstat.ip.empty() && !testing) startTest();
 			// connected already when the slide came (a saved network, the setup again): tested once by itself
@@ -4049,6 +4056,10 @@ namespace banana
 	{
 		if (!mOpen) return -1;
 		int w = pageWake(t);
+		if (page==SETUP && wizard && !dsFirst.saved.empty()) {
+			int delay=std::max(0,int(dsFirst.until-t)+1);
+			if(w<0 || delay<w) w=delay;
+		}
 		int lv = levelsShowing() ? std::max(0, (int)(nextLevels - t)) : -1;	// the volume and brightness rows read again
 		if (lv >= 0 && (w < 0 || lv < w)) w = lv;
 		if (mqWake >= 0 && (w < 0 || mqWake < w)) w = (int)std::ceil(mqWake);	// a marquee's next move
@@ -8964,7 +8975,7 @@ namespace banana
 	// it; setup-done is written at the end, as before.
 	const char* Settings::slideKey(Slide sl)
 	{
-		static const char* k[] = { "language", "wifi", "timezone", "name", "retroachievements", "boxart", "done", "color", "birthday", "date", "time" };
+		static const char* k[] = { "language", "wifi", "timezone", "name", "retroachievements", "boxart", "done", "color", "birthday", "date", "time", "welcome" };
 		return k[sl];
 	}
 
@@ -9000,8 +9011,20 @@ namespace banana
 		page = SETUP;
 		slides.clear();
 		for (auto& it : items) if (it.key == "language") { slides.push_back(SL_LANG); langAt = it.at; }
-		if (dsClassic())
-			for (Slide sl : { SL_NAME, SL_COLOR, SL_DATE, SL_TIME, SL_BIRTH, SL_WIFI, SL_TZ, SL_RA, SL_ART, SL_DONE }) slides.push_back(sl);
+		dsFirst=FirstRun{};
+		if (dsClassic()) {
+			dsFirst.name=dsName();
+			// Keep the six DS languages on page one and all installed translations on L/R.
+			for(auto& it:items) if(it.key=="language") {
+				auto& order=dsFirst.languages;
+				for(const char* code:{"en","de","fr","es","it","ja"})
+					for(int i=0;i<(int)it.values.size();++i)
+						if(it.values[i].substr(0,2)==code) { order.push_back(i); break; }
+				for(int i=0;i<(int)it.names.size();++i)
+					if(std::find(order.begin(),order.end(),i)==order.end()) order.push_back(i);
+			}
+			for (Slide sl : { SL_WELCOME, SL_NAME, SL_COLOR, SL_DATE, SL_TIME, SL_BIRTH, SL_DONE }) slides.push_back(sl);
+		}
 		else if (rnds::themeFiles.folioDS)
 			for (Slide sl : { SL_NAME, SL_COLOR, SL_BIRTH, SL_WIFI, SL_TZ, SL_RA, SL_ART, SL_DONE }) slides.push_back(sl);
 		else for (Slide sl : { SL_WIFI, SL_TZ, SL_NAME, SL_RA, SL_ART, SL_DONE }) slides.push_back(sl);
@@ -9035,15 +9058,19 @@ namespace banana
 		return true;
 	}
 
+	#include "folio_first_run.inc"
+
 	void Settings::setupGo(int slide)
 	{
 		wsel = std::max(0, std::min((int)slides.size() - 1, slide));
 		wpick = 0;
 		dsApp=0;
-		dsLoad(slides[wsel] == SL_COLOR ? 1 : slides[wsel] == SL_BIRTH ? 2 : slides[wsel] == SL_DATE ? 4 : slides[wsel] == SL_TIME ? 5 : 0);
+		if(dsClassic()) firstEnter();
+		dsLoad(slides[wsel] == SL_COLOR ? 1 : (slides[wsel]==SL_BIRTH || (dsClassic() && slides[wsel]==SL_DONE)) ? 2 : slides[wsel] == SL_DATE ? 4 : slides[wsel] == SL_TIME ? 5 : 0);
 		message.clear();
 		// (the boot's setup only, and each slide as it is reached: a restart finds the setup again there)
-		if (wizardBoot || slides[wsel] == SL_LANG)
+		if (dsClassic() && !wizardBoot) unlink((data+"/setup-step").c_str());
+		else if (wizardBoot || slides[wsel] == SL_LANG)
 			setupMarker(data, "setup-step", std::string(slideKey(slides[wsel])) + (wizardBoot ? " boot\n" : " settings\n"));
 		// Wi-Fi already connected (a saved network, or the setup again): tested at once
 		if (slides[wsel] == SL_WIFI && wstat.connected && tLink < 0 && !testing) { autoTested = true; startTest(); }
@@ -9135,7 +9162,7 @@ namespace banana
 		for (auto& it : items) { if (it.key == "timezone") tz = &it; if (it.key == "language") lg = &it; }
 		switch (slides[wsel])
 		{
-		case SL_COLOR: case SL_BIRTH: case SL_DATE: case SL_TIME: r.push_back({ "Confirm", "", SA_NEXT }); break;
+		case SL_WELCOME: case SL_COLOR: case SL_BIRTH: case SL_DATE: case SL_TIME: r.push_back({ "Confirm", "", SA_NEXT }); break;
 		case SL_LANG:
 			// (Next first: A through the setup keeps what the card has; left and right change the value from either row)
 			r.push_back({ "Next", "", SA_NEXT });
@@ -9217,6 +9244,9 @@ namespace banana
 	std::string Settings::setupState()
 	{
 		if (!wizard || page != SETUP) return std::string("closed page=") + std::to_string((int)page) + " open=" + (mOpen ? "1" : "0");
+		if(dsClassic()) return std::string("slide=")+slideKey(slides[wsel])+
+			" tint="+std::to_string(dsTint())+" saved="+std::to_string(!dsFirst.saved.empty())+
+			" error="+std::to_string(!dsFirst.error.empty())+" ask="+std::to_string(dsFirst.askLanguage);
 		std::string r = std::string("slide=") + slideKey(slides[wsel]) + " pick=" + std::to_string(wpick) + " choices=";
 		auto ch = setupChoices();
 		for (size_t i = 0; i < ch.size(); i++) r += (i ? "|" : "") + ch[i].label;
@@ -9283,6 +9313,7 @@ namespace banana
 
 	Settings::Result Settings::pressSetup(Key k)
 	{
+		if(dsClassic()) return firstPress(k);
 		if (dsEdit) return dsPressEditor(k);
 		auto ch = setupChoices();
 		int n = (int)ch.size();
@@ -9349,6 +9380,7 @@ namespace banana
 
 	void Settings::renderSetup()
 	{
+		if(dsClassic()) { firstDraw(); return; }
 		if (dsEdit) { dsDrawEditor(); return; }
 		SPal p = pal(light);
 		const Slide sl = slides[wsel];
@@ -9406,7 +9438,7 @@ namespace banana
 		std::string status, help;
 		switch (sl)
 		{
-		case SL_COLOR: case SL_BIRTH: case SL_DATE: case SL_TIME: return;
+		case SL_WELCOME: case SL_COLOR: case SL_BIRTH: case SL_DATE: case SL_TIME: return;
 		case SL_LANG:
 			help = "The menu's language, and the settings' and the emulators' menus. The rest of the setup is in the language picked.";
 			break;

@@ -117,7 +117,9 @@ namespace banana
 		int powerGroup() const;	// -1: none
 		// the on-screen keyboard is up (a password or an account being typed): the flight recorder leaves touches'
 		// positions out while it is
-		bool typing() const { return mOpen && page == KEYBOARD; }
+		bool typing() const { return mOpen && (page == KEYBOARD ||
+			(page==SETUP && dsClassic() && wizard && slides[wsel]==SL_NAME && dsFirst.saved.empty())); }
+		bool choosingFavorite() const { return mOpen && dsClassic() && dsEdit==1; }
 		bool devOn = false;		// System's Developer options row unlocked (settings.conf's developer; PR #94)
 		int aboutTaps = 0;		// A's on System > About so far (seven unlock it)
 		bool animating() const;	// the highlight or the list still easing into place: frames wanted
@@ -557,7 +559,7 @@ namespace banana
 		// the first-time setup (owner, 2026-10-27: "one thing at a time"): a slide per step, each a title, what it is
 		// for, the result so far and its choices (bottom panel), B back and A on a choice, START past it. Run once after
 		// the installation (banana/setup-done written at the end) and from Settings > System > First-time setup
-		enum Slide { SL_LANG, SL_WIFI, SL_TZ, SL_NAME, SL_RA, SL_ART, SL_DONE, SL_COLOR, SL_BIRTH, SL_DATE, SL_TIME };
+		enum Slide { SL_LANG, SL_WIFI, SL_TZ, SL_NAME, SL_RA, SL_ART, SL_DONE, SL_COLOR, SL_BIRTH, SL_DATE, SL_TIME, SL_WELCOME };
 		enum SetupAct { SA_NEXT, SA_SKIP, SA_LANG, SA_NETWORKS, SA_TEST, SA_TZ, SA_NAME, SA_RA, SA_RACHECK, SA_ART, SA_FINISH, SA_WAIT };
 		struct Choice { std::string label, value; SetupAct act; };
 		std::vector<Slide> slides;
@@ -578,6 +580,25 @@ namespace banana
 		// the RetroAchievements check as the slide shows it: 0 not checked, 1 logged in, 2 refused, 3 no answer
 		int raKind = 0;
 		std::string raLine;
+		// DS first run has its own keyboard, confirmation overlays and progress strip.
+		struct FirstRun {
+			bool askLanguage=false, yes=false, shift=false, caps=false;
+			int row=0, col=0, tab=0;
+			std::string name, saved, error;
+			double until=0, entered=0;
+			std::vector<int> languages;
+		} dsFirst;
+		void firstEnter();
+		void firstDraw();
+		void firstTop();
+		void firstPrompt();
+		void firstKeyboard();
+		void firstSaved(const std::string&);
+		Result firstPress(Key);
+		Result firstTouch(float,float);
+		Result firstType();
+		uint32_t dsTint() const;
+		int dsStoredColor=0;
 		void openSetup(bool boot, const std::string& at);
 		void setupGo(int slide);
 		std::vector<Choice> setupChoices();

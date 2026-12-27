@@ -21,8 +21,8 @@ void Settings::dsPanel(float x,float y,float w,float h,bool active)
 		float u=x-5+i*(w-12.5f), v=y-5+j*(h-12.5f);
 		p.rect(l-2.5,v-2.5,12.5,27.5,0xffffff);
 		p.rect(u-2.5,t-2.5,27.5,12.5,0xffffff);
-		p.rect(l,v,7.5,22.5,rnds::accent.base);
-		p.rect(u,t,22.5,7.5,rnds::accent.base);
+		p.rect(l,v,7.5,22.5,dsTint());
+		p.rect(u,t,22.5,7.5,dsTint());
 	}
 }
 
@@ -55,7 +55,7 @@ void Settings::dsBackground(bool bars)
 	for(int y=0;y<480;y+=40) p.rect(0,y,640,2.5,0xc7c7c7);
 	if(!bars) return;
 	for(int y:{0,420}) {
-		p.rect(0,y,640,60,rnds::accent.base);
+		p.rect(0,y,640,60,dsTint());
 		for(int j=0;j<24;++j) be->fill(0,X(y+j*2.5f),X(640),X(2.5f),Color(1,1,1,(y?j:23-j)*.028f));
 		p.rect(0,y?420:57.5f,640,2.5,0x333333);
 	}

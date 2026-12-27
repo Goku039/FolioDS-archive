@@ -287,6 +287,7 @@ void Settings::dsLoad(int mode)
 {
 	dsEdit=mode; dsField=dsTarget=0;
 	if(!mode && page!=SETUP) return;
+	if(dsClassic()) dsStoredColor=std::clamp(atoi(getConfValue(data+"/settings.conf","folio_color","0").c_str()),0,15);
 	if(mode==6) {
 		auto alarm=folio::Alarm::parse(getConfValue(data+"/settings.conf","folio_alarm",""));
 		dsDigits[0]=alarm.hour;
@@ -341,13 +342,32 @@ Settings::Result Settings::dsPressEditor(Key k)
 			int hour=tm.tm_hour,minute=tm.tm_min;
 			struct timespec next{mktime(&tm),0};
 			if(next.tv_sec==-1 || hour!=tm.tm_hour || minute!=tm.tm_min || (!sync && clock_settime(CLOCK_REALTIME,&next)!=0)) {
-				dsClockError=true; return MOVED;
+				dsClockError=true;
+				if(page==SETUP && dsClassic()) dsFirst.error="Could not set the clock.";
+				return MOVED;
 			}
 		}
-		if(dsEdit==1) setConfValue(data+"/settings.conf","folio_color",std::to_string(dsColor));
+		if(dsEdit==1) {
+			setConfValue(data+"/settings.conf","folio_color",std::to_string(dsColor));
+			if(getConfValue(data+"/settings.conf","folio_color","")!=std::to_string(dsColor)) {
+				if(page==SETUP && dsClassic()) dsFirst.error="Could not save the color.";
+				else message="Could not save the color.";
+				return MOVED;
+			}
+			dsStoredColor=dsColor;
+		}
 		if(dsEdit==2) {
 			setConfValue(data+"/settings.conf","folio_month",std::to_string(dsMonth));
 			setConfValue(data+"/settings.conf","folio_day",std::to_string(dsDay));
+			if(page==SETUP && dsClassic() &&
+				(getConfValue(data+"/settings.conf","folio_month","")!=std::to_string(dsMonth) ||
+				 getConfValue(data+"/settings.conf","folio_day","")!=std::to_string(dsDay))) {
+				dsFirst.error="Could not save the birthday."; return MOVED;
+			}
+		}
+		if(page==SETUP && dsClassic()) {
+			firstSaved(dsEdit==1?"Color setting":dsEdit==2?"Birthday setting":dsEdit==4?"Date setting":"Time setting");
+			return CHANGED;
 		}
 		dsEdit=0;
 		return page==SETUP?setupAct(SA_NEXT):MOVED;
@@ -423,7 +443,7 @@ void Settings::dsDrawEditor()
 		if(dsEdit>=4) tip=dsClockError?"Could not set the clock. START skips.":dsEdit==4?"Set the date. START keeps the current date.":"Use the 24-hour clock. START skips.";
 		if(dsEdit==6) tip=dsClockError?"Could not save. Check TF1.":"Daily while the menu is awake. Tap On or Off to switch.";
 		if(page!=SETUP && (dsEdit==4 || dsEdit==5)) tip=dsClockError?"Could not set the clock. B cancels.":dsEdit==4?"Enter today's date.":"Enter the current time in 24-hour format.";
-		if(page==SETUP) dsSetupTop(title,"",tip);
+		if(page==SETUP) firstTop();
 		else {
 			beginScreen(0); dsBackground(false); if(drawFolioClock) drawFolioClock();
 			dsHeader(dsEdit==3?"Settings":dsEdit>=4?"Settings   /   Clock":"Settings   /   User",title,tip,false);
@@ -454,11 +474,12 @@ void Settings::dsDrawEditor()
 			int x=80+80*(i%4),y=100+80*(i/4);
 			p.rect(x,y,40,40,dsPalette[i]);
 			if(i==dsColor) for(int j=0;j<60;j+=8) for(int side : {-10,48}) {
-				p.rect(x-10+j,y+side,5,2,0x444444); p.rect(x+side,y-10+j,2,5,0x444444);
+				p.rect(x-10+j,y+side,5,2,dsTint()); p.rect(x+side,y-10+j,2,5,dsTint());
 			}
 		}
 		p.rect(440,160,162.5f,202.5f,0x888888); p.rect(442.5f,162.5f,157.5f,197.5f,0xffffff);
 		dsCenter("Choose Color",520,185,150,30);
+		p.rect(442.5f,199,157.5f,2.5f,0xbfbfbf);
 		p.rect(480,240,80,80,dsPalette[dsColor]);
 	} else if((dsEdit==2 || dsEdit>=4) && dsClassic()) {
 		if(dsEdit==6) {
@@ -477,7 +498,7 @@ void Settings::dsDrawEditor()
 				dsPanel(x,y,w,80);
 				for(int j=-4;j<=4;++j) p.rect(x+w/2-3.75f+7.5f*j,y+(k?50:20)+(k?-1:1)*7.5f*std::abs(j),7.5f,7.5f,0x454545);
 			}
-			p.rect(x,160,w,120,i==dsField?rnds::accent.base:0x777777);
+			p.rect(x,160,w,120,i==dsField?dsTint():0x777777);
 			dsNumber(v,i==2?4:2,x+w/2,182,15);
 			dsCenter(dsEdit>=5?(i?"Minute":"Hour"):i==2?"Year":i?"Day":"Month",x+w/2,383,w,32);
 		}
@@ -496,7 +517,9 @@ void Settings::dsDrawEditor()
 		p.rect(t[0]-11,t[1]-11,22,22,0xffffff);
 		p.rect(t[0]-3,t[1]-3,6,6,0xd02032);
 	} else dsCenter("All seven targets reached.",320,240,580,36);
-	dsReveal(); be->endScreen();
+	dsReveal();
+	if(page==SETUP && dsClassic()) firstPrompt();
+	be->endScreen();
 }
 
 void Settings::dsDrawSetup(const char* title,const char* iconName,const std::string& help,const std::string& status)

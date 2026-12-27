@@ -3100,7 +3100,7 @@ int main(int argc, char** argv)
 	{
 		// the very first start (no step reached yet): the arrival after the boot animation; else the animation's last
 		// frame closed over by the iris. Then the setup fades in from black
-		if (firstSetup && setupAt.empty() && gSplash.played()) playArrival(disp, be, o, input, sound, settingsView, sigPipe[0], [&] { boost.frame(nowMs()); });
+		if (!rnds::themeFiles.icons.count("classic-grid") && firstSetup && setupAt.empty() && gSplash.played()) playArrival(disp, be, o, input, sound, settingsView, sigPipe[0], [&] { boost.frame(nowMs()); });
 		else if (gSplash.played())
 		{
 			Iris iris(disp, be);
@@ -3248,7 +3248,7 @@ int main(int argc, char** argv)
 			else if (key == Key::B) sound.play("back");
 			else if (wasTyping && settingsView.typing() && (key == Key::A || key == Key::NONE || key == Key::X))
 				sound.play("key");
-			else if (settingsView.colorsOpen() && (key == Key::LEFT || key == Key::RIGHT)) sound.play("color");
+			else if (settingsView.choosingFavorite() || (settingsView.colorsOpen() && (key == Key::LEFT || key == Key::RIGHT))) sound.play("color");
 			else if (key == Key::A || key == Key::Y) sound.play("select");
 			else sound.play("scroll");
 			break;
