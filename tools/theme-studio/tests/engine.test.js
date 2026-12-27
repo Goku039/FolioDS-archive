@@ -129,12 +129,12 @@ function png(w, h, rgb) {
 
   for (const size of ["640x480", "1024x768"]) {
     const [W, H] = size.split("x").map(Number);
-    const retried = new Set();
     for (let t = 0; t < THEMES.length; t++) {
       const file = THEMES[t];
-      // the themes draw the clock and the two builds run one after the other: a minute turning over between them isn't
-      // a difference, so that theme runs once more (a difference without a new minute always fails)
-      const minute = Math.floor(Date.now() / 60000);
+      // Folio draws a seconds hand. Give both renderers the same instant even
+      // when generating the native fixture takes longer than a second.
+      const nowMs = Date.now();
+      const env = { ...process.env, BANANA_FAKE_NOW: String(Math.floor(nowMs / 1000)) };
       // a fresh library for each, as each native run reads the fixture anew (Y stars a game)
       api.init(W, H, 0); api.host(-1, 0, 0, 1, 0); B.ccall("bt_online", null, ["number"], [0]);
       const dir = "/theme-" + path.basename(file, ".json");
@@ -148,7 +148,14 @@ function png(w, h, rgb) {
         })(side, dir + "/" + path.basename(side));
       }
       const loadErr = api.load(dir + "/theme.json", 0);
-      const shots = api.script(SCRIPT);
+      const realNow = Date.now;
+      let shots;
+      try {
+        Date.now = () => nowMs; // Emscripten time() reads Date.now()
+        shots = api.script(SCRIPT);
+      } finally {
+        Date.now = realNow;
+      }
       const name = path.relative(ROOT, file) + " @" + size;
       if (shots.startsWith("error")) { fail(name + ": " + shots); continue; }
       if (!native) { console.log("  " + name + ": drew " + shots.trim().split("\n").length + " shots" + (loadErr ? " (" + loadErr.trim() + ")" : "")); continue; }
@@ -162,8 +169,8 @@ function png(w, h, rgb) {
         "--assets", path.join(UI, "assets/rnds"), "--banana", path.join(UI, "assets/banana"),
         "--systems", fxSystems, "--roms", fxRoms,
         "--data", path.join(work, "fx/data"), "--theme", path.join(nd, "theme.json"), "--script", SCRIPT];
-      if (isolated) spawnSync("unshare", ["-rm", "sh", "-c", HIDE, path.join(UI, "banana-ui"), ...nativeArgs], { encoding: "utf8" });
-      else spawnSync(path.join(UI, "banana-ui"), nativeArgs, { encoding: "utf8" });
+      if (isolated) spawnSync("unshare", ["-rm", "sh", "-c", HIDE, path.join(UI, "banana-ui"), ...nativeArgs], { env, encoding: "utf8" });
+      else spawnSync(path.join(UI, "banana-ui"), nativeArgs, { env, encoding: "utf8" });
       let worst = 0, where = "";
       for (const shot of shots.trim().split("\n")) {
         for (const s of ["top", "bot"]) {
@@ -180,12 +187,6 @@ function png(w, h, rgb) {
           fs.writeFileSync(stem + "-" + s + "-wasm.ppm", Buffer.concat([Buffer.from("P6 " + W + " " + H + " 255\n"), Buffer.from(B.FS.readFile("/out/" + shot + "-" + s + ".rgb"))]));
           fs.copyFileSync(path.join(nd, "out-" + shot + "-" + s + ".png"), stem + "-" + s + "-native.png");
         }
-      }
-      if (worst && Math.floor(Date.now() / 60000) !== minute && !retried.has(file)) {
-        retried.add(file);
-        console.log("  " + name + ": the minute turned over during the run, once more");
-        t--;
-        continue;
       }
       if (worst) fail(name + ": " + worst + " pixels differ from banana-ui's (" + where + ")");
       else console.log("  " + name + ": " + shots.trim().split("\n").length + " shots, the same as banana-ui's");
