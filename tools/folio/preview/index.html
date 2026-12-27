@@ -21,6 +21,8 @@ select{margin:12px 0;width:100%;cursor:pointer}aside p{margin:12px 0;color:#465e
 kbd{display:inline-block;background:#fff;border:1px solid #b6c5d6;border-bottom-width:2px;text-align:center;min-width:54px;padding:3px 5px;border-radius:5px;font:600 12px system-ui}
 #live{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 @media(max-width:960px){body{--width:min(91svh,96vw);grid-template-columns:1fr;gap:30px;padding:18px 0}aside{width:min(92vw,640px)}h1{font-size:32px;margin:6px 0 14px}nav{grid-template-columns:repeat(3,1fr)}nav button{flex-direction:column;justify-content:center;text-align:center;font-size:12px;padding:7px 1px;gap:2px}.keysHelp{margin-top:10px;padding-top:9px}}
+#audition{margin:12px 0 0;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+#audition[hidden]{display:none}#audition select{margin:0;min-width:0}#audition label{grid-column:1/-1;font-size:13px}
 #zoom{display:block;width:100%;margin:12px auto 0;background:transparent;border-color:#a3b5c6}
 body.zoom{--width:min(60vw,62svh,1024px)}
 body.zoom .shell{padding:0;border:0;border-radius:6px}
@@ -37,6 +39,10 @@ body.zoom main{filter:drop-shadow(0 .5em 1em #17356c33)}
 <nav aria-label="Jump to a screen"></nav>
 <select id="jump" aria-label="Browse all menus"></select>
 <div class="actions"><button id="download">Replay startup</button><button id="sound" title="Menu sounds">Normal</button><button id="reset">Reset</button></div>
+<div id="audition" hidden>
+<select aria-label="Choose a sound effect" id="effect"></select><button id="listen">Play sound</button>
+<label><input type="checkbox" id="ticking"> Clock tick on Home</label>
+</div>
 <button id="zoom" aria-pressed="false">Enlarge both screens</button>
 <div class="keysHelp"><button data-k="a"><kbd>Enter</kbd> Select</button><button data-k="b"><kbd>Esc</kbd> Back</button><button data-k="l"><kbd>L</kbd> Previous</button><button data-k="r"><kbd>R</kbd> Next</button></div>
 <p>Tap the lower screen or use the arrow keys. Press M for the in-game menu.</p>

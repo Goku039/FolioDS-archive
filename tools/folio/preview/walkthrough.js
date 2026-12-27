@@ -1,6 +1,6 @@
 let returnMode='grid',player='Player',starred,slots,activeGame,names=['Banana Kart DS','Monkey Puzzle League','Peel Quest','Split Racers','Yellow Planet'];
 const jumps=[['Home','nds'],['Library','book'],['Settings','gear'],['Save Manager','cart'],['Recovery','tools'],['In-game menu','gamepad']];
-let bindSampleGame;
+let bindSampleGame,clearSampleSlots,activeCore='SuperDrastic';
 const grids={'Save actions':[2,2],'In-game menu':[3,2],'Save state':[4,2],'Load state':[4,2]};
 const layout=()=>grids[state()?.name];
 function art(c,id,x,y,w){c.imageSmoothingEnabled=false;c.drawImage(photos['sprite-'+id]||photos['sprite-gear'],x,y,w,w)}
@@ -12,15 +12,15 @@ function sprite(it){
 function row(label,icon,help,run,opts=[]){return {label,icon,help,run,opts,k:'',kind:run?5:opts.length?0:3,at:0}}
 function link(label,icon,help,dest=label){return row(label,icon,help,()=>openPage(dest))}
 function ask(title,help,ok){
- data.Confirm=[row('Cancel','tools',help,back),row('Confirm','cart',help,()=>{back();ok()})];
+ data.Confirm=[row('Cancel','tools',help,()=>back()),row('Confirm','cart',help,()=>{back('confirm');ok()})];
  data.Confirm.forEach(i=>i.help=title+'? '+help);
  openPage('Confirm')
 }
 function jump(name){
  let was=mode;go('grid');returnMode=was==='library'?'library':'grid';
- if(name==='Home'){home=0;go('home')}
+ if(name==='Home'){home=0;cue('back');go('home')}
  else if(name==='Library')library(0);
- else if(name==='Settings')go('grid');
+ else if(name==='Settings'){cue('select');go('grid')}
  else if(name==='In-game menu'){bindSampleGame();returnMode=was==='library'?'library':'home';openPage(name)}
  else {if(name==='This game'||name==='Load state'||name==='Save state')bindSampleGame();openPage(name)}
  $('#jump').value='';$('#jump').blur()
@@ -33,10 +33,21 @@ function highlight(){
 }
 function install(){
  player='Player';activeGame='Orchard';starred=new Set();game=0;returnMode='grid';
- const gameSlots=names.map(()=>['Last night','','','Today','','','','']);
- slots=gameSlots[0];
+ activeCore='SuperDrastic';
+ const gameSlots=new Map([[activeCore,names.map(()=>['Last night','','','Today','','','',''])]]);
+ slots=gameSlots.get(activeCore)[0];
+ clearSampleSlots=id=>{for(const bank of gameSlots.values())bank[id]=Array(8).fill('')};
  const copies=new Map(['Orchard',...names].map(n=>[n,['SuperDrastic   Protected   12/26  21:27','BananaDS   Auto #1   12/25  10:04']]));
- const syncGame=()=>{slots=gameSlots[game];activeGame=names[game];populate()};
+ const syncGame=(core=current(byKey.nds_emulator)||'SuperDrastic',demo=false)=>{
+  // Never show one emulator's simulated states in the other's slot picker.
+  activeCore=core;
+  if(!gameSlots.has(core))gameSlots.set(core,[]);
+  slots=gameSlots.get(core)[demo?'orchard':game]??=Array(8).fill('');activeGame=demo?'Star Orchard':names[game];
+  data['In-game menu'][4].label=core==='BananaDS'?'BananaDS menu':'DraStic menu';
+  data['Emulator options'][0]=link(core,'nds','Folio settings for '+core+'.');
+  if(!copies.has(activeGame))copies.set(activeGame,[]);
+  populate()
+ };
  bindSampleGame=syncGame;
  const mock=msg=>()=>toast(msg+' · Preview only');
  const action=(name,icon,help)=>row(name,icon,help,()=>ask(name,help,mock('Done')));
@@ -61,9 +72,9 @@ function install(){
  data.Search=[row('Type a title','search','Search the sample library.',()=>openKeys('Search',q=>{let i=names.findIndex(n=>n.toLowerCase().includes(q.toLowerCase()));if(i<0)return toast('No results');library(0);game=i;draw()})),...names.map((n,i)=>row(n,'nds','Open this sample title.',()=>{library(0);game=i;draw()}))];
  data['In-game menu']=[row('Resume','nds','Return to the current game.',()=>{go('home');toast('Gameplay is simulated')}),link('Save','cart','Choose one of eight manual save slots.','Save state'),link('Load','recent','Load an occupied slot.','Load state'),link('Quick settings','gear','Volume, brightness and display options.'),link('DraStic menu','tools','A walkthrough of emulator options.','Emulator options'),action('Quit game','moon','Leave the game and return to Folio DS.')];
  for(let which of ['Save','Load'])data[which+' state']=slots.map((_,i)=>row('Slot '+(i+1),'cart','Select a slot.',()=>{
-  if(which==='Load')return toast(slots[i]?'Loaded sample slot '+(i+1):'Empty slot');
+  if(which==='Load'){cue(slots[i]?'confirm':'notify');return toast(slots[i]?'Loaded sample slot '+(i+1):'Empty slot')}
   let save=()=>{slots[i]='Just now';draw();toast('Sample saved in slot '+(i+1))};
-  if(slots[i])ask('Overwrite slot '+(i+1),'Replace the sample state.',save);else save()
+  if(slots[i])ask('Overwrite slot '+(i+1),'Replace the sample state.',save);else {cue('confirm');save()}
  }));
  data['Quick settings']=[data.Sound[0],data.Screens[1],row('Microphone','phone','Test microphone input.',mock('Microphone test'))];
  data['Emulator options']=[link('SuperDrastic','nds','Folio settings for this emulator.'),link('DS buttons','gamepad','Change button assignments.'),link('Hotkeys','tools','Controller shortcuts.'),row('Cheats','star','No cheats in the sample library.')];
@@ -82,7 +93,7 @@ function install(){
  }
  let nav=$('nav');nav.replaceChildren();
  for(let [n,id] of jumps){
-  let b=document.createElement('button'),i=new Image();i.src=photos['sprite-'+id].src;i.alt='';b.append(i,n);b.onclick=()=>{b.blur();cue('select');jump(n)};nav.append(b)
+  let b=document.createElement('button'),i=new Image();i.src=photos['sprite-'+id].src;i.alt='';b.append(i,n);b.onclick=()=>{b.blur();jump(n)};nav.append(b)
  }
  let select=$('#jump');select.replaceChildren(new Option('Browse all menus…',''));
  for(let n of Object.keys(data).sort())select.add(new Option(n,n));
@@ -93,16 +104,22 @@ function tiles(){
  if(cols===3){
   show('pause'+state().idx);
   upper.setTransform(1.6,0,0,1.6,0,0);lower.setTransform(1.6,0,0,1.6,0,0);
-  rect(upper,40,108,550,53,'#fafafa');label(upper,names[game],52,137,32,510);
-  rect(lower,272,5,350,43,'#fafafa');label(lower,names[game],618,28,22,316,'#171a22','right');
+  label(upper,activeCore,588,83,23,270,'#375778','right');
+  rect(upper,40,108,550,53,'#fafafa');label(upper,activeGame,52,137,32,510);
+  rect(lower,272,5,350,43,'#fafafa');label(lower,activeGame,618,28,22,316,'#171a22','right');
+  // The captured menu has a DraStic caption. Replace it on BananaDS launches.
+  if(activeCore==='BananaDS'){
+   rect(lower,232,276,176,35,state().idx===4?'#d5eaff':'#eff0f4');
+   label(lower,items()[4].label,320,291,28,172,'#171a22','center')
+  }
   rect(lower,355,356,250,36,'#eff0f4');
   let level=data.Screens[1].at;
   for(let i=0;i<10;i++)rect(lower,365+i*15,366,12,21,i<=level?'#315995':'#a2a5ad');
   label(lower,current(data.Screens[1]),601,376,22,65,'#315995','right');return
  }
  frame(upper);panel(upper,18,20,604,436,'white');art(upper,it.icon,48,50,96);
- label(upper,isSave?'Save Manager':'SuperDrastic',170,74,25,420,'#315995');
- label(upper,isSave?activeGame:names[game],170,112,32,420);
+ label(upper,isSave?'Save Manager':activeCore,170,74,25,420,'#315995');
+ label(upper,activeGame,170,112,32,420);
  label(upper,isSave?'SuperDrastic   512 KiB   12/26 21:27':it.label,50,194,26,540);
  rect(upper,50,264,540,2.5,'#bfc3cc');
  let help=isSlot?slots[state().idx]||'Empty slot':it.help,l='',y=305;font(upper,26);
@@ -150,7 +167,7 @@ function tileTap(x,y){
  state().idx=r*cols+col;draw();change()
 }
 let entry='',keyTitle,done,ki=0,letters='1234567890QWERTYUIOPASDFGHJKL-ZXCVBNM.,?';
-function openKeys(title,ok){entry='';keyTitle=title;done=ok;ki=0;mode='keyboard';draw()}
+function openKeys(title,ok){entry='';keyTitle=title;done=ok;ki=0;mode='keyboard';cue('select');draw()}
 function keyboard(){
  frame(upper);panel(upper,18,20,604,436,'white');art(upper,'nds',52,50,96);
  label(upper,keyTitle,170,90,32,410);para(upper,'Use example text only. Skip personal information, passwords and account details.');
@@ -159,15 +176,15 @@ function keyboard(){
  ['Delete','Space','OK'].forEach((t,i)=>{panel(lower,20+200*i,350,192,56);label(lower,t,116+200*i,378,26,168,'#171a22','center')});
  face(18,'B','Cancel');face(622,'A','Type')
 }
-function inputChar(ch){if(entry.length<32)entry+=ch;draw()}
+function inputChar(ch){if(entry.length<32){entry+=ch;cue('key')}draw()}
 function typeKey(k){
  if(k==='a')return inputChar(letters[ki]);
- if(k==='start'&&entry.trim()){mode='list';done(entry.trim());draw();return}
- ki=(ki+40+({left:-1,right:1,up:-10,down:10}[k]||0))%40;draw()
+ if(k==='start'&&entry.trim()){mode='list';done(entry.trim());cue('confirm');draw();return}
+ cue('scroll');ki=(ki+40+({left:-1,right:1,up:-10,down:10}[k]||0))%40;draw()
 }
 function tapKeys(x,y){
  if(y>415)return press(x<320?'b':'a');
- if(y>=350&&y<406){if(x<220)entry=entry.slice(0,-1);else if(x<420)return inputChar(' ');else return typeKey('start');draw()}
+ if(y>=350&&y<406){if(x<220){entry=entry.slice(0,-1);cue('back')}else if(x<420)return inputChar(' ');else return typeKey('start');draw()}
  if(y>=84&&y<344&&x>=20&&x<620){ki=Math.floor((y-84)/65)*10+Math.floor((x-20)/60);typeKey('a')}
 }
 // Original DS uses a 640 x 480 background, with clock hands and a sixth
@@ -210,7 +227,7 @@ function clockFace(d=new Date()){
  }
  c.restore()
 }
-setInterval(()=>{if(ready&&mode==='home')clockFace()},1000);
+setInterval(()=>{if(ready&&mode==='home'){clockFace();if(!document.hidden&&$('#ticking').checked)cue('tick')}},1000);
 $('#hardwareBack').onclick=()=>press('b');$('#anbernic').onclick=()=>press('m');
 let stick=$('#stick');
 stick.onpointerdown=e=>{let r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;press(Math.abs(x)>Math.abs(y)?x<0?'left':'right':y<0?'up':'down')};

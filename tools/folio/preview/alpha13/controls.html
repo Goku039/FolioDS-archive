@@ -1,0 +1,16 @@
+<div class="actions"><button id="download">Startup</button><button id="setup">First setup</button></div>
+<div class="layouts"><button id="dsView" aria-pressed="true">Original DS</button><button id="folioView" aria-pressed="false">Folio layout</button></div>
+<nav aria-label="Jump to a screen"></nav>
+<select id="jump" aria-label="Browse all menus"></select>
+<div class="actions extra"><button id="zoom" aria-pressed="false">Enlarge screens</button><button id="sound" title="Menu sounds">Normal</button><button id="reset">Reset</button></div>
+<div class="keysHelp"><button data-k="a"><kbd>Enter</kbd> Select</button><button data-k="b"><kbd>Esc</kbd> Back</button><button data-k="start"><kbd>S</kbd> Settings</button><button data-k="m"><kbd>M</kbd> Emulator</button><button data-k="l"><kbd>L</kbd> DS settings</button><button data-k="r"><kbd>R</kbd> Folio settings</button></div>
+<p id="tip"></p>
+<details><summary>Sound effects</summary><div id="audition" hidden>
+<select aria-label="Choose a sound effect" id="effect"></select><button id="listen">Play sound</button>
+<label><input type="checkbox" id="ticking" checked> Clock tick on Home</label>
+</div></details>
+<details class="files"><summary>Try your games &amp; artwork</summary>
+<p>Choose .nds files and matching PNG, JPG or WebP images together. Use the same name before the extension. Add matching .txt or .md guides. For .frag shaders, only the filename is used. Files stay local.</p>
+<input type="file" id="localFiles" multiple accept=".nds,.png,.jpg,.jpeg,.webp,.txt,.md,.frag" aria-label="Local games and card art">
+<p id="fileNote" aria-live="polite"></p></details>
+<p class="fine">Offline preview · Gameplay and saves are simulated.<br>Reloading clears your changes.</p>

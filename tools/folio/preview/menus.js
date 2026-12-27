@@ -8,11 +8,37 @@ function reset(){
  for(let row of Object.values(data).flat()) if(row.k&&!byKey[row.k])byKey[row.k]=row;
  group=home=0;install();go('home');update();
 }
-function cue(name){
- let a=sounds[name], level=current(byKey.sounds);
- if(!a||level==='Off'||!vol())return;
- a.volume=Math.min(1,vol()*1.45)*(level==='Quiet'?.4:1);
- a.currentTime=0;a.play().catch(()=>{});
+const fallback={continue:'select',confirm:'select',group:'select',collapse:'back',key:'scroll',up:'select',down:'select',color:'scroll',fav:'select',notify:'back'};
+let activeSound;
+function syncLevel(){
+ const level=current(byKey.sounds), gain=level==='Off'?0:Math.min(1,vol()*1.45)*(level==='Quiet'?.4:1);
+ for(const a of Object.values(sounds)){
+  a.volume=gain;
+  if(!gain)a.pause()
+ }
+ return gain
+}
+function cue(name,solo=false){
+ const a=sounds[name]||sounds[fallback[name]];
+ if(!a||!syncLevel())return;
+ if(solo&&activeSound)activeSound.pause();
+ if(name!=='tick'||solo)activeSound=a;
+ a.currentTime=0;
+ a.play().catch(e=>{if(e.name!=='AbortError'&&solo)toast('Playback unavailable. Try another browser.')})
+}
+function installSounds(){
+ const labels={boot:'Startup',continue:'Touch to continue',scroll:'Move cursor',select:'Open menu',group:'Expand group',collapse:'Close group',back:'Cancel',key:'Type a letter',up:'Increase value',down:'Decrease value',color:'Change colour',confirm:'Confirm',tick:'Clock tick'};
+ const picker=$('#effect');
+ for(const [id,label] of Object.entries(labels))if(sounds[id])picker.add(new Option(label,id));
+ $('#audition').hidden=!sounds.confirm;
+ $('#ticking').parentElement.hidden=!sounds.tick;
+ $('#listen').onclick=e=>{
+  e.currentTarget.blur();
+  if(!ready)return;
+  if(!syncLevel())return toast('Turn on menu sounds and raise the volume.');
+  cue(picker.value,true)
+ };
+ $('#ticking').onchange=e=>{if(e.target.checked&&ready)cue('tick')}
 }
 function toast(t){
  clearTimeout(notice);
@@ -26,6 +52,7 @@ function show(name){
  }
 }
 function update(){
+ syncLevel();
  $('#sound').textContent='♪ '+current(byKey.sounds);
  screens.forEach((c,i)=>c.style.filter='brightness('+(0.48+0.052*(1+data.Screens[i].at))+')');
 }
@@ -41,12 +68,13 @@ function boot(){
  },delay)));
  timers.push(setTimeout(()=>{home=0;go('home')},3370))
 }
-function openPage(name){
+function openPage(name,sound){
  if(!data[name]?.length)return toast('Available on the handheld');
- paths.push({name,idx:0,start:0});mode='list';cue('select');draw()
+ const expand=mode==='grid'&&groups.includes(name);
+ paths.push({name,idx:0,start:0});mode='list';cue(sound??(expand?'group':'select'));draw()
 }
-function back(){
- cue('back');
+function back(sound){
+ cue(sound||(mode==='list'&&paths.length===1&&groups.includes(state().name)?'collapse':'back'));
  if(mode==='keyboard'){mode='list';draw()}
  else if(mode==='list'&&paths.length>1){paths.pop();draw()}
  else if(mode==='list')go(returnMode);
@@ -58,7 +86,7 @@ function move(by,clamp=false){
  p.idx=clamp?Math.max(0,Math.min(length-1,p.idx+by)):(p.idx+length+by)%length;
  p.start=Math.max(p.idx-4,Math.min(p.start,p.idx));cue('scroll');draw()
 }
-function change(by=1){
+function change(by=1,adjust=false){
  let it=selected();
  if(it.run)return it.run(by);
  if(it.sub&&data[it.sub]?.length)return openPage(it.sub);
@@ -68,7 +96,7 @@ function change(by=1){
  }
  let n=it.opts.length;
  it.at=it.kind===0?(it.at+n+by)%n:Math.max(0,Math.min(n-1,it.at+by));
- update();cue('select');draw();
+ update();cue(state().name==='Screen colours'?'color':adjust?(by<0?'down':'up'):'confirm');draw();
  if(it.k==='splash')toast('Replay startup always shows the preview.');
 }
 function value(it){
@@ -163,7 +191,7 @@ const totalGames=()=>shelf===1?1:shelf===2?2:5;
 function press(k){
  if(!ready)return;
  $('#toast').replaceChildren();
- if(mode==='boot'){home=0;cue('select');return go('home')}
+ if(mode==='boot'){home=0;cue('continue');return go('home')}
  if(k==='b')return back();
  if(mode==='list'&&state().name==='In-game menu'&&k==='x')return openPage('Hotkeys');
  if(mode==='keyboard')return typeKey(k);
@@ -179,7 +207,7 @@ function press(k){
   if(layout())return tileKey(k);
   let delta={up:-1,down:1,l:-5,r:5}[k];
   if(delta)return move(delta,Math.abs(delta)===5);
-  if(k==='a'||k==='right'||k==='left')return change(k==='left'?-1:1)
+  if(k==='a'||k==='right'||k==='left')return change(k==='left'?-1:1,k!=='a')
  }else if(mode==='home'){
   if(k==='a')return library(home);
   if(k==='y')return library(0);
@@ -192,7 +220,7 @@ function press(k){
   if(k==='a')return pauseMenu();
   if(k==='x')return jump('This game');
   if(k==='select')return jump('Search');
-  if(k==='y'){if(starred.has(game))starred.delete(game);else starred.add(game);draw();return toast(starred.has(game)?'Added to favorites':'Removed from favorites')}
+  if(k==='y'){cue('fav');if(starred.has(game))starred.delete(game);else starred.add(game);draw();return toast(starred.has(game)?'Added to favorites':'Removed from favorites')}
   let n=totalGames();game=(game+(k==='up'||k==='left'?-1:1)+n)%n;cue('scroll')
  }
  draw()
@@ -248,7 +276,7 @@ screens[1].onpointercancel=()=>pointer=null;
 screens[1].onwheel=e=>{if(mode==='list'||mode==='library'){e.preventDefault();press(e.deltaY<0?'up':'down')}};
 document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{b.blur();press(b.dataset.k)});
 document.addEventListener('keydown',e=>{
- if(e.target.tagName==='SELECT')return;
+ if(['SELECT','INPUT'].includes(e.target.tagName))return;
  if(mode==='keyboard'&&e.key.length===1&&!e.ctrlKey&&!e.metaKey){e.preventDefault();return inputChar(e.key)}
  if(e.metaKey||e.altKey||e.ctrlKey||e.key==='Tab')return;
  if(e.target.tagName==='BUTTON'&&[' ','Enter'].includes(e.key)&&e.target.matches(':focus-visible'))return;
@@ -259,6 +287,7 @@ for(let [id,action] of Object.entries({download:boot,reset:()=>{reset();toast('P
  $('#'+id).onclick=e=>{e.currentTarget.blur();if(ready)action()}
 }
 for(let [name,b64] of Object.entries(wav))sounds[name]=new Audio('data:audio/wav;base64,'+b64);
+installSounds();
 Promise.all([document.fonts.load('25px BIOS'), ...Object.entries(png).map(async ([n,base])=>{
  const img=photos[n]=new Image();img.src='data:image/png;base64,'+base;await img.decode()
 })]).then(()=>{ready=true;reset()}).catch(()=>toast('Could not load the preview. Reload to retry.'));

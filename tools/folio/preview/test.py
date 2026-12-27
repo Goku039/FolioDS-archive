@@ -22,6 +22,36 @@ with sync_playwright() as pw:
         page.touchscreen.tap(box["x"] + x * box["width"] / 640, box["y"] + y * box["height"] / 480)
 
     assert run("mode") == "home"
+    if run("!!sounds.confirm"):
+        # Check actual decoding and play events for the optional sound pack.
+        run("""()=>{
+          window.heard=[];
+          for (const [name,clip] of Object.entries(sounds))
+            clip.addEventListener('playing',()=>heard.push(name))
+        }""")
+        ids = run("Array.from($('#effect').options,o=>o.value)")
+        for name in ids:
+            page.select_option("#effect", name)
+            page.click("#listen")
+            page.wait_for_function("name=>heard.at(-1)===name", arg=name)
+        assert run("Object.values(sounds).every(a=>Number.isFinite(a.duration)&&a.duration>0)")
+        page.select_option("#effect", "boot")
+        page.click("#listen")
+        page.wait_for_function("heard.at(-1)==='boot'")
+        normal = run("sounds.boot.volume")
+        page.click("#sound")
+        assert abs(run("sounds.boot.volume") - normal * .4) < 1e-5
+        page.click("#sound")
+        assert run("Object.values(sounds).every(a=>a.volume===0&&a.paused)")
+        page.click("#reset")
+        page.click("#download")
+        page.wait_for_function("heard.at(-1)==='boot' && !sounds.boot.paused")
+        key("Enter")
+        page.wait_for_function("heard.at(-1)==='continue'")
+        key("ArrowDown")
+        page.wait_for_function("heard.at(-1)==='scroll'")
+        page.click("#reset")
+        print("PASS", len(ids), "sound picker entries, decoding, quiet, mute, startup and navigation")
     # The theme has separate bitmaps for each hand. Exercise leap day,
     # the sixth calendar row and the minute boundary.
     assert run("""()=>{

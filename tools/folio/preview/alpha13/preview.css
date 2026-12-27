@@ -1,0 +1,16 @@
+.actions{grid-template-columns:1fr 1fr;margin-bottom:10px}
+.actions button{font-size:14px}
+.extra{grid-template-columns:1fr auto auto}
+.extra button,#zoom{margin:0;font-size:13px;background:#f6fafe;color:inherit;border-color:#b8c7d7}
+.actions #setup{color:#20427b;border-color:#6481ae;background:#edf5ff}
+.actions button:hover,#zoom:hover{filter:brightness(.95)}
+aside summary{cursor:pointer;font-size:14px;font-weight:600}
+.fine{font-size:12px;line-height:1.55;margin-bottom:0}
+#tip{min-height:3em}#audition select{font-size:13px}
+@media(min-width:961px) and (max-height:760px){body{padding:14px 0}h1{font-size:36px;margin-bottom:12px}aside button,select{padding:7px} .keysHelp{margin-top:10px;padding-top:10px}}
+@media(max-width:960px){body{gap:22px}#tip{min-height:0}.actions button{padding:9px}small,h1{display:inline-block}h1{float:left;margin-right:14px;font-size:24px}small{margin:13px 0}.actions{clear:both}}
+.layouts{display:grid;grid-template-columns:1fr 1fr;background:#dbe5ee;padding:3px;border-radius:8px;margin:0 0 10px}
+.layouts button{padding:7px 0;font-size:13px;background:transparent;border:none;box-shadow:none}
+.layouts [aria-pressed=true]{background:white;color:#214684;box-shadow:0 1px 3px #172f5c30;border-radius:6px}
+
+.files{margin-top:9px}.files p{font-size:13px;margin:7px 0}.files input{max-width:100%;font-size:13px}
