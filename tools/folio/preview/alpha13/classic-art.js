@@ -128,10 +128,19 @@ function badge(c,name,x,y,size=48){
  case 'Alarm':clock(10,10,6);line(2,6,6,2,2);line(13,2,17,6,2);b(4,16,2,2);b(15,16,2,2);break;
  case 'Time':clock(10,10,8);break;
  case 'Date':calendar(2,3,16,14);b(15,13,3,4,face);line(13,16,17,12);break;
- case 'User Name':b(2,6,16,8);b(7,7,9,6,face);b(4,4,1,12,face);b(8,9,7);break;
+ case 'User Name':case 'Message': {
+  // The profile and speech point toward each other on the two green tiles.
+  let flipped=name==='Message';
+  if(flipped){c.translate(20,0);c.scale(-1,1)}
+  b(0,3,3);b(3,4);b(4,5,1,5);b(3,10);line(3,11,6,13);b(6,14,1,6);
+  b(7,5,12,4);for(let i=8;i<19;i+=3)b(i,6,2,2,face);
+  b(7,9,2);b(6,10);
+  if(flipped){b(7,2,12,3);for(let i=8;i<19;i+=3)b(i,3,2,1,face)}
+  break;
+ }
  case 'Color':for(let i=0;i<4;i++)for(let j=0;j<4;j++)b(3+i*4,3+j*4,3,3);break;
  case 'Birthday':frame(4,12,12,5);b(2,17,16);for(let i=0;i<3;i++){b(6+4*i,8,1,4);b(5+4*i,5,3,2);b(6+4*i,4)}break;
- case 'Message':frame(3,3,14,9);line(8,11,5,14);for(let i=5;i<16;i+=2)b(i,7);b(4,16,12);break;
+
  case 'Settings':case 'Folio DS':frame(2,2,16,8);frame(1,10,18,8);b(6,4,8,5);b(6,12,8,5);b(2,14,3);b(3,13,1,3);b(15,15);b(16,13);break;
  }
  c.restore()

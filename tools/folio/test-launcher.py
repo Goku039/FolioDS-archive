@@ -129,7 +129,7 @@ def test():
         result = run("wait 500; shot loading; shot home; press start; shot settings; press r; press a; shot games; "
                      "press b; press l; press b; shot back; touch 1 164 230; shot rooms; press a; "
                      "shot clean; touchdown 1 88 155; touchmove 1 443 285; touchup 1 450 301; shot ink; "
-                     "press a; shot sent; press b; press b; touch 1 468 238; shot update; press b; press up; shot exit")
+                     "press a; shot sent; press b; press b; shot appHome; touch 1 468 238; shot update; press b; press left; shot exit")
         assert "touch: key picto" in result and "touch: key download" in result, result
         assert picture("home") == picture("back")
         assert picture("clean") == picture("sent") != picture("ink")
@@ -141,17 +141,17 @@ def test():
             run(clock + "press up; press b")
             conf = t / "data/settings.conf"
             assert not conf.exists() or "folio_alarm" not in conf.read_text()
-            run(clock + "press up; press right; press up; touch 1 63 218; press a")
+            run(clock + "press up; press right; press up; touch 1 460 30; press a")
             assert "folio_alarm = 1@08:01" in conf.read_text().splitlines()
             run(clock + "press down; press b")
             assert "folio_alarm = 1@08:01" in conf.read_text().splitlines()
-            run(clock + "press left; press up; press a")
+            run(clock + "press x; press a")
             assert "folio_alarm = 0@08:01" in conf.read_text().splitlines()
-            msg = "wait 800; press start; touch 1 378 348; touch 1 507 233; "
+            msg = "wait 800; press start; touch 1 378 348; touch 1 507 233; press down; "
             profile = t / "data/folio-profile.conf"
             run(msg + "press x; press a; press select")
             assert not profile.exists()
-            run(msg + "press x; press a; press x; press right; press a; press start")
+            run(msg + "press x; press a; press right; press a; press start")
             assert profile.read_text().strip() == "message = |Qw|"
             run(msg + "press b; press select")
             assert profile.read_text().strip() == "message = |Qw|"

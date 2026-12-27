@@ -95,6 +95,15 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
                BANANA_ROOT=tmp, BANANA_DS_ROOT=str(root/'ds'), BANANA_RUN=str(root/'run'),
                BANANA_WIFI='/bin/false')
 
+    # Read-only responses from fixture helpers. No network or save operations.
+    manager=root/'manager'
+    manager.write_text("#!/bin/sh\n[ \"$1\" = saves ] || exit 1\n"+
+        "printf 'ds\\tAlpine\\tTest save\\tinfo\\tReady\\n"+
+        "ds\\tAlpine\\tProtect save\\tprotect\\t-\\n"+
+        "ds\\tAlpine\\tRestore sav 2026-01-01\\trestore\\t1\\n'\n")
+    manager.chmod(0o700)
+    env['FOLIO_TEST_MANAGER']=str(manager)
+
     def capture(script):
         with (out/'routes.txt').open('a') as f:
             print(script,file=f)
@@ -147,11 +156,27 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
         for key,section in [('folio_saves','System'),('folio_recovery','System'),
                             ('folio_files','System'),('timezone','System'),('quick_resume','Nintendo DS')]:
             capture(f'row {section} {key}; shot row_{key}; press a; shot open_{key}')
+        capture('row System folio_saves; press a; wait 400; shot saves; press a; shot saveActions')
+        capture('press down; press a; wait 400; press x; shot perGame; press r; shot perGame2; '
+                'press r; shot perGame3')
+        capture('row Recovery folio_check; shot recoveryPage; press r; shot recoveryMore')
+        wifi=root/'wifi'
+        wifi.write_text("#!/bin/sh\n[ \"$1\" = scan ] || exit 0\n"
+                        "printf '02:00:00:00:00:01\\t2437\\t-39\\t[WPA2-PSK-CCMP][ESS]\\tTest Wi-Fi\\n'\n")
+        wifi.chmod(0o700)
+        env['BANANA_WIFI']=str(wifi)
+        with (root/'data/settings.conf').open('a') as conf:
+            conf.write('\nwifi = on\n')
+        capture('row Network network; press a; wait 400; shot scan; press a; shot wifiEntry; '
+                'press a; shot masked; press b; press b; shot scanBack')
         for mode,prefix in [('right','press r;'),('left','press r; shot otherPage; press l;'),
                             ('expand','press a;'),('reveal','press a; press a;')]:
             times=(0,45,90,135,180,225)
             capture('press start; shot before'+mode+'; '+prefix+
                     ';'.join(f'transition {ms}; shot {mode}{ms}' for ms in times)+
+                    '; transition -1; shot after'+mode)
+        for mode,route in [('ask','setup; press a;'),('step','setupat color;')]:
+            capture(route+';'.join(f'transition {ms}; shot {mode}{ms}' for ms in (0,45,90,135,180))+
                     '; transition -1; shot after'+mode)
         def same(a,b,side='bot'):
             with Image.open(frames/f'ui-{a}-{side}.png') as x, Image.open(frames/f'ui-{b}-{side}.png') as y:
@@ -159,6 +184,11 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
         for mode in ('left','right','expand','reveal'):
             assert not same(mode+'45',mode+'135'), mode
             assert same(mode+'225','after'+mode), mode
+        for mode,side in [('ask','bot'),('step','top')]:
+            assert not same(mode+'45',mode+'135',side), mode
+            assert same(mode+'180','after'+mode,side), mode
+        assert not same('scan','wifiEntry') and not same('wifiEntry','masked')
+        assert not same('recoveryPage','recoveryMore')
         assert same('padC','tapC') and not same('padC','clean')
         assert same('target','retry') and not same('target','tested')
         assert not same('alarmX','alarmAgain')

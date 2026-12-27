@@ -74,6 +74,8 @@ void Settings::dsBand(int y)
 void Settings::dsReveal()
 {
 	if(scr!=1 || (sync ? dsSampleMs<0 : !dsEntered)) return;
+	// The real tab slide and branch expansion do not enter a new page.
+	if(sync && page==LIST && inGroups && langPick<0 && !dsEdit) return;
 	double t=(sync ? dsSampleMs : steadyMs()-dsEntered)/155.;
 	if(t>=1) { dsEntered=0; return; }
 	float h=180*(1-std::clamp(t,0.,1.));
@@ -172,6 +174,27 @@ Settings::Result Settings::dsListTouch(float x,float y,Key* key)
 void Settings::dsHeader(const std::string& title,const std::string& subtitle,const std::string& copy,bool expanded)
 {
 	folio::Paper p{*be,s};
+	// Three stacked panels leave one title strip from each ancestor visible.
+	const bool profile=page==KEYBOARD && (entry==ENTRY_DS_MESSAGE || entry==ENTRY_DS_NAME);
+	if(!expanded && (profile || langPick>=0 || dsEdit==1 || dsEdit==2 || dsEdit>=4)) {
+		const int group=langPick>=0 ? 0 : dsEdit>=4 ? 1 : 2;
+		const int leaf=profile ? (entry==ENTRY_DS_MESSAGE?3:0) :
+		                group==0 ? 0 : group==2 ? dsEdit : dsEdit==6 ? 0 : dsEdit==4 ? 1 : 2;
+		const std::string id=std::to_string(group);
+		dsArt("help",0,280,640,120);
+		dsArt("help-"+id,0,320,640,160);
+		p.rect(0,360,640,120,0xffffff);
+		dsArt("child-"+id+"-"+std::to_string(leaf),0,360,120,120);
+		dsPanel(120,360,520,40);
+		textFit(subtitle,true,32,130,363,492,Color::hex(0x222222),false);
+		p.rect(122.5f,400,515,77.5f,0x252525);
+		rnds::TextStyle style;
+		style.font=R; style.size=30;
+		if(R && rnds::layoutWrap(rnds::utf8to32(copy),style,493,3).size()==1)
+			textFit(copy,false,30,130,419,493,Color::hex(0xffffff),false);
+		else wrapped(copy,26,130,401,493,2,Color::hex(0xffffff));
+		return;
+	}
 	float y=expanded?60:320;
 	p.rect(0,y,640,480-y,0x252525);
 	for(int j=0;j<2;j++) {
@@ -245,7 +268,13 @@ void Settings::dsListDraw()
 			std::string layer=k=="folio_check"?"child-7-0":k=="folio_restore"?"child-7-2":k=="folio_theme"?"child-5-2":
 				k=="folio_reset"?"badge-0":k=="folio_previous"?"child-7-4":k=="folio_report"?"child-6-2":"child-7-5";
 			dsArt(layer,x+12,y+18,54,54);
-			textFit(idx==armed?"Press A again":k=="folio_theme"?"Restore theme":row.label,true,30,x+73,y+28,w-85,Color::hex(row.kind==Item::ACTION?0x97233c:0x222222),false);
+			const std::string label=idx==armed?"Press A again":k=="folio_theme"?"Restore theme":row.label;
+			auto split=label.find(' ');
+			const auto color=row.kind==Item::ACTION?0x97233c:0x222222;
+			if(split!=std::string::npos && text(label,true,30,0,0,Color(),false,0,true)>w-85) {
+				dsCenter(label.substr(0,split),x+73+(w-85)/2,y+29,w-85,28,color);
+				dsCenter(label.substr(split+1),x+73+(w-85)/2,y+60,w-85,28,color);
+			} else dsCenter(label,x+73+(w-85)/2,y+45,w-85,30,color);
 			continue;
 		}
 		bool raw=false;

@@ -94,7 +94,7 @@ void Settings::dsClassicGroups()
 		dsCenter(dsTab?"L   DS":"Folio   R",x+75,30,135,30);
 	}
 	dsBand(420);
-	dsKey("B",root?"Home":"Go back",80,427.5f,200);
+	dsKey("B",root?"Quit":"Go back",80,427.5f,200);
 	dsKey("A","Select",360,427.5f,200);
 	float slide=dsSlide*dsSlide*(3-2*dsSlide);
 	for(int t=0;t<2;++t) for(int i=0;i<4;++i) {
@@ -132,9 +132,9 @@ void Settings::dsCenter(const std::string& value,float cx,float cy,float width,f
 void Settings::dsBars(const std::string& title,const std::string& back,const std::string& next)
 {
 	folio::Paper p{*be,s};
-	p.rect(0,0,640,60,rnds::accent.base);
+	p.rect(0,0,640,60,dsClassic()?dsTint():rnds::accent.base);
 	p.rect(0,58,640,2,0x353535);
-	p.rect(0,420,640,60,rnds::accent.base);
+	p.rect(0,420,640,60,dsClassic()?dsTint():rnds::accent.base);
 	p.rect(0,420,640,2,0x353535);
 	dsCenter(title,320,29,580,34,0xffffff);
 	for(int i=0;i<2;++i) {
@@ -763,7 +763,7 @@ void Settings::dsDrawApp()
 		dsCenter("Local drawing only",320,306,480,31);
 		dsCenter("Drawings clear when you re-enter.",320,351,490,26);
 	} else {
-		p.rect(0,0,640,42,rnds::accent.base);
+		p.rect(0,0,640,42,dsClassic()?dsTint():rnds::accent.base);
 		dsCenter(title+"   /   Local",320,21,580,31,0xffffff);
 		show(dsPosts[0],50); show(dsPosts[1],265);
 	}

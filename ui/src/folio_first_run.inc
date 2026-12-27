@@ -297,7 +297,8 @@ void Settings::firstTop()
 		static const char* titles[]={"User Name","Color","Date","Time","Birthday"};
 		static const char* prompts[]={"Enter your nickname.","Select your favorite color.","Enter today's date.","Enter the current time.","Enter your birthday."};
 		static const char* icons[]={"child-2-0","child-2-1","child-1-1","child-1-2","child-2-2"};
-		float t=sync?1.f:std::clamp(float((steadyMs()-dsFirst.entered)/180),0.f,1.f);
+		const double elapsed=sync ? (dsSampleMs<0?180:dsSampleMs) : steadyMs()-dsFirst.entered;
+		float t=std::clamp(float(elapsed/180),0.f,1.f);
 		float mid=32+48*step;
 		if(step && dsFirst.saved.empty()) mid-=48*(1-t)*(1-t);
 		dot.rect(0,143,256,49,0x555555);
@@ -375,8 +376,9 @@ void Settings::firstPrompt()
 	if(!question && !final && sl!=SL_WELCOME && dsFirst.saved.empty() && dsFirst.error.empty()) return;
 	folio::Paper dot{*be,2.5f*s};
 	int top=question?48:62,h=question?88:66;
-	if(!sync && dsFirst.error.empty()) {
-		float t=std::clamp(float((steadyMs()-dsFirst.entered)/160),0.f,1.f);
+	if((!sync || dsSampleMs>=0) && dsFirst.error.empty()) {
+		const double elapsed=sync ? dsSampleMs : steadyMs()-dsFirst.entered;
+		float t=std::clamp(float(elapsed/160),0.f,1.f);
 		top+=int((1-t)*(1-t)*130);
 	}
 	for(int j=0;j<h;++j) {

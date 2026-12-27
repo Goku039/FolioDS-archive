@@ -42,7 +42,13 @@ run() {    # run <case> early|progress: the guard in that tree, its restart reco
 healthy_menu() {
     printf '%s\n' "$$" > "$OUT/$1/run/banana/boot-ok"
     touch "$OUT/$1/run/banana/data-ready"
-    WAIT=6 run "$1" wait b a
+    # early already forked the real wait process. A second wait would race it.
+    if [ -f "$OUT/$1/run/banana/data-failed" ]; then
+        wait_line "$OUT/$1/rebooted" clean || bad "$1: no rollback after storage failure"
+    else
+        wait_line "$OUT/$1/run/banana/boot-times" "slot b started: kept" ||
+            bad "$1: menu did not pass the health check"
+    fi
 }
 trial() { cat "$OUT/$1/boot/trial" 2>/dev/null; }
 dflt() { sed -n 's/^DEFAULT *//p' "$OUT/$1/boot/extlinux/extlinux.conf" | head -n 1; }
@@ -50,7 +56,7 @@ wait_gone() {   # wait_gone <file>
     i=0; while [ -e "$1" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done; [ ! -e "$1" ]
 }
 wait_line() {   # wait_line <file> <text>
-    i=0; while [ $i -lt 50 ]; do grep -q "$2" "$1" 2>/dev/null && return 0; sleep 0.1; i=$((i + 1)); done; return 1
+    i=0; while [ $i -lt 110 ]; do grep -q "$2" "$1" 2>/dev/null && return 0; sleep 0.1; i=$((i + 1)); done; return 1
 }
 
 # 1. no trial: nothing happens, no restart
@@ -78,9 +84,9 @@ run other early
 
 # 4. a first start: the start is recorded, and the menu coming up keeps the slot and clears the trial
 card keep; onb keep; printf 'b a 0\n' > "$OUT/keep/boot/trial"
-run keep early
+WAIT=8 run keep early
 [ "$(trial keep)" = "b a 1" ] || bad "keep: the first start recorded '$(trial keep)', not 'b a 1'"
-grep -q "slot b on trial: back to slot a if the menu isn't up in 2 s" "$OUT/keep/run/banana/boot-times" ||
+grep -q "slot b on trial: back to slot a if the menu isn't up in 8 s" "$OUT/keep/run/banana/boot-times" ||
     bad "keep: the guard didn't say what it is waiting for"
 healthy_menu keep
 [ -e "$OUT/keep/boot/trial" ] && bad "keep: the menu came up but the trial stayed"
@@ -90,7 +96,7 @@ grep -q "slot b started: kept" "$OUT/keep/run/banana/boot-times" || bad "keep: t
 
 # 5. a switch of slots made while the trial waits (the trial now names another slot): boot-ok doesn't clear that one
 card changed; onb changed; printf 'b a 0\n' > "$OUT/changed/boot/trial"
-run changed early
+WAIT=8 run changed early
 printf 'a b 1\n' > "$OUT/changed/boot/trial"
 healthy_menu changed
 grep -q "slot b started: kept (the trial mark changed)" "$OUT/changed/run/banana/boot-times" ||
@@ -197,7 +203,7 @@ grep -q "no stable menu with writable storage after 1 s" "$OUT/timeout/boot/roll
 
 # A live process and a marker must not confirm a slot with failed data.
 card badstore; onb badstore; printf 'b a 0\n' > "$OUT/badstore/boot/trial"
-run badstore early
+WAIT=8 run badstore early
 touch "$OUT/badstore/run/banana/data-failed"
 healthy_menu badstore
 [ "$(dflt badstore)" = a ] || bad "badstore: failed storage kept the trial"
@@ -206,13 +212,13 @@ healthy_menu badstore
 # 11. one missed start is allowed: starts 1/2 only record the next start, no rollback; the second missed one is the
 # one that goes back (starts 2, case 7)
 card missed; onb missed; printf 'b a 1\n' > "$OUT/missed/boot/trial"
-run missed early
+WAIT=8 run missed early
 [ "$(trial missed)" = "b a 2" ] || bad "missed: the start after one miss recorded '$(trial missed)', not 'b a 2'"
 [ -e "$OUT/missed/rebooted" ] && bad "missed: one missed start rolled the system back"
 healthy_menu missed
 [ -e "$OUT/missed/boot/trial" ] && bad "missed: the trial stayed after the menu came up"
 card nonnum; onb nonnum; printf 'b a x\n' > "$OUT/nonnum/boot/trial"
-run nonnum early
+WAIT=8 run nonnum early
 [ "$(trial nonnum)" = "b a 1" ] || bad "nonnum: a start count that isn't a number became '$(trial nonnum)', not 1"
 healthy_menu nonnum
 [ -e "$OUT/nonnum/boot/trial" ] && bad "nonnum: the trial stayed after the menu came up"
