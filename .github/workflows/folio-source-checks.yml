@@ -1,0 +1,21 @@
+name: Folio DS source checks
+on:
+  push:
+    branches: [folio/ds-first-run]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install host build libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ make pkg-config libasound2-dev libdrm-dev libfreetype-dev libssl-dev zlib1g-dev
+      - name: Test native launcher, control routing, PCM and storage fixtures
+        run: bash tools/folio/check-source.sh
