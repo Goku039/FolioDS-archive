@@ -6855,7 +6855,8 @@ namespace banana
 		if (localSaves && (out.size() < 4 || out.substr(out.size() - 4) != "end\n"))
 		{
 			games.clear();
-			savesMsg = out.empty() || out.size() > 160 ? "Cannot read saves. Check TF1." : out;
+			savesMsg = out.empty() || out.size() > 160 || out.find('\t') != std::string::npos
+				? "Cannot read saves. Check TF1." : out;
 		}
 		saveGames = games;
 		if (localSaves && rnds::themeFiles.folioDS && savesLevel > 1)

@@ -100,7 +100,7 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
     manager.write_text("#!/bin/sh\n[ \"$1\" = saves ] || exit 1\n"+
         "printf 'ds\\tAlpine\\tTest save\\tinfo\\tReady\\n"+
         "ds\\tAlpine\\tProtect save\\tprotect\\t-\\n"+
-        "ds\\tAlpine\\tRestore sav 2026-01-01\\trestore\\t1\\n'\n")
+        "ds\\tAlpine\\tRestore sav 2026-01-01\\trestore\\t1\\nend\\n'\n")
     manager.chmod(0o700)
     env['FOLIO_TEST_MANAGER']=str(manager)
 
@@ -182,7 +182,11 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
         for key,section in [('folio_saves','System'),('folio_recovery','System'),
                             ('folio_files','System'),('timezone','System'),('quick_resume','Nintendo DS')]:
             capture(f'row {section} {key}; shot row_{key}; press a; shot open_{key}')
-        capture('row System folio_saves; press a; wait 400; shot saves; press a; shot saveActions')
+        save_log = capture('row System folio_saves; press a; wait 400; shot saves; press a; shot saveActions; '
+                           'press right; press a; shot backups; press a; shot confirmRestore; '
+                           'press b; shot cancelRestore; press b; shot backToActions; '
+                           'press b; shot backToSaves')
+        assert 'saves: the list read, 1 games' in save_log, save_log
         capture('press down; press a; wait 400; press x; shot perGame; press r; shot perGame2; '
                 'press r; shot perGame3')
         capture('row Recovery folio_check; shot recoveryPage; press r; shot recoveryMore')
@@ -231,6 +235,9 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
         assert same('firstCell','firstEdge') and same('secondCell','secondEdge') and not same('firstCell','secondCell')
         assert same('manual','tapManual') and same('auto','tapAuto') and not same('manual','auto')
         assert same('auto','between') and same('startupTile','startupBack')
+        assert same('backups','cancelRestore') and not same('backups','confirmRestore','top')
+        assert not same('saves','saveActions') and same('saves','backToSaves')
+        assert not same('backups','backToActions') and not same('backups','saves')
         assert not same('scan','wifiEntry') and not same('wifiEntry','masked')
         assert not same('recoveryPage','recoveryMore')
         assert same('padC','tapC') and not same('padC','clean')
