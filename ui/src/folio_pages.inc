@@ -16,7 +16,13 @@ void Settings::dsPanel(float x,float y,float w,float h,bool active)
 		int shade=255-i*3;
 		p.rect(x+5,y+5+i*(h-10)/16,w-10,(h-10)/16,shade*0x010101);
 	}
-	if(active) for(int i:{0,1}) for(int j:{0,1}) {
+	if(active) dsFocus(x,y,w,h);
+}
+
+void Settings::dsFocus(float x,float y,float w,float h)
+{
+	folio::Paper p{*be,s};
+	for(int i:{0,1}) for(int j:{0,1}) {
 		float l=x-5+i*(w+2.5f), t=y-5+j*(h+2.5f);
 		float u=x-5+i*(w-12.5f), v=y-5+j*(h-12.5f);
 		p.rect(l-2.5,v-2.5,12.5,27.5,0xffffff);
@@ -54,11 +60,15 @@ void Settings::dsBackground(bool bars)
 	for(int x=0;x<640;x+=40) p.rect(x,0,2.5,480,0xc7c7c7);
 	for(int y=0;y<480;y+=40) p.rect(0,y,640,2.5,0xc7c7c7);
 	if(!bars) return;
-	for(int y:{0,420}) {
-		p.rect(0,y,640,60,dsTint());
-		for(int j=0;j<24;++j) be->fill(0,X(y+j*2.5f),X(640),X(2.5f),Color(1,1,1,(y?j:23-j)*.028f));
-		p.rect(0,y?420:57.5f,640,2.5,0x333333);
-	}
+	dsBand(0); dsBand(420);
+}
+
+void Settings::dsBand(int y)
+{
+	folio::Paper p{*be,s};
+	p.rect(0,y,640,60,dsTint());
+	for(int j=0;j<24;++j) be->fill(0,X(y+j*2.5f),X(640),X(2.5f),Color(1,1,1,(y?j:23-j)*.028f));
+	p.rect(0,y?420:57.5f,640,2.5,0x333333);
 }
 
 void Settings::dsReveal()

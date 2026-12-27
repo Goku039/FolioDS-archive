@@ -308,6 +308,8 @@ namespace banana
 		void dsReveal();
 		void dsKey(const char*, const std::string&, float, float, float);
 		void dsPanel(float,float,float,float,bool=false);
+		void dsFocus(float,float,float,float);
+		void dsBand(int);
 		void dsBackground(bool bars = true);
 		void dsHeader(const std::string&, const std::string&, const std::string&, bool);
 		void dsSetupTop(const std::string&, const std::string&, const std::string&);

@@ -1,5 +1,30 @@
 # Folio DS native launcher progress
 
+## Changes after Test 5 on folio/ds-first-run
+
+Source changes only. No new image has passed the build, native tests, or physical checks. Keep the existing card and backup intact. Rebuild the launcher **and** regenerate its themes before testing. The old classic theme burns the text “Folio DS” into the second line.
+
+| Input | Home | Game Library |
+| --- | --- | --- |
+| D-pad | Move to a visible neighbour, skipping the empty card | Browse games or jump by letter |
+| L / R | Previous or next tile, including the footer | Switch shelves |
+| A | Open the focused tile | Play |
+| X | Continue the last played DS title | Per-game settings |
+| Y | Toggle the star on the DS system | Toggle the selected game's star |
+| Start / Select | Settings / Search | Settings / Search |
+
+These follow the stock [CartMenu controls](https://github.com/Bananalinux/BananaLinux/blob/main/ui/src/carts.cpp#L380-L405) with spatial movement for the split rows. The upper card stays disabled until a game appears in play history. The existing five-second play threshold excludes short failed starts. Continue launches that title through the usual emulator and Quick Resume settings. It never chooses a manual state slot. The bottom Game Library remains available independently.
+
+### Checks before a hardware candidate
+
+- Run the native suite below with a freshly generated Classic theme. Preserve the captured frames from test-first-run.py. Check all sixteen swatches, cancel, save and restart. Confirm the chosen colour appears on Settings bars, brackets and the Home cursor.
+- In Options move from Language up to Start-up, down to Language, then right to Screens. A blocked direction should keep the cursor still and stay silent. B should return one level each time.
+- Try X before a play, after a four-second launch, after a recorded session of the second game, and after removing that game from the fixture. Check card touch and Y persistence independently. Verify on the physical buttons too.
+- Record at least ten seconds of the Home clock through speakers and headphones. Check Normal, Quiet, Off, motion off, other pages, game entry, lid close, charging and wake. Check idle power with ticking enabled since the amp can stay awake. A software event alone does not establish audibility.
+- Capture both panels during normal shutdown. Both should fold towards the hinge and finish black in about 820 ms. Check splash disabled and the post-game bypass. Confirm saves are flushed. No physical checks are recorded as passed.
+
+## Test 5 history
+
 RG DS Plus • Alpha 1.5 Test 5 • 0.9.0-folio.10 • Physical verification pending
 
 Use a spare TF1 and disposable data. Keep personal cards offline. The Test 2 setup recovery checks remain documented in the test kit for that build. QEMU loads the packaged kernel directly. Physical boot, device drivers, sleep and game performance remain unverified.
@@ -17,9 +42,9 @@ In Test 1 an erased file or a truncated file with a plausible size could replace
 | Area | Stage | Current behavior | Next check |
 | --- | --- | --- | --- |
 | Game Library | Native | The lower Game Library tile opens a single moving cartridge row. The fixed lower screen shows the title, play count and emulator. Card artwork comes from local media with an icon fallback. | Check long titles, large collections, ZIP files and real cover art. Compare insertion and return timing on both screens. |
-| Home & resume | Native | The last game occupies the top tile. On a fresh card it opens the library. The lower tile always opens Game Library. Search and Settings remain in the footer. | Check the return from a real game and resume with a disposable save. The footer still differs from the original DS. |
+| Home & resume | Native | The last game occupies the top tile. In Test 5 a fresh card also opens the library from this tile. The branch removes that fallback. The lower tile always opens Game Library. Search and Settings remain in the footer. | Check the return from a real game and resume with a disposable save. The footer still differs from the original DS. |
 | Boot & sound | Partial | The launcher renders the dual-screen startup, health notice and touch prompt. The private theme carries sound clips. The public source omits the reference recordings. | Check the cold-boot handoff, speaker volume, silence mode, cue timing and missed taps on hardware. |
-| First-time setup | Native | The classic steps cover language, nickname, color, date, time, birthday, Wi-Fi, time zone, achievements, cover art and review. Online steps can be skipped. Color and birthday are local profile preferences. | Check power interruption and resuming each step. Color adds a small owner stripe. Emulator birthday propagation is unverified. |
+| First-time setup | Native | The revised Classic setup asks for language, then shows a welcome screen and five steps for nickname, colour, date, time and birthday. Wi-Fi, time zone, achievements and artwork remain in Settings. | Check power interruption and resuming each step. Check the colour preview and retained selection. Emulator birthday propagation is unverified. |
 | DS settings | Native | Start opens four DS tiles. The upper clock and calendar stay visible. B goes back, with no shutdown prompt. The touch test checks seven targets. | Check stylus accuracy on both physical panels. The test does not change calibration. Some nested editors still use existing layouts. |
 | Folio settings | Native | R slides in Games, Display & audio, Connections and Device. L returns to the DS page. The shortcuts use existing BananaOS settings. Y still opens power controls. | Verify the shoulder buttons, lid behavior and every shortcut on the installed build. Check every label in longer languages. |
 | Favorites & search | Native | Press Y to star a game. L and R change shelves. The Favorites list now refreshes immediately, including removal of its last game. Select opens search. | Test searching and switching shelves with a large TF2. The screenshots use disposable sample titles. |
@@ -47,6 +72,8 @@ make -C ui host
 python3 tools/folio/preview/alpha13/export.py "$LOCAL_DS_FONT" "$OUT/layers"
 python3 tools/folio-theme.py "$HARDWARE_ZIP" "$OUT/themes.zip" --classic-art "$OUT/layers"
 python3 -m zipfile -e "$OUT/themes.zip" "$OUT/themes"
+c++ -std=c++17 -O2 tools/folio/test-home.cpp -o /tmp/folio-test-home
+/tmp/folio-test-home
 python3 tools/folio/test-launcher.py ui/banana-ui "$ROOTFS" "$OUT/themes/folio-blue.json"
 python3 tools/folio/test-game-options.py ui/banana-ui
 python3 tools/folio/test-boot.py

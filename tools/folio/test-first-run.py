@@ -54,6 +54,8 @@ with tempfile.TemporaryDirectory(prefix="folio-setup-") as tmp:
         probes.extend([f"touch 1 {100+80*(i%4)} {120+80*(i//4)}", "setupstate", f"shot color{i}"])
     states = run(";".join(probes+["press b","setupstate"]))
     assert [s[1] for s in states] == palette + [palette[0]], states
+    frames = {(a.output / f"ds-color{i}-bot.png").read_bytes() for i in range(16)}
+    assert len(frames) == 16, "All sixteen swatches need distinct rendered previews"
     assert run("setupat color;setupstate")[0][1] == palette[0]
     states = run("setupat color;press right;press right;setupstate;press a;setupstate;shot saved;"
                  "wait 1600;setupstate;shot date")

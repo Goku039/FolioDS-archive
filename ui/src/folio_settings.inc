@@ -87,21 +87,32 @@ void Settings::dsClassicGroups()
 	be->endScreen();
 	beginScreen(1);
 	dsArt("grid",0,0,640,480);
-	if(root) dsArt(dsTab?"shoulder-1":"shoulder-0",0,0,640,60);
-	dsArt(root?"foot-0":"foot-1",0,420,640,60);
+	dsBand(0);
+	if(root) {
+		float x=dsTab?20:460;
+		dsPanel(x,7.5f,150,45);
+		dsCenter(dsTab?"L   DS":"Folio   R",x+75,30,135,30);
+	}
+	dsBand(420);
+	dsKey("B",root?"Home":"Go back",80,427.5f,200);
+	dsKey("A","Select",360,427.5f,200);
 	float slide=dsSlide*dsSlide*(3-2*dsSlide);
 	for(int t=0;t<2;++t) for(int i=0;i<4;++i) {
 		float x=80+120*i+std::round((t-slide)*640);
 		if(x<=-120 || x>=640) continue;
 		dsArt("badge-"+std::to_string(i+t*4),x,300,120,120,1-.82f*dsSpread);
-		if(root && t==dsTab && i==dsTile) dsArt("focus",x-2.5f,297.5f,125,125);
 	}
 	if(dsSpread>0) for(int i=0;i<(int)group.rows.size();++i) {
 		auto [cx,cy]=dsCell(id,i);
 		float x=(80+120*dsTile)*(1-dsSpread)+cx*dsSpread;
 		float y=300+(cy-300)*dsSpread;
 		dsArt("child-"+key+"-"+std::to_string(i),x,y,120,120);
-		if(i==dsChild) dsArt("focus",x-2.5f,y-2.5f,125,125);
+	}
+	// Draw selection last so adjacent opaque cells cannot cover its corners.
+	if(root) dsFocus(80+120*dsTile+std::round((dsTab-slide)*640),300,120,120);
+	else if(dsSpread>0) {
+		auto [cx,cy]=dsCell(id,dsChild);
+		dsFocus((80+120*dsTile)*(1-dsSpread)+cx*dsSpread,300+(cy-300)*dsSpread,120,120);
 	}
 	dsReveal(); be->endScreen();
 }
@@ -150,16 +161,31 @@ Settings::Result Settings::dsPressGroups(Key k)
 	if(k==Key::B) { dsChild=-1; return MOVED; }
 	if(k==Key::Y) { openPower(); return MOVED; }
 	if(k==Key::L || k==Key::R) {
-		dsTab=k==Key::R; dsChild=-1;
+		if(dsChild>=0 || dsTab==(k==Key::R)) return NONE;
+		dsTab=k==Key::R;
 		return MOVED;
 	}
 	auto& g=dsGroups[4*dsTab+dsTile];
 	int& pos=dsChild<0 ? dsTile : dsChild;
 	int count=dsChild<0 ? 4 : (int)g.rows.size();
 	if(k==Key::LEFT||k==Key::RIGHT||k==Key::UP||k==Key::DOWN) {
-		int dir = k==Key::LEFT||k==Key::UP ? -1 : 1;
-		pos=(pos+dir+count)%count;
-		return MOVED;
+		const int dx=(k==Key::RIGHT)-(k==Key::LEFT);
+		const int dy=(k==Key::DOWN)-(k==Key::UP);
+		auto cell=[&](int i) -> std::pair<int,int> {
+			if(dsChild<0) return {i,0};
+			if(dsClassic()) return dsCell(4*dsTab+dsTile,i);
+			return {i%2,i/2};
+		};
+		auto [x,y]=cell(pos);
+		int best=pos, distance=10000;
+		for(int i=0;i<count;i++) {
+			auto [u,v]=cell(i);
+			int along=(u-x)*dx+(v-y)*dy;
+			if((u-x)*dy!=(v-y)*dx || along<=0 || along>=distance) continue;
+			best=i; distance=along;
+		}
+		if(best==pos) return NONE;
+		pos=best; return MOVED;
 	}
 	if(k!=Key::A) return NONE;
 	if(dsChild<0) {
@@ -205,6 +231,7 @@ Settings::Result Settings::dsTouchGroups(float x,float y)
 	if(y<60 && ((!dsTab && x>350)||(dsTab && x<290))) return dsPressGroups(dsTab?Key::L:Key::R);
 	if(y>=420 && x>=80 && x<=560 && std::abs(x-320)>=40) return dsPressGroups(x<320?Key::B:Key::A);
 	if(y>=300 && y<420 && x>=80 && x<560) {
+		if(classic && dsChild>=0) return NONE; // dimmed parent row
 		dsTile=int(x-80)/120; dsChild=-1; return dsPressGroups(Key::A);
 	}
 	if(classic && dsChild>=0) {
@@ -387,7 +414,11 @@ Settings::Result Settings::dsPressEditor(Key k)
 		value=low+(value-low+n-v)%n;
 		if(dsEdit==4) dsDigits[1]=std::min(dsDays(),dsDigits[1]);
 		if(v) dsClockError=false;
-	} else if(dsEdit==1) dsColor=(dsColor+h+v*4+16)%16;
+	} else if(dsEdit==1) {
+		int next=std::clamp(dsColor%4+h,0,3)+4*std::clamp(dsColor/4+v,0,3);
+		if(next==dsColor) return NONE;
+		dsColor=next;
+	}
 	else if(dsEdit==2) {
 		if(h) dsField=1-dsField;
 		int& value=dsField?dsDay:dsMonth;
@@ -611,7 +642,13 @@ void Settings::dsDrawSetup(const char* title,const char* iconName,const std::str
 
 bool Settings::openFolioApp(const std::string& key, bool locked)
 {
-	if(!rnds::themeFiles.folioDS || (key!="picto" && key!="download")) return false;
+	if(!rnds::themeFiles.folioDS) return false;
+	if(key=="deck-search") { openSearch(""); return true; }
+	if(key=="deck-settings") {
+		if(locked) openLocked(); else open();
+		return true;
+	}
+	if(key!="picto" && key!="download") return false;
 	if(locked) { openLocked(); return true; }
 	open();
 	if(key=="download") { dsApp=3; openUpdates(); }

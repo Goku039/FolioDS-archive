@@ -41,7 +41,7 @@
   },
   "behavior": {"scrollMs": 50, "settleMs": 160, "launchMs": 720, "cues": {"insert": 560}, "wrap": false},
   "input": {
-    "home": {"up": "folio:up", "down": "folio:down", "left": "folio:left", "right": "folio:right", "a": "folio:open", "x": "folio:card", "y": "folio:library", "l": "folio:favorites", "r": "folio:recent", "b": "none"},
+    "home": {"up": "folio:up", "down": "folio:down", "left": "folio:left", "right": "folio:right", "a": "folio:open", "x": "deck:resume", "y": "deck:favorite", "l": "folio:favorites", "r": "folio:recent", "b": "none"},
     "library": {"up": "prev", "down": "next", "left": "prev:6", "right": "next:6", "l": "prevLetter", "r": "nextLetter", "a": "open", "b": "back", "y": "fav"}
   },
   "screens": {
@@ -158,6 +158,7 @@
               "wrap": true,
               "maxLines": 2
             },
+            {"x": 74, "y": 7, "w": 35, "h": 35, "src": "folio-ds/star.png", "visible": "=nds.fav", "fit": "pixelContain"},
             {
               "x": -5,
               "y": -5,
@@ -259,8 +260,8 @@
             {"x": 5, "y": 5, "w": 105, "h": 102.5, "fill": "#e8e9f1"},
             {"x": 107.5, "y": 5, "w": 2.5, "h": 102.5, "fill": "#b4b8c4"},
             {"x": 15, "y": 17.5, "w": 80, "h": 80, "src": "folio-ds/cart.png", "fit": "pixelContain"},
-            {"x": 115, "y": 10, "w": 350, "h": 34, "text": "=nds.played?'Resume':'Game Library'", "font": "pixel", "size": 22.5, "align": "center", "valign": "middle", "color": "#515764"},
-            {"x": 115, "y": 43, "w": 350, "h": 60, "text": "=nds.played?nds.resumeTitle:plural(nds.games,'game')", "font": "pixel", "size": 28, "align": "center", "valign": "middle", "wrap": true, "maxLines": 2, "color": "#242932"},
+            {"x": 115, "y": 10, "w": 350, "h": 34, "text": "=nds.hasResume?'Continue':'There is no DS Card'", "font": "pixel", "size": 22.5, "align": "center", "valign": "middle", "color": "#515764"},
+            {"x": 115, "y": 43, "w": 350, "h": 60, "text": "=nds.hasResume?nds.resumeTitle:'inserted.'", "font": "pixel", "size": 28, "align": "center", "valign": "middle", "wrap": true, "maxLines": 2, "color": "#242932"},
             {
               "x": -5,
               "y": -5,

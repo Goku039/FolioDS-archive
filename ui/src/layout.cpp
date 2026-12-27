@@ -195,7 +195,14 @@ namespace banana
 		std::string clock, date;
 		std::map<std::string,std::string> cores;
 		std::string core, profile;
-		int folioFocus = 0;	// library, favorites, recent, card
+		int folioFocus = 0;
+		int middle = 1; // remember which half of the split row was selected
+		int footer = 5;
+		bool hasCard() const {
+			for (const auto& sys : systems)
+				if (sys.id == "nds") return sys.played > 0 && sys.hasResume;
+			return false;
+		}
 		mutable bool usesSeconds = false;
 		mutable std::tm local{};
 		mutable bool sampledTime = false;
@@ -499,6 +506,8 @@ namespace banana
 			games.clear();
 			int n = m->src->systemCount();
 			for (int i = 0; i < n; i++) systems.push_back(m->src->system(i));
+			// On first boot or card removal, skip the disabled top slot.
+			if (input["home"]["a"] == "deck:open" && folioFocus == 0 && !hasCard()) folioFocus = middle;
 			m->mSys = std::min(std::max(0, m->mSys), std::max(0, n - 1));
 			if (m->mView != rnds::UI::HOME)
 			{
@@ -1882,6 +1891,14 @@ namespace banana
 		touchCancel();
 		std::string v = mView == rnds::UI::HOME ? "home" : "library";
 		auto& map = d->input[v];
+		// Older generated packs bound X/Y to deck:0 and deck:3. Keep the
+		// stock resume / system favorite semantics even with those packs.
+		if (mView == rnds::UI::HOME && rnds::themeFiles.folioDS) {
+			if (b == rnds::UI::X) return runAction("deck:resume");
+			if (b == rnds::UI::Y) return runAction("deck:favorite");
+			if (map["a"]=="deck:open" && (b==rnds::UI::L || b==rnds::UI::R))
+				return runAction(b==rnds::UI::L ? "deck:prev" : "deck:next");
+		}
 		auto it = map.find(buttonName(b));
 		if (it == map.end()) return false;
 		return runAction(it->second);
@@ -1932,15 +1949,73 @@ namespace banana
 		int k = arg.empty() ? 1 : std::max(1, atoi(arg.c_str()));
 		if (act == "deck" && mView == rnds::UI::HOME && rnds::themeFiles.folioDS)
 		{
-			if (arg != "open") d->folioFocus = std::clamp(atoi(arg.c_str()), 0, 3);
-			const int focus = d->folioFocus;
-			if (focus == 1 || focus == 2)
+			// Card / PictoChat + Download Play / Library / Search + Settings + Recent.
+			int& f = d->folioFocus;
+			const int old = f;
+			const bool footer = d->input["home"]["down"] == "deck:down";
+			if (arg == "resume") {
+				if (!d->hasCard()) return false;
+				bool used = runAction("folio:card");
+				f = old;
+				return used;
+			}
+			if (arg == "favorite") {
+				// The only system in Folio is NDS. Never write the ID of a
+				// temporary Search, Recent or Favorites shelf.
+				for (int i=0; i<n; ++i) if (d->systems[i].id=="nds") {
+					const bool before=d->systems[i].fav;
+					src->toggleSystemFav(i);
+					d->rebuild();
+					return i<(int)d->systems.size() && d->systems[i].fav!=before;
+				}
+				return false;
+			}
+			if (arg=="prev" || arg=="next") {
+				const int first=d->hasCard()?0:1, last=footer?6:3;
+				f += arg=="prev" ? -1 : 1;
+				if (f<first) f=last;
+				if (f>last) f=first;
+				if (f==1 || f==2) d->middle=f;
+				if (f>=4) d->footer=f;
+				return f!=old;
+			}
+			if (arg == "up" || arg == "down" || arg == "left" || arg == "right")
 			{
-				d->tapKey = focus == 1 ? "picto" : "download";
+				if (arg == "up") {
+					if (f >= 4) f = 3;
+					else if (f == 3) f = d->middle;
+					else if (d->hasCard()) f = 0;
+				} else if (arg == "down") {
+					if (f == 0) f = d->middle;
+					else if (f < 3) f = 3;
+					else if (f == 3 && footer) f = d->footer;
+				} else {
+					int dx = arg == "left" ? -1 : 1;
+					if (f == 1 || f == 2) d->middle = f = std::clamp(f+dx,1,2);
+					else if (f >= 4) d->footer = f = std::clamp(f+dx,4,6);
+				}
+				return old != f;
+			}
+			if (arg != "open") {
+				if (arg.size()!=1 || arg[0]<'0' || arg[0]>(footer?'6':'3')) return false;
+				int target = arg[0]-'0';
+				if (target==0 && !d->hasCard()) return false;
+				f = target;
+			}
+			if (f == 0 && !d->hasCard()) return false;
+			if (f == 1 || f == 2) {
+				d->middle = f;
+				d->tapKey = f == 1 ? "picto" : "download";
 				return true;
 			}
-			bool used = runAction(focus == 0 ? "folio:card" : "folio:library");
-			d->folioFocus = focus;
+			if (f >= 4) d->footer = f;
+			if (f == 4 || f == 5) {
+				d->tapKey = f == 4 ? "deck-search" : "deck-settings";
+				return true;
+			}
+			const int selected = f;
+			bool used = runAction(f == 0 ? "folio:card" : f == 6 ? "folio:recent" : "folio:library");
+			f = selected;
 			return used;
 		}
 		if (act == "folio" && mView == rnds::UI::HOME && rnds::themeFiles.folioDS)
@@ -1949,6 +2024,10 @@ namespace banana
 			// newly added favorites can change shelf indices while the menu is open.
 			int& focus = d->folioFocus;
 			const int before = focus;
+			if (d->input["home"]["a"] == "deck:open" &&
+				(arg=="left" || arg=="right" || arg=="up" || arg=="down"))
+				return runAction("deck:"+arg);
+			if (arg=="card" && !d->hasCard()) return false;
 			if (arg == "up") focus = focus == 3 ? 1 : 0;
 			else if (arg == "down") focus = focus == 0 ? 1 : 3;
 			else if (arg == "left") focus = 1;
@@ -1966,9 +2045,8 @@ namespace banana
 					if (d->systems[i].id != id) continue;
 					mSys = i;
 					src->selectSystem(i);
-					// The stock resume action falls back to game zero on a new
-					// card. Open the library instead until a game has been played.
-					return runAction(focus == 3 && d->systems[i].played ? "resume" : "open");
+					if (focus == 3) return d->hasCard() && runAction("resume");
+					return runAction("open");
 				}
 				return false;
 			}

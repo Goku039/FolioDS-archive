@@ -39,15 +39,30 @@ def test():
                 "wait 500; shot loaded; press start; shot ds; press a; shot options; "
                 "press b; touch 1 139 352; shot tapped; press b; press r; shot folio; "
                 "press l; shot backds; press b; setup; shot languages; touch 1 440 110; shot moved; "
-                "press left; shot returned; press start; press start; press down; shot color; "
+                "press left; shot returned; setupat color; shot color; "
                 "touch 1 100 200; shot selected")
             assert picture("start","top") != picture("logo","top") == picture("prompt","top")
             assert len({picture(n) for n in ("start","logo","prompt")}) == 3
             assert picture("ds") == picture("backds") != picture("folio")
             assert picture("options") == picture("tapped") != picture("ds")
             assert picture("languages") == picture("returned") != picture("moved")
-            assert picture("color") == picture("selected")
+            assert picture("color") != picture("selected")
             print("PASS classic startup, DS tabs, submenu taps, language and palette")
+            # Visually verify the three different corners, blocked moves and B.
+            run("press start; shot root; press up; shot blocked; press a; shot languageTile; "
+                "press right; shot screens; press up; shot stillScreens; press left; shot returnLanguage; "
+                "press up; shot startup; press right; shot stillStartup; press down; shot again; "
+                "press b; shot rootAgain; press b")
+            assert picture("root") == picture("blocked") == picture("rootAgain")
+            assert picture("languageTile") == picture("returnLanguage") == picture("again")
+            assert picture("screens") == picture("stillScreens")
+            assert picture("startup") == picture("stillStartup")
+            assert len({picture(k) for k in ("languageTile","screens","startup")}) == 3
+            run("press start; press right; press right; press a; shot nameTile; press up; shot colourTile; "
+                "press down; shot nameAgain; press left; shot birthday; press right; press right; shot message")
+            assert picture("nameTile") == picture("nameAgain")
+            assert len({picture(k) for k in ("nameTile","colourTile","birthday","message")}) == 4
+            print("PASS spatial controls in Options and User")
             run("row Nintendo DS nds_emulator; shot grid; press a; shot saved; press right; "
                 "shot draft; press b; shot canceled; press a; shot unchanged; press b; "
                 "press y; shot help; press b; press r; shot next; press l; shot previous; "
@@ -72,19 +87,37 @@ def test():
             run("setupat date; setupstate")
             assert checkpoint.read_text() == "date boot\n" and not temporary.exists()
             print("PASS setup checkpoint, failed replacement and retry")
-        clock_steps = "setupstate; press start; setupstate; press start; " if classic else ""
-        output = run("setup; setupstate; press start; setupstate; press start; setupstate; "
-                     "press right; press a; " + clock_steps + "setupstate; press up; press right; press up; press a; "
-                     "setupstate; press start; setupstate; press start; setupstate; press start; "
-                     "setupstate; press start; setupstate; press a; setupneeded")
-        steps = re.findall(r"setupstate: slide=(\w+)", output)
-        assert steps == ["language","name","color"] + (["date","time"] if classic else []) + ["birthday","wifi","timezone","retroachievements","boxart","done"], output
-        assert "setupneeded: 0" in output and not (t / "data/setup-step").exists()
-        prefs = (t / "data/settings.conf").read_text().splitlines()
-        assert {"folio_color = 1", "folio_day = 2", "folio_month = 2"}.issubset(prefs)
-        run("setupat birthday; press up; press b; press start; press start; setupstate")
-        assert "folio_month = 2" in (t / "data/settings.conf").read_text().splitlines()
-        print("PASS offline setup, local profile, restart checkpoint and cancel")
+        if classic:
+            subprocess.run([os.sys.executable, Path(__file__).with_name("test-first-run.py"),
+                            args.binary.resolve(), args.root.resolve(), args.theme.resolve(), t/"first"], check=True)
+        else:
+            output = run("setup; setupstate; press start; setupstate; press start; setupstate; "
+                         "press right; press a; setupstate; press up; press right; press up; press a; "
+                         "setupstate; press start; setupstate; press start; setupstate; press start; "
+                         "setupstate; press start; setupstate; press a; setupneeded")
+            steps = re.findall(r"setupstate: slide=(\w+)", output)
+            assert steps == ["language","name","color"] + ["birthday","wifi","timezone","retroachievements","boxart","done"], output
+            assert "setupneeded: 0" in output and not (t / "data/setup-step").exists()
+            prefs = (t / "data/settings.conf").read_text().splitlines()
+            assert {"folio_color = 1", "folio_day = 2", "folio_month = 2"}.issubset(prefs)
+            run("setupat birthday; press up; press b; press start; press start; setupstate")
+            assert "folio_month = 2" in (t / "data/settings.conf").read_text().splitlines()
+            print("PASS offline setup, local profile, restart checkpoint and cancel")
+        # Empty DS Card, even with installed games. A press after a blocked X
+        # should still be navigating Home. All data lives under tmp.
+        output = run("wait 500; shot idle; press x; shot afterX; touch 1 310 105; shot afterTap; "
+                     "press y; shot pinned; press r; shot adjacent; press l; shot same")
+        assert "press x: unused" in output and "touch 310 105: unused" in output, output
+        assert picture("idle") == picture("afterX") == picture("afterTap") != picture("pinned")
+        assert picture("pinned") == picture("same") != picture("adjacent")
+        pins = t / "data/favorite-systems.txt"
+        assert pins.read_text().splitlines() == ["nds"]
+        assert not (t/"data/favorites.txt").exists() or not (t/"data/favorites.txt").read_text().strip()
+        run("press y; shot unpinned; press down; shot gamesTile; press down; press a; shot fromFooter")
+        assert not pins.read_text().strip() and picture("unpinned") == picture("idle")
+        if classic:
+            assert picture("fromFooter") == picture("root")
+        print("PASS disabled card, system star, shoulders, Settings footer")
         result = run("wait 500; shot start; touch 1 320 350; wait 400; shot current; press y; shot starred; "
                      "press r; wait 400; shot favorites; press y; shot empty; press l; press y; press r; "
                      "wait 400; shot restored; press l; press right; press x")
@@ -154,6 +187,29 @@ def test():
             run("row Network network; press a; wait 350; press y; press y")
             assert "Test Wi-Fi" not in config.read_text()
             print("PASS offline scan, private keyboard, recovery paging and Files navigation")
+
+        # Launch the SECOND game, exercising the play-time threshold and cold
+        # restart so an accidental game-zero fallback cannot pass this test.
+        launch = "launchpath " + str(t/"roms/nds/Breeze.nds") + "; gameend "
+        result = run(launch + "4")
+        assert re.search(r"launch \d+: .*Breeze\.nds", result), result
+        assert "press x: unused" in run("press x")
+        result = run(launch + "15")
+        assert "Breeze.nds" in result, result
+        for action in ("press x", "touch 1 310 105"):
+            result = run("wait 500; shot played; " + action + "; wait 5000; shot launched")
+            assert re.search(r"launch \d+: .*Breeze\.nds", result), result
+        (t/"roms/nds/Breeze.nds").unlink()
+        result = run("wait 500; shot removed; press x; touch 1 310 105; wait 5000; shot checked")
+        assert "press x: unused" in result and "touch 310 105: unused" in result, result
+        assert not re.search(r"launch \d+:", result), result
+        result = run("outro pair 480; outro pin 675; outro black 820; outro late 1000")
+        assert "outro cue" not in result
+        for screen in ("top","bot"):
+            assert picture("black",screen) == picture("late",screen)
+            assert len({picture(n,screen) for n in ("pair","pin","black")}) == 3
+        assert picture("black","top") == picture("black","bot")
+        print("PASS failed launch, Continue, removed game and both shutdown frames")
 
 
 if __name__ == "__main__":

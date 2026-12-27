@@ -41,6 +41,7 @@ namespace banana
 		std::mutex m;
 		std::condition_variable cv;
 		std::shared_ptr<const Clip> queued;
+		bool queuedClock = false;
 		bool stop = false, closeNow = false, closeAfterQueued = false;
 		void run();
 	};

@@ -47,9 +47,14 @@ def original_home(theme, original, root):
                         wrap=False, maxLines=1, ellipsis=True, align="center", valign="middle")
 
         if index == 0:
-            cells += [dict(icon, x=19, y=17, w=80, h=80, fit="pixelContain"),
-                      caption("=nds.played?nds.resumeTitle:'Nintendo DS'", 120, 12, 344, 49, 38),
-                      caption("=nds.played?'Last played':'Browse games'", 120, 60, 344, 40, 29)]
+            # Retain the last three cells and the focus overlay in the classic export.
+            cells += [dict(icon, x=19, y=17, w=80, h=80, fit="pixelContain",
+                           src="=nds.hasResume?either(nds.resumeLabel,nds.resumeArt,nds.icon):nds.icon",
+                           opacity="=nds.hasResume?1:0.28"),
+                      dict(caption("=nds.hasResume?nds.resumeTitle:'There is no DS Card'", 120, 12, 344, 49, 36),
+                           color="=nds.hasResume?'#242424':'#838383'"),
+                      dict(caption("=nds.hasResume?'Continue':'inserted.'", 120, 60, 344, 40, 32),
+                           color="=nds.hasResume?'#242424':'#838383'")]
         elif index < 3:
             cells += [dict(x=4, y=4, w=225, h=105, fill="#eeeeee"),
                       dict(x=4, y=4, w=225, h=49, fill="#fafafa")]
@@ -63,27 +68,42 @@ def original_home(theme, original, root):
                 for j in range(3):
                     cells.append(dict(x=104+10*j, y=74-6*j, w=4, h=7+12*j, fill="#353535"))
         else:
-            cells += [image("hardware/cart", 17, 16, 82, 82, "pixelContain"),
+            cells += [dict(x=0, y=0, w=116, h=113, children=[
+                          image("hardware/cart", 17, 16, 82, 82, "pixelContain"),
+                          dict(image("footer-star", 74, 6, 35, 35, "pixelContain"), visible="=nds.fav")]),
                       caption("Game Library", 120, 12, 344, 49, 40),
                       caption("=plural(nds.games,'game')", 120, 60, 344, 40, 30)]
-        # Crop the original four focus corners without stretching their pixels.
+        # Pixel corners use the saved profile colour, including on the footer.
         corners = []
         for right in (0, 1):
             for lower in (0, 1):
-                corners.append(dict(x=right * (width + 14 - 36), y=lower * 92,
-                                    w=36, h=36, clip=True,
-                                    children=[image("select-0", -451*right, -92*lower, 487, 128, "pixel")]))
+                for w, h in ((26, 8), (8, 26)):
+                    xx, yy = right * (width + 14 - w), lower * (128 - h)
+                    corners.append(dict(x=xx-2, y=yy-2, w=w+4, h=h+4, fill="#ffffff"))
+                for w, h in ((26, 8), (8, 26)):
+                    corners.append(dict(x=right * (width + 14 - w), y=lower * (128 - h),
+                                        w=w, h=h, fill="=profileInk"))
         cells.append(dict(x=-7, y=-7, w=width+14, h=128, children=corners,
                           visible=f"=folioFocus=={index}"))
         result.append(dict(x=x, y=y, w=width, h=113, children=cells, onTap=f"do:deck:{index}"))
 
-    # The arrows select the adjacent shortcut. A opens the selection.
+    # Legacy themes reserve space for arrows. The classic export omits these.
     for x, direction in ((0, "left"), (560, "right")):
         result.append(dict(x=x, y=62, w=80, h=113, onTap=direction,
                            children=[image("home-arrow-" + direction, 23 if x else 17, 26, 40, 62, "pixel")]))
     result.extend([old[5],
                    dict(old[6], children=[image("footer-ds", 74, 1.5, 50, 50, "pixel")]),
                    dict(old[7], children=[image("footer-end", 147, 15.5, 26, 28, "pixel")])])
+    for i, item in enumerate(result[-3:]):
+        item["onTap"] = f"do:deck:{4+i}"
+        left = (7, 69, 137)[i]
+        frame = []
+        for x in (0, 52):
+            for y in (0, 43):
+                frame.extend([dict(x=x, y=y+(5 if y else 0), w=14, h=5, fill="=profileInk"),
+                              dict(x=x+(9 if x else 0), y=y, w=5, h=10, fill="=profileInk")])
+        item["children"] = [*item.get("children", []),
+                            dict(x=left, y=2, w=66, h=53, visible=f"=folioFocus=={4+i}", children=frame)]
     return result
 
 
@@ -221,8 +241,8 @@ def convert(original, color):
     theme["vars"].update(dMonth="=rtc.month", dDay="=rtc.day", calendarYear="=rtc.year")
     palette = ("62849b b84b00 f31217 f386fc ff9100 f2c400 9bdf00 00c900 "
                "009c3b 00a993 00aeef 0058ed 070992 8d10ca d518dc f91b85")
-    top.append(dict(x=0, y=0, w=7.5, h=37.5, visible="=folioColor!=''",
-                    fill="=pick(num(folioColor)," + ",".join("'#" + c + "'" for c in palette.split()) + ")"))
+    theme["vars"]["profileInk"] = "=pick(num(folioColor)," + ",".join("'#" + c + "'" for c in palette.split()) + ")"
+    top.append(dict(x=0, y=0, w=7.5, h=37.5, visible="=folioColor!=''", fill="=profileInk"))
     theme["screens"]["home"]["top"] = top
     theme["components"]["paper"]["children"] = original["screens"]["home"]["bottom"][:2]
     theme["screens"]["home"]["bottom"] = original_home(theme, original, root)
@@ -230,7 +250,9 @@ def convert(original, color):
     theme["screens"]["launch"]["bottom"] = [{"use": "paper"}, launch]
     for key in ("launchMs", "cues"):
         theme["behavior"][key] = original["behavior"][key]
-    theme["input"]["home"].update(a="deck:open", x="deck:0", y="deck:3")
+    theme["input"]["home"].update(a="deck:open", x="deck:resume", y="deck:favorite",
+                                  l="deck:prev", r="deck:next",
+                                  up="deck:up", down="deck:down", left="deck:left", right="deck:right")
     cartridge_library(theme, root)
     return theme
 
@@ -305,9 +327,7 @@ def main():
                             panel["children"] = cells[-1:]
                         else:
                             panel["children"] = cells[-4:]
-                            if not i:
-                                cells[-2]["text"] = "Folio DS"
-                    deck[-2]["children"] = []
+                    deck[-2]["children"] = deck[-2]["children"][-1:]
                     home["bottom"] = [dict(x=0, y=0, w=640, h=480, src=art["classic-home"], fit="fill"),
                                       *deck[3:7], *deck[-3:]]
                 old = f"DS {color} Hardware-assets/"

@@ -125,6 +125,26 @@ namespace banana
 			event("color", "scroll");
 			event("up", "select");
 			event("down", "select");
+			// A missing optional tick gets a short mechanical click, never a repeating
+			// navigation blip. An explicit "off" silences both pen and clock.
+			auto tick = sounds.find("tick");
+			if (tick == sounds.end() || (tick->second != "off" && !load(tick->second, "tick"))) {
+				auto c = std::make_shared<Clip>();
+				c->rate = 48000;
+				c->channels = 2;
+				c->pcm.resize(2*960);
+				for (int i=0; i<960; ++i) {
+					int sample=((i/7)%2 ? 1 : -1) * 7200 * (960-i) / 960;
+					c->pcm[2*i] = c->pcm[2*i+1] = sample * (960-i) / 960;
+				}
+				got["tick"] = c;
+			}
+			if (got.count("tick")) {
+				auto c = std::make_shared<Clip>(*got["tick"]);
+				c->pcm.resize(std::min(c->pcm.size(), size_t(c->rate/10*c->channels)));
+				for (auto& v : c->pcm) v /= 3;
+				got["clockTick"] = c;
+			}
 		}
 		std::lock_guard<std::mutex> l(m);
 		clips.swap(got);
@@ -147,6 +167,9 @@ namespace banana
 			std::lock_guard<std::mutex> l(m);
 			auto it = clips.find(name);
 			if (it == clips.end()) return;
+			bool clock = name == "clockTick";
+			if (clock && (queued || closeNow)) return;
+			queuedClock = clock;
 			queued = it->second;
 			closeAfterQueued = closeAfter;
 		}
@@ -222,6 +245,7 @@ namespace banana
 					if (pcm && (cur || under || tail > 0)) closing = true;
 					else { closeDev(); cur = under = nullptr; tail = -1; closeAfter = closing = false; closeNow = false; continue; }
 				}
+				if (queuedClock && (cur || under || closing || closeNow || tail >= 0)) queued.reset();
 				next = std::move(queued);
 				if (next) { closeAfter = closeAfterQueued; tail = -1; }
 			}

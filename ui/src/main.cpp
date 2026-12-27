@@ -20,6 +20,8 @@
 #include "away.h"
 #include "soft.h"
 #include "folio_boot.h"
+#include "folio_shutdown.h"
+#include "folio_tick.h"
 #include "folio_alarm.h"
 #include "splash.h"
 #include "arrival.h"
@@ -1564,7 +1566,7 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 				else { lib.launch(g); logf("press %s: app %s started", b.c_str(), lib.systemOf(g).id.c_str()); }
 				continue;
 			}
-			if (!settings.isOpen() && (it->second == Key::A || it->second == Key::X) && ui.view() == rnds::UI::HOME && ui.systemIndex() >= 0 &&
+			if (!rnds::themeFiles.folioDS && !settings.isOpen() && (it->second == Key::A || it->second == Key::X) && ui.view() == rnds::UI::HOME && ui.systemIndex() >= 0 &&
 				ui.systemIndex() < lib.systemCount() && openPage(settings, internalPage(lib.shelf(ui.systemIndex()).def)))
 			{
 				logf("press %s: %s open", b.c_str(), lib.shelf(ui.systemIndex()).def.run.c_str());
@@ -2135,11 +2137,19 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 			// outro <name> <ms>: the shutdown animation at that time
 			std::string name; double t = 0;
 			cs >> name >> t;
-			static Splash sp;
-			static bool loaded = false;
-			if (!loaded && !(loaded = sp.load(o.splash, o.banana + "/banana-48.png", variant, o.w, o.h))) { logf("no splash assets in %s", o.splash.c_str()); return 1; }
-			sp.onCue = [](const std::string& n) { logf("outro cue %s", n.c_str()); };
-			sp.drawOutro(be.canvas(0), be.canvas(1), t);
+			if (rnds::themeFiles.folioDS) {
+				ui.render();
+				for (int sc=0;sc<2;sc++) {
+					std::vector<uint32_t> src(be.pixels(sc),be.pixels(sc)+be.width()*be.height());
+					folio::Shutdown::frame(be.canvas(sc),src.data(),be.width(),be.height(),sc!=0,t);
+				}
+			} else {
+				static Splash sp;
+				static bool loaded = false;
+				if (!loaded && !(loaded = sp.load(o.splash, o.banana + "/banana-48.png", variant, o.w, o.h))) { logf("no splash assets in %s", o.splash.c_str()); return 1; }
+				sp.onCue = [](const std::string& n) { logf("outro cue %s", n.c_str()); };
+				sp.drawOutro(be.canvas(0), be.canvas(1), t);
+			}
 			if (!save(0, o.headless + name + "-top.png") || !save(1, o.headless + name + "-bot.png")) return 1;
 			logf("outro %s at %.0f ms", name.c_str(), t);
 		}
@@ -3141,6 +3151,7 @@ int main(int argc, char** argv)
 	double gameEnded = -1e9;
 	double quietUntil = 0;	// no frame before this: the last one flipped nothing (see present below)
 	int lastMinute = -1;
+	folio::HomeTick homeTick;
 	folio::DailyReminder reminder;
 	pkmn::Companion companion;	// the game panel's Pokémon companion (pokemon.h), for the game running
 	std::string gameRomPath;	// the running game's file (the game panel's save states)
@@ -3508,7 +3519,7 @@ int main(int argc, char** argv)
 			// A or X on an internal page's tile (Files): its page
 			std::lock_guard<std::mutex> l(worker.uiLock);
 			int s = ui->systemIndex();
-			if (ui->view() == rnds::UI::HOME && s >= 0 && s < lib.systemCount() && !internalPage(lib.shelf(s).def).empty())
+			if (!rnds::themeFiles.folioDS && ui->view() == rnds::UI::HOME && s >= 0 && s < lib.systemCount() && !internalPage(lib.shelf(s).def).empty())
 			{
 				ui->touchCancel();
 				settingsView.setVariant(settings["theme"]);
@@ -4657,6 +4668,16 @@ int main(int argc, char** argv)
 				std::lock_guard<std::mutex> l(worker.uiLock);
 				if (settingsView.isOpen()) settingsView.render();
 				else ui->render();
+				// Follow the existing second-hand wake, without a second timer or
+				// catching up on missed seconds after suspend or a game.
+				const bool visible=rnds::themeFiles.folioDS && lib.motion && sound.enabled &&
+				    !settingsView.isOpen() && !gate.active() && ui->view()==rnds::UI::HOME;
+				if (homeTick.advance(wall,visible,[] {
+					double total=0, since=0;
+					std::ifstream away("/run/banana/away");
+					if (away) away >> total >> since;
+					return since>0;
+				})) sound.play("clockTick");
 			}
 			fstat.draw(t0, nowMs() - t0);
 			drawn = true;
@@ -4861,7 +4882,18 @@ int main(int argc, char** argv)
 	if (shuttingDown && disp.isOpen() && settings["splash"] != "off" && nowMs() - gameEnded > 2000)
 	{
 		logf("shutdown animation");
-		playOutro(disp, be, o, variant, sound);
+		if (rnds::themeFiles.folioDS) {
+			std::vector<uint32_t> snapshot[2];
+			grab(be,snapshot);
+			const double start=nowMs();
+			for (;;) {
+				double ms=nowMs()-start;
+				for(int sc=0;sc<2;++sc)
+					folio::Shutdown::frame(be.canvas(sc),snapshot[sc].data(),be.width(),be.height(),sc!=0,ms);
+				showFrame(disp,be,-1);
+				if(ms>=folio::Shutdown::duration) break;
+			}
+		} else playOutro(disp, be, o, variant, sound);
 	}
 	return 0;
 }

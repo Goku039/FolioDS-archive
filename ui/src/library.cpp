@@ -1284,6 +1284,9 @@ namespace banana
 		// (one of the menu's own pages, as Files: never played, so no "Not played yet" chip for its one entry, nor "Last
 		// played: Files"; X on it opens the page as A does)
 		int res = s.apps || s.def.run.compare(0, 7, "banana:") == 0 ? -1 : resumeIndex(s);
+		// resumeIndex also supplies the initial library cursor. That fallback
+		// is not a played cartridge. Don't show its icon or launch it on Home.
+		if (dsOnly && res >= 0 && (s.games[res].last <= 0 || s.games[res].plays <= 0)) res = -1;
 		if (res >= 0)
 		{
 			const Game& g = s.games[res];
@@ -1480,15 +1483,20 @@ namespace banana
 		// a group's tile: nothing started from it; the menu opens its row on the system of its last game and resumes
 		// there (main.cpp), so the game ends back in that system's list, as from its own tile
 		if (isGroupTile(sys)) { groupResume = sys; return -1; }
+		int game = resumeIndex(shelves[sys]);
+		if (dsOnly && game >= 0) {
+			const auto& g = shelves[sys].games[game];
+			if (g.last <= 0 || g.plays <= 0 || !std::ifstream(g.path, std::ios::binary)) return -1;
+		}
 		lib = sys;
-		return resumeIndex(shelves[sys]);
+		return game;
 	}
 
 	void Library::toggleSystemFav(int sys)
 	{
 		if (sys < 0 || sys >= (int)shelves.size() || shelves[sys].apps) return;	// (the Apps tile stays last)
 		const std::string& id = shelves[sys].def.id;
-		if (dsOnly || !systemsRead) return;
+		if (!systemsRead || (dsOnly && id != "nds")) return;
 		if (!toggleFavorite(dataDir + "/favorite-systems.txt", favSystems, id)) return;
 		changed = true;
 	}
