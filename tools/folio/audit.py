@@ -104,6 +104,32 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
     manager.chmod(0o700)
     env['FOLIO_TEST_MANAGER']=str(manager)
 
+    # Replay the stock branch's System navigation too. A passing Classic
+    # menu does not exercise its cursor, the language prompt or save path.
+    def stock_system(size):
+        dest=root/size
+        dest.mkdir()
+        def drive(script):
+            p=subprocess.run([launcher,'--headless',str(dest/'test-'),'--size',size,
+                '--assets',ui/'assets/rnds','--banana',ui/'assets/banana','--splash',ui/'assets/splash',
+                '--systems',root/'etc/banana/systems.conf','--roms',root/'roms','--data',dest,
+                '--script','home nds; press start; '+script],text=True,env=env,
+                stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=30,check=True)
+            return p.stdout
+        enter='press r; '*5+'press a; '+'press down; '*4
+        config=dest/'settings.conf'
+        language=enter+'press right; '+'press down; '*3+'press a; '
+        drive(language+'press a')
+        assert not config.exists() or 'language = ' not in config.read_text(), size
+        output=drive('press a; press down; press r; press b; '+enter+
+                     'press down; press right; press b; press b')
+        assert 'press b: settings closed' in output, output
+        assert any(x.startswith('timezone = ') and not x.startswith('timezone = U')
+                   for x in config.read_text().splitlines()), config.read_text()
+        drive(language+'press down; press a')
+        assert 'language = fi' in config.read_text().splitlines(), config.read_text()
+        print('PASS System timezone, B exit and language No/Yes',size)
+
     def capture(script):
         with (out/'routes.txt').open('a') as f:
             print(script,file=f)
@@ -169,6 +195,14 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
             conf.write('\nwifi = on\n')
         capture('row Network network; press a; wait 400; shot scan; press a; shot wifiEntry; '
                 'press a; shot masked; press b; press b; shot scanBack')
+        capture('press start; press a; press a; shot english; press left; press up; '
+                'touch 1 332 440; shot edge; press right; shot german; press right; shot stillGerman')
+        capture('setup; shot firstCell; press left; press up; shot firstEdge; press right; shot secondCell; '
+                'press right; shot secondEdge')
+        startMode='press start; press a; press up; shot startupTile; press a; '
+        capture(startMode+'press up; shot manual; press down; shot auto; press b; shot startupBack')
+        capture(startMode+'touch 1 260 120; shot tapManual; touch 1 280 290; shot tapAuto; '
+                'touch 1 320 444; shot between; press b')
         for mode,prefix in [('right','press r;'),('left','press r; shot otherPage; press l;'),
                             ('expand','press a;'),('reveal','press a; press a;')]:
             times=(0,45,90,135,180,225)
@@ -187,6 +221,10 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
         for mode,side in [('ask','bot'),('step','top')]:
             assert not same(mode+'45',mode+'135',side), mode
             assert same(mode+'180','after'+mode,side), mode
+        assert same('english','edge') and same('german','stillGerman') and not same('english','german')
+        assert same('firstCell','firstEdge') and same('secondCell','secondEdge') and not same('firstCell','secondCell')
+        assert same('manual','tapManual') and same('auto','tapAuto') and not same('manual','auto')
+        assert same('auto','between') and same('startupTile','startupBack')
         assert not same('scan','wifiEntry') and not same('wifiEntry','masked')
         assert not same('recoveryPage','recoveryMore')
         assert same('padC','tapC') and not same('padC','clean')
@@ -203,5 +241,7 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
         assert not same('sent','clean','top')
         assert same('touchPicto','rooms'), 'Touch did not enter PictoChat'
         print('PASS native screen transitions and persisted profile')
+        for size in ('640x480','1024x768'):
+            stock_system(size)
     finally:
         sheets()

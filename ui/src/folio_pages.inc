@@ -177,9 +177,9 @@ void Settings::dsHeader(const std::string& title,const std::string& subtitle,con
 	// Three stacked panels leave one title strip from each ancestor visible.
 	const bool profile=page==KEYBOARD && (entry==ENTRY_DS_MESSAGE || entry==ENTRY_DS_NAME);
 	if(!expanded && (profile || langPick>=0 || dsEdit==1 || dsEdit==2 || dsEdit>=4)) {
-		const int group=langPick>=0 ? 0 : dsEdit>=4 ? 1 : 2;
+		const int group=(langPick>=0 || dsEdit==7) ? 0 : dsEdit>=4 ? 1 : 2;
 		const int leaf=profile ? (entry==ENTRY_DS_MESSAGE?3:0) :
-		                group==0 ? 0 : group==2 ? dsEdit : dsEdit==6 ? 0 : dsEdit==4 ? 1 : 2;
+		                group==0 ? (dsEdit==7?1:0) : group==2 ? dsEdit : dsEdit==6 ? 0 : dsEdit==4 ? 1 : 2;
 		const std::string id=std::to_string(group);
 		dsArt("help",0,280,640,120);
 		dsArt("help-"+id,0,320,640,160);

@@ -2391,7 +2391,11 @@ namespace banana
 		{
 			if (dsClassic()) {
 				if(downY<60) return pressLangPick(downX<320?Key::L:Key::R);
-				if(downY>=420) return pressLangPick(downX<320?Key::B:Key::A);
+				if(downY>=420) {
+					if(downX>=80 && downX<280) return pressLangPick(Key::B);
+					if(downX>=360 && downX<560) return pressLangPick(Key::A);
+					return NONE;
+				}
 				int first=langPick/6*6;
 				for(int i=0;i<6 && first+i<(int)langList.size();++i) {
 					int x=40+320*(i%2), y=80+120*(i/2);
@@ -7344,6 +7348,21 @@ namespace banana
 		if (auto f = rnds::Font::load(assets + "/fonts/fusion-pixel-12px-proportional-zh_hans.ttf")) rnds::setFallbackFont(f, 12, s);
 	}
 
+	// Both language grids use the same six-cell pages. A horizontal
+	// direction must never cross to a different row or a different page.
+	int Settings::dsLanguageCell(int pos,int count,Key k) const
+	{
+		if(pos<0 || pos>=count) return pos;
+		if(k==Key::L || k==Key::R) {
+			const int pages=(count+5)/6;
+			int target=(pos/6+pages+(k==Key::L?-1:1))%pages;
+			return std::min(count-1,target*6+pos%6);
+		}
+		if((k==Key::LEFT && pos%2==0) || (k==Key::RIGHT && pos%2)) return pos;
+		const int next=pos+(k==Key::UP?-2:k==Key::DOWN?2:k==Key::LEFT?-1:k==Key::RIGHT?1:0);
+		return next>=0 && next<count && next/6==pos/6 ? next : pos;
+	}
+
 	void Settings::openLangPick(bool setup)
 	{
 		const Item* it = nullptr;
@@ -7372,8 +7391,11 @@ namespace banana
 		const int n = (int)langList.size();
 		if (!it || n == 0) { langPick = -1; return MOVED; }
 		if (dsClassic()) {
-			int step=k==Key::UP?-2:k==Key::DOWN?2:k==Key::LEFT?-1:k==Key::RIGHT?1:k==Key::L?-6:k==Key::R?6:0;
-			if(step) { langPick=std::clamp(langPick+step,0,n-1); return MOVED; }
+			if(k==Key::UP || k==Key::DOWN || k==Key::LEFT || k==Key::RIGHT || k==Key::L || k==Key::R) {
+				int to=dsLanguageCell(langPick,n,k);
+				if(to==langPick) return NONE;
+				langPick=to; return MOVED;
+			}
 		}
 		switch (k)
 		{

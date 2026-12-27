@@ -134,15 +134,9 @@ Settings::Result Settings::firstPress(Key k)
 		int count=langs.size();
 		if(!count) return NONE;
 		int pos=std::find(langs.begin(),langs.end(),langAt)-langs.begin();
-		int d=k==Key::LEFT?-1:k==Key::RIGHT?1:k==Key::UP?-2:k==Key::DOWN?2:0;
-		if(k==Key::L || k==Key::R) {
-			int pages=(count+5)/6;
-			pos=std::min(count-1,6*((pos/6+pages+(k==Key::L?-1:1))%pages)+pos%6);
-		} else if(d) {
-			int start=pos/6*6, n=std::min(6,count-start);
-			pos=start+((pos-start+d+2*n)%n);
-		} else return NONE;
-		langAt=langs[pos];
+		int next=dsLanguageCell(pos,count,k);
+		if(next==pos) return NONE;
+		langAt=langs[next];
 		return MOVED;
 	}
 	if(sl==SL_WELCOME) {

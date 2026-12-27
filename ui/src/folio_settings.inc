@@ -217,6 +217,11 @@ Settings::Result Settings::dsPressGroups(Key k)
 				startEntry(ENTRY_DS_NAME,"User Name","10 characters at most",LIST,dsName());
 				return MOVED;
 			}
+			if(dsClassic() && to=="@quick_resume" && items[j].values.size()==2) {
+				// Start-up controls how an already played DS game opens.
+				// Reuse the existing emulator preference without writing a draft.
+				sel=j; dsEdit=7; dsField=items[j].at; return MOVED;
+			}
 			if(dsClassic() && to=="@language") { openLangPick(false); return MOVED; }
 			inGroups=false; sel=j; top=std::max(groupStart(groupOf(j)),j-2); armed=-1;
 			return items[j].kind==Item::PAGE || items[j].key=="language" ? press(Key::A) : MOVED;
@@ -352,6 +357,18 @@ void Settings::dsLoad(int mode)
 }
 Settings::Result Settings::dsPressEditor(Key k)
 {
+	if(dsEdit==7) {
+		if(k==Key::B || k==Key::START) { dsEdit=0; return MOVED; }
+		if(k==Key::A) {
+			int delta=dsField-items[sel].at;
+			dsEdit=0;
+			return delta?change(delta):MOVED;
+		}
+		int next=k==Key::UP?0:k==Key::DOWN?1:dsField;
+		if(next==dsField) return NONE;
+		dsField=next;
+		return MOVED;
+	}
 	if(dsClassic() && dsEdit==6 && k==Key::X) {
 		dsDigits[2]^=1;
 		return MOVED;
@@ -448,6 +465,11 @@ Settings::Result Settings::dsTouchEditor(float x,float y)
 		if(page==SETUP && !dsClassic() && x>=220 && x<420) return dsPressEditor(Key::START);
 		return dsPressEditor(x<320?Key::B:Key::A);
 	}
+	if(dsEdit==7) {
+		if(x<37.5 || x>=602.5 || y<80 || y>=400) return NONE;
+		dsField=y>=240;
+		return MOVED;
+	}
 	if(dsEdit==3 && dsTarget==7 && dsClassic() && y>=7 && y<53 && x>=360 && x<560)
 		return dsPressEditor(Key::X);
 	if(dsEdit==3 && dsTarget<7 && std::abs(x-dsTargets[dsTarget][0])<=22 && std::abs(y-dsTargets[dsTarget][1])<=22) {
@@ -483,6 +505,25 @@ Settings::Result Settings::dsTouchEditor(float x,float y)
 void Settings::dsDrawEditor()
 {
 	folio::Paper p{*be,s};
+	if(dsEdit==7) {
+		beginScreen(0); dsBackground(false);
+		if(drawFolioClock) drawFolioClock();
+		dsHeader("Options","Start-up","Choose how a DS game starts after you quit.",false);
+		be->endScreen();
+		beginScreen(1); dsBackground();
+		for(int i=0;i<2;i++) {
+			const float y=80+i*160;
+			dsPanel(37.5f,y,565,160);
+			p.rect(40,y+42.5f,560,115,0xffffff);
+			if(dsField==i) be->fill(X(40),X(y+42.5f),X(560),X(115),Color::hex(dsTint(),.15f));
+			dsCenter(i?"Quick Resume":"Manual Mode",320,y+21,520,32);
+			dsCenter(i?"Keep your place when you quit.":"Start the game from its title screen.",320,y+82,530,32);
+			dsCenter(i?"Continue next time you play.":"Load progress from your in-game save.",320,y+120,530,32);
+		}
+		dsFocus(37.5f,80+dsField*160,565,160);
+		dsKey("B","Cancel",80,430,200); dsKey("A","Confirm",360,430,200);
+		dsReveal(); be->endScreen(); return;
+	}
 	const char* title=dsEdit==1?"Favorite color":dsEdit==2?"Birthday":dsEdit==4?"Date":dsEdit==5?"Time":dsEdit==6?"Alarm":"Touch Screen";
 	if(dsClassic()) {
 		std::string tip=dsEdit==1?"Select your favorite color.":dsEdit==2?"Enter your birthday.":"Tap the center of each square.";

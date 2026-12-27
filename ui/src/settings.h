@@ -811,6 +811,7 @@ namespace banana
 		int langPick = -1, langTop = 0;
 		bool langPickSetup = false;
 		std::vector<lang::Info> langList;
+		int dsLanguageCell(int pos, int count, Key k) const;
 		void openLangPick(bool setup);
 		Result pressLangPick(Key k);
 		void renderLangPick();
