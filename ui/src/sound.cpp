@@ -2,6 +2,7 @@
 #include "../rnds/RndsUI.h"
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #ifdef BANANA_ALSA
@@ -116,7 +117,27 @@ namespace banana
 				if (own != sounds.end() && (own->second == "off" || load(own->second, name))) return;
 				if (got.count(fallback)) got[name] = got[fallback];
 			};
-			event("boot", "ready");
+			// Short, non-melodic glass transients. Render only on theme load.
+			// Honour the theme's own samples and explicit silence.
+			auto strike = [&](const char* name, int ms, double hz, double sweep, double strength) {
+				auto it=sounds.find(name);
+				if (it!=sounds.end() && (it->second=="off" || load(it->second,name))) return;
+				auto c=std::make_shared<Clip>();
+				c->rate=48000;
+				c->channels=2;
+				int count=48*ms;
+				c->pcm.resize(count*2);
+				for(int i=0;i<count;++i) {
+					double t=i/48000., u=double(i)/(count-1);
+					double phase=6.283185307*t*(hz+sweep*u*.5);
+					double env=std::min(1.,i/72.)*std::exp(-5*u)*(1-u);
+					double v=std::sin(phase)+.38*std::sin(phase*2.72)*std::exp(-10*u);
+					c->pcm[2*i]=c->pcm[2*i+1]=int(v*env*strength);
+				}
+				got[name]=c;
+			};
+			strike("boot",590,1280,290,8300);
+			strike("shutdown",510,1110,-540,7200);
 			event("continue", "select");
 			event("confirm", "select");
 			event("group", "select");
@@ -125,20 +146,11 @@ namespace banana
 			event("color", "scroll");
 			event("up", "select");
 			event("down", "select");
-			// A missing optional tick gets a short mechanical click, never a repeating
-			// navigation blip. An explicit "off" silences both pen and clock.
+			// Preserve a shared tick override for older themes.
 			auto tick = sounds.find("tick");
-			if (tick == sounds.end() || (tick->second != "off" && !load(tick->second, "tick"))) {
-				auto c = std::make_shared<Clip>();
-				c->rate = 48000;
-				c->channels = 2;
-				c->pcm.resize(2*960);
-				for (int i=0; i<960; ++i) {
-					int sample=((i/7)%2 ? 1 : -1) * 7200 * (960-i) / 960;
-					c->pcm[2*i] = c->pcm[2*i+1] = sample * (960-i) / 960;
-				}
-				got["tick"] = c;
-			}
+			strike("tick",32,2960,-1150,11800);
+			if (tick!=sounds.end()) event("pen","tick");
+			else strike("pen",24,1900,-850,6650);
 			if (got.count("tick")) {
 				auto c = std::make_shared<Clip>(*got["tick"]);
 				c->pcm.resize(std::min(c->pcm.size(), size_t(c->rate/10*c->channels)));

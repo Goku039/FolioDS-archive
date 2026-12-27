@@ -27,7 +27,12 @@ class Server(http.server.SimpleHTTPRequestHandler):
             except (BrokenPipeError,ConnectionResetError,ssl.SSLError):
                 pass
         else:
-            super().copyfile(source,outputfile)
+            try:
+                super().copyfile(source,outputfile)
+            except (BrokenPipeError,ConnectionResetError,ssl.SSLEOFError):
+                # A cancelled download or an unsupported range closes the client.
+                # The caller still checks exit status, length and digest.
+                pass
     def log_message(self, *args):pass
 with tempfile.TemporaryDirectory() as td:
     root=Path(td)

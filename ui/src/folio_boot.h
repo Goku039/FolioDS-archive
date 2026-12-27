@@ -113,7 +113,7 @@ namespace banana::folio
 							const auto e=Shutdown::echo(ms,j);
 							ring(cx+dir*e.offsetX,cy+dir*(8+e.offsetY),e.width,e.width*.82f,0x666666,e.alpha);
 						}
-						ring(cx,cy+dir*8,18,15,dir==1?0x999999:0x111111,Shutdown::screens(ms));
+						ring(cx,cy+dir*(8+42*Shutdown::ramp(ms,885,1190)),18,15,dir==1?0x999999:0x111111,Shutdown::screens(ms));
 					}
 				}
 				if(Shutdown::dim(ms)>0) backend.fill(0,0,w,h,rnds::Color(0,0,0,Shutdown::dim(ms)));
@@ -165,7 +165,11 @@ namespace banana::folio
 				white();
 				if (!first) {
 					picture(warning,0,0,640,410,fade(445,140));
-					if (ms>=2310) picture(prompt,0,410,640,70,1);
+					if (ms>=2310) {
+						// The prompt fades in and out while the health notice stays still.
+						const double phase=std::fmod(ms-2310.,1200.);
+						picture(prompt,0,410,640,70,Shutdown::ramp(phase,0,350)*(1-Shutdown::ramp(phase,600,990)));
+					}
 				}
 				be.endScreen();
 				return;

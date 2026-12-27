@@ -60,7 +60,7 @@ int main()
 	if (fd < 0) return 1;
 	{ std::ofstream f(config); f << "pcm.!default { type file slave.pcm { type null } file \"" << fifo << "\" format \"raw\" }\n"; }
 	setenv("ALSA_CONFIG_PATH", config.c_str(), 1);
-	std::atomic<bool> done{false}, first{false}, second{false}, fallback{false}, tick{false};
+	std::atomic<bool> done{false}, first{false}, second{false}, fallback{false}, tick{false}, transient{false};
 	std::thread reader([&] {
 		unsigned char b[4096];
 		while (!done) {
@@ -71,6 +71,7 @@ int main()
 				if (v == 9000) second = true;
 				if (v == 3000) fallback = true;
 				if (v == 2000) tick = true;
+				if (v > 1000 && v < 1900) transient = true;
 			}
 			if (n <= 0) std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		}
@@ -92,7 +93,15 @@ int main()
 		clock.enabled=true;
 		clock.play("clockTick");
 		if (!heard(tick)) { fprintf(stderr,"FAIL missing clock PCM\n"); result=1; }
-		clock.release();
+		clock.release(true);
+		rnds::themeFiles.sounds.clear();
+		clock.reload(root);
+		for(auto event: {"boot","pen","shutdown","clockTick"}) {
+			transient=false;
+			clock.play(event);
+			if (!heard(transient)) { fprintf(stderr,"FAIL missing %s PCM\n",event); result=1; }
+			clock.release(true);
+		}
 		rnds::themeFiles.folioDS=false;
 		rnds::themeFiles.sounds.clear();
 	}

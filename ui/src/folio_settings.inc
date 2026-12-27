@@ -636,7 +636,7 @@ void Settings::dsDrawSetup(const char* title,const char* iconName,const std::str
 		beginScreen(1);
 		dsBackground();
 		dsCenter("Folio DS",110,30,198,35,0xffffff);
-		dsCenter(std::to_string(wsel+1)+" / "+std::to_string(slides.size()),552,30,142,32,0xffffff);
+		dsCenter(std::to_string(wsel-(int)slides.size()+6)+" / 4",552,30,142,32,0xffffff);
 		auto choices=setupChoices();
 		wpick=std::clamp(wpick,0,std::max(0,(int)choices.size()-1));
 		if(sl==SL_DONE) {
@@ -651,7 +651,8 @@ void Settings::dsDrawSetup(const char* title,const char* iconName,const std::str
 			if(ch.act==SA_TZ) label="<   "+label+"   >";
 			dsCenter(label,320,y+33,485,33,ch.act==SA_WAIT?0x666666:0x222222);
 		}
-		dsKey("B","Go back",80,430,200); dsKey("A",sl==SL_DONE?"Finish":"Select",360,430,200);
+		dsKey("B","Go back",80,430,200); dsKey("A","Select",360,430,200);
+		dsCenter(sl==SL_TZ?"Next":"Skip",320,450,72,24);
 		dsReveal(); be->endScreen();
 		return;
 	}

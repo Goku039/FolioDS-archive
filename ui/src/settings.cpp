@@ -2457,7 +2457,7 @@ namespace banana
 		if (page == SERVERS) return touchServers(cx, cy);
 		if (page == SETUP)
 		{
-			if (dsClassic()) return firstTouch(downX,downY);
+			if (dsClassic() && !setupExtra()) return firstTouch(downX,downY);
 			if (dsEdit) return dsTouchEditor(downX, downY);
 			if (slides[wsel]==SL_LANG && rnds::themeFiles.icons.count("classic-language")) {
 				if (downY<60) return pressSetup(downX<320 ? Key::L : Key::R);
@@ -2474,6 +2474,7 @@ namespace banana
 			if (dsClassic()) {
 				if (downY>=420) {
 					if (downX>=80 && downX<280) return pressSetup(Key::B);
+					if (downX>=282 && downX<358) return pressSetup(Key::START);
 					if (downX>=360 && downX<560) return pressSetup(Key::A);
 					return NONE;
 				}
@@ -9081,7 +9082,7 @@ namespace banana
 				for(int i=0;i<(int)it.names.size();++i)
 					if(std::find(order.begin(),order.end(),i)==order.end()) order.push_back(i);
 			}
-			for (Slide sl : { SL_WELCOME, SL_NAME, SL_COLOR, SL_DATE, SL_TIME, SL_BIRTH, SL_DONE }) slides.push_back(sl);
+			for (Slide sl : { SL_WELCOME, SL_NAME, SL_COLOR, SL_DATE, SL_TIME, SL_BIRTH, SL_WIFI, SL_TZ, SL_RA, SL_ART, SL_DONE }) slides.push_back(sl);
 		}
 		else if (rnds::themeFiles.folioDS)
 			for (Slide sl : { SL_NAME, SL_COLOR, SL_BIRTH, SL_WIFI, SL_TZ, SL_RA, SL_ART, SL_DONE }) slides.push_back(sl);
@@ -9371,7 +9372,7 @@ namespace banana
 
 	Settings::Result Settings::pressSetup(Key k)
 	{
-		if(dsClassic()) return firstPress(k);
+		if(dsClassic() && !setupExtra()) return firstPress(k);
 		if (dsEdit) return dsPressEditor(k);
 		auto ch = setupChoices();
 		int n = (int)ch.size();
@@ -9438,7 +9439,7 @@ namespace banana
 
 	void Settings::renderSetup()
 	{
-		if(dsClassic()) { firstDraw(); return; }
+		if(dsClassic() && !setupExtra()) { firstDraw(); return; }
 		if (dsEdit) { dsDrawEditor(); return; }
 		SPal p = pal(light);
 		const Slide sl = slides[wsel];

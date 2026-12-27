@@ -2126,7 +2126,7 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 			// splash <name> <ms> [ready]: the boot animation at that time
 			std::string name; double t = 0; int ready = 0;
 			cs >> name >> t >> ready;
-			if (rnds::themeFiles.folioDS) folio::Boot(be, o.assets).draw(t);
+			if (rnds::themeFiles.folioDS) folio::Boot(be, o.assets).draw(t,ready==2);
 			else
 			{
 				static Splash sp;
@@ -2338,16 +2338,25 @@ static void playFolio(Display& disp, SoftBackend& be, folio::Boot& boot, Sound& 
 
 // Never make unattended boot, setup or the boot guard depend on a tap.
 // Leave signals for the normal menu loop and consume the complete tap.
-static void folioContinue(Input& input, Sound& sound, int sig)
+static void folioContinue(Input& input, Sound& sound, int sig, Display& disp, SoftBackend& be, folio::Boot& boot)
 {
-	const double until = nowMs() + 2400;
+	const double start = nowMs(), until = start + 2400;
+	double frame = boot.classic() ? start+50 : until;
 	bool skip = false;
 	while (!skip && nowMs() < until)
 	{
 		int devices[32], n = input.fds(devices, 32);
 		pollfd fds[33] = {{sig, POLLIN, 0}};
 		for (int i = 0; i < n; ++i) fds[i + 1] = {devices[i], POLLIN, 0};
-		if (poll(fds, n + 1, std::max(0, (int)(until - nowMs()))) <= 0 || fds[0].revents) break;
+		int count = poll(fds, n + 1, std::max(1, (int)(std::min(frame,until) - nowMs())));
+		if (count < 0 || fds[0].revents) break;
+		const double now = nowMs();
+		if (now >= frame && now < until) {
+			boot.draw(2850 + now - start);
+			showFrame(disp, be, sig);
+			frame = now + 50;
+		}
+		if (!count) continue;
 		for (int i = 0; i < n; ++i)
 		{
 			if (fds[i + 1].revents & (POLLERR | POLLHUP | POLLNVAL)) return;
@@ -3093,8 +3102,8 @@ int main(int argc, char** argv)
 	input.open(o.touch, disp.width(), disp.height());
 	if (folioBoot)
 	{
+		if (!setupNow) folioContinue(input, sound, sigPipe[0], disp, be, *folioBoot);
 		folioBoot->keepMark();
-		if (!setupNow) folioContinue(input, sound, sigPipe[0]);
 	}
 	float scale = disp.height() / 480.0f;
 	Settings settingsView(&be, o.assets, o.data, scale, variant);
@@ -3409,7 +3418,7 @@ int main(int argc, char** argv)
 			{
 				dirty=true;
 				static double lastStroke=0;
-				if (ev.t-lastStroke>90) { sound.play("tick"); lastStroke=ev.t; }
+				if (ev.t-lastStroke>90) { sound.play("pen"); lastStroke=ev.t; }
 			}
 			else if (ev.type == InputEvent::TOUCH_UP && ev.screen == 1)
 			{
@@ -4892,8 +4901,10 @@ int main(int argc, char** argv)
 			std::vector<uint32_t> snapshot[2];
 			grab(be,snapshot);
 			const double start=nowMs();
+			bool sounded=false;
 			for (;;) {
 				double ms=nowMs()-start;
+				if (!sounded && ms>=610 && ms<925) { sound.play("shutdown"); sounded=true; }
 				folio::Boot::drawShutdown(be,folioBoot.get(),snapshot,ms);
 				showFrame(disp,be,-1);
 				if(ms>=folio::Shutdown::duration) break;

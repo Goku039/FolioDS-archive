@@ -595,6 +595,10 @@ namespace banana
 		} dsFirst;
 		void firstEnter();
 		void firstDraw();
+		bool setupExtra() const {
+			const auto sl=slides[wsel];
+			return sl==SL_WIFI || sl==SL_TZ || sl==SL_RA || sl==SL_ART;
+		}
 		void firstTop();
 		void firstPrompt();
 		void firstKeyboard();

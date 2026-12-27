@@ -25,9 +25,9 @@ struct Shutdown {
 	static Echo echo(double t, int j) {
 		const double start=205+(2-j)*65;
 		const float u=ramp(t,start,start+425);
-		const float distance=1-u;
+		const float distance=1-u*u*u;
 		return {(j-1)*45.f*distance,55.f*distance,
-			18.f+15.f*std::sin(3.14159265f*u),
+			18.f+22.f*std::sin(3.14159265f*std::min(1.f,(1-u)*3.5f)),
 			.46f*ramp(t,start,start+130)*(1-ramp(t,start+300,start+425))};
 	}
 

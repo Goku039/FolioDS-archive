@@ -215,8 +215,8 @@ Settings::Result Settings::firstTouch(float x,float y)
 	if(sl==SL_WELCOME) return firstPress(Key::A);
 	if(sl==SL_LANG) {
 		if(dsFirst.askLanguage) {
-			if(y<262 || y>320 || x<92 || x>=548 || (x>=304 && x<336)) return NONE;
-			dsFirst.yes=x>=336;
+			if(y<265 || y>=310 || x<100 || x>=540 || (x>=300 && x<340)) return NONE;
+			dsFirst.yes=x>=340;
 			return firstPress(Key::A);
 		}
 		if(y<60) return firstPress(x<320?Key::L:Key::R);

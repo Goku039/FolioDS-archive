@@ -288,7 +288,7 @@ def main():
     if args.sound_dir:
         if not args.sound_dir.is_dir():
             parser.error("Sound folder does not exist")
-        events = "boot continue scroll select back confirm group collapse key color up down tick fav ready insert notify"
+        events = "boot shutdown pen continue scroll select back confirm group collapse key color up down tick fav ready insert notify"
         for event in events.split():
             path = args.sound_dir / (event + ".wav")
             if not path.is_file():

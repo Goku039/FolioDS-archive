@@ -63,10 +63,15 @@ with tempfile.TemporaryDirectory(prefix="folio-setup-") as tmp:
     assert (data/"setup-step").read_text().strip() == "date boot"
     # A separate process must load the persisted color and resume at the recorded step.
     states = run("setupat date;setupstate;press a;wait 1600;setupstate;shot time;press a;wait 1600;"
-                 "setupstate;shot birthday;press a;wait 1600;setupstate;shot done;press b;setupstate;"
-                 "press a;wait 1600;setupstate;press a;setupneeded")
-    assert [s[0] for s in states] == ["date","time","birthday","done","birthday","done"], states
+                 "setupstate;shot birthday;press a;wait 1600;setupstate;shot wifi;press b;setupstate;"
+                 "press a;wait 1600;setupstate;press start;setupstate;shot timezone;press start;setupstate;"
+                 "shot achievements;press start;setupstate;shot art;press start;setupstate;shot done;"
+                 "press b;setupstate;press start;setupstate;press a;setupneeded")
+    assert [s[0] for s in states] == ["date","time","birthday","wifi","birthday","wifi",
+                                      "timezone","retroachievements","boxart","done","boxart","done"], states
     assert all(s[1]==palette[2] and not s[3] for s in states)
     assert not (data/"setup-step").exists() and (data/"setup-done").read_text().strip()=="setup 2"
     assert run("setupagain;press b;setupat color;setupstate")[0][1] == palette[2]
+    states = run("setupat wifi;touch 1 320 450;setupstate;press b;setupstate")
+    assert [s[0] for s in states] == ["timezone","wifi"], states
     print("Classic setup checks passed")

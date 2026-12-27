@@ -361,11 +361,11 @@ void Settings::dsSetupTop(const std::string& title,const std::string& status,con
 	} else {
 		dsArt(icons[step],260,15,120,120);
 		dsCenter(status.empty()?title:status,320,173,596,35);
-		for(int i=0;i<5;++i) {
-			int x=40+120*i;
+		for(int i=0;i<4;++i) {
+			int x=100+120*i;
 			dsArt(icons[i+5],x,230,80,80,i<index?.38f:1.f);
 			if(i==index) dsArt("focus",x-2,228,84,84);
-			if(i<4) dsCenter(">",x+100,270,35,34);
+			if(i<3) dsCenter(">",x+100,270,35,34);
 		}
 	}
 	dsArt(icons[step],0,360,120,120);
