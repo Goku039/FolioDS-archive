@@ -26,8 +26,8 @@ with old.open('rb') as f:
     f.seek(1024+128+32)
     assert struct.unpack('<QQ',f.read(16)) == (163840,688127)
 version = (repo/'VERSION').read_text().strip()
-stage = 'Alpha 1.5 Test 2'
-stem = 'FolioDS-Alpha1.5-Test2-RG-DS-Plus'
+stage = 'Alpha 1.5 Test 3'
+stem = 'FolioDS-Alpha1.5-Test3-RG-DS-Plus'
 dst.mkdir(exist_ok=True)
 payload = work/'payload'
 meta = work/'meta'
@@ -62,6 +62,16 @@ helpers = 'boot-guard firstboot folio-save nds-saves run-bananads run-drastic sd
 for name in ['etc/init.d/rcS','usr/bin/banana-ui-session','usr/share/banana/companions/nds/FORC-1.tsv',
              *['usr/libexec/banana/'+h for h in helpers]]:
     mods[name] = (src/name).read_bytes()
+# The private baseline already contains the upstream runner. Apply the same
+# change as Buildroot and reject any baseline with different runner bytes.
+runner = 'usr/lib/superdrastic/superdrastic-run'
+with tempfile.TemporaryDirectory(dir=work) as tmp:
+    path = Path(tmp)/'superdrastic-run'
+    path.write_bytes(original(runner))
+    assert digest(path).hexdigest() == '03099ae99f6c5e5085a8ed4c5faf31bebf1e73c033d9feb0b89fd2c02337468f'
+    patch = repo/'buildroot/package/superdrastic/0004-folio-display-failure.patch'
+    sp.run(['patch','--batch','--forward','--fuzz=0',path,'-i',patch],check=True)
+    mods[runner] = path.read_bytes()
 for name in ('usr/libexec/banana/folio-unpack','usr/libexec/banana/folio-manager',
              'usr/lib/superdrastic/libsuperdrastic.so','usr/bin/banana-ui'):
     data = (work/'bin'/Path(name).name).read_bytes()

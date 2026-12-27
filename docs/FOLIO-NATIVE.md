@@ -1,10 +1,10 @@
 # Folio DS native launcher progress
 
-RG DS Plus • Alpha 1.5 Test 2 • 0.9.0-folio.7 • Physical verification pending
+RG DS Plus • Alpha 1.5 Test 3 • 0.9.0-folio.8 • Physical verification pending
 
-Use a spare TF1 and disposable data. Keep personal cards offline. Test 2 supersedes Test 1. On an ARM64 virtual machine with two 1024 × 768 displays, interrupting setup at Choose Color returned to the same page after a restart. The reboot completed offline setup and reached Home. QEMU loaded the packaged kernel directly. Physical boot, device drivers, sleep and game performance remain unverified.
+Use a spare TF1 and disposable data. Keep personal cards offline. The Test 2 setup recovery checks remain documented in the test kit for that build. QEMU loads the packaged kernel directly. Physical boot, device drivers, sleep and game performance remain unverified.
 
-An Orchard launch in the Test 1 VM exited after a graphics driver error and an illegal instruction. The launcher recovered. Test 2 keeps that emulator binary. Test Orchard on spare media before trying personal games.
+Stock BananaLinux and Folio Test 2 both failed on the dual virtio display. Test 3 reports the unsupported display and stops automatic fallback to plain DraStic. Read the [SuperDrastic comparison and test limits](FOLIO-SUPERDRASTIC-QA.md).
 
 ### Save synchronization
 

@@ -1,0 +1,36 @@
+--- a/runner/superdrastic-run
++++ b/runner/superdrastic-run
+@@ -15,3 +15,3 @@
+ # If SuperDrastic can't take the display (see its verdict in docs/INTEGRATION.md), the display is handed back and
+-# DraStic runs the ordinary way, unless DSFLIP_FALLBACK=0.
++# Folio returns to the launcher. Plain DraStic lacks the two-panel and resume integration.
+ #
+@@ -45,5 +45,8 @@
+ say() { echo "$(date '+%F %T') $*" >> "$RUNLOG"; }
+-plain() { cd "$WORKDIR" && exec "$DRASTIC" "$@"; }
+-[ -f "$LIB" ] || { say "no $LIB: plain DraStic"; plain "$@"; }
++[ -r "$LIB" ] || {
++    say "missing SuperDrastic library"
++    echo "Folio DS: SuperDrastic is missing. Check the system card." >&2
++    exit 74
++}
+-
++
+ HANDOVER=${DSFLIP_HANDOVER:-auto}
+@@ -145,9 +148,9 @@
+     trap - TERM INT HUP
+-    [ "${DSFLIP_FALLBACK:-1}" = 0 ] && exit 1
+-    say "running DraStic without SuperDrastic"
+-    # not exec'd: DraStic's SDL turns a TERM into a quit event that DraStic ignores, so a stop (a shutdown, the
+-    # frontend ending the game) has to kill it, as above
+-    ( cd "$WORKDIR" && exec "$DRASTIC" "$@" ) &
+-    P=$!
+-    trap stop_game TERM INT HUP
++    # A second, unwrapped process would bypass dual-screen output, lid
++    # recovery and state handling. Keep the driver's verdict in run.log.
++    case "$v" in
++        passthrough:*) echo "Folio DS: SuperDrastic display unavailable. Check banana/logs/superdrastic." >&2 ;;
++        *) echo "Folio DS: SuperDrastic did not start. Check banana/logs/superdrastic." >&2 ;;
++    esac
++    exit 74
+ fi

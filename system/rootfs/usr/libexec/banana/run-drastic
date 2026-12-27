@@ -5,6 +5,24 @@
 #   run-drastic <rom>
 D=/data/drastic
 SD=/usr/lib/superdrastic
+# The two virtio scanouts can modeset but cannot scale DS frames like
+# the Rockchip panel planes. Stop before touching a save or resume file.
+# A handheld with DSI panels must still take its normal display path.
+if [ -d /sys/class/drm/card0-Virtual-1 ] && [ -d /sys/class/drm/card0-Virtual-2 ] &&
+   grep -q '^DRIVER=virtio-pci$' /sys/class/drm/card0/device/uevent 2>/dev/null; then
+    panels=0
+    for panel in /sys/class/drm/card*-DSI-*; do
+        [ ! -d "$panel" ] || panels=$((panels + 1))
+    done
+    if [ "$panels" -lt 2 ]; then
+        echo "Folio DS: Virtual GPU cannot scale DS screens. Use the PC game tester." >&2
+        exit 74
+    fi
+fi
+if [ ! -r "$SD/libsuperdrastic.so" ] || [ ! -x "$SD/superdrastic-run" ]; then
+    echo "Folio DS: SuperDrastic is missing. Check the system card." >&2
+    exit 74
+fi
 if [ ! -x $D/drastic ]; then
     [ -d /usr/share/drastic ] || { echo "DraStic isn't installed" >&2; exit 1; }
     # each file and folder that isn't there yet (BusyBox's cp -rn <dir>/. copies nothing at all, even into an empty
@@ -98,7 +116,7 @@ refresh() {
     set -- $(sed -n '/.*mode: "[^"]*": [0-9]* \([0-9]*\) [0-9]* [0-9]* [0-9]* \([0-9]*\) [0-9]* [0-9]* [0-9]* \([0-9]*\).*/{s//\1 \2 \3/p;q}' $D/dri/0/state 2>/dev/null)
     [ -n "$3" ] || { echo 60; return; }
     local clk=$(awk '$1 == "dclk_vop1" || $1 == "dclk_vop0" { print $5; exit }' $D/clk/clk_summary 2>/dev/null)
-    awk -v k=$1 -v h=$2 -v v=$3 -v c=${clk:-0} 'BEGIN { if (c < 1000000) c = k * 1000; printf "%.4f\n", c / (h * v) }'
+    awk -v k=$1 -v h=$2 -v v=$3 -v c=${clk:-0} 'BEGIN { if (h <= 0 || v <= 0 || k <= 0) { print 60; exit } if (c < 1000000) c = k * 1000; printf "%.4f\n", c / (h * v) }'
 }
 pace=$(sed -n '/^ *DSFLIP_PACE *= */{s///;h};${x;p}' /data/banana/superdrastic.conf 2>/dev/null)
 # DraStic makes 44100 samples a second here whatever the panels' rate (it runs its own 60 frames a second: present/s
