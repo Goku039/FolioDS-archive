@@ -60,6 +60,18 @@ def test():
             assert picture("language") != picture("alternate")
             assert len({picture(k) for k in ("date", "later", "time")}) == 3
             print("PASS draft cancel, full help, page turns, language touch and clock editors")
+        if classic:
+            checkpoint = t / "data/setup-step"
+            temporary = t / "data/setup-step.new"
+            run("setupat color; setupstate")
+            assert checkpoint.read_text() == "color boot\n" and not temporary.exists()
+            temporary.mkdir()  # Fail opening the next temporary file even as root.
+            run("setupat date; setupstate")
+            assert checkpoint.read_text() == "color boot\n"
+            temporary.rmdir()
+            run("setupat date; setupstate")
+            assert checkpoint.read_text() == "date boot\n" and not temporary.exists()
+            print("PASS setup checkpoint, failed replacement and retry")
         clock_steps = "setupstate; press start; setupstate; press start; " if classic else ""
         output = run("setup; setupstate; press start; setupstate; press start; setupstate; "
                      "press right; press a; " + clock_steps + "setupstate; press up; press right; press up; press a; "

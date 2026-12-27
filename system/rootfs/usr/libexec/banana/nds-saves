@@ -233,6 +233,30 @@ if [ -f "$SAV" ]; then
     s=$(md5 "$SAV")
     [ -n "$s" ] || { echo "nds-saves: $G: BananaDS's save can't be read: neither touched"; done_ "$FAILED"; }
 fi
+# Resolve Folio conflicts before consuming the last session's record or
+# dropping Quick Resume. Compare only raw game data, excluding DSV footers.
+A=$(cat "$REC" 2>/dev/null)
+if [ -n "$_run" ] && [ -n "$s" ]; then
+    whole_sav || cut_short
+    if [ -n "$d" ] && [ "$d" != "$s" ] && [ "$(size "$SAV")" -ge 512 ]; then
+        if [ "$A" = "$s" ]; then
+            candidate=$RAW; previous=$SAV
+        elif [ "$A" = "$d" ]; then
+            candidate=$SAV; previous=$RAW
+        else
+            echo "Folio DS: Saves differ. Choose a copy in System > Save Manager." >&2
+            done_ "$BOTH"
+        fi
+        # A half-written file can still be a power of two. An erased chip
+        # can also be the right size. Never silently mirror either over a peer.
+        if [ "$(size "$candidate")" -lt "$(size "$previous")" ] ||
+           [ "$(LC_ALL=C tr -d '\000' < "$candidate" | head -c 1 | wc -c)" -eq 0 ] ||
+           [ "$(LC_ALL=C tr -d '\377' < "$candidate" | head -c 1 | wc -c)" -eq 0 ]; then
+            echo "Folio DS: Blank or smaller save. Check System > Save Manager." >&2
+            done_ "$BOTH"
+        fi
+    fi
+fi
 # the emulator starting has a quick-resume state, the spot the game was quit at: it belongs with the save the game
 # held then (--played's record, written by the menu or bananad at the game's end). That emulator's save another since, or gone:
 # loaded, the state would put the old save's memory back over it, so it goes instead. That emulator's line of the record
@@ -253,14 +277,6 @@ if [ -n "$PREFER" ] && [ -f "$END" ]; then
     fi
     # (a record that can't be written is taken off, as it was before this: one start's judgement, never a second's)
     { grep -v -e "^$PREFER " -e "^started $PREFER\$" -e "^started $PREFER " "$END"; echo "started $PREFER $(mark "$_now" "$_st")"; } > "$END$T" && put "$END$T" "$END" || rm -f "$END" "$END$T"
-fi
-A=$(cat "$REC" 2>/dev/null)
-# With no common ancestor, timestamps and the requested emulator are not
-# evidence of progress. Require explicit selection in the offline manager.
-if [ -n "$_run" ] && [ -n "$d" ] && [ -n "$s" ] && [ "$d" != "$s" ] &&
-   [ "$(size "$SAV")" -ge 512 ] && [ "$A" != "$d" ] && [ "$A" != "$s" ]; then
-    echo "Folio DS: Saves differ. Choose a copy in System > Save Manager." >&2
-    done_ "$BOTH"
 fi
 # (a record there but not an MD5, as a power cut while it was written leaves it: two that differ are held as both
 # changed, never decided by the files' times as with no record at all; an emulator starting, or the two agreeing,

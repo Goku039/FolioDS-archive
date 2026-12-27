@@ -9016,6 +9016,25 @@ namespace banana
 		setupGo(start);
 	}
 
+	// Persist just the setup checkpoint. A buffered stream can lose several
+	// pages on power loss, and truncating the old marker loses our fallback.
+	static bool setupMarker(const std::string& dir, const char* name, const std::string& value)
+	{
+		const std::string path = dir + "/" + name, tmp = path + ".new";
+		FILE* f = fopen(tmp.c_str(), "w");
+		if (!f) return false;
+		bool ok = fwrite(value.data(), 1, value.size(), f) == value.size();
+		ok = ok && fflush(f) == 0 && fsync(fileno(f)) == 0;
+		if (fclose(f) != 0 || !ok || rename(tmp.c_str(), path.c_str()) != 0)
+		{
+			unlink(tmp.c_str());
+			return false;
+		}
+		int fd = open(dir.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+		if (fd >= 0) { fsync(fd); close(fd); }
+		return true;
+	}
+
 	void Settings::setupGo(int slide)
 	{
 		wsel = std::max(0, std::min((int)slides.size() - 1, slide));
@@ -9025,7 +9044,7 @@ namespace banana
 		message.clear();
 		// (the boot's setup only, and each slide as it is reached: a restart finds the setup again there)
 		if (wizardBoot || slides[wsel] == SL_LANG)
-			std::ofstream(data + "/setup-step") << slideKey(slides[wsel]) << " " << (wizardBoot ? "boot" : "settings") << "\n";
+			setupMarker(data, "setup-step", std::string(slideKey(slides[wsel])) + (wizardBoot ? " boot\n" : " settings\n"));
 		// Wi-Fi already connected (a saved network, or the setup again): tested at once
 		if (slides[wsel] == SL_WIFI && wstat.connected && tLink < 0 && !testing) { autoTested = true; startTest(); }
 		// an account from before: its login checked with the site straight away (the password is never shown)
@@ -9051,8 +9070,8 @@ namespace banana
 
 	void Settings::setupDone()
 	{
-		std::ofstream(data + "/setup-done") << SETUP_MARK << "\n";
-		unlink((data + "/setup-step").c_str());
+		if (setupMarker(data, "setup-done", std::string(SETUP_MARK) + "\n"))
+			unlink((data + "/setup-step").c_str());
 		wizard = false;
 		page = LIST;
 		if (wizardBoot) { mOpen = false; setupEnded = true; return; }
@@ -9221,7 +9240,7 @@ namespace banana
 				// the language picked: saved, and the menu starts again in it on the next slide
 				lg->at = langAt;
 				save(*lg);
-				std::ofstream(data + "/setup-step") << slideKey(slides[wsel + 1]) << " " << (wizardBoot ? "boot" : "settings") << "\n";
+				setupMarker(data, "setup-step", std::string(slideKey(slides[wsel + 1])) + (wizardBoot ? " boot\n" : " settings\n"));
 				return LANGUAGE;
 			}
 			wskipped[wsel] = a == SA_SKIP;

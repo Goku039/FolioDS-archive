@@ -1,8 +1,14 @@
 # Folio DS native launcher progress
 
-RG DS Plus • Alpha 1.5 Test 1 • 0.9.0-folio.6 • Physical verification pending
+RG DS Plus • Alpha 1.5 Test 2 • 0.9.0-folio.7 • Physical verification pending
 
-The private image booted on a disposable full-system QEMU card with two 1024 × 768 displays. The test completed offline setup, shut down, rebooted with a sample TF2 and found its game. The sample TF2 had identical bytes after shutdown. QEMU supplied virtual hardware and loaded the packaged kernel directly. The physical board bootloader, device tree, audio and suspend path still need testing.
+Use a spare TF1 and disposable data. Keep personal cards offline. Test 2 supersedes Test 1. On an ARM64 virtual machine with two 1024 × 768 displays, interrupting setup at Choose Color returned to the same page after a restart. The reboot completed offline setup and reached Home. QEMU loaded the packaged kernel directly. Physical boot, device drivers, sleep and game performance remain unverified.
+
+An Orchard launch in the Test 1 VM exited after a graphics driver error and an illegal instruction. The launcher recovered. Test 2 keeps that emulator binary. Test Orchard on spare media before trying personal games.
+
+### Save synchronization
+
+In Test 1 an erased file or a truncated file with a plausible size could replace a healthy peer after a previous sync. On the handheld, Test 2 checks the changed raw payload before overwriting a different peer. An all-zero, all-FF or smaller candidate requires manual review. Conflicting progress and malformed files now stop before Quick Resume cleanup. Keep a separate backup of both copies and the backup history before choosing a save. These checks cannot detect every form of damage or reconstruct lost progress.
 
 **Native** means the screen runs in the launcher. **Partial** means part of the design remains. **Preview** marks missing editors. **Hardware** marks checks that require a real handheld or a complete image. All screens still need handheld testing.
 
@@ -43,6 +49,7 @@ python3 tools/folio/test-launcher.py ui/banana-ui "$ROOTFS" "$OUT/themes/folio-b
 python3 tools/folio/test-game-options.py ui/banana-ui
 python3 tools/folio/test-boot.py
 python3 tools/folio/test-saves.py
+python3 tools/folio/test-save-transitions.py
 python3 tools/folio/test-manager.py
 ```
 

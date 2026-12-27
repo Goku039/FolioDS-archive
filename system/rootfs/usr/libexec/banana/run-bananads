@@ -191,7 +191,11 @@ esac
 # never told to it, the battery or a crash having ended it: the state is from before what the game saved then; the
 # files' times, which decided this before, lie when the clock was lost); conflicting edits now require an explicit choice
 /usr/libexec/banana/nds-saves "$1" --prefer sav || {
-    echo "Folio DS: Save check failed. Check free space and backups on TF1." >&2
+    if [ "$?" -eq 3 ]; then
+        echo "Folio DS: Save conflict. Check System > Save Manager." >&2
+    else
+        echo "Folio DS: Save check failed. Check free space and backups on TF1." >&2
+    fi
     exit 74
 }
 G=${1##*/}; G=${G%.*}
