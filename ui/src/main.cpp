@@ -2298,17 +2298,24 @@ static void showFrame(Display& disp, SoftBackend& be, int sig)
 
 // Folio presents a short sequence at fixed times. No continuous drawing
 // while waiting for the library or for a tap.
-static void playFolio(Display& disp, SoftBackend& be, folio::Boot& boot, Sound& sound, int sig)
+static void playFolio(Display& disp, SoftBackend& be, folio::Boot& boot, Sound& sound, int sig, bool first)
 {
 	const double start = nowMs();
-	for (int ms : {0, 140, 220, 300, 380, 470, 550, 640, 730, 820, 970})
+	const int chime = boot.classic() ? 1015 : 380;
+	const int end = boot.classic() ? 2850 : 970;
+	bool played = false;
+	for (int ms = 0; ; )
 	{
 		double delay = start + ms - nowMs();
 		pollfd pending{sig, POLLIN, 0};
 		if (poll(&pending, 1, std::max(0, (int)delay)) > 0) return;
-		if (ms == 380) sound.play("boot");
-		boot.draw(ms);
+		if (!played && ms >= chime) { sound.play("boot"); played = true; }
+		boot.draw(ms, first);
 		showFrame(disp, be, sig);
+		if (ms == end) break;
+		// Drop late frames instead of extending boot on a busy card.
+		int next = std::max(ms + (boot.classic() ? 33 : 80), (int)(nowMs()-start));
+		ms = std::min(next, played ? end : chime);
 	}
 }
 
@@ -3036,7 +3043,7 @@ int main(int argc, char** argv)
 		uiPtr->finishWork();
 		ready = true;
 	});
-	if (folioBoot) playFolio(disp, be, *folioBoot, sound, sigPipe[0]);
+	if (folioBoot) playFolio(disp, be, *folioBoot, sound, sigPipe[0], Settings::setupNeeded(o.data));
 	else playSplash(disp, be, o, variant, settings["splash"] != "off", ready, sound, sigPipe[0]);
 	loader.join();
 	// in English (no language active) the Language row still names each language in its own script (简体中文) and its

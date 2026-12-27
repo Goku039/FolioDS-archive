@@ -288,12 +288,14 @@ namespace banana
 		bool inGroups = true;
 		int dsTab = 0, dsTile = 0, dsChild = -1, dsEdit = 0, dsField = 0;
 		int dsColor = 0, dsMonth = 1, dsDay = 1, dsTarget = 0;
-		float dsSlide = 0;
+		float dsSlide = 0, dsSpread = 0;
 		int dsApp=0, dsRoom=0, penX=-1, penY=-1;
 		using Ink = std::vector<unsigned char>;
 		Ink dsInk, dsPosts[2];
 		void dsDrawApp();
 		Result dsAppKey(Key k);
+		bool dsArt(const std::string&, float, float, float, float, float = 1.f);
+		void dsClassicGroups();
 		void dsCenter(const std::string&, float, float, float, float, uint32_t = 0x25252a);
 		void dsBars(const std::string&, const std::string&, const std::string&);
 		void dsLoad(int);

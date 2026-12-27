@@ -4,7 +4,7 @@ namespace {
 struct DsEntry { const char* name; const char* dest; const char* icon; };
 struct DsGroup { const char* label; uint32_t tint; std::vector<DsEntry> rows; };
 const DsGroup dsGroups[] = {
-	{"Options",0xc51967,{{"Language","@language","book"},{"Quick resume","@quick_resume","cart"},{"Screens","Screens","picture"},{"First-time setup","@setup","nds"}}},
+	{"Options",0xc51967,{{"Language","@language","book"},{"Quick resume","@quick_resume","cart"},{"Screens","Screens","picture"}}},
 	{"Clock",0x1754d4,{{"Time zone","@timezone","recent"},{"Date format","@date_format","book"},{"Clock format","@clock","recent"}}},
 	{"User",0x17ac32,{{"User name","@ds_name","nds"},{"Color","#color","picture"},{"Birthday","#birth","star"}}},
 	{"Touch Screen",0xd49d00,{}},
@@ -38,6 +38,70 @@ void dsBadge(folio::Paper& p,int id,float x,float y,bool active)
 	for(int j=0;j<16;++j) for(int i=0;i<16;++i)
 		if(glyph[id][j] & (0x8000>>i)) p.rect(x+20+5*i,y+20+5*j,5,5,0xffffff);
 }
+}
+
+bool Settings::dsArt(const std::string& name,float x,float y,float w,float h,float alpha)
+{
+	std::string key="classic-"+name;
+	const auto& icons=rnds::themeFiles.icons;
+	auto file=icons.find(key);
+	if(file==icons.end()) return false;
+	auto it=cache.find(key);
+	if(it==cache.end()) {
+		auto b=rnds::decodeFile(file->second);
+		Cached c;
+		if(!b.empty()) c.tex=be->upload(b,false);
+		it=put(key,c,b);
+	}
+	const Cached& entry=keep(it);
+	if(!entry.tex) return false;
+	be->draw(entry.tex,std::round(X(x)),std::round(X(y)),std::round(X(w)),std::round(X(h)),Color(1,1,1,alpha));
+	return true;
+}
+
+// Hit tests and drawing share the same positions, including the mirrored right branches.
+static std::pair<int,int> dsCell(int id,int i)
+{
+	static const int columns[][3]={{0,1,2},{1,0,2},{2,1,3},{3,2,1}};
+	return {80+120*columns[id%4][i/2], i%2?60:180};
+}
+
+void Settings::dsClassicGroups()
+{
+	const int id=4*dsTab+dsTile;
+	auto& group=dsGroups[id];
+	const std::string key=std::to_string(id);
+	const bool root=dsChild<0;
+	folio::Paper p{*be,s};
+	beginScreen(0);
+	p.grid();
+	if(drawFolioClock) drawFolioClock();
+	if(root && !dsTab) dsArt("help",0,360,640,120);
+	else {
+		std::string info=root?"root-"+std::to_string(dsTile):"help-"+key;
+		if(!root && dsTab) info+="-"+std::to_string(dsChild);
+		dsArt(info,0,320,640,160);
+	}
+	be->endScreen();
+	beginScreen(1);
+	dsArt("grid",0,0,640,480);
+	if(root) dsArt(dsTab?"shoulder-1":"shoulder-0",0,0,640,60);
+	dsArt(root?"foot-0":"foot-1",0,420,640,60);
+	float slide=dsSlide*dsSlide*(3-2*dsSlide);
+	for(int t=0;t<2;++t) for(int i=0;i<4;++i) {
+		float x=80+120*i+std::round((t-slide)*640);
+		if(x<=-120 || x>=640) continue;
+		dsArt("badge-"+std::to_string(i+t*4),x,300,120,120,1-.82f*dsSpread);
+		if(root && t==dsTab && i==dsTile) dsArt("focus",x-2.5f,297.5f,125,125);
+	}
+	if(dsSpread>0) for(int i=0;i<(int)group.rows.size();++i) {
+		auto [cx,cy]=dsCell(id,i);
+		float x=(80+120*dsTile)*(1-dsSpread)+cx*dsSpread;
+		float y=300+(cy-300)*dsSpread;
+		dsArt("child-"+key+"-"+std::to_string(i),x,y,120,120);
+		if(i==dsChild) dsArt("focus",x-2.5f,y-2.5f,125,125);
+	}
+	be->endScreen();
 }
 
 void Settings::dsCenter(const std::string& value,float cx,float cy,float width,float size,uint32_t rgb)
@@ -118,10 +182,23 @@ Settings::Result Settings::dsPressGroups(Key k)
 Settings::Result Settings::dsTouchGroups(float x,float y)
 {
 	if(dsEdit) return dsTouchEditor(x,y);
+	bool classic=rnds::themeFiles.icons.count("classic-grid");
+	if(classic && y<60) {
+		if(dsChild<0 && ((!dsTab && x>=460 && x<620)||(dsTab && x>=20 && x<163))) return dsPressGroups(dsTab?Key::L:Key::R);
+		return NONE;
+	}
 	if(y<60 && ((!dsTab && x>350)||(dsTab && x<290))) return dsPressGroups(dsTab?Key::L:Key::R);
 	if(y>=420 && x>=80 && x<=560 && std::abs(x-320)>=40) return dsPressGroups(x<320?Key::B:Key::A);
 	if(y>=300 && y<420 && x>=80 && x<560) {
 		dsTile=int(x-80)/120; dsChild=-1; return dsPressGroups(Key::A);
+	}
+	if(classic && dsChild>=0) {
+		int id=dsTab*4+dsTile;
+		for(int i=0;i<(int)dsGroups[id].rows.size();++i) {
+			auto [cx,cy]=dsCell(id,i);
+			if(x>=cx && x<cx+120 && y>=cy && y<cy+120) { dsChild=i; return dsPressGroups(Key::A); }
+		}
+		return NONE;
 	}
 	if(dsChild>=0 && x>=64 && x<576 && y>=72 && y<294) {
 		int hit=int(y-72)/74*2+int(x>=320);
@@ -135,6 +212,7 @@ void Settings::dsDrawGroups()
 	if(dsApp==1 || dsApp==2) { dsDrawApp(); return; }
 	if(dsEdit) { dsDrawEditor(); return; }
 	advance(); aGroup=-1;
+	if(rnds::themeFiles.icons.count("classic-grid")) { dsClassicGroups(); return; }
 	const int id=4*dsTab+dsTile;
 	auto& g=dsGroups[id];
 	folio::Paper p{*be,s};
@@ -203,7 +281,7 @@ Settings::Result Settings::dsPressEditor(Key k)
 	}
 	int h=k==Key::LEFT?-1:k==Key::RIGHT?1:0;
 	int v=k==Key::UP?-1:k==Key::DOWN?1:0;
-	if(dsEdit==1) dsColor=(dsColor+h+v*8+16)%16;
+	if(dsEdit==1) dsColor=(dsColor+h+v*4+16)%16;
 	else if(dsEdit==2) {
 		if(h) dsField=1-dsField;
 		int& value=dsField?dsDay:dsMonth;
@@ -222,8 +300,8 @@ Settings::Result Settings::dsTouchEditor(float x,float y)
 	if(dsEdit==3 && dsTarget<7 && std::abs(x-dsTargets[dsTarget][0])<=22 && std::abs(y-dsTargets[dsTarget][1])<=22) {
 		++dsTarget; return MOVED;
 	}
-	if(dsEdit==1 && x>=40 && x<600 && y>=168 && y<308) {
-		dsColor=int(x-40)/70+8*(int(y-168)/70); return MOVED;
+	if(dsEdit==1 && x>=60 && x<380 && y>=80 && y<400) {
+		dsColor=int(x-60)/80+4*(int(y-80)/80); return MOVED;
 	}
 	if(dsEdit==2 && x>=95 && x<545 && y>=120 && y<360) {
 		dsField=x>=320;
@@ -250,8 +328,17 @@ void Settings::dsDrawEditor()
 		dsCenter("B   Back",140,450,140,30); dsCenter("Start   Skip",320,450,190,28); dsCenter("A   OK",500,450,140,30);
 	}
 	if(dsEdit==1) {
-		for(int i=0;i<16;++i) p.panel(40+70*(i%8),168+70*(i/8),68,68,dsPalette[i],i==dsColor);
-		p.panel(220,336,200,56,dsPalette[dsColor]);
+		p.rect(40,80,362.5f,322.5f,0x888888); p.rect(42.5f,82.5f,357.5f,317.5f,0xffffff);
+		for(int i=0;i<16;++i) {
+			int x=80+80*(i%4),y=100+80*(i/4);
+			p.rect(x,y,40,40,dsPalette[i]);
+			if(i==dsColor) for(int j=0;j<60;j+=8) for(int side : {-10,48}) {
+				p.rect(x-10+j,y+side,5,2,0x444444); p.rect(x+side,y-10+j,2,5,0x444444);
+			}
+		}
+		p.rect(440,160,162.5f,202.5f,0x888888); p.rect(442.5f,162.5f,157.5f,197.5f,0xffffff);
+		dsCenter("Choose Color",520,185,150,30);
+		p.rect(480,240,80,80,dsPalette[dsColor]);
 	} else if(dsEdit==2) {
 		for(int i=0;i<2;++i) {
 			float x=95+i*225;

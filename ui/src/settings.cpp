@@ -1606,7 +1606,7 @@ namespace banana
 	void Settings::open()
 	{
 		dsApp = dsTab = dsTile = dsEdit = 0;
-		dsSlide = 0;
+		dsSlide = dsSpread = 0;
 		dsChild = -1;
 		returnTo.clear();
 		// a core downloaded (or deleted) in RetroArch since the rows were made: a system's emulator row comes or goes
@@ -2369,6 +2369,18 @@ namespace banana
 		}
 		if (langPick >= 0)
 		{
+			if (slides[wsel]==SL_LANG && rnds::themeFiles.icons.count("classic-language")) {
+				if (downY<60) return pressSetup(downX<320 ? Key::L : Key::R);
+				if (downY>=420 && downX>=360 && downX<560) return pressSetup(Key::A);
+				for (auto& it : items) if (it.key=="language") {
+					int first=langAt/6*6;
+					for (int i=0;i<6 && first+i<(int)it.names.size();++i) {
+						int x=40+320*(i%2), y=80+120*(i/2);
+						if (downX>=x && downX<x+240 && downY>=y && downY<y+80) { langAt=first+i; return MOVED; }
+					}
+				}
+				return NONE;
+			}
 			// the chips (B Back, A OK), and a row: one tap takes it
 			if (downY >= 418 && downY <= 466) return pressLangPick(downX < 320 ? Key::B : Key::A);
 			const int r = langTop + (int)((downY - LANG_Y) / LANG_PITCH);
@@ -3174,7 +3186,7 @@ namespace banana
 	{
 		if (mOpen && mqMoving) return true;	// a marquee scrolling
 		if (!mOpen || page != LIST) return false;
-		if (inGroups && rnds::themeFiles.folioDS) return !dsApp && !dsEdit && dsSlide != dsTab;
+		if (inGroups && rnds::themeFiles.folioDS) return !dsApp && !dsEdit && (dsSlide != dsTab || dsSpread != (dsChild>=0));
 		if (inGroups) return aCol != gsel % 3 || aRow != gsel / 3;
 		return aPick != sel || aTop != top;
 	}
@@ -3188,7 +3200,8 @@ namespace banana
 		auto ease = [&](float& v, float to) { if (v < -0.5f) v = to; v += (to - v) * k; if (std::fabs(to - v) < 0.01f) v = to; };
 		if (inGroups && rnds::themeFiles.folioDS)
 		{
-			float step = (float)dt / 225;
+			float step = sync ? 1.f : (float)dt / 225;
+			dsSpread = dsChild>=0 ? std::min(1.f,dsSpread+step) : std::max(0.f,dsSpread-step);
 			dsSlide = dsTab ? std::min(1.f, dsSlide + step) : std::max(0.f, dsSlide - step);
 		}
 		else if (inGroups) { ease(aCol, (float)(gsel % 3)); ease(aRow, (float)(gsel / 3)); }
@@ -9016,6 +9029,18 @@ namespace banana
 		wpick = std::max(0, std::min(n - 1, wpick));
 		Item* tz = nullptr; Item* lg = nullptr;
 		for (auto& it : items) { if (it.key == "timezone") tz = &it; if (it.key == "language") lg = &it; }
+		if (lg && slides[wsel] == SL_LANG && rnds::themeFiles.icons.count("classic-language"))
+		{
+			const int count = (int)lg->names.size();
+			if (k==Key::A) return setupAct(SA_NEXT);
+			if (k==Key::L || k==Key::R) {
+				int pages=(count+5)/6, pageNo=(langAt/6+pages+(k==Key::R?1:-1))%pages;
+				langAt=std::min(count-1,pageNo*6+langAt%6);
+				return MOVED;
+			}
+			int step=k==Key::LEFT?-1:k==Key::RIGHT?1:k==Key::UP?-2:k==Key::DOWN?2:0;
+			if (step) { langAt=(langAt+step+count)%count; return MOVED; }
+		}
 		switch (k)
 		{
 		case Key::UP: case Key::DOWN:
@@ -9067,6 +9092,28 @@ namespace banana
 		if (dsEdit) { dsDrawEditor(); return; }
 		SPal p = pal(light);
 		const Slide sl = slides[wsel];
+		if (sl == SL_LANG && rnds::themeFiles.icons.count("classic-language"))
+		{
+			for (auto& it : items) if (it.key == "language")
+			{
+				int count = (int)it.names.size(), first = (langAt / 6) * 6;
+				beginScreen(0);
+				dsArt("language",0,0,640,480);
+				be->endScreen();
+				beginScreen(1);
+				dsArt("grid",0,0,640,480);
+				if (count > 6) dsCenter("L    " + std::to_string(first/6+1) + " / " + std::to_string((count+5)/6) + "    R",320,30,470,33);
+				for (int i=0; i<6 && first+i<count; ++i) {
+					int x=40+320*(i%2), y=80+120*(i/2);
+					dsArt("plate",x,y,240,80);
+					dsCenter(it.names[first+i],x+120,y+40,223,37);
+					if (first+i==langAt) dsArt("language-focus",x-10,y-10,260,100);
+				}
+				dsArt("language-ok",0,420,640,60);
+				be->endScreen();
+				return;
+			}
+		}
 		Item* tz = nullptr;
 		for (auto& it : items) if (it.key == "timezone") tz = &it;
 		const std::string ra = account("ra_user");

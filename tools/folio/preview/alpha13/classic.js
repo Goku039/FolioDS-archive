@@ -42,10 +42,6 @@ function wrap(c,t,x,y,w,lines=2,s=14,col='white',align='left'){
  }while(true);
  rows.slice(0,lines).forEach((l,i)=>text(c,l,x,y+(i-(Math.min(rows.length,lines)-1)/2)*(s-1),w,s,col,align))
 }
-function ref(c,id,x,y,w,h,dx,dy,dw=w,dh=h,top=false){
- const im=photos[typeof id==='number'?'ref'+id+'_0':id],scale=im.height/384;
- c.drawImage(im,(im.width-256*scale)/2+x*scale,(y+(top?0:192))*scale,w*scale,h*scale,dx,dy,dw,dh)
-}
 function grid(c,dense=false){
  set(c);fill(c,0,0,256,192,'#f8f8f8');
  for(let y=0;y<192;y+=2)fill(c,0,y,256,1,'#eee');
@@ -84,15 +80,7 @@ function cursor(x,y,w,h,pad=0){
  bracket(...next.map((v,i)=>prior[i]+(v-prior[i])*t),pad)
 }
 // @controls
-function badge(c,name,x,y,size=48){
- plate(c,x,y,size,size);
- if(name==='GBA Mode')name='Screens';
- if(name==='Settings')return ref(c,0,4,148,40,40,x+4,y+4,size-8,size-8,true);
- if(name==='Folio DS')return art(c,'nds',x+5,y+5,size-10);
- let parent=categories.indexOf(name);
- if(parent>=0)return ref(c,0,36+48*parent,124,40,40,x+4,y+4,size-8,size-8);
- for(let [i,list] of pages.entries())for(let [n,s,t] of list)if(n===name)return ref(c,i+1,s+4,t+4,40,40,x+4,y+4,size-8,size-8);
-}
+// @classic-art
 function help(name,trail=[],copy=desc[name]){
  let y=144-16*trail.length;
  for(let [i,title] of [...trail,name].entries()){
@@ -272,11 +260,11 @@ function typePanel(){
 }
 function editor(){
  grid(D,step>=0||edit==='Language');bars();
- if(step>=0){if(edit==='Language'){set(U);ref(U,5,0,0,256,192,0,0,256,192,true)}else progress()}
+ if(step>=0){if(edit==='Language'){languageIntro()}else progress()}
  else{clock();help(edit,fromHome?[]:group===3?['Settings']:['Settings',categories[group]])}
  if(edit==='Language'){
   langs.forEach((l,i)=>{let x=16+128*(i%2),y=32+48*Math.floor(i/2);plate(D,x,y,96,32);
-   if(i===5)ref(D,5,170,136,43,15,x+26,y+8);else text(D,l,x+48,y+16,90,15);
+   if(i===5)japanese(D,x+26,y+9,'日本語');else text(D,l,x+48,y+16,90,15);
    if(i===focus)cursor(x,y,96,32,3)
   });
   footer(step>=0?'':'Go back','OK')
@@ -329,17 +317,6 @@ function modal(){
  if(choice!==undefined)for(let i of [0,1]){let x=32+i*112;plate(D,x,135,80,26);text(D,i?'Yes':'No',x+40,148);if(i===choice)bracket(x,135,80,26,1)}
  D.restore();
  if(choice!==undefined)footer('Go back','OK')
-}
-function bootFrame(){
- const t=elapsed(),n=Math.min(56,Math.floor(t/50));
- if(t>=1015&&!bootSound){bootSound=true;cue('boot',true)}
- for(let c of [U,D]){
-  set(c);
-  if(firstBoot&&c===D){fill(c,0,0,256,192,'#fcfcfc');continue}
-  ref(c,t>=2850?4:'boot'+n,0,0,256,192,0,0,256,192,c===U)
- }
- if(firstBoot&&t>=2850){beginSetup();return}
- if(!firstBoot&&t>=2850&&((t-2850)%1050)>660)fill(D,0,161,256,31,'#fcfcfc')
 }
 // @cards
 // @library

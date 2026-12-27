@@ -78,7 +78,7 @@ This preview uses the existing Folio settings export based on BananaOS 0.8.1. Th
 
 This browser walkthrough uses temporary data. It only reads files you select in the browser. It never scans either card or accesses accounts or wireless services. The sample game opens its menu. No emulator executes. The interface remains in English. Time zones use the browser’s representative city rules at selection time. Sample labels are included from the first launch. The artwork lookup in Setup is illustrative. Returning to First setup during the device steps resumes the step in this tab. Reset clears the profile. No network or account credentials are needed. Alarm, calibration, GBA screen selection, shutdown, installation and recovery are simulations. The test does not validate battery use, gameplay, real saves or reliability on the RG DS Plus.
 
-The two-screen startup was sampled at 20 frames per second from the supplied Initial Boot Set Up and Quick Menu video, starting at 57.1 seconds. Other screens use canvas rendering, icon details from the footage, and Folio theme assets. Timing, typography and additional pages are approximations. Sound timings in timings.json give the recording index, extraction window origin, source start and end in seconds and target peak level. Sources in order are the 2004 startup clip, Initial Boot Set Up and Quick Menu, Evolution of Nintendo System Settings, and Evolution of Nintendo DS Menus & Interfaces. The samples include recording artifacts. Some actions share a cue.
+The older two-screen startup used 57 frames sampled at 20 frames per second from the supplied Initial Boot Set Up and Quick Menu video, starting at 57.1 seconds. The HD renderer uses separate paths for the lettering, moving display outlines and seal, and draws the warning, prompts and settings icons on 1024 × 768 canvases. Other pages still use some Folio theme images and menu captures. Timing, typography and additional pages are approximations. Sound timings in timings.json give the recording index, extraction window origin, source start and end in seconds and target peak level. Sources in order are the 2004 startup clip, Initial Boot Set Up and Quick Menu, Evolution of Nintendo System Settings, and Evolution of Nintendo DS Menus & Interfaces. The samples include recording artifacts. Some actions share a cue.
 
 The embedded reference assets are for this personal prototype. Review third-party permissions before distribution. The included MIT notice applies to the BananaLinux code.
 
@@ -102,4 +102,21 @@ With Playwright for Python and Chromium installed, run the offline checks.
 
     python tools/folio/preview/alpha13/test.py revised.html
 
-Pass an existing directory as a second argument to save screenshots. The builder can also use a previous sound preview with a sibling ref directory of startup and icon frames. Source video and extracted media are kept out of the repository.
+Pass an existing directory as a second argument to save screenshots.
+
+### Classic HD
+
+To keep the Alpha 1.3.3 menu structure including the inactive GBA slot, use the original offline HTML as input. The script removes the embedded startup frames and reference crops and preserves the existing audio.
+
+    python tools/folio/preview/alpha13/restore.py FolioDS-Alpha-1.3.3.html FolioDS-Classic-HD.html
+
+To build the optional native layers, use a local copy of the BIOS typeface from the theme. The exporter only loads the drawing functions in this repository. It requires Python Playwright and Chromium. Run from the repository root.
+
+    python tools/folio/preview/alpha13/export.py Nintendo-DS-BIOS.ttf layers
+    python tools/folio-theme.py hardware.zip classic.zip --classic-art layers
+    python -m zipfile -e classic.zip themes
+    python tools/folio/test-launcher.py ui/banana-ui /path/to/rootfs themes/folio-blue.json
+
+Keep the shared classic directory next to the theme JSON files. The launcher falls back to the earlier graphics for themes without these layers. The first setup screen uses the translations installed on the card with six choices per page. First-time setup is available again through Device → System. The native launcher retains Game Library, the device clock, real settings actions and the offline boot timeout. The HTML alone does not replace the launcher.
+
+Keep source recordings, extracted media and generated personal themes outside the public repository.

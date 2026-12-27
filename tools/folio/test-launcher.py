@@ -1,5 +1,6 @@
 """Exercise the Folio deck with a local generated theme and disposable state."""
 import argparse
+import json
 import os
 from pathlib import Path
 import re
@@ -32,6 +33,20 @@ def test():
             return result.stdout
         def picture(name, screen="bot"):
             return (t / f"view-{name}-{screen}.png").read_bytes()
+        if "classic-grid" in json.loads(args.theme.read_text()).get("icons", {}):
+            run("splash start 0; splash logo 2200; splash prompt 2850; "
+                "wait 500; shot loaded; press start; shot ds; press a; shot options; "
+                "press b; touch 1 139 352; shot tapped; press b; press r; shot folio; "
+                "press l; shot backds; press b; setup; shot languages; press right; shot moved; "
+                "press left; shot returned; press start; press start; press down; shot color; "
+                "touch 1 100 200; shot selected")
+            assert picture("start","top") != picture("logo","top") == picture("prompt","top")
+            assert len({picture(n) for n in ("start","logo","prompt")}) == 3
+            assert picture("ds") == picture("backds") != picture("folio")
+            assert picture("options") == picture("tapped") != picture("ds")
+            assert picture("languages") == picture("returned") != picture("moved")
+            assert picture("color") == picture("selected")
+            print("PASS classic startup, DS tabs, submenu taps, language and palette")
         output = run("setup; setupstate; press start; setupstate; press start; setupstate; "
                      "press right; press a; setupstate; press up; press right; press up; press a; "
                      "setupstate; press start; setupstate; press start; setupstate; press start; "

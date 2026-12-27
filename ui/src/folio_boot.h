@@ -11,6 +11,7 @@ namespace banana::folio
 	{
 		SoftBackend& be;
 		float scale;
+		rnds::TexPtr word, ds, seal, warning, prompt, outline;
 		rnds::TexPtr logo, upper, lower, glow, accent;
 		std::shared_ptr<rnds::Font> font;
 
@@ -43,6 +44,13 @@ namespace banana::folio
 				auto i = theme.icons.find(name);
 				return i == theme.icons.end() ? nullptr : image(i->second);
 			};
+			word = layer("classic-word");
+			ds = layer("classic-ds");
+			seal = layer("classic-seal");
+			outline = layer("classic-outline");
+			warning = layer("classic-warning");
+			prompt = layer("classic-prompt");
+			if (classic()) return;
 			logo = image(theme.logo);
 			upper = layer("boot-upper-screen");
 			lower = layer("boot-lower-screen");
@@ -52,7 +60,9 @@ namespace banana::folio
 			if (!font) font = rnds::Font::load(assets + "/fonts/PixelifySans-Medium.ttf");
 		}
 
-		void draw(double ms)
+		bool classic() const { return word && ds && seal && outline && warning && prompt; }
+
+		void draw(double ms, bool first = false)
 		{
 			auto fade = [ms](double start, double duration)
 			{
@@ -66,6 +76,41 @@ namespace banana::folio
 			float ink = fade(60, 320), flash = fade(350, 120) * (1 - fade(550, 340));
 			be.beginScreen(0);
 			white();
+			if (classic())
+			{
+				// The two displays converge before the echo rings expand outwards.
+				const float unit = 2.5f * scale;
+				auto ring = [&](float x, float y, float w, float h, uint32_t color, float a)
+				{
+					if (a > 0) be.draw(outline, (x-w/2)*unit, (y-h/2)*unit, w*unit, h*unit, rnds::Color::hex(color, a));
+				};
+				picture(word, 60, 157.5f, 300, 42.5f, fade(470,145));
+				picture(ds, 410, 155, 180, 85, fade(520,270));
+				picture(seal, 162.5f, 332.5f, 315, 85, fade(520,270));
+				for (int dir : {-1, 1})
+				{
+					ring(153.5f, 79.5f+dir*(8+42*(1-fade(520,225))), 18, 15,
+						dir==1 ? 0x999999 : 0x111111, fade(490,320));
+					for (int j=0; j<3; ++j)
+					{
+						float u = fade(735+j*85,1180);
+						if (u<=0 || u>=1) continue;
+						float travel = 1-(1-u)*(1-u)*(1-u);
+						float w = 18+22*std::sin(std::min(1.f,u*3.5f)*3.141593f);
+						ring(153.5f+dir*(j-1)*45*travel,79.5f+dir*(8+55*travel),w,w*.82f,
+							0x666666,.64f*std::pow(1-u,1.75f));
+					}
+				}
+				be.endScreen();
+				be.beginScreen(1);
+				white();
+				if (!first) {
+					picture(warning,0,0,640,410,fade(445,140));
+					if (ms>=2310) picture(prompt,0,410,640,70,1);
+				}
+				be.endScreen();
+				return;
+			}
 			if (logo)
 			{
 				picture(logo, 120, 212.25, 400, 55.5, ink);
