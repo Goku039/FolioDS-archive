@@ -1,3 +1,4 @@
+#include "folio_alarm.h"
 #include "board.h"
 #include "settings_storage.h"
 #include <ctime>
@@ -4284,7 +4285,7 @@ namespace banana
 		case Key::SELECT:
 			// Files' names and its servers' fields: back with nothing changed (B takes a character off, and Rename starts with
 			// the whole name)
-			if (entry != ENTRY_FOLDER && entry != ENTRY_RENAME && entry != ENTRY_SERVER) return NONE;
+			if (entry != ENTRY_FOLDER && entry != ENTRY_RENAME && entry != ENTRY_SERVER && entry != ENTRY_DS_MESSAGE) return NONE;
 			pw.clear();
 			page = entryBack;
 			message.clear();
@@ -4747,7 +4748,7 @@ namespace banana
 			beginScreen(0);
 			dsBackground(false);
 			folio::Paper paper{*be,s};
-			dsArt(entry==ENTRY_WIFI?"child-6-0":entry==ENTRY_DS_NAME?"child-2-0":"child-6-2",260,28,120,120);
+			dsArt(entry==ENTRY_WIFI?"child-6-0":entry==ENTRY_DS_MESSAGE?"child-2-3":entry==ENTRY_DS_NAME?"child-2-0":"child-6-2",260,28,120,120);
 			dsCenter(entryTitle,320,185,580,38);
 			{ AsNamed raw(*this); dsCenter(entrySub,320,238,585,32,0x375778); }
 			paper.rect(0,288,640,192,0x272727);
@@ -4915,7 +4916,7 @@ namespace banana
 		std::vector<Chip> cs = { { Key::B, "B", pw.empty() ? "Back" : "Delete" }, { Key::X, "X", "Shift" } };
 		// Files' names: SELECT leaves it as it was, in Y Space's place (five chips don't fit the 640 px row; Y still types
 		// a space, as the Space key and the help say)
-		if (entry == ENTRY_FOLDER || entry == ENTRY_RENAME) cs.push_back({ Key::SELECT, "SELECT", "Cancel" });
+		if (entry == ENTRY_FOLDER || entry == ENTRY_RENAME || entry == ENTRY_DS_MESSAGE) cs.push_back({ Key::SELECT, "SELECT", "Cancel" });
 		// a server's address: L's keys that type a piece of an address, named where the buttons are, since only the help
 		// said where they were, in Y Space's place (an address has no spaces)
 		else if (entry == ENTRY_HS_URL) cs.push_back({ Key::L, "L", layer == 2 ? "abc" : ".com, https://" });
@@ -8519,7 +8520,7 @@ namespace banana
 		entryHelp.clear();
 		// (a name on the card: 255 characters on exFAT and FAT32, up to 3 bytes each; files::nameProblem says what it takes)
 		// (a server's address, a start folder, a password: up to 255)
-		entryMax = e == ENTRY_DS_NAME ? 10 : e == ENTRY_FOLDER || e == ENTRY_RENAME ? 765 : e == ENTRY_SERVER || e == ENTRY_HS_URL ? 255 : e == ENTRY_HS_PORT ? 5 : 63;
+		entryMax = e == ENTRY_DS_MESSAGE ? 26 : e == ENTRY_DS_NAME ? 10 : e == ENTRY_FOLDER || e == ENTRY_RENAME ? 765 : e == ENTRY_SERVER || e == ENTRY_HS_URL ? 255 : e == ENTRY_HS_PORT ? 5 : 63;
 		pw = start;
 		layer = 0; krow = 1; kcol = 0;
 		message.clear();
@@ -8766,6 +8767,21 @@ namespace banana
 			message = "Pairing with " + hsName + "...";
 			std::ofstream(runDir + "/sync.status") << "pairing\n";
 			hsRun("pair " + q(hsUrl) + " " + q(code));
+			return MOVED;
+		}
+		case ENTRY_DS_MESSAGE:
+		{
+			// Delimit the text so the config reader preserves spaces and paired quotes.
+			const auto path=data+"/folio-profile.conf";
+			const auto value="|"+pw+"|";
+			setConfValue(path,"message",value);
+			if(getConfValue(path,"message","")!=value) {
+				message="Could not save the message. Check TF1.";
+				return MOVED;
+			}
+			pw.clear();
+			page=entryBack;
+			message.clear();
 			return MOVED;
 		}
 		case ENTRY_DS_NAME:

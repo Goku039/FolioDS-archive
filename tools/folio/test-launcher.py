@@ -92,6 +92,29 @@ def test():
         assert picture("exit") == picture("back") and picture("update") != picture("back")
         print("PASS Settings return, stylus strokes, local post, updater entry and exit")
         if classic:
+            clock = "wait 800; press start; press right; press a; press a; "
+            run(clock + "press up; press b")
+            conf = t / "data/settings.conf"
+            assert not conf.exists() or "folio_alarm" not in conf.read_text()
+            run(clock + "press up; press right; press up; touch 1 63 218; press a")
+            assert "folio_alarm = 1@08:01" in conf.read_text().splitlines()
+            run(clock + "press down; press b")
+            assert "folio_alarm = 1@08:01" in conf.read_text().splitlines()
+            run(clock + "press left; press up; press a")
+            assert "folio_alarm = 0@08:01" in conf.read_text().splitlines()
+            msg = "wait 800; press start; touch 1 378 348; touch 1 507 233; "
+            profile = t / "data/folio-profile.conf"
+            run(msg + "press x; press a; press select")
+            assert not profile.exists()
+            run(msg + "press x; press a; press x; press right; press a; press start")
+            assert profile.read_text().strip() == "message = |Qw|"
+            run(msg + "press b; press select")
+            assert profile.read_text().strip() == "message = |Qw|"
+            run(msg + "press a; "*30 + "press start")
+            assert profile.read_text().strip() == "message = |Qw" + "q"*24 + "|"
+            run(msg + "press b; "*26 + "press start")
+            assert profile.read_text().strip() == "message = ||"
+            print("PASS alarm touch and buttons, message cancel, reload, limit and clear")
             # Use two disposable cards and a deterministic scan. Never connect to a real AP.
             (t / "card2/roms").mkdir(parents=True)
             wifi = t / "wifi"

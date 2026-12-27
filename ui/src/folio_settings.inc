@@ -6,7 +6,7 @@ struct DsGroup { const char* label; uint32_t tint; std::vector<DsEntry> rows; };
 const DsGroup dsGroups[] = {
 	{"Options",0xc51967,{{"Language","@language","book"},{"Quick resume","@quick_resume","cart"},{"Screens","Screens","picture"}}},
 	{"Clock",0x1754d4,{{"Time zone","@timezone","recent"},{"Date format","@date_format","book"},{"Clock format","@clock","recent"}}},
-	{"User",0x17ac32,{{"User name","@ds_name","nds"},{"Color","#color","picture"},{"Birthday","#birth","star"}}},
+	{"User",0x17ac32,{{"User name","@ds_name","nds"},{"Color","#color","picture"},{"Birthday","#birth","star"},{"Message","#message","book"}}},
 	{"Touch Screen",0xd49d00,{}},
 	{"Games",0x6b47af,{{"Nintendo DS","Nintendo DS","nds"},{"SuperDrastic","SuperDrastic","cart"},{"BananaDS","BananaDS","nds"},{"DS buttons","DS buttons","gamepad"},{"Other systems","Other systems","gba"}}},
 	{"Display & audio",0x008796,{{"Screens","Screens","picture"},{"Sound","Sound","music"},{"Look & sound","Look & sound","gear"},{"Scrape artworks","Scrape artworks","picture"}}},
@@ -62,6 +62,8 @@ bool Settings::dsArt(const std::string& name,float x,float y,float w,float h,flo
 // Hit tests and drawing share the same positions, including the mirrored right branches.
 static std::pair<int,int> dsCell(int id,int i)
 {
+	if(id==1 && i==2) return {320,180}; // Time, to the right of Alarm
+	if(id==2 && i==3) return {440,180}; // Message
 	static const int columns[][3]={{0,1,2},{1,0,2},{2,1,3},{3,2,1}};
 	return {80+120*columns[id%4][i/2], i%2?60:180};
 }
@@ -165,7 +167,20 @@ Settings::Result Settings::dsPressGroups(Key k)
 		else dsChild=0;
 		return MOVED;
 	}
+	// The classic Clock art depicts Alarm, Date and Time. The format and
+	// time zone rows remain available under Folio settings.
+	if(dsClassic() && !dsTab && dsTile==1) {
+		dsLoad(dsChild==0?6:dsChild==1?4:5);
+		return MOVED;
+	}
 	std::string to=g.rows[dsChild].dest;
+	if(to=="#message") {
+		std::string saved=getConfValue(data+"/folio-profile.conf","message","");
+		if(saved.size()<2 || saved.size()>28 || saved.front()!='|' || saved.back()!='|') saved="||";
+		startEntry(ENTRY_DS_MESSAGE,"Personal message","26 characters at most",LIST,saved.substr(1,saved.size()-2));
+		entryHelp="START saves. SELECT cancels. Save an empty message to clear it.";
+		return MOVED;
+	}
 	if(to[0]=='#') { dsLoad(to=="#color"?1:2); return MOVED; }
 	if(to[0]=='@') {
 		for(int j=0;j<(int)items.size();++j) if(items[j].key==to.substr(1)) {
@@ -272,6 +287,14 @@ void Settings::dsLoad(int mode)
 {
 	dsEdit=mode; dsField=dsTarget=0;
 	if(!mode && page!=SETUP) return;
+	if(mode==6) {
+		auto alarm=folio::Alarm::parse(getConfValue(data+"/settings.conf","folio_alarm",""));
+		dsDigits[0]=alarm.hour;
+		dsDigits[1]=alarm.minute;
+		dsDigits[2]=alarm.enabled;
+		dsClockError=false;
+		return;
+	}
 	if(mode==4 || mode==5) {
 		time_t epoch=time(nullptr);
 		struct tm local{};
@@ -299,6 +322,14 @@ Settings::Result Settings::dsPressEditor(Key k)
 	}
 	if(k==Key::A) {
 		if(dsEdit==3 && dsTarget<7) return NONE;
+		if(dsEdit==6) {
+			const auto value=folio::Alarm{dsDigits[0],dsDigits[1],dsDigits[2]!=0}.encode();
+			const auto path=data+"/settings.conf";
+			setConfValue(path,"folio_alarm",value);
+			if(getConfValue(path,"folio_alarm","")!=value) { dsClockError=true; return MOVED; }
+			dsEdit=0;
+			return CHANGED;
+		}
 		if(dsEdit>=4 && !std::equal(dsDigits,dsDigits+3,dsOriginal)) {
 			// Preserve the unedited component. A headless walkthrough never sets its host clock.
 			time_t epoch=time(nullptr);
@@ -324,10 +355,14 @@ Settings::Result Settings::dsPressEditor(Key k)
 	int h=k==Key::LEFT?-1:k==Key::RIGHT?1:0;
 	int v=k==Key::UP?-1:k==Key::DOWN?1:0;
 	if(dsEdit>=4) {
-		int count=dsEdit==4?3:2;
+		int count=dsEdit==4 || dsEdit==6 ? 3 : 2;
 		dsField=(dsField+count+h)%count;
-		int low=dsEdit==5?0:dsField==2?2000:1;
-		int n=dsEdit==5?(dsField?60:24):dsField==2?100:dsField==0?12:dsDays();
+		if(dsEdit==6 && dsField==2) {
+			if(v) dsDigits[2]^=1;
+			return h||v?MOVED:NONE;
+		}
+		int low=dsEdit>=5?0:dsField==2?2000:1;
+		int n=dsEdit>=5?(dsField?60:24):dsField==2?100:dsField==0?12:dsDays();
 		int& value=dsDigits[dsField];
 		value=low+(value-low+n-v)%n;
 		if(dsEdit==4) dsDigits[1]=std::min(dsDays(),dsDigits[1]);
@@ -355,6 +390,10 @@ Settings::Result Settings::dsTouchEditor(float x,float y)
 		dsColor=int(x-60)/80+4*(int(y-80)/80); return MOVED;
 	}
 	if(dsEdit>=4) {
+		if(dsEdit==6 && x>=15 && x<135 && y>=185 && y<255) {
+			dsField=2;
+			return dsPressEditor(Key::UP);
+		}
 		if(y<80 || y>=360) return NONE;
 		for(int i=0;i<(dsEdit==4?3:2);++i) {
 			int left=dsEdit==4?40+i*160:160+i*200;
@@ -378,14 +417,16 @@ Settings::Result Settings::dsTouchEditor(float x,float y)
 void Settings::dsDrawEditor()
 {
 	folio::Paper p{*be,s};
-	const char* title=dsEdit==1?"Favorite color":dsEdit==2?"Birthday":dsEdit==4?"Date":dsEdit==5?"Time":"Touch Screen";
+	const char* title=dsEdit==1?"Favorite color":dsEdit==2?"Birthday":dsEdit==4?"Date":dsEdit==5?"Time":dsEdit==6?"Alarm":"Touch Screen";
 	if(dsClassic()) {
 		std::string tip=dsEdit==1?"Select your favorite color.":dsEdit==2?"Enter your birthday.":"Tap the center of each square.";
 		if(dsEdit>=4) tip=dsClockError?"Could not set the clock. START skips.":dsEdit==4?"Set the date. START keeps the current date.":"Use the 24-hour clock. START skips.";
+		if(dsEdit==6) tip=dsClockError?"Could not save. Check TF1.":"Daily while the menu is awake. Tap On or Off to switch.";
+		if(page!=SETUP && (dsEdit==4 || dsEdit==5)) tip=dsClockError?"Could not set the clock. B cancels.":dsEdit==4?"Enter today's date.":"Enter the current time in 24-hour format.";
 		if(page==SETUP) dsSetupTop(title,"",tip);
 		else {
 			beginScreen(0); dsBackground(false); if(drawFolioClock) drawFolioClock();
-			dsHeader(dsEdit==3?"Settings":"Settings   /   User",title,tip,false);
+			dsHeader(dsEdit==3?"Settings":dsEdit>=4?"Settings   /   Clock":"Settings   /   User",title,tip,false);
 			be->endScreen();
 		}
 		beginScreen(1); dsBackground();
@@ -420,7 +461,11 @@ void Settings::dsDrawEditor()
 		dsCenter("Choose Color",520,185,150,30);
 		p.rect(480,240,80,80,dsPalette[dsColor]);
 	} else if((dsEdit==2 || dsEdit>=4) && dsClassic()) {
-		if(dsEdit==5) {
+		if(dsEdit==6) {
+			dsPanel(15,185,120,70,dsField==2);
+			dsCenter(dsDigits[2]?"On":"Off",75,220,104,35);
+		}
+		if(dsEdit>=5) {
 			p.rect(280,160,80,120,0x777777);
 			for(int y:{180,240}) p.rect(308,y,24,23,0xffffff);
 		}
@@ -434,7 +479,7 @@ void Settings::dsDrawEditor()
 			}
 			p.rect(x,160,w,120,i==dsField?rnds::accent.base:0x777777);
 			dsNumber(v,i==2?4:2,x+w/2,182,15);
-			dsCenter(dsEdit==5?(i?"Minute":"Hour"):i==2?"Year":i?"Day":"Month",x+w/2,383,w,32);
+			dsCenter(dsEdit>=5?(i?"Minute":"Hour"):i==2?"Year":i?"Day":"Month",x+w/2,383,w,32);
 		}
 	} else if(dsEdit==2) {
 		for(int i=0;i<2;++i) {

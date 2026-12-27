@@ -26,7 +26,7 @@ function emit(){
  for(const [i,name] of categories.entries()){
   bake('badge-'+i,48,48,c=>badge(c,name,0,0));
   if(i===3)continue;
-  bake('help-'+i,256,64,()=>help(name,['Settings'],['Change other settings.','Change time zone and date or clock format.','Enter user information.'][i]),0,128);
+  bake('help-'+i,256,64,()=>help(name,['Settings'],['Change other settings.','Change date, time, and alarm settings.','Enter user information.'][i]),0,128);
   for(const [j,[label]] of pages[i].entries())
    bake('child-'+i+'-'+j,48,48,c=>badge(c,label,0,0))
  }

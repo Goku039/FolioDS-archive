@@ -1,0 +1,158 @@
+"""Build an RG DS Plus test image from the pinned private Alpha 1.2.1 base.
+
+Arguments: directory containing alpha.img, staging directory, output directory,
+private signing key. Stage bin/{banana-ui,folio-manager,folio-unpack,
+libsuperdrastic.so} and the generated themes directory. See docs/FOLIO-NATIVE.md.
+"""
+import gzip
+import json
+import shutil
+import struct
+import subprocess as sp
+import sys
+import tempfile
+import time
+from pathlib import Path
+from package import pack, digest
+
+if not __debug__:
+    raise RuntimeError("Image checks require assertions")
+repo = Path(__file__).resolve().parents[2]
+base, work, dst, key = (Path(x).resolve() for x in sys.argv[1:])
+old = base/'alpha.img'
+assert digest(old).hexdigest() == '24ea5867de74174db2e09f5f255486393483ae0348e6a6f9ac07746ebb9f6bcd'
+start, stop = 163840*512, 688128*512
+with old.open('rb') as f:
+    f.seek(1024+128+32)
+    assert struct.unpack('<QQ',f.read(16)) == (163840,688127)
+version = (repo/'VERSION').read_text().strip()
+stage = 'Alpha 1.5 Test 1'
+stem = 'FolioDS-Alpha1.5-Test1-RG-DS-Plus'
+dst.mkdir(exist_ok=True)
+payload = work/'payload'
+meta = work/'meta'
+for d in (payload, meta, work/'boot/a', work/'boot/extlinux'):
+    d.mkdir(exist_ok=True,parents=True)
+# Read the exact boot assets on the inherited FAT partition for the signed update.
+for filename in ('extlinux/extlinux.conf','a/Image','a/boot-confirm','a/rk3568-anbernic-rg-ds-plus.dtb'):
+    target = work/'boot'/filename
+    sp.run(['mcopy','-o','-i',str(old)+'@@16777216','::/'+filename,target],check=True)
+    if filename.startswith('a/'):
+        shutil.copyfile(target,payload/target.name)
+assert (work/'boot/extlinux/extlinux.conf').read_text().startswith('DEFAULT a\n')
+(payload/'VERSION').write_text(version+'\n')
+(payload/'board').write_text('rgds-plus\n')
+(meta/'version').write_text(version+'\n')
+(meta/'stage').write_text(stage+'\n')
+(meta/'build').write_text('Folio DS '+stage+' (RG DS Plus)\n')
+src = repo/'system/rootfs'
+shutil.copyfile(src/'etc/banana/folio.pub',meta/'folio.pub')
+
+def original(path):
+    return sp.check_output(['unsquashfs','-o',str(start),'-cat',old,path])
+
+assert original('etc/banana/folio.pub') == (meta/'folio.pub').read_bytes()
+mods = {'etc/banana/'+p:(meta/p).read_bytes() for p in ('version','build','stage','folio.pub')}
+mods['usr/lib/os-release'] = original('usr/lib/os-release').replace(b'0.9.0-folio.4',version.encode()).replace(b'Alpha 1.2.1',stage.encode())
+assert stage.encode() in mods['usr/lib/os-release']
+config = original('etc/banana/settings.conf')
+assert b'theme = user:folio-blue' in config and b'nds_companion = off' in config
+mods['etc/banana/settings.conf'] = config.replace(b'nds_companion = off',b'nds_companion = all')
+helpers = 'boot-guard firstboot folio-save nds-saves run-bananads run-drastic sd2 update'.split()
+for name in ['etc/init.d/rcS','usr/bin/banana-ui-session','usr/share/banana/companions/nds/FORC-1.tsv',
+             *['usr/libexec/banana/'+h for h in helpers]]:
+    mods[name] = (src/name).read_bytes()
+for name in ('usr/libexec/banana/folio-unpack','usr/libexec/banana/folio-manager',
+             'usr/lib/superdrastic/libsuperdrastic.so','usr/bin/banana-ui'):
+    data = (work/'bin'/Path(name).name).read_bytes()
+    assert data[:5] == b'\x7fELF\x02' and data[18:20] == b'\xb7\x00', name
+    mods[name] = data
+themes = work/'themes'
+assert (themes/'folio-blue.json').is_file()
+for theme in themes.glob('folio-*.json'):
+    icons = json.loads(theme.read_bytes())['icons']
+    for symbol in ('classic-grid','classic-child-1-0','classic-child-2-3','classic-home'):
+        assert (themes/icons[symbol]).is_file()
+for path in sorted(themes.rglob('*')):
+    if path.is_file():
+        assert not path.is_symlink() and path.suffix.lower() in ('.png','.wav','.json','.ttf'),path
+        mods['usr/share/banana/themes/'+str(path.relative_to(themes))] = path.read_bytes()
+print('Staging',len(mods),'files',flush=True)
+root = payload/'rootfs.squashfs'
+stamp = int(time.time())
+with tempfile.TemporaryDirectory(dir=work) as temp:
+    scratch = Path(temp)
+    source = scratch/'base.pf'
+    pf = scratch/'overlay.pf'
+    sp.run(['unsquashfs','-no-progress','-o',str(start),'-pf',source,old],check=True)
+    with source.open('rb') as f,pf.open('wb') as out:
+        modes = {}
+        for line in f:
+            if line==b'# START OF DATA - DO NOT MODIFY\n':
+                assert f.readline()==b'#\n'
+                break
+            if line.startswith(b'#'):
+                continue
+            parts=line.split(b' ')
+            name=parts[0].decode()
+            modes[name]=parts[3].decode()
+            if name not in mods:
+                out.write(line)
+        else:
+            raise ValueError('Missing pseudo-file data')
+        dirs={str(p) for n in mods for p in Path(n).parents if str(p)!='.' and str(p) not in modes}
+        for name in sorted(dirs):
+            out.write(f'{name} D {stamp} 755 0 0\n'.encode())
+        offset=source.stat().st_size-f.tell()
+        for name,data in mods.items():
+            assert not any(c.isspace() for c in name)
+            mode=modes.get(name,'644')
+            if name.startswith(('usr/bin/','usr/libexec/','etc/init.d/')):
+                assert mode=='755',name
+            out.write(f'{name} R {stamp} {mode} 0 0 {len(data)} {offset} 0\n'.encode())
+            offset+=len(data)
+        out.write(b'# START OF DATA - DO NOT MODIFY\n#\n')
+        shutil.copyfileobj(f,out,1024**2)
+        for data in mods.values():
+            out.write(data)
+    source.unlink()
+    empty = scratch/'empty'
+    empty.mkdir()
+    sp.run(['mksquashfs',empty,root,'-pf',pf,'-comp','zstd','-Xcompression-level','12',
+            '-root-mode','755','-root-uid','0','-root-gid','0','-processors','3',
+            '-noappend','-no-progress','-no-xattrs'],check=True)
+    assert root.stat().st_size < stop-start
+    check = scratch/'check'
+    sp.run(['unsquashfs','-no-progress','-d',check,root,*mods.keys()],check=True)
+    for n,data in mods.items():
+        assert (check/n).read_bytes()==data,n
+print('Verified all replacements and root size',root.stat().st_size,flush=True)
+img = dst/(stem+'.img.gz')
+with tempfile.TemporaryDirectory(dir=work) as temp:
+    card = Path(temp)/'card.img'
+    shutil.copyfile(old,card)
+    with card.open('r+b') as f,root.open('rb') as fs:
+        f.seek(start)
+        shutil.copyfileobj(fs,f)
+        f.write(bytes(stop-f.tell()))
+    with img.open('xb') as out:
+        sp.run(['gzip','-n','-3','-c',card],stdout=out,check=True)
+    with gzip.open(img,'rb') as g,old.open('rb') as basefile,root.open('rb') as fs:
+        for source,n in [(basefile,start),(fs,root.stat().st_size),(None,stop-start-root.stat().st_size),
+                         (basefile,old.stat().st_size-stop)]:
+            if source is basefile:
+                source.seek(g.tell())
+            while n:
+                size=min(n,1024**2)
+                expected=source.read(size) if source else bytes(size)
+                assert len(expected)==size and g.read(size)==expected
+                n-=size
+        assert not g.read(1)
+checksum=digest(img).hexdigest()
+(dst/(img.name+'.sha256')).write_text(checksum+'  '+img.name+'\n')
+checker=Path(__file__).with_name('preflight.html').read_text().replace('Alpha 1.2.1',stage)
+checker=checker.replace('219949779',str(img.stat().st_size)).replace('be73d9ae18b2d51a7dc748b994d7777868f43bf112b246a6640e48150238a5fd',checksum)
+assert checksum in checker and str(img.stat().st_size) in checker
+(dst/'Check-Folio.html').write_text(checker)
+print('Verified compressed image',checksum,flush=True)
+print(pack(payload,key,dst))

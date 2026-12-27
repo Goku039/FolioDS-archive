@@ -1,8 +1,8 @@
 # Folio DS native launcher progress
 
-RG DS Plus • Development branch • Not ready to flash
+RG DS Plus • Alpha 1.5 Test 1 • 0.9.0-folio.6 • Physical verification pending
 
-This checklist tracks the native launcher against the interactive design. The private Alpha 1.4 Test 1 image predates this work. The new launcher was cross-compiled and exercised under QEMU. No full OS image with these changes has completed boot testing.
+The private image booted on a disposable full-system QEMU card with two 1024 × 768 displays. The test completed offline setup, shut down, rebooted with a sample TF2 and found its game. The sample TF2 had identical bytes after shutdown. QEMU supplied virtual hardware and loaded the packaged kernel directly. The physical board bootloader, device tree, audio and suspend path still need testing.
 
 **Native** means the screen runs in the launcher. **Partial** means part of the design remains. **Preview** marks missing editors. **Hardware** marks checks that require a real handheld or a complete image. All screens still need handheld testing.
 
@@ -24,11 +24,11 @@ This checklist tracks the native launcher against the interactive design. The pr
 | Recovery | Native | Device → Recovery includes storage status, Save Manager, theme recovery, reset, previous version, diagnostics and power actions. Press R for page two. | Check installed manager output, rollback to a known good slot and both power options on spare media. |
 | Wi-Fi & services | Hardware | Setup and settings use the inherited network, account and artwork controls. Offline setup passed. The test data contains no personal credentials. | Verify Wi-Fi reconnect after sleep, Bluetooth pairing, artwork fetching and achievement sign-in on the actual handheld. |
 | Save Manager | Native | Device opens Save Manager and Recovery. File-based tests covered backup rotation, corrupt and blank saves, low space, interrupted restore, conflict preservation and protected copies. | Verify backup and restore with disposable game data on a spare TF1. Keep a verified copy elsewhere. Emulator save states stay separate. |
-| TF2 & boot recovery | Hardware | The inherited protections and rollback paths remain in the fork. File tests covered missing storage, failed starts, recovery and TF2 isolation. Previous virtual boots belong to Test 1. | Rebuild the complete image, boot twice, compare a disposable TF2 before and after, then test failed-boot rollback. Keep both original cards out. |
+| TF2 & boot recovery | Hardware | The full-size signed update passed simulated slot selection, confirmation and rollback. TF2 starts read-only and stayed unchanged during a virtual boot. | Check removal, sleep and game saves with a disposable second card. |
 | In-game menu | Hardware | The fork retains the Anbernic menu button, save and load slot selection, quick settings and emulator options. The illustration shows the interactive mockup. | Check all eight slots, failed loads, undo and emulator options with disposable saves. Verify rapid lid close and wake under load. |
 | Game companion | Partial | The lower-screen corner opens the companion. Native tests cover counters, guides, sketch and closing the overlay. The Pokémon pages shown use synthetic data. Rich information requires a profile for each game and revision. | Test live data, display speed and audio on both emulators. Pokémon Black and the experimental game profiles still need real-device validation. |
-| Clock, alarm & message | Preview | The classic setup can set the date and time. Check the alarm and message editors separately against the preview. | Finish these editors and test clock synchronization, alarm behavior and profile persistence. The current build does not set a hardware alarm. |
-| Full image & gameplay | Hardware | The ARM64 launcher runs under emulation. The older Alpha 1.4 Test 1 image does not contain this new UI. No replacement image or release was published. | Finish the pending UI, integrate the launcher, themes and emulator libraries, run full-image boot and upgrade tests, then use a spare TF1 for gameplay, heat, audio, sleep and save-state testing. |
+| Clock, alarm & message | Native | Clock opens Alarm, Date and Time. The daily alarm uses the existing launcher minute check. User → Message stores up to 26 characters in the local profile. Start saves and Select cancels. | Check notification volume and time zone on hardware. The reminder cannot wake the device or interrupt a game. Messages stay on TF1. |
+| Full image & gameplay | Hardware | Cold boot, repeat boot and clean shutdown passed in QEMU. | Use spare media to test real boot, touch, Wi-Fi, lid events, performance and all save slots in both emulators. |
 
 ## Local checks
 
@@ -46,10 +46,22 @@ python3 tools/folio/test-saves.py
 python3 tools/folio/test-manager.py
 ```
 
-The update harness used a reduced, disposable signed package and file-backed slots. The full-size fixture stopped at the free-space check. A full release upgrade remains unverified.
+The alarm test checks every combination of time and switch state, malformed values, duplicate notifications and the next day.
 
-## Preparing a test image
+```sh
+c++ -std=c++17 -Iui/src ui/tests/folio-alarm.cpp -o "$OUT/test-alarm"
+"$OUT/test-alarm"
+```
 
-The legacy image script reads the launcher from the base directory. Before signing, check the ARM64 launcher against the current build and include the generated theme JSON files, hardware sprites and shared classic directory under `/usr/share/banana/themes`. Verify the installed theme on first boot and with an existing data partition. Existing user themes must survive an upgrade.
+## Building a private image
 
-Stage the RG DS Plus device tree, emulator bridge, recovery utilities and a new version. Check the completed root filesystem, package signature, image checksum, update and rollback on full-size disposable slots. Boot a spare TF1 with TF2 removed first. Keep a verified backup before testing a second card. Exercise sleep, wake, state slots and restore on a disposable save before using an existing library.
+Use the pinned private Alpha 1.2.1 directory with its original `alpha.img`. Supply a clean staging directory containing the generated `themes` folder and ARM64 binaries under `bin` named `banana-ui`, `libsuperdrastic.so`, `folio-manager` and `folio-unpack`. Keep signing material outside the repository. The builder requires Python cryptography, mtools, gzip and SquashFS tools with zstd and pseudo-file support. Use an empty output directory.
+
+```sh
+python3 tools/folio/classic-image.py "$BASE" "$STAGE" "$DIST" "$KEY"
+python3 tools/folio/test-update.py "$STAGE" "$DIST"/banana-rgds-plus-*.update.tar
+```
+
+The image builder checks the base digest, extracts the board boot files, installs the new launcher and themes, and compares all replaced files after compression. It verifies the decompressed download against the expected root and unchanged regions. The separate update TAR is signed. Test 1 passed full-size package verification, a loopback download and file-backed tests of rejection, installation, confirmation and rollback. No public OTA release was made.
+
+For first hardware testing use a spare TF1 and leave TF2 out. Windows format prompts must be declined. Retain both original cards and a verified backup. Complete setup, shut down, restart and use a disposable game before considering a migration. An updated existing data partition may retain older user themes, so this build targets a clean TF1.

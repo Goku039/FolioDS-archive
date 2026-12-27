@@ -20,6 +20,7 @@
 #include "away.h"
 #include "soft.h"
 #include "folio_boot.h"
+#include "folio_alarm.h"
 #include "splash.h"
 #include "arrival.h"
 #include "lang.h"
@@ -3140,6 +3141,7 @@ int main(int argc, char** argv)
 	double gameEnded = -1e9;
 	double quietUntil = 0;	// no frame before this: the last one flipped nothing (see present below)
 	int lastMinute = -1;
+	folio::DailyReminder reminder;
 	pkmn::Companion companion;	// the game panel's Pokémon companion (pokemon.h), for the game running
 	std::string gameRomPath;	// the running game's file (the game panel's save states)
 	std::string gameSysId;		// its system (the game panel's achievements list)
@@ -4558,7 +4560,17 @@ int main(int argc, char** argv)
 		// the clock on the top screen
 		time_t wall = time(nullptr);
 		int minute = (int)(wall / 60);
-		if (minute != lastMinute) { lastMinute = minute; dirty = true; batteryDue = true; }
+		if (minute != lastMinute) {
+			lastMinute = minute;
+			dirty = batteryDue = true;
+			// Reuse the existing minute wake. Never take a display or audio from a game.
+			auto alarm = folio::Alarm::parse(settings["folio_alarm"]);
+			struct tm local{};
+			if (alarm.enabled && localtime_r(&wall, &local) && reminder.due(alarm, local)) {
+				events.show("Alarm", alarm.encode().substr(2), 1, 0x1754d4, now);
+				sound.play("notify");
+			}
+		}
 		if (roms.due > 0 && now >= roms.due && !settingsView.isOpen() && !gate.active())	// (a waiting game is held by its place in the list)
 		{
 			std::lock_guard<std::mutex> l(worker.uiLock);
