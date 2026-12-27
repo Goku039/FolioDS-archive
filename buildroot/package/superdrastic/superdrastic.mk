@@ -21,6 +21,24 @@ SUPERDRASTIC_RC = src/third_party/rcheevos
 # and the toolchain's GCC 14 makes that redeclaration of __assert_fail hidden, so the library can't link it from
 # libc. A release build has no use for the asserts anyway (upstream builds with clang, which doesn't do this).
 SUPERDRASTIC_CFLAGS = $(filter-out -D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64,$(TARGET_CFLAGS)) -DNDEBUG
+# Build the virtio variant from separate translation units. The original
+# hardware binary and its zero-copy scanout do not include the CPU scaler.
+SUPERDRASTIC_VM = $(BR2_EXTERNAL_BANANA_PATH)/package/superdrastic/vm
+define SUPERDRASTIC_BUILD_VM
+	cd $(@D) && \
+		for unit in dsflip menu; do \
+			patch --batch --fuzz=0 -o src/$$unit-vm.c src/$$unit.c -i $(SUPERDRASTIC_VM)/$$unit.diff || exit 1; \
+			$(TARGET_CC) $(SUPERDRASTIC_CFLAGS) -O2 -fPIC -Wall -Wno-unused-function \
+				-DDSFLIP_VERSION='"0.5.0-folio-vm"' -I$(SUPERDRASTIC_VM) -I$(STAGING_DIR)/usr/include/libdrm \
+				-Isrc/third_party/stb -c src/$$unit-vm.c -o $$unit-vm.o || exit 1; \
+		done && \
+		set -- && for f in obj/*.o; do \
+			case "$$f" in obj/src_dsflip.c.o|obj/src_menu.c.o) ;; *) set -- "$$@" "$$f" ;; esac; \
+		done && \
+		$(TARGET_CC) $(SUPERDRASTIC_CFLAGS) -O2 -shared -fPIC -o libsuperdrastic-vm.so \
+			dsflip-vm.o menu-vm.o "$$@" $(TARGET_LDFLAGS) -ldrm -lz -lpthread -lm
+endef
+
 define SUPERDRASTIC_BUILD_CMDS
 	cp $(BR2_EXTERNAL_BANANA_PATH)/../ui/src/bcomp.[ch] $(BR2_EXTERNAL_BANANA_PATH)/../ui/src/bovl.[ch] \
 		$(BR2_EXTERNAL_BANANA_PATH)/package/superdrastic/folio_companion.[ch] $(@D)/src/
@@ -41,9 +59,11 @@ define SUPERDRASTIC_BUILD_CMDS
 				-I$(STAGING_DIR)/usr/include/libdrm -I$(SUPERDRASTIC_RC)/include -I$(SUPERDRASTIC_RC)/src -Isrc/third_party/stb \
 				-c "$$1" -o "$$out"' _ {} && \
 		$(TARGET_CC) $(SUPERDRASTIC_CFLAGS) -O2 -shared -fPIC -o libsuperdrastic.so obj/*.o $(TARGET_LDFLAGS) -ldrm -lz -lpthread -lm
+	$(SUPERDRASTIC_BUILD_VM)
 endef
 
 define SUPERDRASTIC_INSTALL_TARGET_CMDS
+	$(INSTALL) -D -m 0755 $(@D)/libsuperdrastic-vm.so $(TARGET_DIR)/usr/lib/superdrastic/libsuperdrastic-vm.so
 	$(INSTALL) -D -m 0755 $(@D)/libsuperdrastic.so $(TARGET_DIR)/usr/lib/superdrastic/libsuperdrastic.so
 	$(INSTALL) -D -m 0755 $(@D)/runner/superdrastic-run $(TARGET_DIR)/usr/lib/superdrastic/superdrastic-run
 	mkdir -p $(TARGET_DIR)/usr/lib/superdrastic/shaders

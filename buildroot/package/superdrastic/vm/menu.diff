@@ -1,0 +1,17 @@
+--- menu.c
++++ menu-vm.c
+@@ -1707,4 +1707,14 @@
+     while (open_) {
+         uint8_t ev[64];
++        extern int folio_vm_button(int *, int *);
++        int button, down;
++        while (open_ && folio_vm_button(&button, &down)) {
++            uint8_t key[64] = {0};
++            uint32_t type = down ? 0x603 : 0x604;
++            memcpy(key, &type, sizeof type);
++            key[12] = button;
++            key[13] = down;
++            handle_sdl(key);
++        }
+         while (open_ && poll_real(ev)) handle_sdl(ev);
+         pthread_mutex_lock(&tm_);

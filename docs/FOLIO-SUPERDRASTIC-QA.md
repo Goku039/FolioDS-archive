@@ -1,5 +1,7 @@
 # Folio DS Alpha 1.5 Test 3 · SuperDrastic investigation
 
+**Historical report.** [Test 4](FOLIO-VM.md) now runs Orchard with SuperDrastic on a dual-output virtual GPU. The physical handheld still needs testing.
+
 **Use a spare TF1 and the supplied Orchard homebrew for the first handheld test. Keep the original TF1 and TF2 offline.** This investigation establishes a shared virtual display failure. It cannot certify the physical RG DS Plus.
 
 ## Comparison

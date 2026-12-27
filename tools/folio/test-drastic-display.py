@@ -46,23 +46,35 @@ exit "$RC"
         assert cpu.read_text() == '1800\n'
         print('PASS runner', case, 'exit', expect)
 
-    # Stop the script before its first real card access.
-    src = launcher.read_text().split('if [ ! -r "$SD/libsuperdrastic.so" ]', 1)
-    assert len(src) == 2
+    # Run only display selection and the final overrides against fixtures.
+    launch = launcher.read_text()
+    select = launch[:launch.index('if [ ! -x $D/drastic ]')]
+    env_start = launch.index('export DSFLIP_LIB="$folio_lib"')
+    overrides = launch[env_start:launch.index('\nfi', env_start)+3]
     drm = root / 'drm'
     (drm / 'card0/device').mkdir(parents=True)
     uevent = drm / 'card0/device/uevent'
+    (root / 'libsuperdrastic.so').touch()
+    script.chmod(0o700)
     for num in (1, 2):
         (drm / f'card0-Virtual-{num}').mkdir()
-    for driver, panels, expected in [('virtio-pci', 0, 74), ('rockchip', 0, 0),
-                                     ('virtio-pci', 2, 0)]:
+    select = select.replace('/sys/class/drm', str(drm)).replace('SD=/usr/lib/superdrastic', f'SD="{root}"')
+    probe = select + overrides + '\nprintf "%s %s %s" "$DSFLIP_LIB" "$DSFLIP_SHADER" "$SDL_AUDIODRIVER"'
+    for driver, panels, target in [('virtio-pci', 0, 'missing'), ('virtio-pci', 0, 'vm'),
+                                   ('rockchip', 0, 'native'), ('virtio-pci', 2, 'native')]:
         uevent.write_text('DRIVER=' + driver + '\n')
+        if target == 'vm':
+            (root / 'libsuperdrastic-vm.so').touch()
         for i in range(panels):
             (drm / f'card1-DSI-{i+1}').mkdir()
-        p = subprocess.run(['sh', '-c', src[0].replace('/sys/class/drm', str(drm)) + 'exit 0'],
-                           capture_output=True, text=True)
-        assert p.returncode == expected, p
-        print('PASS display', driver, panels, 'DSI panels, exit', expected)
+        p = subprocess.run(['sh', '-c', probe], capture_output=True, text=True,
+                           env=dict(PATH=os.environ['PATH'], DSFLIP_SHADER='lcd', SDL_AUDIODRIVER='alsa'))
+        assert p.returncode == (74 if target == 'missing' else 0), p
+        if target == 'vm':
+            assert p.stdout == str(root / 'libsuperdrastic-vm.so') + ' none dummy', p
+        elif target == 'native':
+            assert p.stdout == str(root / 'libsuperdrastic.so') + ' lcd alsa', p
+        print('PASS display', driver, panels, 'DSI panels, path', target)
 
 
 if __name__ == '__main__':

@@ -1,0 +1,40 @@
+--- dsflip.c
++++ dsflip-vm.c
+@@ -1309,7 +1309,9 @@
+ static void *touch_thread_top(void *a) { (void)a; return touch_thread_on(0); }
+
++#include "vm.inc"
+ void lid_poll(void);
+ int SDL_PollEvent(void *e) {
+     REAL(int, SDL_PollEvent, void *);
++    if (ok) vm_input();
+     if (ok) lid_poll();                              /* the lid and HOME (lid.c) */
+     if (ok && e && resume_poll(e)) return 1;         /* a save/load state control press (resume.c) */
+@@ -1423,5 +1425,7 @@
+         panel *p = &P[strcmp(name, top) ? 1 : 0];
+         if (p->conn) p = &P[p == &P[0] ? 1 : 0];
+-        p->conn = c->connector_id; p->mode = c->modes[0];
++        int chosen = vm_mode(c);
++        if (chosen < 0) { drmModeFreeConnector(c); give_up("virtual panel has no 1024x768 mode"); return; }
++        p->conn = c->connector_id; p->mode = c->modes[chosen];
+         drmModeEncoder *e = drmModeGetEncoder(fd, c->encoder_id ? c->encoder_id : c->encoders[0]);
+         for (int k = 0; k < res->count_crtcs; k++)
+@@ -1690,4 +1694,5 @@
+         s->nb = screen ? NBUF : 3;
+         int bw = w, bh = h;
++        if (screen) { bw = 1024; bh = 768; }
+         if (!screen && !menu_hw) { bw = P[1].mode.hdisplay; bh = P[1].mode.vdisplay; }
+         int mem = screen && shader_on && shader_copy_mode;
+@@ -1724,5 +1729,5 @@
+     s->b[k].state = WRITING; s->writing = k;
+     unlock(&mu);
+-    *px = s->b[k].map; *pitch = (int)s->b[k].pitch;
++    *px = vm_pixels[s - T]; *pitch = s->w * 4;
+     return 0;
+ }
+@@ -1737,4 +1742,5 @@
+     stex *s = ok ? find(t) : 0;
+     if (!s || s->writing < 0) { real(t); return; }
++    if (s->kind == K_SCREEN) vm_expand(s);
+     lock(&mu); finish_write(s); unlock(&mu);
+ }

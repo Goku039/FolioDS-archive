@@ -1,10 +1,10 @@
 # Folio DS native launcher progress
 
-RG DS Plus • Alpha 1.5 Test 3 • 0.9.0-folio.8 • Physical verification pending
+RG DS Plus • Alpha 1.5 Test 4 • 0.9.0-folio.9 • Physical verification pending
 
 Use a spare TF1 and disposable data. Keep personal cards offline. The Test 2 setup recovery checks remain documented in the test kit for that build. QEMU loads the packaged kernel directly. Physical boot, device drivers, sleep and game performance remain unverified.
 
-Stock BananaLinux and Folio Test 2 both failed on the dual virtio display. Test 3 reports the unsupported display and stops automatic fallback to plain DraStic. Read the [SuperDrastic comparison and test limits](FOLIO-SUPERDRASTIC-QA.md).
+Stock BananaLinux and Folio Test 2 both failed on the dual virtio display. Test 3 stopped automatic fallback to plain DraStic. Test 4 adds a separate SuperDrastic backend for the two virtual screens. See the [virtual test results and hardware limits](FOLIO-VM.md) and the [original failure comparison](FOLIO-SUPERDRASTIC-QA.md).
 
 ### Save synchronization
 

@@ -5,9 +5,10 @@
 #   run-drastic <rom>
 D=/data/drastic
 SD=/usr/lib/superdrastic
-# The two virtio scanouts can modeset but cannot scale DS frames like
-# the Rockchip panel planes. Stop before touching a save or resume file.
-# A handheld with DSI panels must still take its normal display path.
+# Only the two virtual test outputs need software scanout. Prefer real
+# panels even when a virtual card is also present.
+folio_lib=$SD/libsuperdrastic.so
+folio_vm=0
 if [ -d /sys/class/drm/card0-Virtual-1 ] && [ -d /sys/class/drm/card0-Virtual-2 ] &&
    grep -q '^DRIVER=virtio-pci$' /sys/class/drm/card0/device/uevent 2>/dev/null; then
     panels=0
@@ -15,11 +16,11 @@ if [ -d /sys/class/drm/card0-Virtual-1 ] && [ -d /sys/class/drm/card0-Virtual-2 
         [ ! -d "$panel" ] || panels=$((panels + 1))
     done
     if [ "$panels" -lt 2 ]; then
-        echo "Folio DS: Virtual GPU cannot scale DS screens. Use the PC game tester." >&2
-        exit 74
+        folio_lib=$SD/libsuperdrastic-vm.so
+        folio_vm=1
     fi
 fi
-if [ ! -r "$SD/libsuperdrastic.so" ] || [ ! -x "$SD/superdrastic-run" ]; then
+if [ ! -r "$folio_lib" ] || [ ! -x "$SD/superdrastic-run" ]; then
     echo "Folio DS: SuperDrastic is missing. Check the system card." >&2
     exit 74
 fi
@@ -205,6 +206,14 @@ if [ -n "$gs" ]; then
 fi
 # the 3D always through the Gengis Engine (no longer a setting; a DSFLIP_RAST=0 left in the file from before is overruled)
 export DSFLIP_RAST=1
+# Apply these after reading settings without overwriting the user's profile.
+export DSFLIP_LIB="$folio_lib"
+if [ "$folio_vm" = 1 ]; then
+    export SDL_AUDIODRIVER=dummy DSFLIP_AUDIO_OUT=sdl DSFLIP_AUDIO_PUMP=0
+    export DSFLIP_CPUGOV=0 DSFLIP_AUDIO_LOCK=60 DSFLIP_AUDIO_LOCK_PER=60
+    export DSFLIP_SHADER=none DSFLIP_TOP=DSI-2
+    echo "run-drastic: virtual panels, CPU scaling and silent SDL audio" >&2
+fi
 # the game's own microphone (its page, #27): SuperDrastic's threshold for this run (0: off)
 # (SuperDrastic's scale, its docs/INTEGRATION.md: high 0.03, medium 0.15, low 0.3)
 m=$(/usr/libexec/banana/nds-game-option nds-per-game-mic.conf "$1")

@@ -26,8 +26,8 @@ with old.open('rb') as f:
     f.seek(1024+128+32)
     assert struct.unpack('<QQ',f.read(16)) == (163840,688127)
 version = (repo/'VERSION').read_text().strip()
-stage = 'Alpha 1.5 Test 3'
-stem = 'FolioDS-Alpha1.5-Test3-RG-DS-Plus'
+stage = 'Alpha 1.5 Test 4'
+stem = 'FolioDS-Alpha1.5-Test4-RG-DS-Plus'
 dst.mkdir(exist_ok=True)
 payload = work/'payload'
 meta = work/'meta'
@@ -73,7 +73,8 @@ with tempfile.TemporaryDirectory(dir=work) as tmp:
     sp.run(['patch','--batch','--forward','--fuzz=0',path,'-i',patch],check=True)
     mods[runner] = path.read_bytes()
 for name in ('usr/libexec/banana/folio-unpack','usr/libexec/banana/folio-manager',
-             'usr/lib/superdrastic/libsuperdrastic.so','usr/bin/banana-ui'):
+             'usr/lib/superdrastic/libsuperdrastic.so','usr/lib/superdrastic/libsuperdrastic-vm.so',
+             'usr/bin/banana-ui'):
     data = (work/'bin'/Path(name).name).read_bytes()
     assert data[:5] == b'\x7fELF\x02' and data[18:20] == b'\xb7\x00', name
     mods[name] = data
