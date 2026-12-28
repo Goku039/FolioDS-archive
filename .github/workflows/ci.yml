@@ -255,6 +255,18 @@ jobs:
           restore-keys: |
             ccache-${{ matrix.board }}-
             ccache-
+      # The source overlay otherwise starts the upstream dark menu. Use the public
+      # Classic audit assets for CI only. Never stage a private theme or signing key.
+      - name: Stage Folio Classic for the RG DS Plus boot test
+        run: |
+          python3 -m venv "$RUNNER_TEMP/folio"
+          source "$RUNNER_TEMP/folio/bin/activate"
+          pip install playwright Pillow
+          ln -s "$(command -v google-chrome)" "$RUNNER_TEMP/folio/bin/chromium"
+          python3 tools/folio/audit.py "$RUNNER_TEMP/classic" --export-theme
+          cp -r "$RUNNER_TEMP/classic/themes/." system/rootfs/usr/share/banana/themes/
+          sed -i 's/^theme = .*/theme = user:folio-blue/' system/rootfs/etc/banana/settings.conf
+          grep -qx 'theme = user:folio-blue' system/rootfs/etc/banana/settings.conf
       - name: Build
         run: make ${{ matrix.board }}
       # the menu runs a system's run line as it is (sh -c): a launcher that reaches an image without its
@@ -310,7 +322,7 @@ jobs:
           name: banana-${{ matrix.board }}
           path: image
       - name: Packages
-        run: sudo apt-get update && sudo apt-get install -y qemu-system-arm qemu-utils mtools exfatprogs exfat-fuse
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-arm qemu-utils mtools exfatprogs exfat-fuse lz4 fdisk python3-cryptography
       - name: Boot the image in QEMU
         run: sh tools/qemu-boot.sh image/banana-${{ matrix.board }}.img.gz qemu-out
       - name: Serial log on failure

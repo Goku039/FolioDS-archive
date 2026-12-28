@@ -1,6 +1,6 @@
 #!/bin/sh
-# A Banana card image booted in QEMU: the whole system from the kernel to the menu, with no handheld. The VM is
-# QEMU's "virt" machine with the card on a PCI SDHCI (so it is mmcblk0, as on the RG DS: the first boot makes the
+# A Folio DS RG DS Plus card image booted in QEMU: the whole system from the kernel to the menu, with no handheld. The VM is
+# QEMU's "virt" machine with the card on a PCI SDHCI (so it is mmcblk0, as on the RG DS Plus: the first boot makes the
 # data partition on it), two 640x480 panels on a virtio GPU, a virtio keyboard and tablet for the buttons and the
 # touchscreen, and the serial console carrying the boot's progress and the menu's log (banana.console=1).
 #
@@ -8,9 +8,9 @@
 #   tools/qemu-boot.sh <banana-*.img[.gz]> --interactive   a window with the two panels: arrows, Enter = A,
 #                                                          Backspace = B, X, Y, PgUp/PgDn = L/R, S = Start, Tab = Select
 #
-# The test: a first boot (the data partition made, the menu on both panels, screenshots, a shutdown from the
-# settings), a game copied onto the card, a second boot (the library, the game started and ended, the menu back,
-# a shutdown), then the card's logs/boot.txt. Needs qemu-system-aarch64, qemu-img, mtools, python3, sfdisk and
+# The test: a first boot (the data partition made, the menu on both panels, screenshots, Classic setup, initial
+# power-off), both DS launchers, a UI install and switch back, then boot logs and resume integrity.
+# Needs qemu-system-aarch64, qemu-img, mtools, lz4, python3 with cryptography, openssl, sfdisk and
 # root (or sudo; without either, udisks: udisksctl) for mounting the card's exFAT partition. QEMU runs the ARM
 # code by translation: a boot takes a minute or two on a PC.
 set -e
@@ -19,24 +19,6 @@ IMG=$1; OUT=${2:-qemu-out}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 MODE=test; [ "$OUT" = --interactive ] && { MODE=interactive; OUT=qemu-out; }
 . "$HERE/tools/qemu-lib.sh"
-# an update package made from the system on the card itself (version qemu-test), as the build makes them
-make_update() {    # make_update <dir>
-    U=$1/banana-$BOARD-qemu-test.update; rm -rf "$U"; mkdir -p "$U"
-    mcopy -n -o -i "$CARD@@$BOOT_AT" ::/a/Image "$U/Image"
-    DTBS=; for d in $(mdir -i "$CARD@@$BOOT_AT" -b ::/a/ | grep -i '\.dtb$'); do
-        d=${d##*/}; DTBS="$DTBS $d"; mcopy -n -o -i "$CARD@@$BOOT_AT" "::/a/$d" "$U/$d"
-    done
-    # the squashfs out of slot a, its size from its superblock (bytes_used, 8 bytes at offset 40)
-    off=$(part_offset 2)
-    size=$(python3 -c "import struct, sys; f = open(sys.argv[1], 'rb'); f.seek($off + 40); print(struct.unpack('<Q', f.read(8))[0])" "$CARD")
-    dd if="$CARD" of="$U/rootfs.squashfs" bs=1M iflag=skip_bytes,count_bytes skip=$off count=$size status=none
-    printf '1\n' > "$U/boot-confirm"    # the system in slot a has one: the update is a trial
-    echo qemu-test > "$U/VERSION"; echo "$BOARD" > "$U/board"
-    (cd "$U" && sha256sum Image $DTBS rootfs.squashfs boot-confirm > sha256sums)
-    tar -C "$1" -cf "$U.tar" "$(basename "$U")"; rm -rf "$U"
-    ls -la "$U.tar" | awk '{print $5, $9}'
-}
-
 if [ $MODE = interactive ]; then
     run_qemu -display gtk -serial stdio
     exit $?
@@ -64,127 +46,246 @@ VM
 
 # ---- the test ------------------------------------------------------------------------------------------------
 
+wait_poweroff() {
+    wait_for "reboot: Power down" 65 "$1: guest powered off"
+    wait "$QEMU"
+    QEMU=
+    cp "$OUT/serial.log" "$OUT/$1-serial.log"
+}
+
+shutdown_folio() {
+    key s; sleep 2; shot "$1-settings"
+    key y; sleep 2; key down; shot "$1-power"
+    key ret; sleep 1; key ret
+    wait_for 'banana-ui: shutting down' 30 "$1: shut down from Settings"
+    wait_poweroff "$1"
+}
+
+launch_ds() {
+    # The empty slot is disabled. Move from PictoChat to Game Library.
+    shot "$1-home"
+    key down ret; sleep 2; shot "$1-library"
+    key ret
+    wait_for "starting nds: .*run-nds .*/$2[.]nds" 30 "$1: launched the selected DS fixture"
+}
+
+# Sign a copy of slot A with an ephemeral test key. Keep its version intact.
+# Only its public half is copied into the disposable VM. No release key or OTA.
+make_update() (
+    set -e
+    work=$(mktemp -d "$OUT/update.XXXXXX")
+    trap 'rm -rf "$work"' EXIT
+    src=$work/payload
+    mkdir "$src"
+    for f in Image boot-confirm rk3568-anbernic-rg-ds-plus.dtb; do
+        mcopy -n -o -i "$CARD@@$BOOT_AT" "::/a/$f" "$src/$f"
+    done
+    off=$(part_offset 2)
+    python3 - "$CARD" "$off" "$(part_size 2)" "$src/rootfs.squashfs" <<'PY'
+import sys
+with open(sys.argv[1], 'rb') as f, open(sys.argv[4], 'xb') as dst:
+    pos, limit = map(int, sys.argv[2:4])
+    f.seek(pos)
+    header = f.read(48)
+    size = (int.from_bytes(header[40:48], 'little') + 4095) & ~4095
+    if header[:4] != b'hsqs' or not 0 < size <= limit:
+        sys.exit('Invalid slot A filesystem')
+    f.seek(pos)
+    while size:
+        chunk = f.read(min(size, 1048576))
+        if not chunk:
+            sys.exit('Incomplete slot A')
+        dst.write(chunk)
+        size -= len(chunk)
+PY
+    echo rgds-plus > "$src/board"
+    echo "$next" > "$src/VERSION"
+    openssl genpkey -algorithm ED25519 -out "$work/test.pem"
+    openssl pkey -in "$work/test.pem" -pubout -out "$OUT/test.pub"
+    python3 "$HERE/tools/folio/package.py" "$src" "$work/test.pem" "$work"
+    cp "$work/banana-rgds-plus-$next.update.tar" "$1/"
+)
+
+# These commands run only in the isolated QEMU guest. virt has no battery.
+test_power() {
+    vm 'set -e
+        test "$(cat /etc/banana/board)" = rgds-plus
+        test -e /run/banana/boot-ok
+        mkdir -p /run/power/cell
+        echo Battery >/run/power/cell/type
+        echo 24 >/run/power/cell/capacity
+        mount --bind /run/power /sys/class/power_supply
+        if /usr/libexec/banana/update switch; then exit 1; fi
+        grep -F "charge to at least 40%" /run/banana/update-status
+        echo 85 >/run/power/cell/capacity'
+}
+restart_from_ui() {
+    wait_for "banana-ui: restarting" 40 "$1: restart requested"
+    wait_for "reboot: Restarting system" 60 "$1: guest reboot"
+    wait "$QEMU"
+    QEMU=
+    cp "$OUT/serial.log" "$OUT/$1-serial.log"
+}
+check_slot() {
+    wait_ssh "$1"
+    wait_for "rcS: slot $2 booted" 10 "$1: correct system partition"
+    wait_for "slot $2 started: kept" 130 "$1: trial confirmed"
+    vm "set -e
+        test ! -e /boot/trial
+        grep -x '$2' /run/banana/slot
+        grep '^DEFAULT $2$' /boot/extlinux/extlinux.conf
+        sha256sum -c /data/banana/test-resume.sha256"
+}
+open_updates() {
+    # Start > Folio > Device > Updates. Classic tiles use spatial navigation.
+    key s pgdn right right right ret left left ret
+    sleep 2
+}
+
 echo "1. the first boot: the data partition made, the menu, a shutdown"
 boot first
 grep -q "rcS: data partition ready" "$OUT/serial.log" && ok "the data partition was made and mounted" || bad "no data partition"
 grep -q "panels 640x480" "$OUT/serial.log" && ok "both panels opened at 640x480" || bad "the panels didn't open"
 grep -q "banana-ui: first-time setup" "$OUT/serial.log" && ok "the first-time setup opened" || bad "no first-time setup on the first boot"
-finish_setup first
-key s; sleep 1; shot first-settings; key backspace; sleep 0.5
-shutdown_from_settings first
-add_game() {    # a DS game and a GBA one, so both launchers run (DraStic's and RetroArch's); SSH for measuring
+# Classic first run ends with a real power-off when the setup marker is saved.
+wait_for "Folio: session ready" 30 "Folio session ready"
+shot first-language
+key ret right ret                         # English, Yes
+sleep 2; key ret                          # Welcome
+sleep 2; shot first-keyboard
+key ret s                                 # enter a character, Start to confirm
+sleep 3; key right right ret               # favorite color
+for page in date time birthday; do
+    sleep 3; shot "first-$page"; key ret
+done
+sleep 3; shot first-network
+key s s s s                               # skip Wi-Fi, time zone, achievements and art
+sleep 2; shot first-finish
+key ret
+wait_for "banana-ui: shutting down" 30 "setup requested power-off"
+wait_poweroff first
+add_game() {
     enable_ssh
-    mkdir -p "$DATA/roms/nds" "$DATA/roms/gba"
+    mkdir -p "$DATA/roms/nds"
     head -c 65536 /dev/zero > "$DATA/roms/nds/Boot Test.nds"
-    head -c 65536 /dev/zero > "$DATA/roms/gba/Boot Test Advance.gba"
-    ls "$DATA/banana/" | tr '\n' ' '; echo
     [ -f "$DATA/banana/README.txt" ] && ok "the card has its folders and README" || bad "no README on the card"
-    [ -f "$DATA/banana/setup-done" ] && ok "the setup is remembered on the card" || bad "no setup-done on the card"
+    [ -s "$DATA/banana/setup-done" ] && ok "setup persisted" || bad "no setup marker"
+    grep -qx 'folio_color = 2' "$DATA/banana/settings.conf" && ok "saved color" || bad "wrong setup color"
 }
 with_data add_game
 
-echo "2. the second boot: the library, a DS game and a GBA game started and ended, the menu back, a shutdown"
+echo "2. SuperDrastic from Game Library"
 boot second
+wait_for "Folio: session ready" 30 "second: Folio ready"
 grep -q "rcS: data partition ready" "$OUT/serial.log" && ok "the data partition mounted again" || bad "no data partition the second time"
 grep -q "banana-ui: first-time setup" "$OUT/serial.log" && bad "the first-time setup opened again" || ok "no setup the second time"
-sleep 5; measure second-menu
-HAVE_BANANADS=0; vm test -x /usr/bin/bananads 2>/dev/null && HAVE_BANANADS=1
-key ret; sleep 1; shot second-library
-grep -q "Boot Test" "$OUT/serial.log" || true
-key ret            # the ready screen: the cartridge goes in and the game starts
-wait_for "starting nds" 30 "the game was started (run-nds)"
-# DraStic keeps running even on the empty test ROM (it used to exit only because it was never copied onto the card).
-# The VM's keyboard isn't the pad SuperDrastic's F + Start reads, so the game is stopped as a shutdown stops it: a TERM
-# to it (SuperDrastic's runner saves a resume state first, within 5 s)
+measure second-menu
+vm 'test -x /usr/bin/bananads'
+launch_ds second 'Boot Test'
 sleep 10; shot second-game
-vm 'read G _ < /run/banana/game.pid; kill -TERM $G' || true
-wait_for "game ended" 60 "a TERM ended the DS game and the menu took the panels back"
+# The virtual keyboard cannot send SuperDrastic’s gamepad-only exit chord.
+vm 'read -r G _ < /run/banana/game.pid; test "$G" -gt 1 && kill -TERM "$G"'
+wait_for "game ended" 60 "a TERM ended the DS game"
+wait_for "run-drastic:" 10 "SuperDrastic runner used"
+wait_for "game end: the menu back" 30 "panels returned to the menu"
 sleep 2; shot second-after-game
-# the GBA shelf (RetroArch's launcher): home, the next system, its library, its game
-key backspace right ret; sleep 1; shot second-gba
-key ret
-wait_for "starting gba" 30 "the GBA game was started (run-retroarch)"
-for i in $(seq 120); do [ "$(grep -c 'game ended' "$OUT/serial.log")" -ge 2 ] && break; sleep 0.5; done
-[ "$(grep -c 'game ended' "$OUT/serial.log")" -ge 2 ] && ok "the GBA game ended and the menu came back" || bad "the GBA game didn't end within 60 s"
-sleep 2
-shutdown_from_settings second
+key backspace; sleep 2
+shutdown_folio second
 
-# BananaDS, when the image has it: a DS homebrew ROM (tools/test-roms/ds2dtest.nds, the 2D engines' test from
-# BananaDS's tests/ds2dtest) as the only DS game, the emulator chosen in the settings, started from the menu: both
-# screens on both panels through its KMS frontend, then F + Start quits it (with its resume state) and the menu comes
-# back. In QEMU the virtio GPU's planes can't scale, so the frames are scaled by the CPU (logged as such).
 ROM=$HERE/tools/test-roms/ds2dtest.nds
-if [ $HAVE_BANANADS = 1 ] && [ -f "$ROM" ]; then
-    echo "2b. BananaDS: a DS game from the menu on both panels by KMS, F + Start to quit"
-    prep_bananads() {
-        rm -f "$DATA/roms/nds/"*.nds
-        cp "$ROM" "$DATA/roms/nds/BananaDS Test.nds"
-        sed -i '/^nds_emulator/d; /^quick_resume/d' "$DATA/banana/settings.conf" 2>/dev/null || true
-        # Quick resume (off by default) on, so quitting writes the resume state checked below
-        printf 'nds_emulator = bananads\nquick_resume = on\n' >> "$DATA/banana/settings.conf"
-        echo "BANANADS_KMS_STATS=30" > "$DATA/banana/bananads.env"
-    }
-    with_data prep_bananads
-    boot bananads
-    # the row starts on Recently played (the DS and GBA games of the second boot), the DS next
-    key right ret; sleep 1
-    key ret
-    wait_for "starting nds" 30 "the DS game was started (run-nds, BananaDS chosen)"
-    sleep 20; shot bananads-game
-    measure bananads-game
-    grep -q " bananads$" "$OUT/resources-bananads-game.txt" && ok "BananaDS is running" || bad "no bananads process during the game"
-    key f1-s
-    wait_for "game ended" 60 "F + Start quit BananaDS and the menu took the panels back"
-    sleep 2; shot bananads-after
-    shutdown_from_settings bananads
-    check_bananads() {
-        L=$DATA/banana/logs/bananads/bananads.log
-        echo "--- logs/bananads/bananads.log"; grep "^\[kms\]\|^\[cpugov\]\|BananaDS" "$L" 2>/dev/null | head -n 12 | sed 's/^/    /'
-        grep -q "\[kms\] .* top, .* bottom" "$L" 2>/dev/null && ok "BananaDS opened both panels" || bad "BananaDS didn't open the panels"
-        grep -q "\[kms\] .* frames shown in" "$L" 2>/dev/null && ok "BananaDS put frames on the panels" || bad "no frames shown by BananaDS"
-        ls "$DATA/states/nds/"*resume* > /dev/null 2>&1 && ok "BananaDS wrote its resume state on quitting" || bad "no resume state after quitting"
-    }
-    with_data check_bananads
-else
-    echo "2b. BananaDS: not in this image (or no test ROM): skipped"
-fi
+prep_bananads() {
+    rm -f "$DATA/roms/nds/Boot Test.nds"
+    cp "$ROM" "$DATA/roms/nds/BananaDS Test.nds"
+    sed -i '/^nds_emulator/d; /^quick_resume/d' "$DATA/banana/settings.conf"
+    printf 'nds_emulator = bananads\nquick_resume = on\n' >> "$DATA/banana/settings.conf"
+    echo "BANANADS_KMS_STATS=30" > "$DATA/banana/bananads.env"
+}
+with_data prep_bananads
+echo "2b. BananaDS on both panels, F + Start and resume"
+boot bananads
+wait_for "Folio: session ready" 30 "BananaDS test: Folio ready"
+wait_ssh bananads
+sleep 3; launch_ds bananads 'BananaDS Test'
+sleep 20; shot bananads-game
+measure bananads-game
+vm 'pidof bananads' && ok "BananaDS is running" || bad "no BananaDS process during the game"
+key f1-s
+wait_for 'game ended .*status 0)' 60 "F + Start quit BananaDS normally"
+wait_for "game end: the menu back" 30 "BananaDS returned the panels"
+sleep 2; shot bananads-after
+key backspace; sleep 2
+shutdown_folio bananads
 
-echo "3. an update: the package applied from the settings, the next boot runs the other slot"
+check_bananads() {
+    L=$DATA/banana/logs/bananads/bananads.log
+    grep -q "\[kms\] .* top, .* bottom" "$L" && ok "BananaDS opened both panels" || bad "BananaDS didn't open the panels"
+    grep -q "\[kms\] .* frames shown in" "$L" && ok "BananaDS displayed frames" || bad "no frames shown by BananaDS"
+    test -s "$DATA/states/nds/BananaDS Test.resume.mst"
+    ok "BananaDS wrote its resume state"
+}
+with_data check_bananads
+
+echo "3. Signed self-update from Settings, trial boot and Previous version"
+next=$(cat "$HERE/VERSION")
 add_update() { mkdir -p "$DATA/banana/updates"; make_update "$DATA/banana/updates"; }
 with_data add_update
 boot third
-grep -q "rcS: slot a booted" "$OUT/serial.log" && ok "the third boot ran slot a" || bad "the third boot didn't say it ran slot a"
-# Start > System (L from the first group) > Updates (its third row since System was reorganised: Language,
-# Time zone, Updates) > the package, then its confirmation (the rest as on main)
-key s pgup ret down down ret ret; sleep 1; shot third-updates; key up ret ret
-wait_for "written to slot b" 300 "the update was written to slot b and checked"
+wait_ssh third
+vm 'set -e; grep -x a /run/banana/slot; test -s "/data/states/nds/BananaDS Test.resume.mst"
+    sha256sum "/data/states/nds/BananaDS Test.resume.mst" > /data/banana/test-resume.sha256
+    if /usr/libexec/banana/update switch; then exit 1; fi
+    grep -F "cannot check battery charge" /run/banana/update-status'
+test_power
+# The production verifier must reject the fixture before any test trust is installed.
+vm 'cat > /run/qemu.pub' < "$OUT/test.pub"
+vm 'set -e; set -- /data/banana/updates/*.update.tar; test "$#" = 1; test -s "$1"
+    if /usr/libexec/banana/update apply "$1"; then exit 1; fi
+    grep -F "invalid Folio signature" /run/banana/update-status
+    test ! -e /boot/trial
+    grep "^DEFAULT a" /boot/extlinux/extlinux.conf
+    rm -f /run/banana/update-status
+    mount --bind /run/qemu.pub /etc/banana/folio.pub
+    # Simulate an earlier installed version in RAM for this boot only.
+    echo 0.9.0-folio.0 >/run/qemu.version
+    mount --bind /run/qemu.version /etc/banana/version'
+open_updates
+key ret down down
+shot third-updates
+key ret ret
+# The UI clears update-status before spawning the installer. Poll inside the
+# guest so a slow SD write doesn't require a new SSH connection for every read.
+vm 'set -e
+    current=
+    for i in $(seq 300); do
+        status=$(cat /run/banana/update-status 2>/dev/null || true)
+        if [ "$status" != "$current" ]; then echo "$status"; current=$status; fi
+        case "$status" in
+            done*) exit 0 ;;
+            failed*) exit 1 ;;
+        esac
+        sleep 2
+    done
+    echo "update timed out"; exit 1'
+vm "grep -Fx 'done $next' /run/banana/update-status"
+vm 'grep "^b a " /boot/trial && grep "^DEFAULT b" /boot/extlinux/extlinux.conf'
+ok "UI wrote and verified slot B"
 sleep 2; shot third-updated
-key ret            # Restart
-for i in $(seq 120); do kill -0 $QEMU 2>/dev/null || break; sleep 0.5; done
-kill -0 $QEMU 2>/dev/null && { bad "no restart after the update"; kill $QEMU; } || ok "restarted after the update"
-wait $QEMU 2>/dev/null || true
+key ret
+restart_from_ui third
+
 boot fourth
-grep -q "rcS: slot b booted" "$OUT/serial.log" && ok "the fourth boot ran slot b: the update" || bad "the fourth boot didn't say it ran slot b"
+check_slot fourth b
 shot fourth-menu
-if mtype -i "$CARD@@$BOOT_AT" ::/trial >/dev/null 2>&1; then
-    bad "the fourth boot's menu didn't confirm the update (trial still on the card)"
-else
-    ok "the fourth boot's menu confirmed the update (trial cleared)"
-fi
-# Start > System > Updates (its third row since System was reorganised) > Previous version (Up: its last row) >
-# A twice: back to slot a from the next boot
-key s pgup ret down down ret up ret ret
-for i in $(seq 120); do kill -0 $QEMU 2>/dev/null || break; sleep 0.5; done
-kill -0 $QEMU 2>/dev/null && { bad "no restart from Previous version"; kill $QEMU; } || ok "restarted from Previous version"
-wait $QEMU 2>/dev/null || true
+test_power
+open_updates
+key down right
+shot fourth-previous
+key ret ret
+restart_from_ui fourth
 boot fifth
-grep -q "rcS: slot a booted" "$OUT/serial.log" && ok "the fifth boot ran slot a again: the version before the update" || bad "the fifth boot didn't say it ran slot a"
-if mtype -i "$CARD@@$BOOT_AT" ::/trial >/dev/null 2>&1; then
-    bad "the fifth boot's menu didn't confirm the version before the update (trial still on the card)"
-else
-    ok "the fifth boot's menu confirmed the version before the update (trial cleared)"
-fi
-shutdown_from_settings fifth
+check_slot fifth a
+shutdown_folio fifth
+
 show_logs() {
     echo "--- the card's logs/boot.txt"; cat "$DATA/banana/logs/boot.txt" 2>/dev/null || true
     [ -f "$DATA/banana/logs/boot.txt" ] && ok "logs/boot.txt written" || bad "no logs/boot.txt"

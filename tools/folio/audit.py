@@ -2,6 +2,7 @@
 import base64
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -85,6 +86,10 @@ def sheets():
 with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
     root = Path(tmp)
     theme = public_theme(root)
+    if sys.argv[2:] == ['--export-theme']:
+        # Dereference the audit font here. The source tree is absent in QEMU.
+        shutil.copytree(theme.parent, out/'themes')
+        sys.exit(0)
     for d in ('roms/nds','data','ds','run','usr/share'):
         (root/d).mkdir(parents=True)
     (root/'usr/share/banana').symlink_to(ui/'assets',target_is_directory=True)

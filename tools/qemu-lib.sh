@@ -54,7 +54,7 @@ run_qemu() {    # run_qemu <display and serial arguments>
 }
 
 # a key for the VM's SSH (dropbear, switched on in the card's settings, so from the boot after enable_ssh)
-vm() { ssh -q -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=3 -i "$OUT/ssh-key" -p $SSH_PORT root@127.0.0.1 "$@"; }
+vm() { ssh -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -q -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 -i "$OUT/ssh-key" -p $SSH_PORT root@127.0.0.1 "$@"; }
 vmd5() { vm "md5sum < '$1'" | cut -c1-32; }      # vmd5 <path>: a file's MD5, in the VM
 wait_ssh() {    # wait_ssh <name>: the VM's SSH answering, within a minute of the menu
     for i in $(seq 60); do vm true 2>/dev/null && { ok "$1: SSH into the VM answers"; return 0; }; sleep 1; done
