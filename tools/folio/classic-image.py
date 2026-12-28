@@ -26,8 +26,8 @@ with old.open('rb') as f:
     f.seek(1024+128+32)
     assert struct.unpack('<QQ',f.read(16)) == (163840,688127)
 version = (repo/'VERSION').read_text().strip()
-stage = 'Alpha 1.5 Test 11'
-stem = 'FolioDS-Alpha1.5-Test11-RG-DS-Plus'
+stage = 'Alpha 1.5 Test 12'
+stem = 'FolioDS-Alpha1.5-Test12-RG-DS-Plus'
 dst.mkdir(exist_ok=True)
 payload = work/'payload'
 meta = work/'meta'
