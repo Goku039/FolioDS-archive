@@ -375,6 +375,7 @@ namespace
 				}
 			}
 			guided=!ultra && (!ranges.empty() || !rules.empty());
+			if (code=="ASMP" && !revision) title="Super Mario 64 DS";
 			if (code=="A2DE") title="New Super Mario Bros.";
 			if (code=="C2SE" || code=="C2SP") title="Explorers of Sky";
 			if (rnds::themeFiles.folioDS && !rnds::themeFiles.fontRegular.empty())
@@ -532,7 +533,7 @@ namespace
 				text(objective.empty()?"Waiting for a known location":objective[0],35,79,570,25,ink,true,53);
 				if (objective.empty())
 				{
-					text("Enter a stage or resume playing.",35,175,570,24,ink,true);
+					text(code=="ASMP"?"Select a supported star in a course.":"Enter a stage or resume playing.",35,175,570,24,ink,true);
 					text("See Notes for offline tips.",35,223,570,23,blue,true);
 				}
 				else for (int i=1;i<4;i++)
@@ -679,7 +680,7 @@ namespace
 			}
 			else
 			{
-				const char* names[]={!guided?"Status":code=="A2DE"?"World":(code=="C2SE" || code=="C2SP")?"Team":"Status",guided?"Guide":"Record",guided?"Notes":"Guide","Sketch"};
+				const char* names[]={!guided?"Status":code=="ASMP"?"Stars":code=="A2DE"?"World":(code=="C2SE" || code=="C2SP")?"Team":"Status",guided?"Guide":"Record",guided?"Notes":"Guide","Sketch"};
 				const int tabs[]={0,3,1,2};
 				for (int i=0;i<4;i++) button(9+156*i,402,152,68,names[i],tab==tabs[i]);
 			}

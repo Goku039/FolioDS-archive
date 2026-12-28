@@ -1,0 +1,23 @@
+# Only selected missions. Never infer completion, character, keys or unlocked doors.
+0:255:6:6,1:255:1:1	Bob-omb Battlefield / Star 1	Follow the path up the mountain.	As Yoshi, eat a thrown Bob-omb.	Spit it at the king. Hit him three times.
+0:255:6:6,1:255:2:2	Bob-omb Battlefield / Star 2	Meet Koopa the Quick as Mario.	Race up the mountain without cannons.	Touch the flag and wait for Koopa.
+0:255:6:6,1:255:3:3	Bob-omb Battlefield / Star 3	Check the map for five Silver Stars.	Collect them without taking damage.	Return to the star sphere for your reward.
+0:255:6:6,1:255:4:4	Bob-omb Battlefield / Star 4	Climb to the summit as Mario.	Get behind the king and grab him.	Throw him onto the summit three times.
+0:255:6:6,1:255:7:7	Bob-omb Battlefield / Star 7	Find the Chain Chomp near the bridge.	Ground-pound its post three times.	Collect the star behind the broken gate.
+0:255:7:7,1:255:1:1	Whomp's Fortress / Star 1	Climb past the rotating bridge.	Dodge the king when he falls forward.	Ground-pound his back three times.
+0:255:7:7,1:255:2:2	Whomp's Fortress / Star 2	Return to the top of the fortress.	Climb the tower using moving platforms.	Take the star on the roof.
+0:255:8:9,1:255:1:1	Jolly Roger Bay / Star 1	Lure the eel out of the sunken ship.	Swim in and open the treasure chest.	Climb to the box as the water drains.
+0:255:10:11,1:255:1:1	Cool, Cool Mountain / Star 1	Enter the cottage through its chimney.	Follow the slide all the way down.	Leave the cottage through the door.
+0:255:10:10,1:255:2:2	Cool, Cool Mountain / Star 2	Pick up the penguin above the cottage.	Carry it down to the frozen pond.	Bring it to its mother.
+0:255:12:12,1:255:1:1	Big Boo's Haunt / Star 1	Explore the rooms on the ground floor.	Defeat the five small Boos.	Face Big Boo in the main hall.
+0:255:13:13,1:255:1:1	Hazy Maze Cave / Star 1	Take the left path to the rolling rocks.	Ride the lift down to the lake.	Ride Dorrie to the central island.
+0:255:14:14,1:255:1:1	Lethal Lava Land / Star 1	Cross the lava on moving platforms.	Find the Big Bully on the far platform.	Knock it into the lava.
+0:255:14:14,1:255:2:2	Lethal Lava Land / Star 2	Find the platform with three Bullies.	Knock all three into the lava.	Defeat the Big Bully that appears.
+0:255:16:16,1:255:1:1	Shifting Sand Land / Star 1	Watch Klepto circle the pyramid.	Climb a pillar along the flight path.	Jump into Klepto to free the star.
+0:255:18:18,1:255:1:1	Dire, Dire Docks / Star 1	Swim through the underwater tunnel.	Hit the switch near the dock.	Climb the blocks onto the submarine.
+0:255:19:19,1:255:1:1	Snowman's Land / Star 1	Climb the giant snowman.	Use the penguin to block the wind.	Climb up to the star on its head.
+0:255:21:21,1:255:1:1	Wet-Dry World / Star 1	Use a diamond to adjust the water.	Find the arrow lifts by the wall.	Ride them to the item box.
+0:255:22:22,1:255:1:1	Tall, Tall Mountain / Star 1	Follow the trail up the mountain.	Cross the log and dodge rolling rocks.	Climb to the highest peak.
+0:255:24:25,1:255:1:1	Tiny-Huge Island / Star 1	Reach the platform with the warp pipe.	Switch to the huge island.	Defeat the five large Piranha Plants.
+0:255:27:27,1:255:1:1	Tick Tock Clock / Star 1	Climb the platforms around the shaft.	Watch for the rotating blocks.	Jump into the cage to get the star.
+0:255:28:28,1:255:1:1	Rainbow Ride / Star 1	Ride the carpet to the spinning lifts.	Take the carpet route toward the ship.	Board the ship and reach its bow.

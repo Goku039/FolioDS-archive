@@ -15,6 +15,12 @@ Alpha 1.5 Test 10 candidate, version 0.9.0-folio.15. Includes the Test 6 changes
 
 These follow the stock [CartMenu controls](https://github.com/Bananalinux/BananaLinux/blob/main/ui/src/carts.cpp#L380-L405) with spatial movement for the split rows. The upper card stays disabled until a game appears in play history. The existing five-second play threshold excludes short failed starts. Continue launches that title through the usual emulator and Quick Resume settings. It never chooses a manual state slot. The bottom Game Library remains available independently.
 
+### Daily Cartridge (after Test 10)
+
+In the rebuilt Game Library, tap **Daily** or press **L** from All games. Folio highlights one cartridge from the visible Nintendo DS list. **A** plays it through the regular launch checks, **Y** changes its star and **X** opens its options. Press **B** before moving to restore the previous shelf and game. Moving left or right resumes ordinary browsing.
+
+The suggestion rotates one position per local calendar day. Opening Daily again recalculates it, so midnight cannot switch a game under your finger. Changing the installed titles, sort order or allowed list can change the result. An empty list or an exhausted parental time allowance disables Daily. No extra scan, history write or network access is needed. Older theme packs keep their three tabs until rebuilt.
+
 ### Play transition after Test 7
 
 The [SLOT insertion code](https://github.com/slot-cfw/slot/blob/b3dbd3ba7b330506cbb50afe3cd345fbc819ae0f/crates/slot/src/app.rs#L5796-L5812) gates gameplay on core readiness. Its [dual-panel path](https://github.com/slot-cfw/slot/blob/b3dbd3ba7b330506cbb50afe3cd345fbc819ae0f/crates/slot/src/app.rs#L14897-L14936) starts with the card below. Folio already has the card on top. It follows the [slot lip and catch](https://github.com/slot-cfw/slot/blob/b3dbd3ba7b330506cbb50afe3cd345fbc819ae0f/crates/slot-ui/src/slot_chrome.rs) on that panel while the lower panel keeps the game details in place.

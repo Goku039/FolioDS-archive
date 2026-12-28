@@ -268,6 +268,38 @@ int main(int argc,char** argv)
 		memory[0x3ffe1e]=hdr[30]=0;
 		assert(stars(12)==waiting);
 		now+=300;
+		// ASMP is a selected mission, never a completion flag. Read the
+		// firmware pack without a user profile and exercise the real overlay.
+		memcpy(hdr+12,"ASMP",4); memcpy(memory.data()+0x3ffe0c,"ASMP",4);
+		p=makeGamePage(ov,link,fixture+"/Renamed.nds","Renamed",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
+		p->opened(); tap(240,435);
+		auto mission=[&](int course,int star,std::string name=""){
+			memory[0x9f2f8]=course; memory[0x9f220]=star; memory[0x9f2f4]=4;
+			now+=300; p->tick(now); assert(link.waiting());
+			bcomp_service(&producer,6600); p->tick(now+1);
+			return draw(name);
+		};
+		auto noMission=draw("");
+		auto summit=mission(6,1,"ASMP-Summit");
+		if (w==640) assert(stbi_write_png((d+"/ASMP-640.png").c_str(),w,h,3,summit.data(),w*3));
+		auto race=mission(6,2,"ASMP-Race");
+		assert(summit!=race && summit!=noMission && race!=noMission);
+		assert(mission(6,1)==summit && mission(6,0)==noMission && mission(6,8)==noMission);
+		assert(mission(42,1)==noMission && mission(255,1)==noMission);
+		for (int course:{6,7,8,10,12,13,14,16,18,19,21,22,24,27,28})
+			assert(mission(course,1)!=noMission);
+		memory[0x3ffe1e]=1;
+		assert(mission(6,1)==noMission);
+		memory[0x3ffe1e]=0;
+		memory[0x3ffe0f]='E';
+		assert(mission(6,1)==noMission);
+		memory[0x3ffe0f]='P';
+		assert(mission(6,1)==summit && !std::filesystem::exists(card+"/companions"));
+		tap(395,435);
+		auto notes=draw("ASMP-Notes");
+		tap(530,348); assert(draw("")!=notes);
+		tap(90,348); assert(draw("")==notes);
+		now+=300;
 		for (const std::string id : {"A2DE","C2SE","C2SP"})
 		{
 			const bool eu=id=="C2SP";

@@ -1,0 +1,17 @@
+Super Mario 64 DS
+European version, revision 0
+
+Enter a painting and select a mission. The Guide uses the level and selected star. It covers the first star in all 15 main courses and several later missions. Other missions may have no directions. A different star can still be collected.
+
+Starting as Yoshi
+1. Chase the rabbit outside the castle for the key.
+2. Enter the castle and take the door on the left with no star requirement.
+3. Jump into the battlefield painting. Follow the path up the mountain.
+
+Finding Mario
+1. Collect eight Power Stars.
+2. Visit the character room and go through the eight-star door in the playroom.
+3. Jump into Mario's portrait. Follow the path to Goomboss and use Yoshi to spit Goombas at him.
+4. Take the key back to Mario's door.
+
+The guide cannot tell which stars you already own. The selected mission can remain in memory during a transition. Check the course name before following directions.
