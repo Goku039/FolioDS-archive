@@ -33,6 +33,7 @@
 #include <string>
 #include <vector>
 
+namespace banana { class SoftBackend; }
 namespace banana::gba { class Host; }
 
 namespace banana
@@ -205,7 +206,7 @@ namespace banana
 		void openGame(const std::string& title, const std::string& romName, bool nds = true,
 			const std::string& key = "", const std::string& name = "", const std::string& sort = "", const std::string& path = "",
 			const std::string& scraped = "", const std::string& system = "",
-			const std::string& folder = "");	// system: its id (Achievements); folder: the system's on the card (Save sync's key)
+			const std::string& folder = "", const std::string& front = "", const std::string& cover = "", const std::string& gameIcon = "", const SoftBackend* shelf = nullptr);	// system: its id (Achievements); folder: the system's on the card (Save sync's key)
 		std::string gameKey, gameName, gameSort;
 		bool achWorking() const;	// (tests) the Achievements page's list still being made, or its badges fetched
 		std::string achState() const;	// (tests) "<state> <items> <unlocked> offline|online", or "closed"
@@ -226,6 +227,7 @@ namespace banana
 		// for it on their own wake instead
 		std::function<void()> wakeHost;
 		Result press(Key k);
+		Result finishBoard();
 		Result touch(float x, float y, bool down, Key* key = nullptr);	// bottom panel, device px
 		void render();
 		// the textures the pages keep (the headless test's mem): their entries, the bytes they hold, the byte budget
@@ -476,7 +478,7 @@ namespace banana
 		std::string pgTitle, pgRom;
 		int pgRow = 0, pgTop = 0, pgEmu = 0, pgShader = 0, pg3d = 0, pgMic = 0, pgRes = 0, pgTiming = 0, pgCpu = 0;	// (pg3d, pgMic, pgRes, pgTiming, pgCpu: 0 as in Settings)
 		bool pgNds = true;
-		enum PgRow { PG_EMU, PG_SHADER, PG_3D, PG_MIC, PG_NAME, PG_SORT, PG_ART, PG_DELETE, PG_RES, PG_TIMING, PG_CPU, PG_ACH, PG_GUIDE, PG_ART_TOP, PG_ART_BOTTOM, PG_GBA, PG_SYNC, PG_COMPANION, PG_RA = 32 };
+		enum PgRow { PG_EMU, PG_SHADER, PG_3D, PG_MIC, PG_NAME, PG_SORT, PG_ART, PG_DELETE, PG_RES, PG_TIMING, PG_CPU, PG_ACH, PG_GUIDE, PG_ART_TOP, PG_ART_BOTTOM, PG_GBA, PG_SYNC, PG_COMPANION, PG_STUDIO, PG_RA = 32 };
 		int pgGba = 0;	// a Game Boy Advance game's own emulator (PG_GBA, with GBA DS on the card): 0 as the list, GBA_EMUS
 		// Save sync (paired with RomM): off keeps this game's saves on this handheld, its line "<system folder>/<ROM file
 		// name>" in banana/homesync-local.txt, which banana-sync reads
@@ -523,7 +525,26 @@ namespace banana
 		std::string pgArtTopOf, pgArtBottomOf;	// what "As for <system>" means now (its system's or all games')	// a cover fetched on the page: the library read again when it closes
 		std::vector<PgRow> pgRows;
 		bool pgTiles = false;
-		int pgPick = -1, pgCompanion = 0;
+		std::string pgFront, pgCover, pgIcon;
+		enum BoardPage { NO_BOARD, ENGINES, U1, OPTIONS, SHUT };
+		BoardPage pgBoard=NO_BOARD;
+		int pgSystemChip = 1, pgPreview=0;
+		std::map<std::pair<std::string,std::string>,std::string> pgDefaults;
+		double pgBoardTime = 0;
+		float pgOpen = 0, pgHop = 1;
+		int pgChip = 0, pgOld = 0;
+		bool pgInfrared = false, pgMotion = true, pgOpening = false;
+		rnds::Bitmap pgLid;
+		rnds::TexPtr pgLidTexture, pgSides[2];
+		float pgLastLift = -1;
+		void captureBoard(const SoftBackend& screen, bool shelf);
+		void fallbackCard(int mode);
+		void drawChipControls();
+		bool boardIcon(float x,float y,float size);
+		bool boardMoving() const;
+		bool stepBoard(double t);
+		void drawBoard(const std::string& global);
+		int pgPick = -1, pgCompanion = 0, pgStyle = 0;
 		std::vector<std::string> pgChoices;
 		int gamePicker(PgRow row);
 		std::vector<std::string> pgShaderNames, pgShaderValues;
@@ -864,7 +885,7 @@ namespace banana
 		bool libChanged = false;
 		bool scraping() const { return scrapeLine.compare(0, 8, "running ") == 0; }
 		bool pollScrape(double nowMs);		// true when the line changed
-		void startScrape();
+		void startScrape(bool cards = false, const char* only = nullptr);
 	public:
 		// a download or unpacking brought files: box art for the new games (the ones without; Wi-Fi on, none running),
 		// so their covers and logos come by themselves. True when it started

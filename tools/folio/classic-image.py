@@ -1,7 +1,7 @@
 """Build an RG DS Plus test image from the pinned private Alpha 1.2.1 base.
 
 Arguments: directory containing alpha.img, staging directory, output directory,
-private signing key. Stage bin/{banana-ui,folio-manager,folio-unpack,
+private signing key. Stage bin/{banana-ui,banana-scrape,folio-manager,folio-unpack,
 libsuperdrastic.so} and the generated themes directory. See docs/FOLIO-NATIVE.md.
 """
 import gzip
@@ -26,8 +26,8 @@ with old.open('rb') as f:
     f.seek(1024+128+32)
     assert struct.unpack('<QQ',f.read(16)) == (163840,688127)
 version = (repo/'VERSION').read_text().strip()
-stage = 'Alpha 1.5 Test 6'
-stem = 'FolioDS-Alpha1.5-Test6-RG-DS-Plus'
+stage = 'Alpha 1.5 Test 7'
+stem = 'FolioDS-Alpha1.5-Test7-RG-DS-Plus'
 dst.mkdir(exist_ok=True)
 payload = work/'payload'
 meta = work/'meta'
@@ -74,7 +74,7 @@ with tempfile.TemporaryDirectory(dir=work) as tmp:
     mods[runner] = path.read_bytes()
 for name in ('usr/libexec/banana/folio-unpack','usr/libexec/banana/folio-manager',
              'usr/lib/superdrastic/libsuperdrastic.so','usr/lib/superdrastic/libsuperdrastic-vm.so',
-             'usr/bin/banana-ui'):
+             'usr/bin/banana-ui','usr/bin/banana-scrape'):
     data = (work/'bin'/Path(name).name).read_bytes()
     assert data[:5] == b'\x7fELF\x02' and data[18:20] == b'\xb7\x00', name
     mods[name] = data
@@ -82,7 +82,7 @@ themes = work/'themes'
 assert (themes/'folio-blue.json').is_file()
 for theme in themes.glob('folio-*.json'):
     icons = json.loads(theme.read_bytes())['icons']
-    for symbol in ('classic-grid','classic-child-1-0','classic-child-2-3','classic-home'):
+    for symbol in ('classic-card','classic-board','classic-board-ir','classic-grid','classic-child-1-0','classic-child-2-3','classic-home'):
         assert (themes/icons[symbol]).is_file()
 for path in sorted(themes.rglob('*')):
     if path.is_file():
@@ -91,7 +91,7 @@ for path in sorted(themes.rglob('*')):
 print('Staging',len(mods),'files',flush=True)
 root = payload/'rootfs.squashfs'
 stamp = int(time.time())
-with tempfile.TemporaryDirectory(dir=work) as temp:
+with tempfile.TemporaryDirectory() as temp:
     scratch = Path(temp)
     source = scratch/'base.pf'
     pf = scratch/'overlay.pf'
@@ -139,26 +139,34 @@ with tempfile.TemporaryDirectory(dir=work) as temp:
         assert (check/n).read_bytes()==data,n
 print('Verified all replacements and root size',root.stat().st_size,flush=True)
 img = dst/(stem+'.img.gz')
-with tempfile.TemporaryDirectory(dir=work) as temp:
-    card = Path(temp)/'card.img'
-    shutil.copyfile(old,card)
-    with card.open('r+b') as f,root.open('rb') as fs:
-        f.seek(start)
-        shutil.copyfileobj(fs,f)
-        f.write(bytes(stop-f.tell()))
-    with img.open('xb') as out:
-        sp.run(['gzip','-n','-3','-c',card],stdout=out,check=True)
-    with gzip.open(img,'rb') as g,old.open('rb') as basefile,root.open('rb') as fs:
+# Stream into gzip to avoid another complete card image on the build host.
+def image_chunks():
+    with old.open('rb') as basefile,root.open('rb') as fs:
         for source,n in [(basefile,start),(fs,root.stat().st_size),(None,stop-start-root.stat().st_size),
                          (basefile,old.stat().st_size-stop)]:
-            if source is basefile:
-                source.seek(g.tell())
+            if source is basefile and basefile.tell():
+                basefile.seek(stop)
             while n:
                 size=min(n,1024**2)
-                expected=source.read(size) if source else bytes(size)
-                assert len(expected)==size and g.read(size)==expected
+                block=source.read(size) if source else bytes(size)
+                assert len(block)==size
+                yield block
                 n-=size
-        assert not g.read(1)
+
+with img.open('xb') as out, gzip.GzipFile(filename='',mode='wb',fileobj=out,compresslevel=3,mtime=0) as stream:
+    for block in image_chunks():
+        stream.write(block)
+with gzip.open(img,'rb') as g,old.open('rb') as basefile,root.open('rb') as fs:
+    for source,n in [(basefile,start),(fs,root.stat().st_size),(None,stop-start-root.stat().st_size),
+                     (basefile,old.stat().st_size-stop)]:
+        if source is basefile:
+            source.seek(g.tell())
+        while n:
+            size=min(n,1024**2)
+            expected=source.read(size) if source else bytes(size)
+            assert len(expected)==size and g.read(size)==expected
+            n-=size
+    assert not g.read(1)
 checksum=digest(img).hexdigest()
 (dst/(img.name+'.sha256')).write_text(checksum+'  '+img.name+'\n')
 checker=Path(__file__).with_name('preflight.html').read_text().replace('Alpha 1.2.1',stage)

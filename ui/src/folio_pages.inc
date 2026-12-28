@@ -245,7 +245,7 @@ void Settings::dsListDraw()
 			textFit(row.second,true,step*.9f,244,y,375,Color::hex(0x333333),false); y+=step;
 		}
 	}
-	if(!more && cur.key=="scrape" && scraping()) scrapeBar(50,273,540);
+	if(!more && (cur.key=="scrape" || cur.key=="folio_cards") && scraping()) scrapeBar(50,273,540);
 	if(!more && cur.key=="hs_sync" && syncing()) syncBar(50,273,540);
 	be->endScreen();
 	beginScreen(1);

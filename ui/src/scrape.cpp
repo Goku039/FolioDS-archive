@@ -56,8 +56,8 @@
 #include "pbp.h"
 
 #include "artsystems.h"
-
-#include "artsystems.h"
+#include "nds/romfile.h"
+#include "folio_scans.h"
 
 namespace
 {
@@ -101,11 +101,18 @@ namespace
 			return init && setopt && perform && getinfo && cleanup && escape && freep && slistAppend && slistFree;
 		}
 	} cu;
+	size_t onCard(char* p, size_t sz, size_t n, void* u)
+	{
+		auto& bytes = *(std::string*)u;
+		if (!sz || n > (4*1024*1024 - bytes.size())/sz) return 0;
+		bytes.append(p, sz*n);
+		return sz*n;
+	}
 	size_t onBody(char* p, size_t sz, size_t n, void* u) { ((std::string*)u)->append(p, sz * n); return sz * n; }
 	// the body of a GET, "" unless it answered 200. One handle per thread, kept: its connection is reused (the
 	// thumbnails' server is far and slow to greet; a new TLS connection for every picture took seconds each)
 	// post: a POST with that body (IGDB's queries, Twitch's token), else a GET. *code: the HTTP status (0 no answer)
-	std::string request(const std::string& url, const std::vector<std::string>& headers, const std::string* post, long* code)
+	std::string request(const std::string& url, const std::vector<std::string>& headers, const std::string* post, long* code, bool card = false)
 	{
 		thread_local void* h = nullptr;
 		if (!h) h = cu.init();
@@ -119,9 +126,9 @@ namespace
 		else cu.setopt(h, HTTPGET, 1L);	// (the kept handle's last POST undone)
 		cu.setopt(h, USERAGENT, "BananaOS banana-scrape (+https://github.com/Bananalinux/BananaLinux)");
 		cu.setopt(h, NOSIGNAL, 1L);
-		cu.setopt(h, TIMEOUT, 60L);
-		cu.setopt(h, FOLLOWLOCATION, 1L);
-		cu.setopt(h, WRITEFUNCTION, onBody);
+		cu.setopt(h, TIMEOUT, card ? 12L : 60L);
+		cu.setopt(h, FOLLOWLOCATION, card ? 0L : 1L);
+		cu.setopt(h, WRITEFUNCTION, card ? onCard : onBody);
 		cu.setopt(h, WRITEDATA, &body);
 		void* hl = nullptr;
 		for (auto& x : headers) hl = cu.slistAppend(hl, x.c_str());
@@ -691,6 +698,7 @@ namespace
 		if (t > 0) { time_t tt = (time_t)t; struct tm tmv; gmtime_r(&tt, &tmv); out.year = std::to_string(tmv.tm_year + 1900); }
 		return out;
 	}
+#include "folio_scrape.inc"
 }
 
 int main(int argc, char** argv)
@@ -870,7 +878,8 @@ int main(int argc, char** argv)
 	if (!cu.load()) { status("error libcurl is missing"); return 1; }
 	// the site's root answers even with an empty listing; when even that fails, GitHub's API says whether there is a
 	// connection at all (the collections' repositories serve the index and pictures then)
-	if (!reachable()) { status("error no connection"); return 1; }
+	bool cards = (argc == 2 || argc == 3) && !strcmp(argv[1], "--cards");
+	if (!cards && !reachable()) { status("error no connection"); return 1; }
 	bool indexFailed = false;
 	std::map<std::string, std::string> matches;	// the games' own matches (--match): "<system>/<stem>" -> name
 	{
@@ -899,6 +908,7 @@ int main(int argc, char** argv)
 			if (!ln.empty() && ln != roms) roots.push_back(ln);
 		}
 	}
+	if (cards) return scrapeCards(conf, roots, argc == 3 ? argv[2] : "");
 	for (auto& sys : systems(conf))
 	{
 		auto lr = LIBRETRO.find(sys.id);

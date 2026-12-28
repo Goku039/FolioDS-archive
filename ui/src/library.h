@@ -33,6 +33,7 @@ namespace banana
 		std::string developer, publisher, players, esrb;	// gamelist.xml's (the scrape's, from libretro's metadat)
 		std::string scraped;	// the title before the game page's own name (gamelist.xml's, or the file's)
 		std::string sort;		// the sort title, when it isn't the title (gamelist.xml's sortname, or the game page's)
+		int cardStyle = 0;
 		std::string box, cart, label;	// box: the top screen's cover
 		std::string boxBottom;			// the bottom screen's cover when a source was picked for either screen
 		bool topPicked = false, bottomPicked = false;	// a source's cover found for that screen (boxart_pick.h)

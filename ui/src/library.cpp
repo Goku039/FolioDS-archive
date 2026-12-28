@@ -1,4 +1,5 @@
 #include "library.h"
+#include "folio_scans.h"
 #include "lang.h"
 #include "pinyin_initials.h"
 #include "playtime.h"
@@ -749,6 +750,8 @@ namespace banana
 		shelves.clear();
 		everything.clear();
 		MediaIndex media;
+		scans::Index fronts(dataDir);
+		scans::Styles styles(dataDir);
 		std::map<std::string, std::string> modes = shelfModes();
 		// Settings > Look & sound > Arcade systems: settings.conf's <group>_tile = off puts that group's systems on the
 		// home row a tile each, as before there were groups (arcade_tile)
@@ -839,6 +842,7 @@ namespace banana
 						if (g.marquee.empty()) g.marquee = g.toolIcon;
 					}
 					if (g.cart.empty()) g.cart = media.find(dir, "cart", stem);
+					if (g.cart.empty() && def.id == "nds") g.cart = fronts.find(g.path, g.rel);
 					if (g.label.empty()) g.label = media.find(dir, "label", stem);
 					// a source picked for a screen (the game's, its system's, all games'): its cover from
 					// media/box-<source>, when the scrape fetched one; else the screen keeps the cover above
@@ -859,6 +863,7 @@ namespace banana
 					}
 					if (g.marquee.empty()) g.marquee = media.find(dir, "marquee", stem);
 					std::string key = def.id + "/" + g.rel;
+					if (def.id == "nds") g.cardStyle = styles.get(key);
 					if (it != gl.end()) g.sort = it->second.sortname;
 					g.scraped = g.title;
 					auto tt = titles.find(key);
@@ -1325,6 +1330,10 @@ namespace banana
 		r.last = relDay(g.last);
 		r.time = fmtTime(g.seconds);
 		r.box = g.box; r.cart = g.cart; r.label = g.label;
+		if (rnds::themeFiles.folioDS && g.cardStyle) {
+			r.cart.clear();
+			if (g.cardStyle == 2) r.box.clear();
+		}
 		if (g.topPicked) r.topArt = g.box;
 		if (g.topPicked || g.bottomPicked) r.bottomBox = g.boxBottom;
 		r.bottomPicked = g.bottomPicked;

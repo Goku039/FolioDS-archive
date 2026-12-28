@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from folio_card import card_face, shell_png
+from folio_card import board_png, card_face, shell_png
 
 BASE = Path(__file__).resolve().parents[1] / "system/rootfs/usr/share/banana/themes/folio-ds.json"
 COLORS = ("Blue", "Graphite", "Red", "Gold", "Lavender", "Lime")
@@ -127,9 +127,16 @@ def cartridge_library(theme, root, classic):
             rect(2, 2, w-8, h-8, "#ffffff"), rect(6, 6, w-12, h-12, "#f5f5f6")], **kw)
 
     card = card_face(root, classic)
+    # Ease into the lip at 42%, advance 3% while caught, then seat.
+    def ease(t):
+        return f"(pow({t},3)*(10+{t}*(6*{t}-15)))"
+    touch = ease("min(1,launch.progress/0.42)")
+    seat = ease("max(0,(launch.progress-0.62)/0.38)")
+    travel = (f"=374+sel*motion*(31*{touch}+11*max(0,min(1,(launch.progress-0.42)/0.2))"
+              f"+329*{seat})")
     rail = dict(x=0, y=43, w=640, h=417, source="games", direction="row", scrollMode="center",
                 clip=True, itemW=292.5, itemH=417, loop="=count>=3",
-                item=dict(x=146.25, y="=374+sel*420*max(0,min(1,(launch.progress-0.25)*1.6))",
+                item=dict(x=146.25, y=travel, opacity="=sel?1:1-easeOut(launch.progress/0.35)",
                           ax=.5, ay=1, w=96, h=104, scale="=3.17-0.96*min(1,abs(pos))", children=card))
     bar = [rect(0, 0, 640, 60, "=accent"), rect(0, 58, 640, 2, "#424242")]
     top = [dict(use="paper"), rect(0, 0, 640, 42, "=accent"),
@@ -169,10 +176,15 @@ def cartridge_library(theme, root, classic):
                             text(key, 11, 9, 30, 30, 25, "#ffffff"), text(label, 42, 0, 100, 48, 29)]
         bottom.append(btn)
     theme["screens"]["library"] = dict(top=top, bottom=bottom)
-    theme["screens"]["launch"]["top"] = top
+    fade = dict(x=0, y=0, w=640, h=480, fill="#ffffff", opacity="=smoothstep(0.89,1,launch.progress)")
+    theme["screens"]["launch"] = dict(top=[*top, fade], bottom=[
+        dict(use="paper"), *bar, text("Starting game", 0, 0, 640, 60, 34, "#ffffff"), panel,
+        rect(0, 420, 640, 60, "=accent"), fade])
+    theme["icons"]["classic-card"] = "folio-card.png"
+    theme["icons"].update({"classic-board": "folio-board.png", "classic-board-ir": "folio-board-ir.png"})
     theme["input"]["library"].update(left="prev", right="next", l="shelf:prev", r="shelf:next",
                                      swipeLeft="next", swipeRight="prev", up="prevLetter", down="nextLetter")
-    theme["behavior"].update(scrollMs=65, wrap=True)
+    theme["behavior"].update(scrollMs=65, wrap=True, launchMs=850, cues={"insert": 735}, fps=60)
 
 
 def convert(original, color, classic=False):
@@ -240,10 +252,6 @@ def convert(original, color, classic=False):
     theme["screens"]["home"]["top"] = top
     theme["components"]["paper"]["children"] = original["screens"]["home"]["bottom"][:2]
     theme["screens"]["home"]["bottom"] = original_home(theme, original, root)
-    launch = original["screens"]["launch"]["bottom"][-1]
-    theme["screens"]["launch"]["bottom"] = [{"use": "paper"}, launch]
-    for key in ("launchMs", "cues"):
-        theme["behavior"][key] = original["behavior"][key]
     theme["input"]["home"].update(a="deck:open", x="deck:resume", y="deck:favorite",
                                   l="deck:prev", r="deck:next",
                                   up="deck:up", down="deck:down", left="deck:left", right="deck:right")
@@ -308,6 +316,8 @@ def main():
             parser.error("No DS Hardware theme found")
         with ZipFile(args.output, "x", compression=ZIP_DEFLATED) as dest:
             dest.writestr("folio-card.png", shell_png())
+            dest.writestr("folio-board.png", board_png())
+            dest.writestr("folio-board-ir.png", board_png(True))
             art = {key: "classic/" + layer.name for key, layer in layers.items()}
             for key, layer in layers.items():
                 dest.writestr(art[key], layer.read_bytes())
@@ -342,6 +352,8 @@ def main():
                     relative = name[len(old):]
                     if any(part in {"", ".", ".."} for part in relative.split("/")) or "\\" in relative or ":" in relative:
                         raise ValueError("Invalid asset path")
+                    if relative in {"launch-mascot.png", "launch-question-block.png"}:
+                        continue
                     if relative.lower().endswith((".png", ".ttf")):
                         dest.writestr(new + relative, src.read(name))
 

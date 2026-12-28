@@ -212,8 +212,17 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
                            'press b; shot cancelRestore; press b; shot backToActions; '
                            'press b; shot backToSaves')
         assert 'saves: the list read, 1 games' in save_log, save_log
-        capture('press down; press a; wait 400; press x; shot perGame; press r; shot perGame2; '
-                'press r; shot perGame3')
+        capture('lib nds 0; wait 800; shot shelf; press x; shot sliding; wait 450; shot engines; '
+                'press right; shot swapStart; wait 90; shot hopping; wait 120; shot swapped; '
+                'press down; shot u1Start; wait 90; shot u1Hop; wait 120; shot u1; press a; shot perGame; press r; shot perGame2; '
+                'press r; shot perGame3; press b; press b; shot closing; wait 350; shot closed')
+        def panel(name,side):
+            return (frames/f'ui-{name}-{side}.png').read_bytes()
+        assert len({panel(k,'bot') for k in ('engines','hopping','swapped','u1Hop','u1')})==1
+        assert len({panel(k,'top') for k in ('engines','hopping','swapped','u1Hop','u1')})==5
+        assert panel('perGame','bot') != panel('u1','bot')
+        assert not (root/'data/nds-per-game.conf').exists(), 'Cancel saved the chip preview'
+        print('PASS chip hopping, passive lower screen, U1 and cancel')
         capture('row Recovery folio_check; shot recoveryPage; press r; shot recoveryMore')
         wifi=root/'wifi'
         wifi.write_text("#!/bin/sh\n[ \"$1\" = scan ] || exit 0\n"

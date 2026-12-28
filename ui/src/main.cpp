@@ -1552,8 +1552,9 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 				const std::string& path = lib.gameAt(ui.gameIndex()).path;
 				std::string key = lib.gameKey(ui.gameIndex());
 				auto t = lib.gameTitles(key);
+				if (rnds::themeFiles.folioDS && !ui.animating()) ui.render();
 				settings.openGame(lib.gameAt(ui.gameIndex()).title, path.substr(path.rfind('/') + 1), lib.systemOf(ui.gameIndex()).id == "nds", key, t.name, t.sort, path, lib.gameAt(ui.gameIndex()).scraped,
-					lib.systemOf(ui.gameIndex()).id, lib.systemOf(ui.gameIndex()).folder);
+					lib.systemOf(ui.gameIndex()).id, lib.systemOf(ui.gameIndex()).folder, lib.gameAt(ui.gameIndex()).cart, lib.gameAt(ui.gameIndex()).box, lib.game(ui.gameIndex()).marquee, ui.animating() ? nullptr : &be);
 				logf("press x: game page for %s", path.c_str());
 				logf("game page title: %s", lib.gameAt(ui.gameIndex()).title.c_str());
 				continue;
@@ -2202,7 +2203,7 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 				draw / n, drawWorst, work / n, workWorst, be.skipped, 2 * n, 100.0 * be.redrawn / (2.0 * n * be.width() * be.height()));
 		}
 		else if (!op.empty()) { logf("unknown command %s", op.c_str()); return 2; }
-		if (settings.isOpen()) { settings.update(now); settings.update(now); }
+		if (settings.isOpen()) { settings.update(now); settings.update(now); settings.finishBoard(); }
 		if (gameEnd.check(now)) logf("notice: %s: %s", gameEnd.title.c_str(), gameEnd.body.c_str());
 		if (lib.pendingLaunch() >= 0 && lib.pendingLaunch() >= lib.gameCount()) lib.clearLaunch();	// (the shelf changed under it)
 		if (lib.pendingLaunch() >= 0)
@@ -3457,7 +3458,7 @@ int main(int argc, char** argv)
 				ui->touchCancel();
 				settingsView.setVariant(settings["theme"]);
 				settingsView.openGame(lib.gameAt(g).title, path.substr(path.rfind('/') + 1), lib.systemOf(g).id == "nds", key, t.name, t.sort, path, lib.gameAt(g).scraped,
-					lib.systemOf(g).id, lib.systemOf(g).folder);
+					lib.systemOf(g).id, lib.systemOf(g).folder, lib.gameAt(g).cart, lib.gameAt(g).box, lib.game(g).marquee, ui->animating() ? nullptr : &be);
 				rep.key = Key::NONE;
 				sound.play("select");
 				dirty = true;
@@ -4496,6 +4497,8 @@ int main(int argc, char** argv)
 		{
 			std::lock_guard<std::mutex> l(worker.uiLock);
 			if (settingsView.update(now)) dirty = true;	// a Wi-Fi scan came back, a network joined
+			auto ended=settingsView.finishBoard();
+			if(ended!=Settings::NONE) applySettings(ended,Key::NONE,false,false);
 			if (settingsView.takeLibraryChanged()) roms.due = now;	// box art fetched: the library again, at home
 		}
 		else if (settingsView.syncWaitsForWifi() || settingsView.watchesSync())

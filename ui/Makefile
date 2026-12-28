@@ -67,8 +67,8 @@ banana-ui: $(UI_OBJ) $(RC_OBJ)
 
 # box art, title screens, genres and years from libretro's free collections, TwilightBoxart and IGDB (Settings and the
 # first-time setup)
-banana-scrape: $(OBJ_DIR)/src/scrape.o $(OBJ_DIR)/src/json.o
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(OBJ_DIR)/src/scrape.o $(OBJ_DIR)/src/json.o -lpthread -ldl
+banana-scrape: $(addprefix $(OBJ_DIR)/src/,scrape.o json.o nds/romfile.o zip.o zipdir.o)
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(filter %.o,$^) -lpthread -ldl -lz
 
 # home server sync (Settings > Network > Home server): Romhost and RomM, games, box art and saves
 SYNC_SRC = src/sync.cpp src/sync_core.cpp src/sync_romm.cpp src/save_adapt.cpp src/save_paths.cpp src/save_vault.cpp src/get_list.cpp src/json.cpp

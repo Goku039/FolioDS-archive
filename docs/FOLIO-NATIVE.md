@@ -2,7 +2,7 @@
 
 ## Changes after Test 5 on folio/ds-first-run
 
-Alpha 1.5 Test 6 candidate, version 0.9.0-folio.11. A passed source workflow does not establish hardware readiness. Keep the existing card and backup intact. Rebuild the launcher **and** regenerate its themes before testing. The old classic theme burns the text “Folio DS” into the second line.
+Alpha 1.5 Test 7 candidate, version 0.9.0-folio.12. A passed source workflow does not establish hardware readiness. Keep the existing card and backup intact. Rebuild the launcher **and** regenerate its themes before testing. The old classic theme burns the text “Folio DS” into the second line.
 
 | Input | Home | Game Library |
 | --- | --- | --- |
@@ -14,6 +14,15 @@ Alpha 1.5 Test 6 candidate, version 0.9.0-folio.11. A passed source workflow doe
 | Start / Select | Settings / Search | Settings / Search |
 
 These follow the stock [CartMenu controls](https://github.com/Bananalinux/BananaLinux/blob/main/ui/src/carts.cpp#L380-L405) with spatial movement for the split rows. The upper card stays disabled until a game appears in play history. The existing five-second play threshold excludes short failed starts. Continue launches that title through the usual emulator and Quick Resume settings. It never chooses a manual state slot. The bottom Game Library remains available independently.
+
+### Cartridge library and chip picker in Test 7
+
+The generated Classic pack includes folio-card.png, folio-board.png and folio-board-ir.png shared between all six colours. Rebuild banana-ui, banana-scrape and the theme pack together. Previously copied theme files on TF1 can override a new system theme.
+
+- **Settings → R → Display & audio → Scrape artworks → DS cartridge scans** matches every DS entry on both mounted cards. **X → Down → A → Cart Studio → Find scan** limits the same job to one game. Both operations require Wi-Fi and are user-initiated. Return to the library after completion. Auto prefers a local cartridge, then the TF1 cache, then cover or game icon. Cover and Game icon override the choice per library key. B cancels. No media directories need to be deleted.
+- The cartridge job reads a DS header, including supported archives. GameTDB receives the region and four-character code in an HTTPS image URL. It receives no games, filenames or save data. Valid fronts are stored unaltered in banana/cache/nds-cards on TF1. This job writes no files beside the ROMs. Regular box art scraping remains a separate action. A missing scan or unknown region leaves the fallback in place. The code alone cannot distinguish every revision, language variant or ROM hack. A matching local scan can override it.
+- **X** opens the card on the upper screen. Left and right swap SuperDrastic and BananaDS. The active upper chip carries the selection. Down highlights the large U1 chip. A on U1 opens the other settings on the lower panel. B returns to U1 and Up returns to emulator selection. The lower screen stays on game information until U1 opens. X restores the system default in the preview. A commits and B cancels. Swipes move the focus. The A and B hardware buttons confirm or cancel. Motion off bypasses travel. The two illustrated boards use the same emulator footprints. Known IR families IPK, IPG, IRA, IRB, IRD, IRE and IMW get an additional receiver. These are illustrations of two PCB families.
+- The [SLOT picker](https://github.com/slot-cfw/slot/blob/b3dbd3ba7b330506cbb50afe3cd345fbc819ae0f/crates/slot/src/core_picker.rs) and [board](https://github.com/slot-cfw/slot/blob/b3dbd3ba7b330506cbb50afe3cd345fbc819ae0f/crates/slot-ui/src/board.rs) informed the 160 ms slide, 260 ms lift, five-degree lid tilt, 180 ms hop and 320 ms close. [SLOT artwork jobs](https://github.com/slot-cfw/slot/blob/b3dbd3ba7b330506cbb50afe3cd345fbc819ae0f/crates/slot/src/art/jobs.rs) use an indexed artwork collection. Folio uses [GameTDB](https://www.gametdb.com/DS/AMCE) DS fronts. No game scans are shipped in the source tree or firmware.
 
 ### DS cartridge artwork
 
@@ -90,6 +99,7 @@ c++ -std=c++17 -O2 tools/folio/test-home.cpp -o /tmp/folio-test-home
 /tmp/folio-test-home
 python3 tools/folio/test-launcher.py ui/banana-ui "$ROOTFS" "$OUT/themes/folio-blue.json"
 python3 tools/folio/test-game-options.py ui/banana-ui
+python3 tools/folio/test-card-scans.py ui/banana-scrape
 python3 tools/folio/test-boot.py
 python3 tools/folio/test-saves.py
 python3 tools/folio/test-save-transitions.py
