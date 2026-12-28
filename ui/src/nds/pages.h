@@ -40,6 +40,16 @@ namespace banana::nds
 
 	enum class Page : uint8_t { BATTLE, PARTY, TEAM, HERE, MAP, GUIDE, DEX, LOG, COUNT };	// (MAP: the game's town map, live; 2026-11-03)
 
+	// A non-Pokémon title may supply offline instructions or an exact
+	// live objective. It never needs to synthesize a Pokémon save or party.
+	struct GameGuide
+	{
+		std::string goal, context;
+		std::vector<std::string> steps, tabs;
+		int selected = 0;
+		bool navigation = false;
+	};
+
 	class Pages
 	{
 	public:
@@ -84,6 +94,7 @@ namespace banana::nds
 		void render();		// the page between the screen's beginScreen/endScreen
 		void draw();		// the same within a frame the caller began (the overlay's begin()/end())
 
+		void drawGameGuide(const GameGuide& guide);
 		int unseen() const;	// notices not yet seen (the icon's red count)
 
 		// Gen V's season for the Here page's odds: the game's own is not read (not found in its RAM), so the page shows

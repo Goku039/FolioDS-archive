@@ -36,6 +36,7 @@ run make -s -C ui -j4 CXXFLAGS=-O1 host
 run make -s -C ui -j4 CXXFLAGS=-O1 banana-scrape
 run python3 tools/folio/test-card-scans.py ui/banana-scrape
 run python3 tools/folio/test-card-picker.py ui/banana-ui
+run python3 tools/folio/test-home-return.py ui/banana-ui
 run python3 tools/folio/test-visual-path.py
 run python3 tools/folio/test-daily.py ui/banana-ui
 run make -s -C ui -j4 CXXFLAGS=-O1 tests/folio-companion

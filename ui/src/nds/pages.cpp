@@ -1185,7 +1185,7 @@ namespace banana::nds
 		}
 		bool inBattle() const { return dt.live && dt.live->valid && dt.live->battle.kind != BattleKind::NONE; }
 
-		void render(bool frame);
+		void render(bool frame, const GameGuide* route = nullptr);
 
 		// warming: a page drawn through a backend that draws nothing (its textures still made by the real one), so its
 		// texts, boxes and sprites are ready before it is shown. A page's first drawing rasterizes all of its text and
@@ -1228,7 +1228,7 @@ namespace banana::nds
 			for (auto& a : scrolls) { auto it = shown.find(a.first); a.second.shown = it != shown.end() && it->second; }
 		}
 		void header(const std::string& title, const std::string& sub, bool rawTitle = false, bool rawSub = false, bool where = true);
-		void dock();
+		void dock(const GameGuide* route);
 		void notices(Page pg, float x, float& y, float w);
 		void message(const std::string& title, const std::string& body, float progress = -1, const std::string& what = "");
 		void battle();
@@ -1248,6 +1248,53 @@ namespace banana::nds
 		int mapPick = -1, lastMap = 0;
 		std::string mapTapped;
 		double mapTappedUntil = 0;
+		void guideGoal(const Milestone& ms, float y, float h)
+		{
+			box("hero", 12, y, 616, h);
+			text(tr("Next"), false, 12, 28, y + 12, p.accent);
+			if (ms.q == Quality::REFERENCE_ONLY) unchecked(600, y + 14);
+			text(ms.name, true, 20, 28, y + 28, p.ink, true, 440);
+		}
+		float guideRow(const GuideStep& s2, float y, bool hereNow)
+		{
+			float th = wrapHeight(s2.text, 12, 576, 3, true);
+			box("slot", 12, y, 616, 30 + th);
+			if (hereNow) fill(18, y + 9, 3, 12 + th, p.accent);
+			text(s2.title, true, 14, 28, y + 8, p.ink, true, 560);
+			if (s2.q == Quality::REFERENCE_ONLY) unchecked(600, y + 10);
+			if (th > 0) wrap(s2.text, 12, 28, y + 27, 576, 3, p.muted, true);
+			y += 36 + th;
+			return y;
+		}
+		void gameGuide(const GameGuide& guide)
+		{
+			header(tr("Guide"), tr("What's next, and how to get ready"));
+			int id = scrollId(Page::GUIDE, 0);
+			if (guide.goal != lastGoal || guide.context != lastContext) {
+				scrolls[id].y = 0;
+				stopFling();
+				lastGoal = guide.goal;
+				lastContext = guide.context;
+			}
+			float y = beginScroll(id, 0, 56, 640, guide.navigation ? 286 : 362) + 2;
+			Milestone goal;
+			goal.name = guide.goal;
+			goal.q = Quality::REFERENCE_ONLY;
+			guideGoal(goal, y, 84);
+			text(guide.context, false, 13, 28, y+57, p.muted, true, 584);
+			y = heading(tr("Along the way"), 16, y+94);
+			int i=0;
+			for (const auto& line : guide.steps) {
+				if (line.empty()) continue;
+				GuideStep step;
+				step.title = std::to_string(++i);
+				step.text = line;
+				step.q = goal.q;
+				y = guideRow(step, y, false);
+			}
+			endScroll(id, y+6);
+		}
+		std::string lastGoal, lastContext;
 		void guide();
 		void dex();
 		void dexDetail(uint16_t n, float x, float y, float w, float& bottom);
@@ -1255,7 +1302,7 @@ namespace banana::nds
 	};
 
 	// ---- the frame -----------------------------------------------------------------------------------------------------
-	void Pages::Impl::render(bool own)
+	void Pages::Impl::render(bool own, const GameGuide* route)
 	{
 		frame++;
 		for (auto it = glassCache.begin(); it != glassCache.end();) it = it->second.used + 2 < frame ? glassCache.erase(it) : std::next(it);
@@ -1265,7 +1312,8 @@ namespace banana::nds
 		rail.id = -1;
 		if (own) be->beginScreen(screen);
 		box("screen", 0, 0, 640, 480);
-		if (dt.reading)
+		if (route) gameGuide(*route);
+		else if (dt.reading)
 			message("Reading your game", "The companion reads names, sprites and places from your own game once, and keeps them on the card. The game plays on meanwhile.",
 				dt.readProgress, dt.readWhat);
 		else if (!dt.rom && dt.unsupported)
@@ -1289,7 +1337,7 @@ namespace banana::nds
 			default: log(); break;
 			}
 		}
-		dock();
+		dock(route);
 		if (pressed)
 		{
 			Color c = p.accent; c.a = 0.22f;
@@ -1337,7 +1385,7 @@ namespace banana::nds
 		if (!sub.empty()) text(sub, false, 12, 16, 35, p.muted, rawSub, right - 16);
 	}
 
-	void Pages::Impl::dock()
+	void Pages::Impl::dock(const GameGuide* route)
 	{
 		// the tabs in one panel along the bottom, Back to game at the corner where the icon is (the same spot opens and
 		// closes the companion: the header's right end, or the dock's); a red count on a tab with something new for the
@@ -1348,15 +1396,15 @@ namespace banana::nds
 		bool usable = !dt.reading && dt.rom && dt.live && dt.live->valid;
 		// (a ROM hack not supported: no tabs, Back to game alone)
 		if (!dt.unsupported) box("dock", 12, 424, dockEnd - 12, 48);
-		int n = dt.unsupported ? 0 : (int)Page::COUNT;
-		float cell = (dockEnd - 12 - 12) / n;
+		int n = route ? (int)route->tabs.size() : dt.unsupported ? 0 : (int)Page::COUNT;
+		float cell = (dockEnd - 12 - 12) / std::max(1,n);
 		for (int i = 0; i < n; i++)
 		{
 			Page pg = (Page)i;
 			float tx = 18 + i * cell;
-			bool on = usable && pg == o.cur;
-			bool dim = !usable || (pg == Page::BATTLE && !inBattle());
-			std::string label = tr(pageName(pg));
+			bool on = route ? i==route->selected : usable && pg == o.cur;
+			bool dim = !route && (!usable || (pg == Page::BATTLE && !inBattle()));
+			std::string label = route ? route->tabs[i] : tr(pageName(pg));
 			if (rnds::themeFiles.folioDS)
 				box(on ? "tab" : "back", tx + 1, 428, cell - 2, 40);
 			else if (on) box("tab", tx + 1, 430, cell - 2, 36);
@@ -2474,10 +2522,7 @@ namespace banana::nds
 			const Trainer* t = nullptr;
 			if (!ms.trainerIds.empty()) { auto it = dt.rom->trainers.find(ms.trainerIds[0]); if (it != dt.rom->trainers.end()) t = &it->second; }
 			float h = 92 + (t ? 64 : 0) + (a ? 18.0f * std::min<size_t>(4, a->nextProblems.size()) : 0);
-			box("hero", 12, y, 616, h);
-			text(tr("Next"), false, 12, 28, y + 12, p.accent);
-			if (ms.q == Quality::REFERENCE_ONLY) unchecked(600, y + 14);
-			text(ms.name, true, 20, 28, y + 28, p.ink, true, 440);
+			guideGoal(ms, y, h);
 			float cx = 28, cy = y + 56;
 			if (ms.theme < NUM_TYPES) cx += typeChip(ms.theme, cx, cy) + 8;
 			if (goalWithPlace(ms) != ms.name) text(ms.place, false, 13, cx, cy + 1, p.muted, true);	// (not when the name has it)
@@ -2531,13 +2576,7 @@ namespace banana::nds
 			{
 				const GuideStep& s2 = *st[i];
 				bool hereNow = std::find(s2.zones.begin(), s2.zones.end(), zn) != s2.zones.end();
-				float th = wrapHeight(s2.text, 12, 576, 3, true);
-				box("slot", 12, y, 616, 30 + th);
-				if (hereNow) fill(18, y + 9, 3, 12 + th, p.accent);
-				text(s2.title, true, 14, 28, y + 8, p.ink, true, 560);
-				if (s2.q == Quality::REFERENCE_ONLY) unchecked(600, y + 10);
-				if (th > 0) wrap(s2.text, 12, 28, y + 27, 576, 3, p.muted, true);
-				y += 36 + th;
+				y = guideRow(s2, y, hereNow);
 			}
 			y += 4;
 		}
@@ -3144,6 +3183,7 @@ namespace banana::nds
 	}
 	void Pages::render() { d->render(true); }
 	void Pages::draw() { d->render(false); }
+	void Pages::drawGameGuide(const GameGuide& guide) { d->render(false, &guide); }
 	int Pages::season() const
 	{
 		if (!d->dt.rom || d->dt.rom->game.gen != Gen::V || !d->dt.live || !d->dt.live->valid) return -1;

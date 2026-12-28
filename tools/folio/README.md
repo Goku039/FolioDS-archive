@@ -49,3 +49,9 @@ See the [Alpha 1.2 hardware guide](../../docs/FOLIO-ALPHA1.2.md) for recovery, b
 Build both libraries from the pinned SuperDrastic revision. Apply the package patches first, then the global patches, then the VM diffs for the virtual variant. Stage both libraries in `WORK/bin`. The Classic packager rejects libraries that still contain the F+R or F+L state shortcuts or lack the menu slot and screen swap controls. Regenerate the theme pack with the new carousel front layer before packaging.
 
 Run `bash tools/folio/test-superdrastic-hotkeys.sh /path/to/extracted-root` with QEMU user mode and an AArch64 C compiler. Set `CC` and `SYSROOT` for a non-default cross toolchain. Use a trusted root extracted from the candidate image. This exercises both shipped libraries against their SDL runtime and controls, with a disposable copy of drastic.cfg. It checks that F+R and F+L send no quick-state commands in either release order. It also checks plain shoulders and menu save and load controls with default and remapped buttons. On hardware, use only empty slots and disposable progress to verify all eight menu slots independently.
+
+## Checking the first frames after leaving the library
+
+Run `python3 tools/folio/test-home-return.py ui/banana-ui` after a host build. The source checks run it alongside the cartridge and Companion tests. The fixture gives each Home panel a different known image, scrolls through more pictures than the cache can hold, and returns with B. It checks the cursor and the library image before comparing both panels against the warm Home reference for four consecutive frames at each of two resolutions. A failure reports panel, sequence and zero-based frame. Frame 0 is the first render after Back.
+
+Keep the return captures as `snap`. A regular `shot` redraws after image loading and can hide the first bad frame. This checks rendered pixels. It cannot detect a dropped physical display update, backlight glitch or panel timing problem.

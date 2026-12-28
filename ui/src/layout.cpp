@@ -304,6 +304,9 @@ namespace banana
 		struct Completed { Job job; ImgTex image; bool invalid; };
 		std::vector<Completed> done;
 		std::map<std::string, ImgTex> fronts;
+		// Exact size variants in the most recent Home frame. A long visit
+		// to the library must not evict both panels before the first Back frame.
+		std::set<std::string> homeKeys;
 		int frontCursor = -1;
 
 		void err(const std::string& e)
@@ -1310,6 +1313,8 @@ namespace banana
 				m->be->draw(card->second.tex, std::round(x*s), std::round(y*s), iw, ih, tint);
 				return;
 			}
+			if (rnds::themeFiles.folioDS && m->mView == rnds::UI::HOME && homeKeys.size() < 48)
+				homeKeys.insert(key);
 			auto it = images.find(key);
 			if (it == images.end())
 			{
@@ -1749,6 +1754,7 @@ namespace banana
 
 		void render(bool clockOnly = false)
 		{
+			if (!clockOnly && m->mView == rnds::UI::HOME) homeKeys.clear();
 			if (!clockOnly) hits.clear();
 			if (!clockOnly) dragLists.clear();
 			usedTime = false;
@@ -1902,7 +1908,15 @@ namespace banana
 			done.clear();
 			// the least recently drawn go, not the first made: scrolling through games (their boxes, logos and the
 			// bounce's sizes) dropped the wallpaper, made first, and the screens went plain white or black meanwhile
-			if (images.size() > 160) evictOldest(images, 120);
+			if (images.size() > 160) {
+				// Prioritize those keys within the existing limit. Never retain
+				// a second copy or a snapshot of the clock or selection.
+				for (const auto& key : homeKeys) {
+					auto it = images.find(key);
+					if (it != images.end()) it->second.used = ++useTick;
+				}
+				evictOldest(images, 120);
+			}
 		}
 	};
 

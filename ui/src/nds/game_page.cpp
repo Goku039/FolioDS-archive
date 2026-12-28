@@ -1,5 +1,6 @@
 // Folio DS. Uses the shared overlay and CompLink. Only file metadata is used for the game record.
 #include "game_page.h"
+#include "pages.h"
 #include "label_center.h"
 #include "title_status.h"
 #include "kirby.h"
@@ -163,10 +164,22 @@ namespace
 		bool guided=false, dropReply=false;
 		const starter::Route* route=nullptr;
 		int chapter=0;
+		std::string guideAssets;
+		std::unique_ptr<Pages> reader;
+		bool swiping = false;
+		const char* statusLabel() const {
+			if (!guided) return "Status";
+			if (code=="ASMP") return "Stars";
+			if (code=="A2DE") return "World";
+			if (code=="C2SE" || code=="C2SP") return "Team";
+			return "Status";
+		}
+		bool guideTab() const { return (ultra || guided) ? tab==3 : tab==1; }
 		bool browsing() const
 		{
 			return route && (guided ? tab==3 && objective.empty() : tab==1 && lines.empty());
 		}
+		bool guideNavigation() const { return ultra || browsing() || (!guided && !lines.empty()); }
 		void clearLive()
 		{
 			details.clear(); adventure={}; objective.clear(); reported=-1;
@@ -337,7 +350,20 @@ namespace
 		}
 		int target(int x, int y) const
 		{
-			if (x >= 485 && y < 65) return 3;
+			if (guideTab()) {
+				if (y>=424 && y<476 && x>=18 && x<622) {
+					const int tabs[]={0,3,1,2}, kirbyTabs[]={0,3,4,5,1,2};
+					return 10+(ultra ? kirbyTabs[(x-18)*6/604] : tabs[(x-18)*4/604]);
+				}
+				if (x>=512 && y<56) return 3;
+				if (y>=346 && y<406 && guideNavigation()) {
+					if (x>=18 && x<164) return 4;
+					if (x>=476 && x<622) return 5;
+					if (ultra && x>=183 && x<457) return 7;
+				}
+				return -1;
+			}
+			if (x>=485 && y<65) return 3;
 			if (ultra)
 			{
 				if (y>=402 && y<470 && x>=8 && x<632)
@@ -345,7 +371,6 @@ namespace
 					const int tabs[]={0,3,4,5,1,2};
 					return 10+tabs[(x-8)/104];
 				}
-				if (tab==3 && y>=324 && y<384 && x>=183 && x<457) return 7;
 				if (tab==5 && y>=134 && y<310 && x>=24 && x<616)
 					return 20+((y-134)/44)*2+(x>=320);
 			}
@@ -354,7 +379,6 @@ namespace
 				const int tabs[]={0,3,1,2};
 				return 10+tabs[(x-8)/156];
 			}
-			if (browsing() && y>=324 && y<384 && (x<164 || x>=476)) return x<164?4:5;
 			if (!ultra && tab==3) return -1;
 			if (tab==1 && lines.empty()) return -1;
 			if (tab && y >= 322 && y < 389 && (x < 164 || x >= 476)) return x < 164 ? 4 : 5;
@@ -368,6 +392,7 @@ namespace
 		{
 			if (code.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") != std::string::npos) code = "NDS";
 			else pack = "/companions/nds/" + code + "-" + std::to_string(header[30]) + ".txt";
+			guideAssets = assets;
 			cardRoot = data;
 			ultra = kirby::matches(code);
 			route = starter::lookup(code);
@@ -398,6 +423,7 @@ namespace
 		{
 			details.clear(); requested = -1e6; sampled = -1; fps = "--"; pressed = -1; tracing = false; changed = true;
 			clearLive();
+			swiping = false;
 			if (link.waiting()) (void)link.receive();
 			dropReply=link.waiting();
 			lastRecord=-1;
@@ -429,11 +455,20 @@ namespace
 					elapsed = s; frames = count; sampled = now; changed = true;
 				}
 			}
+			if (reader && guideTab() && reader->update(now)) changed = true;
 			const bool repaint = changed; changed = false; return repaint;
 		}
 		void touch(const Touch& t) override
 		{
 			int x = int(t.x / k), y = int(t.y / k), at = target(x,y);
+			if (t.type==Touch::DOWN) swiping = reader && guideTab() && y>=56 && y<(guideNavigation()?342:418);
+			if (swiping) {
+				if (t.type==Touch::DOWN) reader->touchDown(t.x,t.y,t.ms);
+				else if (t.type==Touch::MOVE) reader->touchMove(t.x,t.y,t.ms);
+				else { reader->touchUp(t.x,t.y,t.ms); swiping=false; }
+				changed=true;
+				return;
+			}
 			if (t.type == Touch::DOWN)
 			{
 				pressed = at; tracing = at == 6;
@@ -515,13 +550,15 @@ namespace
 				}
 				text(label,x,y,w,25,ink,true,h);
 			};
-			rect(0,0,640,480,0xf5f6f7);
-			for (int x=0;x<640;x+=40) rect(x,0,2,480,0xc8cacf);
-			for (int y=0;y<480;y+=8) rect(0,y,640,1,0xd9dbde);
-			rect(0,0,640,65,blue); rect(0,0,640,4,0x9ab7c9);
-			text(title,20,0,444,27,white,true,65); button(486,5,148,55,"Game");
-			const int extra = !browsing() && (!tab || (!ultra && tab==3) || (tab==1 && lines.empty())) ? 72 : 0;
-			rect(17,76,606,239+extra,ink); rect(20,79,600,233+extra,white);
+			if (!guideTab()) {
+				rect(0,0,640,480,0xf5f6f7);
+				for (int x=0;x<640;x+=40) rect(x,0,2,480,0xc8cacf);
+				for (int y=0;y<480;y+=8) rect(0,y,640,1,0xd9dbde);
+				rect(0,0,640,65,blue); rect(0,0,640,4,0x9ab7c9);
+				text(title,20,0,444,27,white,true,65); button(486,5,148,55,"Game");
+				const int extra = !browsing() && (!tab || (!ultra && tab==3) || (tab==1 && lines.empty())) ? 72 : 0;
+				rect(17,76,606,239+extra,ink); rect(20,79,600,233+extra,white);
+			}
 			if (!ultra && !guided && tab==3)
 			{
 				rect(20,79,600,53,0xe0ebf4);
@@ -539,48 +576,15 @@ namespace
 				rect(35,334,570,2,0xc5c9d0);
 				text("Story tracking unavailable for this release.",24,336,592,21,ink,true,45);
 			}
-			else if (browsing())
+			else if (guideTab())
 			{
-				const auto& step=route->pages[chapter];
-				rect(20,79,600,53,0xe0ebf4);
-				text(step.title,30,79,580,25,ink,true,53);
-				int i=0;
-				for (auto instruction : {step.first,step.second,step.third}) {
-					text(std::to_string(i+1),30,139+i*55,42,23,blue,true,50);
-					text(instruction,78,139+i*55,536,21,ink,false,50);
-					++i;
-				}
-				button(18,324,146,60,"Previous");
-				text(chapter?"Start guide   2 / 2":"Start guide   1 / 2",165,324,310,23,blue,true,60);
-				button(476,324,146,60,"Next");
-			}
-			else if (guided && tab==3)
-			{
-				rect(20,79,600,53,0xe0ebf4);
-				text(objective.empty()?"Waiting for a known location":objective[0],35,79,570,25,ink,true,53);
-				if (objective.empty())
-				{
-					text(code=="ASMP"?"Select a supported star in a course.":"Enter a stage or resume playing.",35,175,570,24,ink,true);
-					text("See Notes for offline tips.",35,223,570,23,blue,true);
-				}
-				else for (int i=1;i<4;i++)
-				{
-					text(std::to_string(i),36,139+(i-1)*55,42,23,blue,true,50);
-					text(objective[i],85,139+(i-1)*55,516,21,ink,false,50);
-				}
-				text("Offline guide",32,323,576,23,blue,true,62);
-			}
-			else if (ultra && tab>=3)
-			{
-				rect(20,79,600,51,0xe0ebf4);
-				button(18,324,146,60,"Previous"); button(476,324,146,60,"Next");
-				if (tab==3)
-				{
-					auto& g=kirby::goals[guideStep];
-					text(g.mode,36,79,403,25,ink,false,51);
-					text(std::to_string(guideStep+1)+" / "+std::to_string(kirby::count),450,79,161,23,blue,true,51);
-					text(g.place,38,133,562,27,blue,false,43);
-					int y=180;
+				// Reuse Pokémon's goal, instruction rows and scroll behaviour.
+				// Only a matching reader may describe the current location.
+				GameGuide guide;
+				guide.navigation=guideNavigation();
+				std::string position;
+				if (ultra) {
+					const auto& g=kirby::goals[guideStep];
 					bool done=adventure.switches>=0 && ((guideStep==5 && (adventure.switches&1)) ||
 						  (guideStep==7 && (adventure.switches&2)));
 					std::string next=done?"This trial room is open.":g.next;
@@ -592,15 +596,56 @@ namespace
 						next=n==first[area+1]?"All chests in this area collected.":
 							std::string("Still missing here: ")+kirby::treasures[n];
 					}
-					for (auto line : {next.c_str(),
-					                  done?"Return to the main route.":g.tip,
-					                  done?"Take the exit to the next stage.":g.after})
-					{
-						rect(38,y+12,9,9,blue);
-						text(line,58,y,548,21,ink,false,40); y+=41;
-					}
-					button(183,324,274,60,follow ? (reported>=0?(code=="YKWJ"?"Following offline":"Following (test)"):"Browse guide") : "Follow game",follow);
+					guide.goal=g.place;
+					guide.context=std::string(g.mode)+"    "+std::to_string(guideStep+1)+" / "+std::to_string(kirby::count);
+					guide.steps={next,done?"Return to the main route.":g.tip,done?"Take the exit to the next stage.":g.after};
+				} else if (browsing()) {
+					const auto& step=route->pages[chapter];
+					guide.goal=step.title;
+					guide.context="Opening guide   /   Browse manually";
+					guide.steps={step.first,step.second,step.third};
+					position=chapter?"2 / 2":"1 / 2";
+				} else if (guided && objective.size()>=4) {
+					guide.goal=objective.front();
+					guide.context="Based on the current game location";
+					guide.steps.assign(objective.begin()+1,objective.end());
+				} else if (guided) {
+					guide.goal="Waiting for a known location";
+					guide.context="No matching objective yet";
+					guide.steps={"Enter a stage or resume playing.","See Notes for offline tips."};
+				} else if (!lines.empty()) {
+					guide.goal="Offline guide";
+					guide.context="Browse manually   /   Page "+std::to_string(page+1);
+					for (int i=page*6;i<(int)lines.size() && i<page*6+6;i++)
+						if (!lines[i].empty()) guide.steps.push_back(lines[i]);
+					if (guide.steps.empty()) guide.steps.push_back("Continue to the next page.");
+					position=std::to_string(page+1)+" / "+std::to_string((lines.size()+5)/6);
+				} else {
+					guide.goal="Saving and returning to play";
+					guide.context="No story guide for "+code+" (rev "+std::to_string(revision)+")";
+					guide.steps={"Save from the game menu when possible.","Wait for saving to finish before exiting.",
+					             "Use the same emulator to reload a save state."};
 				}
+				if (!reader) {
+					reader=std::make_unique<Pages>(&overlay.backend(),1,overlay.width(),overlay.height(),guideAssets,true);
+					reader->setCorner(overlay.width()-int(53*k),0,int(53*k),int(53*k));
+					reader->show(Page::GUIDE);
+				}
+				if (ultra) guide.tabs={"Kirby","Guide","Powers","Chests","Notes","Sketch"};
+				else guide.tabs={statusLabel(),guided?"Guide":"Record",guided?"Notes":"Guide","Sketch"};
+				guide.selected=(ultra || guided) ? 1 : 2;
+				reader->drawGameGuide(guide);
+				if (guide.navigation) {
+					button(18,346,146,60,"Previous"); button(476,346,146,60,"Next");
+					if (ultra) button(183,346,274,60,follow ? (reported>=0?(code=="YKWJ"?"Following offline":"Following (test)"):"Browse guide") : "Follow game",follow);
+					else text(position,165,346,310,23,blue,true,60);
+				}
+				return;
+			}
+			else if (ultra && tab>=4)
+			{
+				rect(20,79,600,51,0xe0ebf4);
+				button(18,324,146,60,"Previous"); button(476,324,146,60,"Next");
 				if (tab==4)
 				{
 					const auto& info=kirby::powers[power];
@@ -677,7 +722,7 @@ namespace
 				if (lines.empty())
 				{
 					rect(20,79,600,53,0xe0ebf4);
-					text("No walkthrough for "+code+" (rev "+std::to_string(revision)+")",30,79,580,25,ink,true,53);
+					text("No notes for "+code+" (rev "+std::to_string(revision)+")",30,79,580,25,ink,true,53);
 					text("1. Save inside the game when possible.",35,151,575,22,ink);
 					text("2. Let saving finish before you exit.",35,198,575,22,ink);
 					text("3. Load states with the same emulator.",35,245,575,22,ink);
@@ -707,7 +752,7 @@ namespace
 			}
 			else
 			{
-				const char* names[]={!guided?"Status":code=="ASMP"?"Stars":code=="A2DE"?"World":(code=="C2SE" || code=="C2SP")?"Team":"Status",guided?"Guide":"Record",guided?"Notes":"Guide","Sketch"};
+				const char* names[]={statusLabel(),guided?"Guide":"Record",guided?"Notes":"Guide","Sketch"};
 				const int tabs[]={0,3,1,2};
 				for (int i=0;i<4;i++) button(9+156*i,402,152,68,names[i],tab==tabs[i]);
 			}

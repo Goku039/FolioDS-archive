@@ -1,5 +1,11 @@
 # Folio DS game companion
 
+## Guide changes after Test 12a
+
+All games mode now uses the Pokémon Guide renderer for the header, Next panel, Along the way rows, scroll gestures, tabs and Back to game button. Drag inside the guide to read longer directions. Previous and Next change manual pages. Kirby retains its Follow game button, Powers and Chests.
+
+The layout is shared. Story knowledge is specific to each game. Only recognized game states can advance the objective automatically. Manual opening guides are labelled, and the hollow diamond marks reference advice. If no guide matches, the screen identifies the code and revision and explains how to save and return. That screen does not count as walkthrough coverage. See the coverage table below.
+
 ## On the handheld
 
 The Test 11 firmware includes every available Folio DS reader, profile, objective rule and guide. Launch any DS game offline. No profile manager, separate file installation, network connection, account or coverage scan is required. Matching is local and automatic. Story tracking is limited to the games and releases listed below. Additional readers ship with future OS versions.

@@ -4,6 +4,7 @@
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "../third_party/stb_image_write.h"
 #include "nds/game_page.h"
+#include "theme.h"
 #include "nds/model.h"
 #include "nds/title_status.h"
 #include "nds/kirby.h"
@@ -23,6 +24,8 @@ int main(int argc,char** argv)
 	std::ofstream(d+"/companions/nds/TST1-0.tsv") << "02000000 1 100 Laps\n02000002 2 5000 Points\n";
 	std::ofstream(d+"/Trial.txt") << "First turn\nPass the windmill\nTurn right\nJump the gap\nFollow the river\nFind the flag\nLap two\n";
 	setAssets("assets/rnds");
+	applyTheme("light","blue");
+	rnds::themeFiles.folioDS=true;
 	uint8_t hdr[512] = {};
 	for (auto id : {"IRBE","IPGE","ADAE","APAE","CPUE","IPKE","IRAE","IREO","IRDO"})
 	{
@@ -70,6 +73,12 @@ int main(int argc,char** argv)
 		assert(p->tick(1003));
 		assert(status!=draw(""));
 		tap(320,435); auto guide=draw("Guide");
+		auto swipeGuide=[&] {
+			p->touch({Touch::DOWN,w/2,290*w/640,0});
+			p->touch({Touch::MOVE,w/2,90*w/640,0});
+			p->touch({Touch::UP,w/2,90*w/640,0});
+		};
+		swipeGuide(); assert(guide!=draw(""));
 		tap(520,350); assert(guide!=draw(""));
 		tap(90,350); assert(guide==draw(""));
 		tap(520,435); auto blank=draw("");
@@ -247,6 +256,17 @@ int main(int argc,char** argv)
 			draw(sd?"Record-SuperDrastic":"Record-BananaDS");
 			tap(395,435); assert(draw("Built-in-tips")!=empty);
 			assert(!std::filesystem::exists(card+"/companions"));
+		}
+		// No title match must still offer a guide and never guess the story.
+		for (auto engine : {"SuperDrastic","BananaDS"}) {
+			bcomp_set_info(&producer,"nds","test",engine);
+			memcpy(hdr+12,"ZZZZ",4);
+			p=makeGamePage(ov,link,fixture+"/Unknown.nds","Unknown",card,"assets/rnds",hdr);
+			p->opened(); auto before=draw(""); tap(395,435);
+			auto general=draw("General-Guide"); assert(general!=before);
+			tap(90,435); assert(draw("")==before);
+			tap(395,435); assert(draw("")==general);
+			tap(530,30); assert(p->wantsClose());
 		}
 		// No notes, RAM sample or network. Both emulators must show the
 		// same browsable route for a matching code even on a renamed file.
