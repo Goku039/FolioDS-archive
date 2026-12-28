@@ -6,7 +6,7 @@ Set **Settings → R → Games → Nintendo DS → Game companion** to **All gam
 
 Tap the upper-right DS and star icon on the lower panel to open the companion. The game continues to run, and the game still receives its physical buttons. Tap Game to get the lower game screen back. The Anbernic button keeps its usual emulator menu function.
 
-Supported Pokémon games keep the existing party, location, battle and guide experience. Other DS games use three touch tabs.
+Supported Pokémon games keep the existing party, location, battle and guide experience. Kirby Super Star Ultra has six tabs. Other DS games use the three general touch tabs.
 
 * **Status** shows cartridge code, time and a sampled frame rate. BananaDS counts emulated frames. SuperDrastic counts SDL frame presentations, estimates display time at 59.8261 presents per second and shows Display FPS. Frame skipping, fast forward and the desktop test environment can change these numbers. The first reading takes about a second. Additional counters need a verified game profile.
 * **Guide** reads the first 128 KiB of a matching .txt or .md file beside the game, as plain text. For Forest.nds or Forest.zip, use Forest.txt. Use Previous and Next to change pages.
@@ -18,7 +18,18 @@ For Pokémon on SuperDrastic use a direct .nds file for testing. DraStic can ope
 
 ## Kirby Super Star Ultra
 
-The English guide covers controls, mode unlocks, switches, treasure counts, planet powers and boss challenges. Game codes YKWE, YKWP, YKWJ and YKWK share the text in `companions/nds/YKW.txt`. Identity comes from the cartridge header. The pages are read manually and do not track a save or read Kirby-specific RAM.
+The [upstream Pokémon session](https://github.com/Bananalinux/BananaLinux/blob/main/ui/src/nds/session.cpp#L37) reads game state. Its [objective rules](https://github.com/Bananalinux/BananaLinux/blob/main/ui/src/nds/logic.cpp#L275-L325) use badges, flags, party and defeated trainer records. The [Guide](https://github.com/Bananalinux/BananaLinux/blob/main/ui/src/nds/pages.cpp#L2360-L2441) selects the first unfinished milestone and prioritizes nearby steps. Kirby has a separate reader. Pokémon rules cannot identify a Kirby save.
+
+Folio recognizes YKWE, YKWP, YKWJ and YKWK, even if the file is renamed. The Guide opens first.
+
+- **Kirby** shows lives and score when the revision-zero cartridge header, adventure marker and value ranges agree. The read-only offsets are experimental. They come from the regional Kirby Super Star Ultra records in the stock libretro DS database. No codes are executed. The companion checks the emulated header and requests 12 bytes in three additional ranges. Different builds or inactive scenes fall back to standard information.
+- **Guide** has 32 pages of directions. Each has a mode, location or goal, and three steps. While visible, the overlay checks the local RetroAchievements activity about once per second. When the emulator reports a recognized English name, the guide follows the location or opens the first page of a reported mode. Previous and Next pause following. Tap Follow game to resume. Missing or unrecognized activity leaves the guide available to browse. This does not infer completed levels or a save slot. Following requires an active achievement session that supplies matching text. Guides remain readable offline.
+- **Powers** lists 19 abilities with Helpers, planets and tips.
+- **Chests** lists all 60 treasures in order. Tap to mark or unmark a find for the session. The game save is never modified.
+- **Notes** provides a 12-page English reference from `companions/nds/YKW.txt`, or the player's own notes.
+- **Sketch** keeps the original drawing tools.
+
+Synthetic tests feed both display sizes with valid, malformed and changed data. They exercise following, manual browsing, all four regional layouts, the Notes fallback, Powers, Chests and Sketch. Actual activity wording, gameplay counters and state transitions still require real-game verification. For source references see [treasure order](https://wikirby.com/wiki/Treasure), [Floria](https://wikirby.com/wiki/Floria), [Mallow Castle](https://wikirby.com/wiki/Mallow_Castle) and [Candy Mountain](https://wikirby.com/wiki/Candy_Mountain).
 
 The loader tries the matching .txt and then .md beside the game. Next it checks TF1's banana folder and finally the firmware. Within each root it tries the exact CODE-REV.txt before the shared Kirby guide. Blank and binary files are skipped. To use an earlier launcher, copy the guide next to the ROM and match its basename, leaving the ROM and save names unchanged. Relaunch the game after adding the guide.
 

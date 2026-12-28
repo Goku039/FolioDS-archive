@@ -211,7 +211,7 @@ tests/kms-retry-test: tests/kms-retry-test.cpp src/kms_retry.h
 	$(CXX) $(CXXFLAGS) -Isrc -o $@ tests/kms-retry-test.cpp
 
 # (the three below link library.cpp, which reads the parental controls and writes the date: parental.cpp and lang.cpp come with it)
-LIB_TEST_OBJS = $(addprefix $(OBJ_DIR)/,src/library.o src/parental.o src/lang.o)
+LIB_TEST_OBJS = $(addprefix $(OBJ_DIR)/,src/library.o src/parental.o src/lang.o tests/library-theme.o)
 # second SD card racing the first library scan (tests/run.sh runs it)
 tests/sd2-race-test: tests/sd2-race-test.cpp $(LIB_TEST_OBJS) src/library.h src/parental.h src/lang.h
 	$(CXX) $(CXXFLAGS) -Isrc -o $@ tests/sd2-race-test.cpp $(LIB_TEST_OBJS) -lpthread

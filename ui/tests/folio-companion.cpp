@@ -6,6 +6,7 @@
 #include "nds/game_page.h"
 #include "nds/model.h"
 #include "nds/title_status.h"
+#include "nds/kirby.h"
 #include <cassert>
 #include <fstream>
 #include <filesystem>
@@ -109,7 +110,7 @@ int main(int argc,char** argv)
 			memcpy(hdr+12,id,4);
 			hdr[30]=rev;
 			p=makeGamePage(ov,link,d+"/Other.nds","Kirby Super Star Ultra",d,"assets/rnds",hdr);
-			p->opened(); tap(320,435); return draw(name);
+			p->opened(); tap(476,435); return draw(name);
 		};
 		auto first=openGuide("YKWE",0,"Kirby-Guide");
 		auto last=first;
@@ -152,6 +153,55 @@ int main(int argc,char** argv)
 		assert(!bcomp_add_region(&producer,"main",0x02000000,memory.size(),BCOMP_R_RAM,0,memory.data()));
 		bcomp_publish(&producer);
 		unsigned now=15000;
+		for (const auto& a : status::adventures)
+		{
+			memcpy(hdr+12,a.code,4);
+			memcpy(memory.data()+0x3ffe0c,a.code,4);
+			write32(a.marker-0x02000000,a.marker+28);
+			write32(a.score-0x02000000,12500);
+			memory[a.score-0x02000000+4]=4;
+			memory[a.player-0x02000000]=65;
+			memory[a.player-0x02000000+2]=76;
+			p=makeGamePage(ov,link,d+"/Other.nds","Test",d,"assets/rnds",hdr);
+			p->opened(); assert(p->tick(now) && link.waiting());
+			bcomp_service(&producer,6100);
+			const auto reply=link.receive();
+			auto rows=status::decode(a.code,0,reply);
+			assert(rows.size()==2 && rows[0].second=="4" && rows[1].second=="12500");
+			assert(status::decode(a.code,1,reply).empty());
+			assert(status::decode(a.code,0,reply.substr(0,reply.size()/2)).empty());
+			write32(a.marker-0x02000000,0);
+			now+=300; p->tick(now); bcomp_service(&producer,6200);
+			assert(status::decode(a.code,0,link.receive()).empty());
+			now+=1000;
+		}
+		auto report=[&](const char* what){
+			bcomp_ra_begin(&producer);
+			producer.shm->ra.state=*what?BCOMP_RA_ACTIVE:BCOMP_RA_NONE;
+			strcpy(producer.shm->ra.rp,what);
+			bcomp_ra_end(&producer);
+			now+=1200; assert(p->tick(now)); bcomp_service(&producer,6300); p->tick(now+1);
+		};
+		assert(kirby::locate("Playing Dyna Blade - Mallow Castle")==5);
+		assert(kirby::locate("Candy Mountain")==7 && kirby::locate("The True Arena")==31);
+		assert(kirby::locate("Menu")==-1 && kirby::locate("Crystal")==-1);
+		auto opening=draw("");
+		report("Dyna Blade / Mallow Castle");
+		auto castle=draw("Kirby-Next"); assert(castle!=opening);
+		tap(528,350); auto browsing=draw(""); assert(browsing!=castle);
+		report("Milky Way Wishes / Floria"); assert(draw("")==browsing);
+		tap(317,350); auto planet=draw("Kirby-Planet"); assert(planet!=castle && planet!=browsing);
+		report("Dyna Blade / Mallow Castle"); assert(draw("")==castle);
+		report(""); assert(draw("")!=castle);
+		tap(260,435); auto powerPage=draw("Kirby-Powers");
+		tap(524,350); assert(draw("")!=powerPage);
+		tap(372,435); auto treasurePage=draw("");
+		tap(95,151); assert(draw("Kirby-Chests")!=treasurePage);
+		tap(95,151); assert(draw("")==treasurePage);
+		tap(574,435); auto sheet=draw("");
+		tap(90,151); assert(draw("")!=sheet);
+		tap(50,435); assert(draw("")!=sheet);
+		bcomp_service(&producer,6500); if(link.waiting()) link.receive();
 		for (const std::string id : {"A2DE","C2SE","C2SP"})
 		{
 			const bool eu=id=="C2SP";
@@ -193,5 +243,5 @@ int main(int argc,char** argv)
 		}
 		bcomp_detach(&producer);
 	}
-	puts("PASS shared-memory counters, touch, guide, sketch, close, progress, packed guides, version checks, both panel sizes");
+	puts("PASS shared-memory counters, touch, guide, sketch, close, progress, packed guides, Kirby routes and activities, version checks, both panel sizes");
 }

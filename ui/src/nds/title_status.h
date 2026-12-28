@@ -16,11 +16,25 @@ using Plan = std::vector<Range>;
 using Block = std::vector<uint8_t>;
 using Sample = std::vector<Block>;
 
+// Revision-zero adventure counters. Require a matching in-game marker
+// before displaying a sample. No assumption about story flags or unlocks.
+struct Adventure {
+    const char* code;
+    unsigned marker, score, player;
+};
+inline constexpr Adventure adventures[] = {
+    {"YKWE",0x0205aa08,0x0205b820,0x020771d2},
+    {"YKWP",0x0205c7a8,0x0205d5c0,0x02073812},
+    {"YKWJ",0x0205a5a8,0x0205b3c0,0x02076a92},
+    {"YKWK",0x0205aa68,0x0205b880,0x02077232}
+};
 inline Plan plan(const std::string& code, int revision)
 {
     if (revision != 0) return {};
     // Verify the header in emulated RAM too. 0x027ffe00 mirrors 0x023ffe00 on DS.
     constexpr Range header{0x023ffe0c,19};
+    for (const auto& a : adventures)
+        if (code==a.code) return {header,{a.marker,4},{a.score,5},{a.player,3}};
     if (code=="A2DE")
         return {header,{0x0203bd34,2},{0x02085a14,5},{0x0208b324,1},{0x0208b364,36}};
     if (code=="C2SE" || code=="C2SP")
@@ -126,6 +140,12 @@ inline Rows decode(const std::string& code, int rev, const std::string& response
         data.push_back(std::move(b));
     }
     if (std::string(data[0].begin(),data[0].begin()+4)!=code || data[0][18]!=rev) return {};
+    for (const auto& a : adventures)
+        if (code==a.code) {
+            if (word(data[1])!=a.marker+28 || word(data[2])>9999999 || data[2][4]>99 ||
+                data[3][0]>76 || data[3][2]>76 || (!data[3][0] && !data[3][2])) return {};
+            return {{"Lives",std::to_string(data[2][4])},{"Score",std::to_string(word(data[2]))}};
+        }
     return code=="A2DE"?stage(data):explorers(data,code=="C2SP");
 }
 }

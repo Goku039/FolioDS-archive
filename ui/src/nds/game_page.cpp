@@ -2,6 +2,7 @@
 #include "game_page.h"
 #include "label_center.h"
 #include "title_status.h"
+#include "kirby.h"
 #include "../textfile.h"
 #include <algorithm>
 #include <cmath>
@@ -113,6 +114,14 @@ namespace
 		std::vector<std::vector<uint8_t>> undo;
 		struct Label { rnds::TexPtr tex; int x, y; float width; LabelCenter center; };
 		std::map<std::tuple<std::string,int,int>, Label> labels;
+		bool ultra = false, follow = true;
+		int guideStep = 0, reported = -1, power = 0, chest = 0;
+		uint64_t found = 0;
+		void followActivity(int step)
+		{
+			if (step != reported && follow && step >= 0) guideStep = step;
+			reported = step;
+		}
 		// A running achievement session can describe a game without a custom reader.
 		// Take only the cached status and counts. No network, login or save access.
 		void readProgress()
@@ -120,13 +129,18 @@ namespace
 			activity.clear();
 			achievements.clear();
 			bcomp_ra state{};
-			if (!fields.empty() || !link.ra(state) || state.state != BCOMP_RA_ACTIVE) return;
+			if ((!ultra && !fields.empty()) || !link.ra(state) || state.state != BCOMP_RA_ACTIVE)
+			{
+				if (ultra) followActivity(-1);
+				return;
+			}
 			if (state.total)
 				achievements = std::to_string(state.unlocked) + " / " + std::to_string(state.total);
-			if (!font || !state.rp[0]) return;
+			if (!font) return;
 			state.rp[sizeof(state.rp)-1] = 0;
 			auto message = textfile::decode(state.rp,false);
-			if (message.binary) return;
+			if (ultra) followActivity(message.binary ? -1 : kirby::locate(state.rp));
+			if (message.binary || !state.rp[0]) return;
 			for (const auto& line : message.lines)
 				for (auto r : textfile::wrap(line, 552, [&](char32_t c, char32_t next) { return font->advance(c, next, 23); }))
 				{
@@ -168,9 +182,8 @@ namespace
 			if (!font || tryGuide(base + ".txt") || tryGuide(base + ".md") || pack.empty()) return;
 			// Only prose is shared across these releases. RAM profiles must
 			// still match both the full cartridge code and revision.
-			const bool kirby = code=="YKWE" || code=="YKWP" || code=="YKWJ" || code=="YKWK";
 			for (const auto& root : {cardRoot,std::string("/usr/share/banana")})
-				if (tryGuide(root + pack) || (kirby && tryGuide(root + "/companions/nds/YKW.txt"))) return;
+				if (tryGuide(root + pack) || (ultra && tryGuide(root + "/companions/nds/YKW.txt"))) return;
 		}
 		void readFields(double now)
 		{
@@ -231,6 +244,17 @@ namespace
 		int target(int x, int y) const
 		{
 			if (x >= 485 && y < 65) return 3;
+			if (ultra)
+			{
+				if (y>=402 && y<470 && x>=8 && x<632)
+				{
+					const int tabs[]={0,3,4,5,1,2};
+					return 10+tabs[(x-8)/104];
+				}
+				if (tab==3 && y>=324 && y<384 && x>=183 && x<457) return 7;
+				if (tab==5 && y>=134 && y<310 && x>=24 && x<616)
+					return 20+((y-134)/44)*2+(x>=320);
+			}
 			if (y >= 400 && y < 472 && x >= 8 && x < 632) return (x - 8) / 208;
 			if (tab && y >= 322 && y < 389 && (x < 164 || x >= 476)) return x < 164 ? 4 : 5;
 			if (tab == 2 && x >= 24 && x < 616 && y >= 84 && y < 312) return 6;
@@ -244,6 +268,8 @@ namespace
 			if (code.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") != std::string::npos) code = "NDS";
 			else pack = "/companions/nds/" + code + "-" + std::to_string(header[30]) + ".txt";
 			cardRoot = data;
+			ultra = kirby::matches(code);
+			if (ultra) { title="Kirby Super Star Ultra"; tab=3; }
 			revision = header[30];
 			if (fields.empty()) ranges = status::plan(code,revision);
 			if (code=="A2DE") title="New Super Mario Bros.";
@@ -262,7 +288,11 @@ namespace
 		bool tick(double now) override
 		{
 			if (!overlay.shown()) return false;
-			if (tab == 0 && link.attached())
+			if (ultra && !link.attached() && (reported>=0 || !details.empty()))
+			{
+				details.clear(); followActivity(-1); sampled=-1; changed=true;
+			}
+			if ((tab == 0 || ultra) && link.attached())
 			{
 				readFields(now);
 				if (sampled < 0 || now - sampled >= 1000)
@@ -293,13 +323,30 @@ namespace
 			tracing = false;
 			if (pressed == at && at >= 0)
 			{
-				if (at < 3)
+				if (at>=20)
 				{
-					tab = at;
+					int which=chest*8+at-20;
+					if (which<60) found ^= uint64_t(1)<<which;
+				}
+				else if (at < 3 || at>=10)
+				{
+					tab = at>=10 ? at-10 : at;
 					if (tab == 0) sampled = -1;
 					if (tab == 1 && !loaded) readGuide();
 				}
 				else if (at == 3) close = true;
+				else if (at == 7)
+				{
+					follow=true;
+					if (reported>=0) guideStep=reported;
+				}
+				else if (tab==3)
+				{
+					follow=false;
+					guideStep=std::clamp(guideStep+(at==4?-1:1),0,kirby::count-1);
+				}
+				else if (tab==4) power=std::clamp(power+(at==4?-1:1),0,int(std::size(kirby::powers))-1);
+				else if (tab==5) chest=std::clamp(chest+(at==4?-1:1),0,7);
 				else if (tab == 1) page = std::clamp(page + (at == 4 ? -1 : 1), 0, std::max(0, (int(lines.size())-1)/6));
 				else if (at == 4 && !undo.empty()) { pad.px.swap(undo.back()); undo.pop_back(); paper.reset(); }
 				else if (at == 5) { remember(); std::fill(pad.px.begin(), pad.px.end(), 0); paper.reset(); }
@@ -350,14 +397,69 @@ namespace
 			rect(0,0,640,65,blue); rect(0,0,640,4,0x9ab7c9);
 			text(title,20,0,444,27,white,true,65); button(486,5,148,55,"Game");
 			rect(17,76,606,239+(!tab?72:0),ink); rect(20,79,600,233+(!tab?72:0),white);
-			if (!tab)
+			if (ultra && tab>=3)
+			{
+				rect(20,79,600,51,0xe0ebf4);
+				button(18,324,146,60,"Previous"); button(476,324,146,60,"Next");
+				if (tab==3)
+				{
+					auto& g=kirby::goals[guideStep];
+					text(g.mode,36,79,403,25,ink,false,51);
+					text(std::to_string(guideStep+1)+" / "+std::to_string(kirby::count),450,79,161,23,blue,true,51);
+					text(g.place,38,133,562,27,blue,false,43);
+					int y=180;
+					for (auto line : {g.next,g.tip,g.after})
+					{
+						rect(38,y+12,9,9,blue);
+						text(line,58,y,548,21,ink,false,40); y+=41;
+					}
+					button(183,324,274,60,follow ? (reported>=0?"Following game":"Follow when known") : "Follow game",follow);
+				}
+				if (tab==4)
+				{
+					const auto& info=kirby::powers[power];
+					text(info.name,32,79,576,26,ink,true,51);
+					text("Helper",38,137,150,23,blue,false,46); text(info.helper,202,137,395,24,ink,false,46);
+					text("Planet",38,186,150,23,blue,false,46); text(info.where,202,186,395,24,ink,false,46);
+					rect(36,238,568,2,0xc5c9d0);
+					text(info.tip,36,243,568,21,ink,true,62);
+					text(std::to_string(power+1)+" / 19",165,324,310,24,ink,true,60);
+				}
+				if (tab==5)
+				{
+					int total=0;
+					for (auto n=found;n;n>>=1) total+=int(n&1);
+					text("This session",38,79,300,23,ink,false,51);
+					text(std::to_string(total)+" / 60 marked",326,79,272,22,blue,true,51);
+					for (int i=0;i<8 && chest*8+i<60;i++)
+					{
+						int n=chest*8+i, x=29+296*(i%2), y=134+44*(i/2);
+						bool checked=(found>>n)&1;
+						if (checked) rect(x,y,285,40,0xe0ebf4);
+						text(checked?"OK":std::to_string(n+1),x,y,42,20,blue,true,40);
+						text(kirby::treasures[n],x+46,y,238,20,ink,false,40);
+					}
+					const char* areas[]={"Sub-Tree","Sub-Tree / Crystal","Crystal","Crystal / Tower","Old Tower","Tower / Garden","Garden","Garden"};
+					text(areas[chest],165,324,310,22,ink,true,60);
+				}
+			}
+			else if (!tab)
 			{
 				const bool live = link.attached();
 				const bool sd = live && std::string(link.raw()->frontend) == "SuperDrastic";
 				auto row = [&](int y,const std::string& name,const std::string& value) {
 					text(name,43,y,316,24,ink); text(value,390,y,202,24,0x305980,true);
 				};
-				if (live && !details.empty())
+				if (ultra && live && !details.empty())
+				{
+					rect(20,79,600,53,0xe0ebf4);
+					row(90,"Adventure",code);
+					for (size_t i=0;i<details.size();i++) row(142+48*i,details[i].first,details[i].second);
+					rect(35,234,570,2,0xc5c9d0);
+					text(activity.empty()?"Stage not reported":activity[0],38,253,564,22,ink,true);
+					if (!achievements.empty()) row(307,"Achievements",achievements);
+				}
+				else if (live && !details.empty())
 				{
 					rect(20,79,600,53,0xe0ebf4);
 					for (size_t i=0;i<details.size();i++) row(90+48*i,details[i].first,details[i].second);
@@ -404,7 +506,13 @@ namespace
 				button(18,324,146,60,"Undo"); button(476,324,146,60,"Clear");
 				text("This session only",165,324,310,21,blue,true,60);
 			}
-			for (int i=0;i<3;++i) button(10+208*i,402,202,68,i==0?"Status":i==1?"Guide":"Sketch",tab==i);
+			if (ultra)
+			{
+				const char* names[]={"Kirby","Guide","Powers","Chests","Notes","Sketch"};
+				const int tabs[]={0,3,4,5,1,2};
+				for (int i=0;i<6;++i) button(9+104*i,402,102,68,names[i],tab==tabs[i]);
+			}
+			else for (int i=0;i<3;++i) button(10+208*i,402,202,68,i==0?"Status":i==1?"Guide":"Sketch",tab==i);
 		}
 	};
 }
