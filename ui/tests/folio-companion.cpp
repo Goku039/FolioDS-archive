@@ -8,6 +8,7 @@
 #include "nds/title_status.h"
 #include "nds/kirby.h"
 #include "nds/offline_guide.h"
+#include "nds/starter_guide.h"
 #include <cassert>
 #include <fstream>
 #include <filesystem>
@@ -246,6 +247,33 @@ int main(int argc,char** argv)
 			draw(sd?"Record-SuperDrastic":"Record-BananaDS");
 			tap(395,435); assert(draw("Built-in-tips")!=empty);
 			assert(!std::filesystem::exists(card+"/companions"));
+		}
+		// No notes, RAM sample or network. Both emulators must show the
+		// same browsable route for a matching code even on a renamed file.
+		assert(!starter::lookup("ASCF") && !starter::lookup("ZZZZ"));
+		for (const auto& route : starter::routes)
+		{
+			std::vector<uint8_t> firstPage;
+			for (auto id : {route.us,route.eu}) {
+				memcpy(hdr+12,id,4);
+				hdr[30]=0;
+				assert(starter::lookup(id)==&route);
+				for (auto engine : {"SuperDrastic","BananaDS"}) {
+					bcomp_set_info(&producer,"nds","test",engine);
+					p=makeGamePage(ov,link,fixture+"/Any.zip","Game",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
+					p->opened();
+					bool live=!status::plan(id,0).empty() || std::string(id)=="ASMP";
+					tap(live?240:395,435);
+					auto start=draw(std::string(id)=="ASCE"?"Sonic-Guide":"");
+					// The header and tab names depend on the region's live reader.
+					auto firstLine=start.begin()+3*w*(80*w/640);
+					std::vector<uint8_t> body(firstLine,start.begin()+3*w*(310*w/640));
+					if (firstPage.empty()) firstPage=body;
+					assert(firstPage==body);
+					tap(520,350); assert(draw("")!=start);
+					tap(90,350); assert(draw("")==start);
+				}
+			}
 		}
 		// Run the firmware profile directly with a clean settings card.
 		for (auto bad : {"","0:1:0:2","1:2:0:2","-1:1:0:1","0:4294967296:0:1","0:1:0:1,"})

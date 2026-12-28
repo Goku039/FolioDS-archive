@@ -1152,8 +1152,6 @@ namespace banana
 				{ "F", "Its menu", "In SuperDrastic: save, load, quick settings (volume, brightness), quit." },
 				{ "F + START", "Quit", "In SuperDrastic: back to the menu, the spot saved to resume from when Quick resume is on." },
 				{ "F + SELECT", "Swap the screens", "In SuperDrastic: the DS's top screen on the bottom panel and its bottom screen on the top one (touch follows it: the RG DS's top touchscreen; on the RG DS Plus no touch while swapped), and back. Kept for each game." },
-				{ "F + R", "Save state", "In SuperDrastic: DraStic's quick save state." },
-				{ "F + L", "Load state", "In SuperDrastic: loads it back." },
 			});
 			buttonRows("SuperDrastic hotkeys", "nds", dsHelp, "", "nds_btn_", "", {}, {}, Item::INFO);
 			rows("BananaDS hotkeys", "nds", {
@@ -1174,7 +1172,7 @@ namespace banana
 			const std::vector<std::string> names = { "Swap screens", "Fast-forward", "Blow on the mic", "Save state", "Load state", "Menu",
 				"DS A", "DS B", "DS X", "DS Y", "DS L", "DS R", "DS START", "DS SELECT", "Nothing" };
 			const std::vector<std::string> values = { "swap", "ff", "blow", "save", "load", "menu", "a", "b", "x", "y", "l", "r", "start", "select", "none" };
-			const char* help = "In a DS game, in both emulators. Swap screens: as F + SELECT. Fast-forward: on, and off again. Blow on the mic: the game hears a blow while it is held, the microphone on or off. Save and load state: as F + R and F + L. F + a button and HOME keep their own (the Hotkeys page).";
+			const char* help = "In a DS game, in both emulators. Swap screens: as F + SELECT. Fast-forward: on, and off again. Blow on the mic: the game hears a blow while it is held, the microphone on or off. In SuperDrastic, press F for the eight save and load slots. See Hotkeys for other controls.";
 			buttonRows(DB, "nds", help, menu, "nds_btn_", "", names, values);
 			// (one row for both pairs before #343; players asked for A and B swapped with X and Y as printed. A card
 			// from before has nds_swap_xy made from nds_swap_ab at the start: normalizeSettings)
@@ -1553,6 +1551,7 @@ namespace banana
 
 	void Settings::toRow(const std::string& key)
 	{
+		prepareRows();
 		for (int i = 0; i < (int)items.size(); i++) if (items[i].key == key) sel = i;
 		top = std::max(groupStart(groupOf(sel)), sel - ROWS + 1);
 		armed = -1;
@@ -1614,7 +1613,7 @@ namespace banana
 		ConfMemo memo;
 		for (auto& it : items) load(it);
 	}
-	void Settings::open()
+	void Settings::open(bool menuOnly)
 	{
 		dsApp = dsTab = dsTile = dsEdit = 0;
 		if(dsClassic()) dsStoredColor=std::clamp(atoi(getConfValue(data+"/settings.conf","folio_color","0").c_str()),0,15);
@@ -1622,25 +1621,34 @@ namespace banana
 		dsChoice = -1; dsInfo = false; dsScene.clear();
 		dsChild = -1;
 		returnTo.clear();
+		inGroups = true;
+		armed = -1;
+		page = LIST;
+		message.clear();
+		mOpen = true;
+		// Classic's icon grid needs no emulator rows, storage probes or service queries.
+		rowsPending = true;
+		if (!menuOnly || !dsClassic()) prepareRows();
+	}
+
+	void Settings::prepareRows()
+	{
+		if (!rowsPending) return;
+		rowsPending = false;
 		// a core downloaded (or deleted) in RetroArch since the rows were made: a system's emulator row comes or goes
 		if (coreSignature() != coreSig) { items.clear(); groups.clear(); build(); sel = 0; top = 0; }
 		if (groups.empty())
 			for (auto& it : items)
 				if (std::find(groups.begin(), groups.end(), it.section) == groups.end()) groups.push_back(it.section);
-		inGroups = true;
 		devOn = getConfValue(data + "/settings.conf", "developer", "off") == "on";
 		aboutTaps = 0;
 		if (!devOn && (items[sel].key == "developer" || items[sel].section == "Developer options")) sel = 0;
 		gsel = std::min(groupOf(sel), gridCount() - 1);	// (Power has no tile: back on the first)
 		loadAll();
 		refreshInfo();
-		armed = -1;
-		page = LIST;
-		message.clear();
 		if (wifiOn() && !statusJob.running()) statusJob.start(wifiTool + " status", sync);	// the network's name on its row
 		btEnabled = btOn();
 		if (btEnabled && !btListJob.running()) btListJob.start(btTool + " devices", sync);	// what is connected, on its row
-		mOpen = true;
 	}
 
 	void Settings::save(const Item& it)
@@ -1813,7 +1821,7 @@ namespace banana
 		{
 			if (dir <= 0) return NONE;
 			if (it.key == "developer") { recordEvent("settings", "Developer options"); openSection("Developer options"); return MOVED; }
-			if (it.key == "scrape" || it.key == "folio_cards") { startScrape(it.key == "folio_cards"); return MOVED; }
+			if (it.key == "scrape" || it.key == "folio_cards") { message.clear(); startScrape(it.key == "folio_cards"); return MOVED; }
 			if (it.key == "colors") { openColors(); return MOVED; }
 			if (it.key == "speaker_eq_page") { openEq(); return MOVED; }
 			if (it.key == "share_account") { startEntry(ENTRY_SMB_USER, "File sharing", "Name", LIST, shareUser()); return MOVED; }
@@ -2171,6 +2179,9 @@ namespace banana
 		case Key::RIGHT: return items[sel].kind == Item::ACTION || items[sel].key == "scrape" || items[sel].key == "folio_cards" || items[sel].key == "hs_sync" ? NONE : change(1);
 		case Key::A: if (items[sel].key == "theme") { openThemes(); return MOVED; } return change(1);	// (the gallery)
 		case Key::B:
+			if (dsClassic() && items[sel].key == "folio_cards" && !returnTo.count("sys_boxart")) {
+				message.clear(); inGroups = true; return MOVED;
+			}
 			if (const Subpage* s = subpageOf(groups[g]))	// a subpage: back to the row that opened it
 			{
 				message.clear();
@@ -2221,11 +2232,15 @@ namespace banana
 	void Settings::openSection(const std::string& section)
 	{
 		if (!mOpen) open();
+		prepareRows();
 		for (int g = 0; g < (int)groups.size(); g++)
 			if (groups[g] == section)
 			{
 				inGroups = false;
 				sel = top = groupStart(g);
+				if (dsClassic() && section == "Scrape artworks")
+					for (int i = sel; i < groupEnd(g); ++i)
+						if (items[i].key == "folio_cards") { sel = top = i; break; }
 				armed = -1;
 				page = LIST;
 			}
@@ -2320,6 +2335,7 @@ namespace banana
 	void Settings::openPower()
 	{
 		if (!mOpen) open();
+		prepareRows();
 		int g = powerGroup();
 		if (g < 0) return;
 		inGroups = false;
@@ -3583,7 +3599,7 @@ namespace banana
 			bool cards = scrapeLine.find(" cards") != std::string::npos || scrapeLine.find("GameTDB") != std::string::npos || scrapeLine.find("card cache") != std::string::npos;
 			v = scraping() || (it.key == "folio_cards") == cards ? scrapeShort() : "Start";
 		}
-		else if (it.kind == Item::PAGE && it.key == "sys_boxart") v = artShort();
+		else if (it.kind == Item::PAGE && it.key == "sys_boxart") v = dsClassic() ? "" : artShort();
 		else if (it.kind == Item::PAGE && it.key == "homesync" && !hsStep && !homeServer().empty() && !hsSettleShort().empty()) v = hsSettleShort();	// (saves to settle: said a level up too)
 		else if (it.kind == Item::PAGE && (it.key == "homesync" || it.key == "hs_server")) v = hsStep ? "Pairing" : homeServer().empty() ? "Not paired" : fit(homeServer(), true, 19, 300);
 		else if (it.kind == Item::PAGE && it.key == "hs_saves") v = hsSettleShort();
@@ -9424,6 +9440,11 @@ namespace banana
 			break;
 		}
 		case SL_ART:
+			if (dsClassic()) {
+				r.push_back({ "Finish", "", SA_NEXT });
+				if (!scraping()) r.push_back({ "Scan DS cartridges", "", SA_ART });
+				break;
+			}
 			if (scraping()) { r.push_back({ "Next", "", SA_NEXT }); break; }
 			if (scrapeLine.empty() && artCount && artCount().first > 0)
 			{
@@ -9476,6 +9497,7 @@ namespace banana
 				return LANGUAGE;
 			}
 			wskipped[wsel] = a == SA_SKIP;
+			if (dsClassic() && sl == SL_ART) return finishClassic();
 			if (sl == SL_DONE) return setupAct(SA_FINISH);
 			setupGo(wsel + 1);
 			return MOVED;
@@ -9508,7 +9530,7 @@ namespace banana
 			startRaCheck(account("ra_user"), account("ra_password"), account("ra_retroarch_token"));
 			if (!raCheck) { raKind = 4; raLine = "Saved (not checked here)"; }	// (the test's BANANA_RA_CHECK=0)
 			return MOVED;
-		case SA_ART: startScrape(); return MOVED;
+		case SA_ART: message.clear(); startScrape(dsClassic()); return MOVED;
 		}
 		return NONE;
 	}
@@ -9664,6 +9686,11 @@ namespace banana
 			help = "Your retroachievements.org account: DraStic and RetroArch unlock achievements with it. The login is checked with the site. No account? Skip this: it can be added later.";
 			break;
 		case SL_ART:
+			if (dsClassic()) {
+				status = scrapeLine.empty() ? "Optional" : scrapeShort();
+				dsDrawSetup("DS cartridge scans", "cart", "", status);
+				return;
+			}
 			status = scrapeShort();
 			if (scrapeLine.empty() && artCount)
 			{
@@ -9870,7 +9897,8 @@ namespace banana
 
 	bool Settings::artForNewGames()
 	{
-		if (scraping() || !wifiOn()) return false;
+		// Classic only downloads cartridge scans on an explicit request.
+		if (dsClassic() || scraping() || !wifiOn()) return false;
 		startScrape();
 		return true;
 	}

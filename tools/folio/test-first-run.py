@@ -36,6 +36,8 @@ with tempfile.TemporaryDirectory(prefix="folio-setup-") as tmp:
             "--data", data, "--theme", a.theme, "--script", script],
             env=env, check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         print(result.stdout)
+        if "setupneeded" in script:
+            assert "setup finished: home" in result.stdout and "setupneeded: 0" in result.stdout, result.stdout
         return [(s, int(c), int(saved), int(error), int(ask)) for s,c,saved,error,ask in
                 re.findall(r"setupstate: slide=(\w+) tint=(\d+) saved=(\d+) error=(\d+) ask=(\d+)", result.stdout)]
 
@@ -68,12 +70,21 @@ with tempfile.TemporaryDirectory(prefix="folio-setup-") as tmp:
     states = run("setupat date;setupstate;press a;wait 1600;setupstate;shot time;press a;wait 1600;"
                  "setupstate;shot birthday;press a;wait 1600;setupstate;shot wifi;press b;setupstate;"
                  "press a;wait 1600;setupstate;press start;setupstate;shot timezone;press start;setupstate;"
-                 "shot achievements;press start;setupstate;shot art;press start;setupstate;shot done;"
-                 "press b;setupstate;press start;setupstate;press a;setupneeded")
+                 "shot achievements;press start;setupstate;shot art;press b;setupstate;"
+                 "press start;setupstate;press a;setupneeded;wait 400;shot home")
     assert [s[0] for s in states] == ["date","time","birthday","wifi","birthday","wifi",
-                                      "timezone","retroachievements","boxart","done","boxart","done"], states
+                                      "timezone","retroachievements","boxart","retroachievements","boxart"], states
     assert all(s[1]==palette[2] and not s[3] for s in states)
     assert not (data/"setup-step").exists() and (data/"setup-done").read_text().strip()=="setup 2"
+    # A failed marker write must leave Finish available for retry.
+    (data/"setup-done").unlink()
+    (data/"setup-done.new").mkdir()
+    assert run("setupat boxart;press a;setupstate")[0][3]
+    assert (data/"setup-step").exists() and not (data/"setup-done").exists()
+    (data/"setup-done.new").rmdir()
+    for finish in ("setupat boxart;touch 1 320 195", "setupat boxart;press start", "setupat done;press a"):
+        run(finish + ";setupneeded")
+        assert not (data/"setup-step").exists()
     assert run("setupagain;press b;setupat color;setupstate")[0][1] == palette[2]
     states = run("setupat wifi;touch 1 320 450;setupstate;press b;setupstate")
     assert [s[0] for s in states] == ["timezone","wifi"], states

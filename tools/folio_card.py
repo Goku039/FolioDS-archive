@@ -75,7 +75,7 @@ def card_face(root, classic):
     label = [
         dict(x=7.5, y=20, w=81, h=64, fill="=lighten(accent,0.8)"),
         dict(x=31, y=25, w=34, h=34, src="=either(item.marquee,item.romIcon)",
-             fit="pixelContain", fallback=root+"hardware/nds.png"),
+             fit="pixelContain", visible="=!item.cart", fallback=root+"hardware/nds.png"),
         caption("=item.title", 11, 59, 74, 22, 10, maxLines=2, wrap=True),
         # A missing or unreadable file leaves the icon and title underneath.
         dict(x=7.5, y=20, w=81, h=64, src="=item.box", crop="noStrip",
@@ -96,7 +96,7 @@ def card_face(root, classic):
     return [
         dict(x=1.5, y=2, w=96, h=104, radius=4, fill="#12121843"),
         *label,
-        picture("=item.cart", 0, 0, 96, 104, visible="=item.cart"),
+        picture("=item.cart", 0, 0, 96, 104, visible="=item.cart", folioFront=True),
         dict(x=0, y=0, w=96, h=104, radius=4, fill="#f7f8f94a", visible="=!sel"),
         dict(src=root+"footer-star.png", x=82, y=-5, w=21, h=21, fit="pixelContain", visible="=item.fav"),
     ]

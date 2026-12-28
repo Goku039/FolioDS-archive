@@ -301,7 +301,10 @@ namespace banana
 		std::string warmPath; // shared with the picture workers under jm
 #endif
 		std::set<std::string> pending, pendingSrc, failed;
-		std::vector<std::pair<std::string, ImgTex>> done;
+		struct Completed { Job job; ImgTex image; bool invalid; };
+		std::vector<Completed> done;
+		std::map<std::string, ImgTex> fronts;
+		int frontCursor = -1;
 
 		void err(const std::string& e)
 		{
@@ -528,6 +531,7 @@ namespace banana
 		{
 			systems.clear();
 			games.clear();
+			frontCursor = -1;
 			int n = m->src->systemCount();
 			for (int i = 0; i < n; i++) systems.push_back(m->src->system(i));
 			// On first boot or card removal, skip the disabled top slot.
@@ -626,7 +630,7 @@ namespace banana
 			else if (fId == GAMEF("last")) out = EV(g.last);
 			else if (fId == GAMEF("time")) out = EV(g.time);
 			else if (fId == GAMEF("box")) out = EV(g.box);
-			else if (fId == GAMEF("cart")) out = EV(g.cart);
+			else if (fId == GAMEF("cart")) out = EV(rnds::themeFiles.folioDS && failed.count(g.cart) ? std::string() : g.cart);
 			else if (fId == GAMEF("label")) out = EV(g.label);
 			else if (fId == GAMEF("marquee")) out = EV(g.marquee);
 			else if (fId == GAMEF("art")) out = EV(!g.box.empty() ? g.box : !g.label.empty() ? g.label : g.cart);
@@ -1246,6 +1250,36 @@ namespace banana
 			return std::ifstream(t) ? t : v;
 		}
 
+		// The rail continuously scales cards, but a front only needs one decode
+		// at its selected size. Keep the nearby fronts out of the general LRU.
+		void requestFront(const std::string& src)
+		{
+			if (src.empty() || failed.count(src)) return;
+			auto ready = fronts.find(src);
+			if (ready != fronts.end()) { ready->second.used = ++useTick; return; }
+			std::lock_guard<std::mutex> lock(m->jm);
+			if (pendingSrc.count(src)) {
+				// Reverse direction or skip several games while a decode is queued.
+				auto queued = std::find_if(jobs.begin(), jobs.end(), [&](const Job& job) { return job.src == src; });
+				if (queued != jobs.end()) std::rotate(queued, queued+1, jobs.end());
+				return;
+			}
+			queue(Job{"front|" + src, src, "folioFront", "", pxOf(96*3.17*s), pxOf(104*3.17*s), 0});
+		}
+
+		void queue(Job job) // jm held, newest served first
+		{
+			pending.insert(job.key);
+			pendingSrc.insert(job.src);
+			jobs.push_back(std::move(job));
+			while (jobs.size() > 32) {
+				pending.erase(jobs.front().key);
+				pendingSrc.erase(jobs.front().src);
+				jobs.pop_front();
+			}
+			if (m->mQueued) m->mQueued();
+		}
+
 		void drawImage(const Ctx& c, float x, float y, float w, float h, const Frame& f)
 		{
 			std::string src = imageSrc(c, K("src"));
@@ -1261,6 +1295,21 @@ namespace banana
 			uint32_t tc = 0xffffffff;
 			color(c, K("tint"), tc);
 			rnds::Color tint = colorFrom(tc, f.opacity);
+			if (rnds::themeFiles.folioDS && flag(c, K("folioFront"), false)) {
+				const int n = (int)games.size();
+				if (frontCursor != m->mGame && m->mGame >= 0 && m->mGame < n) {
+					frontCursor = m->mGame;
+					for (int dist = std::min(3,n/2); dist >= 0; --dist) {
+						if (dist) requestFront(games[(frontCursor+n-dist)%n].cart);
+						requestFront(games[(frontCursor+dist)%n].cart);
+					}
+				}
+				auto card = fronts.find(src);
+				if (card == fronts.end()) { requestFront(src); return; }
+				card->second.used = ++useTick;
+				m->be->draw(card->second.tex, std::round(x*s), std::round(y*s), iw, ih, tint);
+				return;
+			}
 			auto it = images.find(key);
 			if (it == images.end())
 			{
@@ -1270,11 +1319,7 @@ namespace banana
 				std::lock_guard<std::mutex> l(m->jm);
 				if (!pending.count(key) && !pendingSrc.count(src))
 				{
-					pending.insert(key);
-					pendingSrc.insert(src);
-					jobs.push_back(Job{ key, src, fit, crop, iw, ih, radius });
-					while (jobs.size() > 32) { pending.erase(jobs.front().key); pendingSrc.erase(jobs.front().src); jobs.pop_front(); }
-					if (m->mQueued) m->mQueued();
+					queue(Job{ key, src, fit, crop, iw, ih, radius });
 				}
 				if (it == images.end()) { drawPlaceholder(c, x, y, w, h, f); return; }
 				ImgTex& im = it->second;
@@ -1810,7 +1855,7 @@ namespace banana
 					else out = rnds::resize(src, iw, ih);
 					ox = (j.w - iw) / 2.0f; oy = (j.h - ih) / 2.0f;
 				}
-				else if (j.fit == "fill") out = rnds::resize(src, j.w, j.h);
+				else if (j.fit == "fill" || j.fit == "folioFront") out = rnds::resize(src, j.w, j.h);
 				else if (j.fit == "pixel") out = rnds::resizeNearest(src, j.w, j.h);
 				else if (j.fit == "coverTop") out = rnds::coverTop(src, j.w, j.h);
 				else out = rnds::cover(src, j.w, j.h);
@@ -1820,8 +1865,7 @@ namespace banana
 			}
 			{
 				std::lock_guard<std::mutex> l(m->jm);
-				done.emplace_back(j.key, it);
-				if (src.empty()) failed.insert(j.src);
+				done.push_back({std::move(j), std::move(it), src.empty()});
 			}
 			if (m->mFinished) m->mFinished();
 			return true;
@@ -1832,17 +1876,28 @@ namespace banana
 			std::lock_guard<std::mutex> l(m->jm);
 			for (auto& dn : done)
 			{
-				pending.erase(dn.first);
-				std::string src = dn.first.substr(0, dn.first.find('|'));
-				// (the src itself may hold '|': the key's own last four fields are what follow it)
-				size_t cut = dn.first.size();
-				for (int k = 0; k < 5 && cut != std::string::npos; k++) cut = dn.first.rfind('|', cut - 1);
-				if (cut != std::string::npos) src = dn.first.substr(0, cut);
-				pendingSrc.erase(src);
-				if (!dn.second.tex) continue;
-				ImgTex& im = images[dn.first] = dn.second;
-				im.used = ++useTick;
-				latest[src] = dn.first;
+				const auto& job = dn.job;
+				pending.erase(job.key);
+				pendingSrc.erase(job.src);
+				// Only the render thread reads or mutates the failed set.
+				if (dn.invalid) failed.insert(job.src);
+				if (!dn.image.tex) continue;
+				dn.image.used = ++useTick;
+				if (job.fit == "folioFront") fronts[job.src] = std::move(dn.image);
+				else {
+					images[job.key] = std::move(dn.image);
+					latest[job.src] = job.key;
+				}
+			}
+			if (fronts.size() > 12) {
+				// Old jobs can finish after a reversal. Keep the visible neighbourhood.
+				const int n = (int)games.size();
+				if (frontCursor >= 0 && frontCursor < n)
+					for (int i=-3; i<=3; ++i) {
+						auto active = fronts.find(games[(frontCursor+3*n+i)%n].cart);
+						if (active != fronts.end()) active->second.used = ++useTick;
+					}
+				evictOldest(fronts, 12);
 			}
 			done.clear();
 			// the least recently drawn go, not the first made: scrolling through games (their boxes, logos and the
@@ -1914,6 +1969,7 @@ namespace banana
 
 	void LayoutMenu::dataChanged()
 	{
+		d->failed.clear();
 		d->rebuild();
 		d->texts.clear();
 	}
@@ -2502,6 +2558,7 @@ namespace banana
 	}
 	void LayoutMenu::renderFolioClock()
 	{
+		d->take();
 		d->clock = src->clockText();
 		d->date = src->dateText();
 		d->render(true);

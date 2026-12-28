@@ -10,6 +10,7 @@ import zlib
 
 repo = Path(__file__).resolve().parents[2]
 ui = repo / 'ui'
+binary = Path(sys.argv[1]).resolve() if len(sys.argv)>1 else ui/'banana-ui'
 
 
 def tile(path, rgb):
@@ -35,6 +36,8 @@ with tempfile.TemporaryDirectory(prefix="folio-render-") as tmp:
     icons['classic-grid']='paper.png'
     icons.update({'classic-badge-'+str(i):'badge.png' for i in range(8)})
     icons.update({'classic-child-0-'+str(i):'badge.png' for i in range(3)})
+    for i, name in enumerate(('ink','paper','badge')):
+        icons['classic-help-'+str(i)]=name+'.png'
     controls = {d:'deck:'+d for d in ('up','down','left','right')}
     controls.update(a='deck:open', x='deck:resume', y='deck:favorite', l='deck:prev',r='deck:next')
     tiles = []
@@ -48,7 +51,7 @@ with tempfile.TemporaryDirectory(prefix="folio-render-") as tmp:
                BANANA_ROOT=tmp, BANANA_DS_ROOT=str(folder/'ds'), BANANA_RUN=str(folder/'run'),
                BANANA_WIFI='/bin/false')
     def run(script, size='1024x768'):
-        p=subprocess.run([ui/'banana-ui', '--headless',str(folder/'v-'),'--size',size,
+        p=subprocess.run([binary, '--headless',str(folder/'v-'),'--size',size,
             '--assets',ui/'assets/rnds','--banana',ui/'assets/banana',
             '--systems',repo/'system/rootfs/etc/banana/systems.conf',
             '--roms',folder/'roms','--data',folder/'data','--theme',folder/'test.json',
@@ -81,6 +84,19 @@ with tempfile.TemporaryDirectory(prefix="folio-render-") as tmp:
         assert shot('screens')==shot('blocked') and shot('language')==shot('again')
         assert len({shot(n) for n in ('language','screens','startup')})==3
         print('PASS empty card, split row and Options navigation',size)
+        # Both entry paths must reach exactly one scan action, including
+        # when there is already a running job. No network is used.
+        (folder/'run/scrape.status').write_text('running 21 32 DScards|LaunchBox\n')
+        out=run('press start; shot options; press right; shot clock; press right; shot user; '
+                'press right; shot touch; press left; press left; press r; press a; press left; '
+                'press up; shot branch; press a; wait 700; shot scans; press right; press down; '
+                'press r; shot edge; press b; shot branch2; press b; press b; press start; '
+                'touch 1 510 30; touch 1 265 365; touch 1 130 105; wait 700; shot tapped',size)
+        assert len({shot(key,'top') for key in ('options','clock','user','touch')})==4
+        assert shot('branch')==shot('branch2')
+        assert shot('scans')==shot('edge')==shot('tapped')!=shot('branch'), out
+        (folder/'run/scrape.status').unlink()
+        print('PASS category help, isolated scanner, Back, touch and D-pad',size)
     # Birthday decoration is visual only. Reuse the existing RTC hooks and
     # a constant calendar background to isolate exactly the cake pixels.
     env['TZ']='UTC'
@@ -127,5 +143,5 @@ with tempfile.TemporaryDirectory(prefix="folio-render-") as tmp:
     share.mkdir(parents=True)
     (share/'banana').symlink_to(ui/'assets',target_is_directory=True)
     (root/'etc').symlink_to(repo/'system/rootfs/etc',target_is_directory=True)
-    subprocess.run([sys.executable, repo/'tools/folio/test-first-run.py', ui/'banana-ui',
+    subprocess.run([sys.executable, repo/'tools/folio/test-first-run.py', binary,
                     root, folder/'test.json', folder/'setup'], check=True, env=env, timeout=100)

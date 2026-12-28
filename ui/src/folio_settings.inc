@@ -9,7 +9,7 @@ const DsGroup dsGroups[] = {
 	{"User",0x17ac32,{{"User name","@ds_name","nds"},{"Color","#color","picture"},{"Birthday","#birth","star"},{"Message","#message","book"}}},
 	{"Touch Screen",0xd49d00,{}},
 	{"Games",0x6b47af,{{"Nintendo DS","Nintendo DS","nds"},{"SuperDrastic","SuperDrastic","cart"},{"BananaDS","BananaDS","nds"},{"DS buttons","DS buttons","gamepad"},{"Other systems","Other systems","gba"}}},
-	{"Display & audio",0x008796,{{"Screens","Screens","picture"},{"Sound","Sound","music"},{"Look & sound","Look & sound","gear"},{"Scrape artworks","Scrape artworks","picture"}}},
+	{"Display & audio",0x008796,{{"Screens","Screens","picture"},{"Sound","Sound","music"},{"Look & sound","Look & sound","gear"},{"Cartridge scans","Scrape artworks","picture"}}},
 	{"Connections",0xd76223,{{"Network","Network","phone"},{"Bluetooth","Bluetooth","phone"},{"File sharing","File sharing","files"},{"Home server","Home server","computer"}}},
 	{"Device",0x4f627e,{{"System","System","gear"},{"Sleep & power","Sleep & power","moon"},{"Save Manager","@folio_saves","cart"},{"Recovery","Recovery","tools"},{"Updates","Updates","computer"},{"Power","Power","moon"}}}
 };
@@ -78,7 +78,11 @@ void Settings::dsClassicGroups()
 	beginScreen(0);
 	p.grid();
 	if(drawFolioClock) drawFolioClock();
-	if(root && !dsTab) dsArt("help",0,360,640,120);
+	if(root && !dsTab && id==3)
+		dsHeader("Settings","Touch Screen","Calibrate the Touch Screen.",false);
+	else if(!root && id==5 && dsChild==3)
+		dsHeader("Folio   /   Display & audio","Cartridge scans","Find DS cartridge fronts over Wi-Fi.",false);
+	else if(root && !dsTab) dsArt("help-"+key,0,320,640,160);
 	else {
 		std::string info=root?"root-"+std::to_string(dsTile):"help-"+key;
 		if(!root && dsTab) info+="-"+std::to_string(dsChild);
@@ -202,11 +206,13 @@ Settings::Result Settings::dsPressGroups(Key k)
 	}
 	// The classic Clock art depicts Alarm, Date and Time. The format and
 	// time zone rows remain available under Folio settings.
+	prepareRows();
 	if(dsClassic() && !dsTab && dsTile==1) {
 		dsLoad(dsChild==0?6:dsChild==1?4:5);
 		return MOVED;
 	}
 	std::string to=g.rows[dsChild].dest;
+	if(to=="Scrape artworks") returnTo.erase("sys_boxart");
 	if(to=="#message") {
 		std::string saved=getConfValue(data+"/folio-profile.conf","message","");
 		if(saved.size()<2 || saved.size()>106 || rnds::utf8to32(saved).size()>28 || saved.front()!='|' || saved.back()!='|') saved="||";
@@ -632,7 +638,7 @@ void Settings::dsDrawSetup(const char* title,const char* iconName,const std::str
 			break;
 		case SL_TZ: tip="Use Left or Right to change the time zone."; break;
 		case SL_RA: tip="Link an account or skip this step."; if(!raLine.empty()) line=raLine; break;
-		case SL_ART: tip="Download covers for your games or skip."; break;
+		case SL_ART: tip="Scan now or choose Finish to go Home."; break;
 		case SL_DONE: tip="Choose Finish to open the menu."; line=dsName().empty()?"Player":dsName(); break;
 		default: tip=help; break;
 		}
@@ -657,7 +663,7 @@ void Settings::dsDrawSetup(const char* title,const char* iconName,const std::str
 			dsCenter(label,320,y+33,485,33,ch.act==SA_WAIT?0x666666:0x222222);
 		}
 		dsKey("B","Go back",80,430,200); dsKey("A","Select",360,430,200);
-		dsCenter(sl==SL_TZ?"Next":"Skip",320,450,72,24);
+		dsCenter(sl==SL_ART?"Finish":sl==SL_TZ?"Next":"Skip",320,450,72,24);
 		dsReveal(); be->endScreen();
 		return;
 	}
@@ -711,7 +717,7 @@ bool Settings::openFolioApp(const std::string& key, bool locked)
 	if(!rnds::themeFiles.folioDS) return false;
 	if(key=="deck-search") { openSearch(""); return true; }
 	if(key=="deck-settings") {
-		if(locked) openLocked(); else open();
+		if(locked) openLocked(); else open(true);
 		return true;
 	}
 	if(key!="picto" && key!="download") return false;

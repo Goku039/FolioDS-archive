@@ -147,7 +147,7 @@ boot first
 grep -q "rcS: data partition ready" "$OUT/serial.log" && ok "the data partition was made and mounted" || bad "no data partition"
 grep -q "panels 640x480" "$OUT/serial.log" && ok "both panels opened at 640x480" || bad "the panels didn't open"
 grep -q "banana-ui: first-time setup" "$OUT/serial.log" && ok "the first-time setup opened" || bad "no first-time setup on the first boot"
-# Classic first run ends with a real power-off when the setup marker is saved.
+# Finish goes directly Home. Explicit shutdown below still checks persistence on the next boot.
 wait_for "Folio: session ready" 30 "Folio session ready"
 shot first-language
 key ret right ret                         # English, Yes
@@ -159,11 +159,12 @@ for page in date time birthday; do
     sleep 3; shot "first-$page"; key ret
 done
 sleep 3; shot first-network
-key s s s s                               # skip Wi-Fi, time zone, achievements and art
+key s s s                                 # skip Wi-Fi, time zone and achievements
 sleep 2; shot first-finish
 key ret
-wait_for "banana-ui: shutting down" 30 "setup requested power-off"
-wait_poweroff first
+wait_for "banana-ui: setup finished: home" 30 "setup returned to Home"
+sleep 2; shot first-home
+shutdown_folio first
 add_game() {
     enable_ssh
     mkdir -p "$DATA/roms/nds"

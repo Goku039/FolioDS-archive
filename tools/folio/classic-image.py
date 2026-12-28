@@ -95,16 +95,23 @@ for name in ('usr/libexec/banana/folio-unpack','usr/libexec/banana/folio-manager
     assert data[:5] == b'\x7fELF\x02' and data[18:20] == b'\xb7\x00', name
     if name.startswith('usr/lib/superdrastic/'):
         # A private build may stage old binaries even with a current patch tree.
-        # Both variants must export the state handler and include its menu bindings.
-        for marker in (b'resume_hotkey_state\0', b'F + R\0', b'F + L\0', b'DSFLIP_SWAP_BUTTONS\0'):
+        # Reject old shortcut-enabled builds while requiring slot and swap controls.
+        if any(marker in data for marker in (b'resume_hotkey_state\0', b'F + R\0', b'F + L\0')):
+            raise ValueError(f'{name} still has quick-state shortcuts')
+        for marker in (b'resume_menu_save\0', b'resume_menu_load\0', b'DSFLIP_SWAP_BUTTONS\0'):
             if marker not in data:
-                raise ValueError(f'Rebuild {name} with the SuperDrastic hotkey patch (missing {marker!r})')
+                raise ValueError(f'Rebuild {name} with slot and screen controls (missing {marker!r})')
     mods[name] = data
 themes = work/'themes'
 assert (themes/'folio-blue.json').is_file()
 for theme in themes.glob('folio-*.json'):
     theme_data = json.loads(theme.read_bytes())
     assert theme_data['behavior'].get('dailyCartridge'), theme
+    for view in ('library','launch'):
+        nodes=theme_data['screens'][view]['top']
+        rail=next(node for node in nodes if node.get('source')=='games')
+        assert any(child.get('src')=='=item.cart' and child.get('folioFront')
+                   for child in rail['item']['children']), (theme,view)
     icons = theme_data['icons']
     for symbol in ('classic-card','classic-board','classic-board-ir','classic-grid','classic-child-1-0','classic-child-2-3','classic-home'):
         assert (themes/icons[symbol]).is_file()

@@ -1577,7 +1577,7 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 			{
 				if (!settings.isOpen())
 				{
-					if (lib.parentalOn()) settings.openLocked(); else settings.open();
+					if (lib.parentalOn()) settings.openLocked(); else settings.open(true);
 					recordEvent("settings", "open");
 					logf("press %s: settings open%s", b.c_str(), lib.parentalOn() ? " (locked: the PIN first)" : "");
 					continue;
@@ -1607,7 +1607,10 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 					logf("search \"%s\": shelf %d, %d games", settings.searchText.c_str(), sh, sh >= 0 ? (int)lib.shelf(sh).games.size() : -1);
 				}
 				logf("press %s: settings %s", b.c_str(), settings.isOpen() ? ("result " + std::to_string(r)).c_str() : "closed");
-				if (settings.takeSetupFinished()) logf("setup finished: the welcome");
+				if (settings.takeSetupFinished()) {
+					if (lib.dsOnly) { ui.setHome(0); logf("setup finished: home"); }
+					else logf("setup finished: the welcome");
+				}
 				if (!settings.isOpen())
 				{
 					if (auto* layout = dynamic_cast<LayoutMenu*>(&ui)) layout->loadProfile(o.data);
@@ -1762,7 +1765,10 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 			{
 				settings.touch(x * k, y * k, true);
 				logf("touch %.0f %.0f: settings result %d", x, y, (int)settings.touch(x * k, y * k, false));
-				if (settings.takeSetupFinished()) logf("setup finished: the welcome");
+				if (settings.takeSetupFinished()) {
+					if (lib.dsOnly) { ui.setHome(0); logf("setup finished: home"); }
+					else logf("setup finished: the welcome");
+				}
 			}
 			else
 			{
@@ -1775,7 +1781,7 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 				std::string tk = ui.takeTapKey();
 				if (!tk.empty()) logf("touch: key %s", tk.c_str());
 				if (tk == "select") settings.openSearch(lib.searchQuery());
-				else if (tk == "start") { if (lib.parentalOn()) settings.openLocked(); else settings.open(); }
+				else if (tk == "start") { if (lib.parentalOn()) settings.openLocked(); else settings.open(true); }
 				else settings.openFolioApp(tk, lib.parentalOn());
 			}
 		}
@@ -3342,7 +3348,11 @@ int main(int argc, char** argv)
 		case Settings::CLOSED:
 			if (auto* layout = dynamic_cast<LayoutMenu*>(ui)) layout->loadProfile(o.data);
 			if (lib.dsOnly) lib.dsOwner = settingsView.ownerName();
-			if (!boardClosed) sound.play("back");
+			if (lib.dsOnly && settingsView.takeSetupFinished()) {
+				ui->setHome(0);
+				logf("setup finished: home");
+				sound.play("select");
+			} else if (!boardClosed) sound.play("back");
 			recordEvent("settings", "closed");
 			break;
 		case Settings::TITLES:
@@ -3494,9 +3504,9 @@ int main(int argc, char** argv)
 			std::lock_guard<std::mutex> l(worker.uiLock);
 			if (ui->view() == rnds::UI::LAUNCH) return;
 			ui->touchCancel();
-			settingsView.setVariant(settings["theme"]);
+			if (!rnds::themeFiles.folioDS) settingsView.setVariant(settings["theme"]);
 			// (Parental controls on: the PIN's keypad first)
-			if (lib.parentalOn()) settingsView.openLocked(); else settingsView.open();
+			if (lib.parentalOn()) settingsView.openLocked(); else settingsView.open(true);
 			recordEvent("settings", "open");
 			rep.key = Key::NONE;
 			sound.play("select");

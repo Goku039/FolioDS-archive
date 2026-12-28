@@ -72,3 +72,33 @@ with tempfile.TemporaryDirectory() as tmp:
         print('PASS TF2 scan priority, explicit cover, immediate lid, U1 and cancel', w)
     run('press x; wait 1; wait 440; press right; press a; wait 1; wait 350')
     assert 'Trial.nds = bananads' in (data/'nds-per-game.conf').read_text()
+
+    # A snap draws one frame after servicing only the previous frame's
+    # requests. The next game must be ready before a settled second render.
+    theme['input'] = dict(library=dict(left='prev',right='next'))
+    theme['screens']['library']['top'] = [
+        dict(x=0,y=0,w=640,h=480,fill='#ffffff'),
+        dict(x=168,y=87,w=304,h=330,src='=game.cart',fit='fill',folioFront=True)]
+    (root/'test.json').write_text(json.dumps(theme))
+    colours = []
+    with (cache/'index.tsv').open('a') as index:
+        for i in range(18):
+            code = f'T{i:03d}'
+            title = f'Card{i:02d}'
+            rom = games/(title+'.nds')
+            rom.write_bytes(bytes(12)+code.encode()+bytes(496))
+            colours.append(f'{30+10*i:02x}22dd')
+            swatch(cache/(code+'.png'),colours[-1])
+            index.write(f'{code}\t512:{int(rom.stat().st_mtime)}:@sd2/{rom.name}\n')
+    for w in (640,1024):
+        positions = list(range(1,17)) + [14,12,10,8,6,4,2,0]
+        script = ['shot cold']
+        prev = 0
+        for j, i in enumerate(positions):
+            script += ['press right' if i>prev else 'press left']*abs(i-prev)
+            script += ['wait 20',f'snap rail{j}']
+            prev = i
+        log = run(';'.join(script),w)
+        for j, i in enumerate(positions):
+            assert pixel(f'rail{j}',w)==colours[i], (w,j,i,pixel(f'rail{j}',w),log)
+        print('PASS rapid forward, reversal and cache eviction', w)

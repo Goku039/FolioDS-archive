@@ -112,6 +112,18 @@ Settings::Result Settings::firstType()
 	return MOVED;
 }
 
+Settings::Result Settings::finishClassic()
+{
+	if(!setupMarker(data,"setup-done",std::string(SETUP_MARK)+"\n")) {
+		message=dsFirst.error="Could not save. Check TF1.";
+		return MOVED;
+	}
+	unlink((data+"/setup-step").c_str());
+	wizard=false; mOpen=false; page=LIST; dsEdit=0;
+	setupEnded=true;
+	return CLOSED;
+}
+
 Settings::Result Settings::firstPress(Key k)
 {
 	if(k==Key::NONE) return NONE;
@@ -146,13 +158,8 @@ Settings::Result Settings::firstPress(Key k)
 	if(sl==SL_DONE) {
 		if(k==Key::B) { setupGo(wsel-1); return MOVED; }
 		if(k!=Key::A) return NONE;
-		// Never request shutdown on a failed write or while replaying from Settings.
-		if(!setupMarker(data,"setup-done",std::string(SETUP_MARK)+"\n")) {
-			dsFirst.error="Could not save. Check TF1."; return MOVED;
-		}
-		unlink((data+"/setup-step").c_str());
-		wizard=false; mOpen=false; page=LIST; dsEdit=0;
-		return wizardBoot && !sync ? POWEROFF : CLOSED;
+		// A setup-step left on "done" by an earlier build.
+		return finishClassic();
 	}
 	if(sl==SL_NAME) {
 		if(page==KEYBOARD && k==Key::SELECT) {
@@ -397,13 +404,9 @@ void Settings::firstPrompt()
 			dsCenter(i?"Yes":"No",x+100,(top+67)*2.5f,180,31);
 		}
 	} else if(final) {
-		if(wizardBoot) {
-			line("In order for the new settings",15);
-			line("to take effect, you must restart",27);
-			line("your system. Shut down now?",39);
-		} else line("Return to the main menu?",27);
-		dsKey("B","Cancel",80,430,200);
-		dsKey("A","Yes",360,430,200);
+		line("Setup complete.",27);
+		dsKey("B","Go back",80,430,200);
+		dsKey("A","Finish",360,430,200);
 	} else {
 		line("Before you begin, you must adjust",15);
 		line("system settings. Please touch the",27);

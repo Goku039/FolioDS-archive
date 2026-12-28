@@ -52,7 +52,7 @@ namespace banana
 		void setFontDir(const std::string& dir) { fontDir = dir; }
 		// the library's systems.conf and ROM folder (Files: the card is the ROM folder's parent, the systems' folders stay put)
 		void setLibraryPaths(const std::string& systems, const std::string& roms) { systemsConf = systems; romRoot = roms; }
-		void open();
+		void open(bool menuOnly = false);
 		void openPower();	// the Power list (Sleep, Restart, Shut down): Y on the groups
 		void toRow(const std::string& key);		// the cursor on that row, in its group's list (headless runs: row)
 		void openSection(const std::string& section);	// a list with no tile (Shown systems)
@@ -293,7 +293,7 @@ namespace banana
 		std::vector<std::string> groups;
 		std::map<std::string, std::string> groupIcon;	// a section's icon: its first row's as build adds them, whatever ORDER puts first
 		int gsel = 0;
-		bool inGroups = true;
+		bool inGroups = true, rowsPending = false;
 		int dsTab = 0, dsTile = 0, dsChild = -1, dsEdit = 0, dsField = 0;
 		int dsColor = 0, dsMonth = 1, dsDay = 1, dsTarget = 0;
 		float dsSlide = 0, dsSpread = 0;
@@ -629,6 +629,7 @@ namespace banana
 		void firstKeyboard();
 		void firstSaved(const std::string&);
 		Result firstPress(Key);
+		Result finishClassic();
 		Result firstTouch(float,float);
 		Result firstType();
 		uint32_t dsTint() const;
@@ -827,6 +828,7 @@ namespace banana
 		void gameFrame();	// gameRender()'s frame: the game panel, a companion's view or the tiles
 
 		void build();
+		void prepareRows();
 		void loadAll();						// every row's value read from its file
 		void load(Item& it);
 		Result change(int dir);

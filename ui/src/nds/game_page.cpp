@@ -4,6 +4,7 @@
 #include "title_status.h"
 #include "kirby.h"
 #include "offline_guide.h"
+#include "starter_guide.h"
 #include "../textfile.h"
 #include <algorithm>
 #include <cmath>
@@ -160,6 +161,12 @@ namespace
 		status::Plan fieldPlan;
 		std::vector<std::string> objective;
 		bool guided=false, dropReply=false;
+		const starter::Route* route=nullptr;
+		int chapter=0;
+		bool browsing() const
+		{
+			return route && (guided ? tab==3 && objective.empty() : tab==1 && lines.empty());
+		}
 		void clearLive()
 		{
 			details.clear(); adventure={}; objective.clear(); reported=-1;
@@ -347,6 +354,7 @@ namespace
 				const int tabs[]={0,3,1,2};
 				return 10+tabs[(x-8)/156];
 			}
+			if (browsing() && y>=324 && y<384 && (x<164 || x>=476)) return x<164?4:5;
 			if (!ultra && tab==3) return -1;
 			if (tab==1 && lines.empty()) return -1;
 			if (tab && y >= 322 && y < 389 && (x < 164 || x >= 476)) return x < 164 ? 4 : 5;
@@ -362,6 +370,7 @@ namespace
 			else pack = "/companions/nds/" + code + "-" + std::to_string(header[30]) + ".txt";
 			cardRoot = data;
 			ultra = kirby::matches(code);
+			route = starter::lookup(code);
 			if (ultra) { title="Kirby Super Star Ultra"; tab=3; }
 			revision = header[30];
 			if (fields.empty()) ranges=status::plan(code,revision);
@@ -454,7 +463,8 @@ namespace
 					follow=true;
 					if (reported>=0) guideStep=reported;
 				}
-				else if (tab==3)
+				else if (browsing()) chapter=at==4?0:1;
+				else if (tab==3 && ultra)
 				{
 					follow=false;
 					guideStep=std::clamp(guideStep+(at==4?-1:1),0,kirby::count-1);
@@ -510,7 +520,7 @@ namespace
 			for (int y=0;y<480;y+=8) rect(0,y,640,1,0xd9dbde);
 			rect(0,0,640,65,blue); rect(0,0,640,4,0x9ab7c9);
 			text(title,20,0,444,27,white,true,65); button(486,5,148,55,"Game");
-			const int extra = !tab || (!ultra && tab==3) || (tab==1 && lines.empty()) ? 72 : 0;
+			const int extra = !browsing() && (!tab || (!ultra && tab==3) || (tab==1 && lines.empty())) ? 72 : 0;
 			rect(17,76,606,239+extra,ink); rect(20,79,600,233+extra,white);
 			if (!ultra && !guided && tab==3)
 			{
@@ -528,6 +538,21 @@ namespace
 				record(290,"Resume file modified",resumeTime);
 				rect(35,334,570,2,0xc5c9d0);
 				text("Story tracking unavailable for this release.",24,336,592,21,ink,true,45);
+			}
+			else if (browsing())
+			{
+				const auto& step=route->pages[chapter];
+				rect(20,79,600,53,0xe0ebf4);
+				text(step.title,30,79,580,25,ink,true,53);
+				int i=0;
+				for (auto instruction : {step.first,step.second,step.third}) {
+					text(std::to_string(i+1),30,139+i*55,42,23,blue,true,50);
+					text(instruction,78,139+i*55,536,21,ink,false,50);
+					++i;
+				}
+				button(18,324,146,60,"Previous");
+				text(chapter?"Start guide   2 / 2":"Start guide   1 / 2",165,324,310,23,blue,true,60);
+				button(476,324,146,60,"Next");
 			}
 			else if (guided && tab==3)
 			{
@@ -652,7 +677,7 @@ namespace
 				if (lines.empty())
 				{
 					rect(20,79,600,53,0xe0ebf4);
-					text("Saving and resuming",30,79,580,25,ink,true,53);
+					text("No walkthrough for "+code+" (rev "+std::to_string(revision)+")",30,79,580,25,ink,true,53);
 					text("1. Save inside the game when possible.",35,151,575,22,ink);
 					text("2. Let saving finish before you exit.",35,198,575,22,ink);
 					text("3. Load states with the same emulator.",35,245,575,22,ink);

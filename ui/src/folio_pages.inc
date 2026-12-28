@@ -77,7 +77,7 @@ void Settings::dsReveal()
 {
 	if(scr!=1 || (sync ? dsSampleMs<0 : !dsEntered)) return;
 	// The real tab slide and branch expansion do not enter a new page.
-	if(sync && page==LIST && inGroups && langPick<0 && !dsEdit) return;
+	if(page==LIST && inGroups && langPick<0 && !dsEdit) { dsEntered=0; return; }
 	double t=(sync ? dsSampleMs : steadyMs()-dsEntered)/155.;
 	if(t>=1) { dsEntered=0; return; }
 	float h=180*(1-std::clamp(t,0.,1.));
@@ -100,6 +100,8 @@ float Settings::DsPage::y(int i) const
 Settings::DsPage Settings::dsPage()
 {
 	bool editing=dsChoice>=0;
+	// Limit rendering, hit testing and D-pad navigation to the same single action.
+	if(!editing && items[sel].key=="folio_cards") return {sel,1,sel,sel,sel+1,1,4};
 	int begin=editing?0:groupStart(groupOf(sel));
 	int end=editing?(int)items[sel].names.size():groupEnd(groupOf(sel));
 	int pos=editing?dsChoice:sel;
@@ -224,8 +226,10 @@ void Settings::dsListDraw()
 	auto pg=dsPage();
 	auto& cur=items[sel];
 	bool editing=dsChoice>=0;
-	std::string title=editing?cur.label:cur.section;
-	std::string desc=helpOf(sel);
+	const bool scans=cur.key=="folio_cards";
+	std::string title=scans?"Cartridge scans":editing?cur.label:cur.section;
+	std::string desc=cur.key=="sys_boxart"?"Find DS cartridge fronts over Wi-Fi.":helpOf(sel);
+	if(scans && !dsInfo) desc=message.empty()?"Find missing DS cartridge fronts over Wi-Fi.":message;
 	bool recovery=cur.section=="Recovery";
 	if(recovery && dsInfo && !message.empty() && (cur.key=="folio_check" || cur.key=="folio_report")) desc=message;
 	int at=editing?dsChoice:cur.at;
@@ -238,7 +242,8 @@ void Settings::dsListDraw()
 		auto split=desc.rfind(' ',50);
 		desc=desc.substr(0,split==std::string::npos?48:split)+"...  Y More";
 	}
-	dsHeader("Folio   /   "+cur.section,editing?cur.label+"   /   "+cur.names[at]:cur.label,desc,more);
+	dsHeader("Folio   /   "+(scans?title:cur.section),cur.key=="sys_boxart"?"Cartridge scans":
+		editing?cur.label+"   /   "+cur.names[at]:cur.label,desc,more);
 	if(cur.key=="about" && !aboutFacts.empty() && !more) {
 		folio::Paper p{*be,s}; p.rect(0,0,640,320,0xfafafa);
 		float step=std::min(34.f,310.f/aboutFacts.size()), y=4;
@@ -247,7 +252,6 @@ void Settings::dsListDraw()
 			textFit(row.second,true,step*.9f,244,y,375,Color::hex(0x333333),false); y+=step;
 		}
 	}
-	if(!more && (cur.key=="scrape" || cur.key=="folio_cards") && scraping()) scrapeBar(50,273,540);
 	if(!more && cur.key=="hs_sync" && syncing()) syncBar(50,273,540);
 	be->endScreen();
 	beginScreen(1);
@@ -287,10 +291,23 @@ void Settings::dsListDraw()
 			folio::Paper p{*be,s};
 			p.rect(x+12,y+h/2-6,12,12,rnds::accent.base);
 		}
-		dsCenter(editing?cur.names[idx]:items[idx].label,x+w/2,y+h/2-(v.empty()?0:15),w-(editing?54:20),v.empty()?35:32);
+		dsCenter(editing?cur.names[idx]:items[idx].key=="sys_boxart"?"Cartridge scans":items[idx].label,x+w/2,y+h/2-(v.empty()?0:15),w-(editing?54:20),v.empty()?35:32);
 		if(!v.empty()) {
 			AsNamed named(*this,raw);
 			dsCenter(v,x+w/2,y+h/2+16,w-20,31,armed==idx?0xa82028:0x375778);
+		}
+	}
+	if(scans && scraping()) {
+		// The counter is already in the tile. Keep the bar off the clock
+		// and omit the scraper's internal provider and system names.
+		std::istringstream in(scrapeLine);
+		std::string state;
+		int current=0,total=0;
+		if(in>>state>>current>>total && total>0) {
+			folio::Paper p{*be,s};
+			p.rect(70,310,500,15,0x888888);
+			p.rect(72.5f,312.5f,495,10,0xffffff);
+			p.rect(72.5f,312.5f,495.f*std::clamp(current,0,total)/total,10,dsTint());
 		}
 	}
 	dsKey("B",editing?"Cancel":"Go back",80,430,200);

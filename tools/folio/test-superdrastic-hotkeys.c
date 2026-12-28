@@ -33,19 +33,16 @@ static void state_event(int b, int down) {
     assert(event[12] == b && event[13] == down);
 }
 
-static void chord(int shoulder, int expected, int release_f_first) {
+static void chord(int shoulder, int release_f_first) {
     button(10, 1, 1);
-    button(shoulder, 1, 1);
+    button(shoulder, 1, 0);
     if (release_f_first) button(10, 0, 1);
-    button(shoulder, 0, 1);
+    button(shoulder, 0, 0);
     if (!release_f_first) button(10, 0, 1);
-    state_event(expected, 1);
-    for (int i = 0; i < 40; ++i) {
+    for (int i = 0; i <= 40; ++i) {
         assert(!resume_poll(event));
         resume_frame();
     }
-    state_event(expected, 0);
-    assert(!resume_poll(event));
 }
 
 int main(int argc, char **argv) {
@@ -94,25 +91,52 @@ int main(int argc, char **argv) {
     }
     puts("PASS SuperDrastic menu quit, quit without saving and both exit chords");
     for (int i = 0; i < 8; ++i) {
-        chord(5, atoi(argv[2]), i % 2);
-        chord(4, atoi(argv[3]), i % 2);
+        chord(5, i % 2);
+        chord(4, i % 2);
         for (int b = 4; b <= 5; ++b) {
             button(b, 1, 0);
             button(b, 0, 0);
             assert(!resume_poll(event));
         }
     }
-    // A menu save already owns the controls. Neither shortcut may queue another action.
+    // Supply only enough synthetic data to exercise the slot loader's input
+    // routing. No emulator is running and no real save is opened.
+    int (*menu_load)(const char *, const char *, const char *, const char *) = dlsym(lib, "resume_menu_load");
+    int (*compress_state)(unsigned char *, unsigned long *, const unsigned char *, unsigned long) = dlsym(lib, "compress");
+    assert(menu_load && compress_state);
+    static unsigned char screen[256*192*2];
+    unsigned char header[0x44] = "DraStic-SaveState", packed[1024];
+    unsigned long bytes = sizeof packed;
+    assert(compress_state(packed, &bytes, screen, sizeof screen) == 0);
+    header[32] = 14;
+    header[64] = bytes & 255;
+    header[65] = bytes >> 8;
+    char path[] = "slot-test-XXXXXX";
+    int fd = mkstemp(path);
+    assert(fd >= 0 && write(fd, header, sizeof header) == sizeof header);
+    assert(write(fd, packed, bytes) == (ssize_t)bytes && close(fd) == 0);
+    pid_t reader = fork();
+    assert(reader >= 0);
+    if (!reader) {
+        assert(menu_load(path, NULL, NULL, NULL) == 0);
+        state_event(atoi(argv[3]), 1);
+        for (int i = 0; i < 40; ++i) resume_frame();
+        state_event(atoi(argv[3]), 0);
+        assert(!resume_poll(event));
+        _exit(0);
+    }
+    int result;
+    assert(waitpid(reader, &result, 0) == reader && unlink(path) == 0);
+    assert(WIFEXITED(result) && WEXITSTATUS(result) == 0);
+    // The slot menu still sends a save to its configured button.
     int (*menu_save)(const char *, const char *, const char *) = dlsym(lib, "resume_menu_save");
     int (*busy)(void) = dlsym(lib, "resume_menu_busy");
-    void (*hotkey)(int) = dlsym(lib, "resume_hotkey_state");
-    assert(menu_save && busy && hotkey && !busy());
+    assert(menu_save && busy && !busy());
+    assert(!dlsym(lib, "resume_hotkey_state"));
     assert(menu_save("fixture.dss", NULL, NULL) == 0 && busy());
-    hotkey(0);
-    hotkey(1);
     state_event(atoi(argv[2]), 1);
     for (int i = 0; i < 40; ++i) resume_frame();
     state_event(atoi(argv[2]), 0);
     assert(!resume_poll(event));
-    printf("PASS %s F+R -> %s, F+L -> %s, both release orders and plain shoulders (8 cycles), busy save guard\n", argv[1], argv[2], argv[3]);
+    printf("PASS %s no F shoulder states, plain shoulders, both release orders, menu save %s load %s\n", argv[1], argv[2], argv[3]);
 }

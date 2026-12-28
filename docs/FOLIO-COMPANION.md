@@ -51,8 +51,11 @@ The launcher reads the four-byte game code and revision from the DS header when 
 | New Super Mario Bros., US A2DE revision 0 | Course tips, stage or map, lives, coins, score and power-up in supported scenes | Experimental. Synthetic data at both screen sizes |
 | Explorers of Sky, North American C2SE and European C2SP revision 0 | Active roster names and levels, play time, dungeon and floor tips when available | Experimental. Synthetic data at both screen sizes |
 | Other recognized RetroAchievements titles | Unlocked achievement count and any current activity text supplied by the set | Both adapters compiled for ARM64. Simulated progress tested, no live account tested |
+| Built-in opening guides (US and European codes below) | Two pages of three steps each, available offline even without a live location | Manual navigation. Synthetic header and touch tests only |
 | Other games | Game title, code, timing, history, save activity, offline tips and sketch pad | General fallback. No story, team or location inferred |
 | Star Orchard FORC revision 1 | Stars caught, stars remaining and basket position | SuperDrastic running the supplied homebrew in a disposable QEMU session |
+
+The opening guides cover GTA Chinatown Wars (YGX), Ghost Trick (BGT), Kingdom Hearts 358/2 Days (YKG), LEGO Star Wars The Complete Saga (YLG), Mario & Luigi Partners in Time (ARM), Sonic Rush (ASC), Star Wars Episode III (AST), Fire Emblem Shadow Dragon (YFE), Super Mario 64 DS (ASM), New Super Mario Bros. (A2D) and Explorers of Sky (C2S). Each prefix requires an exact E or P suffix. The same prose applies across revisions. A matching live objective takes priority. For the general Guide tab, locally supplied notes take priority. The opening guides never estimate progress or require a download.
 
 Only the generic Status fallback can show an existing RetroAchievements session. No guide uses it. If enabled and connected already, the adapters reuse the emulator's current session. They do not turn the service on or create a second login. Its activity text can describe an area, mission or score, depending on the set. Achievement counts measure unlocks for the account. They do not establish the current save's completion. No game saves are uploaded by this companion. The browser uses only examples.
 
