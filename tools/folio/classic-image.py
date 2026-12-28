@@ -26,8 +26,8 @@ with old.open('rb') as f:
     f.seek(1024+128+32)
     assert struct.unpack('<QQ',f.read(16)) == (163840,688127)
 version = (repo/'VERSION').read_text().strip()
-stage = 'Alpha 1.5 Test 8'
-stem = 'FolioDS-Alpha1.5-Test8-RG-DS-Plus'
+stage = 'Alpha 1.5 Test 9'
+stem = 'FolioDS-Alpha1.5-Test9-RG-DS-Plus'
 dst.mkdir(exist_ok=True)
 payload = work/'payload'
 meta = work/'meta'
@@ -60,7 +60,7 @@ assert b'theme = user:folio-blue' in config and b'nds_companion = off' in config
 mods['etc/banana/settings.conf'] = config.replace(b'nds_companion = off',b'nds_companion = all')
 helpers = 'boot-guard firstboot folio-save nds-saves run-bananads run-drastic sd2 update'.split()
 for name in ['etc/init.d/rcS','usr/bin/banana-ui-session','usr/share/banana/companions/nds/FORC-1.tsv',
-             'usr/share/banana/companions/nds/YKW.txt',
+             *['usr/share/banana/companions/nds/'+g for g in ('YKW.txt','FORC-1.steps')],
              *['usr/libexec/banana/'+h for h in helpers]]:
     mods[name] = (src/name).read_bytes()
 # The private baseline already contains the upstream runner. Apply the same

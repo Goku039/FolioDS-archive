@@ -1,0 +1,5 @@
+# Stars caught, stars left and basket. Order matters.
+0:255:12:12,1:255:0:0	Orchard full	You caught all twelve stars.	Press Start to play again.	The counter starts over at zero.
+0:255:11:11,1:255:1:1	One star left	Line up below the last star.	Hold A to move faster.	Catch it to finish the round.
+0:255:6:10,1:255:2:6	Faster stars	Stars now fall faster.	Hold A while moving left or right.	Keep catching until one remains.
+0:255:0:5,1:255:7:12	First six stars	Move the basket with Left and Right.	Stay below each falling star.	Catch six to reach the faster phase.

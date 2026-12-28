@@ -6,7 +6,7 @@ Set **Settings → R → Games → Nintendo DS → Game companion** to **All gam
 
 Tap the upper-right DS and star icon on the lower panel to open the companion. The game continues to run, and the game still receives its physical buttons. Tap Game to get the lower game screen back. The Anbernic button keeps its usual emulator menu function.
 
-Supported Pokémon games keep the existing party, location, battle and guide experience. Kirby Super Star Ultra has six tabs. Other DS games use the three general touch tabs.
+Supported Pokémon games keep the existing party, location, battle and guide experience. Kirby Super Star Ultra has six tabs. Location readers and objective packs add an automatic Guide and move local text to Notes. Games without these features use the three general touch tabs.
 
 * **Status** shows cartridge code, time and a sampled frame rate. BananaDS counts emulated frames. SuperDrastic counts SDL frame presentations, estimates display time at 59.8261 presents per second and shows Display FPS. Frame skipping, fast forward and the desktop test environment can change these numbers. The first reading takes about a second. Additional counters need a verified game profile.
 * **Guide** reads the first 128 KiB of a matching .txt or .md file beside the game, as plain text. For Forest.nds or Forest.zip, use Forest.txt. Use Previous and Next to change pages.
@@ -22,20 +22,18 @@ The [upstream Pokémon session](https://github.com/Bananalinux/BananaLinux/blob/
 
 Folio recognizes YKWE, YKWP, YKWJ and YKWK, even if the file is renamed. The Guide opens first.
 
-- **Kirby** shows lives and score when the revision-zero cartridge header, adventure marker and value ranges agree. The read-only offsets are experimental. They come from the regional Kirby Super Star Ultra records in the stock libretro DS database. No codes are executed. The companion checks the emulated header and requests 12 bytes in three additional ranges. Different builds or inactive scenes fall back to standard information.
-- **Guide** has 32 pages of directions. Each has a mode, location or goal, and three steps. While visible, the overlay checks the local RetroAchievements activity about once per second. When the emulator reports a recognized English name, the guide follows the location or opens the first page of a reported mode. Previous and Next pause following. Tap Follow game to resume. Missing or unrecognized activity leaves the guide available to browse. This does not infer completed levels or a save slot. Following requires an active achievement session that supplies matching text. Guides remain readable offline.
-- **Powers** lists 19 abilities with Helpers, planets and tips.
-- **Chests** lists all 60 treasures in order. Tap to mark or unmark a find for the session. The game save is never modified.
-- **Notes** provides a 12-page English reference from `companions/nds/YKW.txt`, or the player's own notes.
-- **Sketch** keeps the original drawing tools.
+- **Kirby** displays lives, score, mode and ability from the running game when available. The stock libretro DS database identifies regional anchors. No cheat codes run. The [Japanese practice map](https://github.com/slash-naf/KSSU-Practice/blob/99067c3c304f3983cbc963e799f910044322dfb0/src/symbols.h) documents the state block, ability, switch and treasure fields. For revision zero, YKWJ uses the documented state address. The YKWE, YKWP and YKWK state offsets are inferred from their score addresses and marked as test layouts. All stage mappings still need gameplay validation.
+- **Guide** has 32 browsable pages. While the companion is visible, play and pause samples can select a page from mode and stage, including after a rewind. Some modes have only mode-level directions. Previous and Next pause following. Tap Follow game to resume. Browse guide indicates no live match. No login, achievement text or network is involved. A stage alone never counts as a clear.
+- **Powers** follows changes to a recognized copy ability and supports manual browsing. **Chests** reads 60 treasure flags only during Great Cave play in YKWJ revision zero, with a count cross-check. The guide suggests an uncollected treasure in the area. Other cases use an independent session checklist. Dyna Blade switch hints also require YKWJ revision zero.
+- **Notes** reads local text. **Sketch** keeps the session drawing.
 
-Synthetic tests feed both display sizes with valid, malformed and changed data. They exercise following, manual browsing, all four regional layouts, the Notes fallback, Powers, Chests and Sketch. Actual activity wording, gameplay counters and state transitions still require real-game verification. For source references see [treasure order](https://wikirby.com/wiki/Treasure), [Floria](https://wikirby.com/wiki/Floria), [Mallow Castle](https://wikirby.com/wiki/Mallow_Castle) and [Candy Mountain](https://wikirby.com/wiki/Candy_Mountain).
+Synthetic tests exercise the read path and touch controls at both panel sizes, including conflicting activity text. No retail cartridge playthrough was used. Check a known stage, pause, transition, reload and compare the game and Guide on each emulator before relying on a layout.
 
 The loader tries the matching .txt and then .md beside the game. Next it checks TF1's banana folder and finally the firmware. Within each root it tries the exact CODE-REV.txt before the shared Kirby guide. Blank and binary files are skipped. To use an earlier launcher, copy the guide next to the ROM and match its basename, leaving the ROM and save names unchanged. Relaunch the game after adding the guide.
 
 Reference material includes WiKirby's [mode unlocks](https://wikirby.com/wiki/Kirby_Super_Star_Ultra), [Dyna Blade switches](https://wikirby.com/wiki/Dyna_Blade_(main_game)), [race scoring](https://wikirby.com/wiki/Gourmet_Race), [treasure totals](https://wikirby.com/wiki/The_Great_Cave_Offensive) and [planet abilities](https://wikirby.com/wiki/Milky_Way_Wishes).
 
-## Automatic recognition in Alpha 1.3.10
+## Automatic recognition
 
 The companion opens on first contact with the small DS and star icon in the upper-right corner of the lower game viewport. Lifting the finger after opening it cannot activate a page control. A stylus stroke that starts outside the icon remains a game gesture. The Anbernic button opens the emulator menu. The browser shortcut **Companion** starts on a captured Star Orchard frame. Tap the small icon to try the interaction.
 
@@ -44,19 +42,20 @@ The launcher reads the four-byte game code and revision from the DS header when 
 | Coverage | What the Status page can show | Evidence |
 | --- | --- | --- |
 | Nine supported mainline Pokémon releases | Existing specialized party, guide, map and battle pages | Existing BananaDS readers. SuperDrastic retail verification pending |
-| New Super Mario Bros., US A2DE revision 0 | Stage or map, lives, coins, score and power-up in supported scenes | Experimental. Synthetic data at both screen sizes |
-| Explorers of Sky, North American C2SE and European C2SP revision 0 | Active roster names and levels, play time, dungeon and floor when available | Experimental. Synthetic data at both screen sizes |
+| Kirby Super Star Ultra, YKWE, YKWP, YKWJ and YKWK revision 0 | See above | Experimental, regional assumptions documented above |
+| New Super Mario Bros., US A2DE revision 0 | Course tips, stage or map, lives, coins, score and power-up in supported scenes | Experimental. Synthetic data at both screen sizes |
+| Explorers of Sky, North American C2SE and European C2SP revision 0 | Active roster names and levels, play time, dungeon and floor tips when available | Experimental. Synthetic data at both screen sizes |
 | Other recognized RetroAchievements titles | Unlocked achievement count and any current activity text supplied by the set | Both adapters compiled for ARM64. Simulated progress tested, no live account tested |
 | Other games | Game title, code, timing, optional local guide and sketch pad | General fallback. No story, team or location inferred |
 | Star Orchard FORC revision 1 | Stars caught, stars remaining and basket position | SuperDrastic running the supplied homebrew in a disposable QEMU session |
 
-RetroAchievements is optional. If enabled and connected already, the adapters reuse the emulator's current session. They do not turn the service on or create a second login. Its activity text can describe an area, mission or score, depending on the set. Achievement counts measure unlocks for the account. They do not establish the current save's completion. No game saves are uploaded by this companion. The browser uses only examples.
+Only the generic Status fallback can show an existing RetroAchievements session. No guide uses it. If enabled and connected already, the adapters reuse the emulator's current session. They do not turn the service on or create a second login. Its activity text can describe an area, mission or score, depending on the set. Achievement counts measure unlocks for the account. They do not establish the current save's completion. No game saves are uploaded by this companion. The browser uses only examples.
 
 ### Adding coverage
 
-The same ui/src/nds/title_status.h readers work through both emulators. Each declares a bounded set of main RAM ranges, sampled together at most four times per second while Status is visible. The game code and revision in the emulated header must agree with the selected reader. Invalid, missing and mismatched replies fall back. A code and revision cannot uniquely identify a modified ROM. The roster pointer is checked against the expected table and is never followed. Levels are roster snapshots, usually updated at floor entry. Names outside printable ASCII use a member number. Dungeons after the first 43 are identified by number. This version does not infer completed missions or parse save files.
+The same ui/src/nds/title_status.h readers work through both emulators. Each declares a bounded set of main RAM ranges, sampled together at most four times per second while the companion is visible. The game code and revision in the emulated header must agree with the selected reader. Invalid, missing and mismatched replies fall back. A code and revision cannot uniquely identify a modified ROM. The roster pointer is checked against the expected table and is never followed. Levels are roster snapshots, usually updated at floor entry. Names outside printable ASCII use a member number. Dungeons after the first 43 are identified by number. This version does not infer completed missions or parse save files.
 
-For broad coverage, reuse existing activity summaries first. For missing data, prioritize the exact regional releases people play. Use an existing fixed counter profile for simple values. For structured data, add a plan, decoder and representative snapshots to ui/tests/folio-companion.cpp. Check transitions, loading a state and changing areas against the actual game before calling that reader verified. An installed counter profile takes precedence over the experimental reader. A matching CODE-REV.txt in the same folder as the profiles can provide a guide across filenames. A guide beside the game wins.
+Open [the local coverage checker](../tools/folio/companion-coverage.html) in a current browser. Choose a DS library folder and save the CSV. It groups cartridge codes and revisions without paths, titles, ROM data or saves. Cartridge codes can still identify games. It checks for built-in readers, skips multi-game ZIPs and 7z archives, and cannot validate gameplay. Group related games by engine and prioritize the regional releases people play. Test each revision independently. Use an existing fixed counter profile for simple values. For structured data, add a plan, decoder and representative snapshots to ui/tests/folio-companion.cpp. Check transitions, loading a state and changing areas against the actual game before calling that reader verified. An installed counter profile takes precedence over the experimental reader. A matching CODE-REV.txt in the same folder as the profiles can provide a guide across filenames. A guide beside the game wins.
 
 Memory map references include [the US stage declarations](https://github.com/MammaMiaTeam/NSMB-Code-Reference/blob/f0d558928cc0ba879c0f7f822251788773e89254/include/nsmb/game/game.hpp), [the symbol table](https://github.com/MammaMiaTeam/NSMB-Code-Reference/blob/f0d558928cc0ba879c0f7f822251788773e89254/symbols9.x), [Explorers RAM](https://github.com/UsernameFodder/pmdsky-debug/blob/master/symbols/ram.yml), [roster structure](https://github.com/UsernameFodder/pmdsky-debug/blob/master/headers/types/common/common.h) and [dungeon structure](https://github.com/UsernameFodder/pmdsky-debug/blob/master/headers/types/dungeon_mode/dungeon.h).
 
@@ -78,6 +77,16 @@ Each line lists a hexadecimal main RAM address, a width of 1, 2 or 4 bytes, a de
 FORC-1.tsv is for the supplied Star Orchard revision 1 demo. Its source deliberately publishes stars caught, stars left and basket position. The older revision 0 has no such fields. Keep Orchard.txt beside Orchard.nds for a sample guide. This is a separate GPL-3.0 homebrew example. Use Python 3 with clang, ld.lld and llvm-objcopy on PATH to rebuild it with python3 build.py.
 
 STRS-0.tsv is an example for the BananaDS stressrom configuration in stressrom/crt9.s. It shows test configuration values. No retail game counters are bundled for the generic overlay. More complex per-title advice needs game-specific readers and tested guide data.
+
+### Offline objective packs
+
+For simple progress changes, add a CODE-REV.steps next to a matching CODE-REV.tsv. Install the pair in banana/companions/nds on the settings card and relaunch the game. No firmware rebuild is needed for these packs on Test 9. Built-in specialist Pokémon and Kirby guides have separate logic. A card counter profile takes precedence over the firmware and never inherits another profile's rules.
+
+Each row has five tab-separated fields. The first is a comma-separated list of up to eight conditions. Next come a heading and three instructions. Use short lines up to 80 bytes each. A condition uses four decimal integers in the form field:mask:minimum:maximum. The field index starts at zero. Each value is ANDed with the mask, then compared against the inclusive bounds. All conditions must match the same sample. The first matching row wins. See the [Star Orchard example](../system/rootfs/usr/share/banana/companions/nds/FORC-1.steps).
+
+The parser accepts up to 256 rules and 64 KiB, skips empty lines and lines starting with #, and rejects a malformed pack as a whole. It cannot run scripts. A matching mirrored game code and revision and valid values for all fields are required. Unknown samples clear the current objective. On a new sample, conditions are evaluated again from scratch to allow for loading another save or rewinding.
+
+Three counters cannot describe every game. For example, a party structure, variable-length inventory or a table of mission flags can require a dedicated reader. Validate with known checkpoints, failed objectives, fresh saves and state loads before claiming exact progression.
 
 ## Host checks
 

@@ -7,6 +7,7 @@
 #include <vector>
 #include <utility>
 #include <cstdio>
+#include "kirby.h"
 
 namespace banana::nds::status
 {
@@ -20,13 +21,13 @@ using Sample = std::vector<Block>;
 // before displaying a sample. No assumption about story flags or unlocks.
 struct Adventure {
     const char* code;
-    unsigned marker, score, player;
+    unsigned marker, score, player, ability;
 };
 inline constexpr Adventure adventures[] = {
-    {"YKWE",0x0205aa08,0x0205b820,0x020771d2},
-    {"YKWP",0x0205c7a8,0x0205d5c0,0x02073812},
-    {"YKWJ",0x0205a5a8,0x0205b3c0,0x02076a92},
-    {"YKWK",0x0205aa68,0x0205b880,0x02077232}
+    {"YKWE",0x0205aa08,0x0205b820,0x020771d2,0x020baf7b},
+    {"YKWP",0x0205c7a8,0x0205d5c0,0x02073812,0x020bbafb},
+    {"YKWJ",0x0205a5a8,0x0205b3c0,0x02076a92,0x020ba31b},
+    {"YKWK",0x0205aa68,0x0205b880,0x02077232,0x020bb23b}
 };
 inline Plan plan(const std::string& code, int revision)
 {
@@ -34,7 +35,14 @@ inline Plan plan(const std::string& code, int revision)
     // Verify the header in emulated RAM too. 0x027ffe00 mirrors 0x023ffe00 on DS.
     constexpr Range header{0x023ffe0c,19};
     for (const auto& a : adventures)
-        if (code==a.code) return {header,{a.marker,4},{a.score,5},{a.player,3}};
+        if (code==a.code) {
+            // State block is 0x17c before score in YKWJ. The other
+            // regional offsets are inferred from the same two anchors.
+            Plan p={header,{a.marker,4},{a.score,5},{a.player,5},{a.score-0x17c,4},{a.ability,2}};
+            // Do not extrapolate the distant optional flags to other regions.
+            if (code=="YKWJ") { p.push_back({0x0206bdea,1}); p.push_back({0x0206e100,19}); }
+            return p;
+        }
     if (code=="A2DE")
         return {header,{0x0203bd34,2},{0x02085a14,5},{0x0208b324,1},{0x0208b364,36}};
     if (code=="C2SE" || code=="C2SP")
@@ -117,9 +125,8 @@ inline Rows explorers(const Sample& v, bool eu)
     return rows;
 }
 
-inline Rows decode(const std::string& code, int rev, const std::string& response)
+inline Sample readSample(const Plan& ranges, const std::string& code, int rev, const std::string& response)
 {
-    auto ranges=plan(code,rev);
     if (ranges.empty()) return {};
     std::istringstream input(response);
     Sample data;
@@ -139,11 +146,36 @@ inline Rows decode(const std::string& code, int rev, const std::string& response
         if (in>>op) return {};
         data.push_back(std::move(b));
     }
+    if (!(input>>std::ws).eof() || data[0].size()!=19) return {};
     if (std::string(data[0].begin(),data[0].begin()+4)!=code || data[0][18]!=rev) return {};
+    return data;
+}
+
+inline Rows decode(const std::string& code, int rev, const std::string& response, kirby::Live* current=nullptr)
+{
+    if (current) *current={};
+    auto data=readSample(plan(code,rev),code,rev,response);
+    if (data.empty()) return {};
     for (const auto& a : adventures)
         if (code==a.code) {
             if (word(data[1])!=a.marker+28 || word(data[2])>9999999 || data[2][4]>99 ||
                 data[3][0]>76 || data[3][2]>76 || (!data[3][0] && !data[3][2])) return {};
+            const auto& loc=data[4];
+            // Only follow playable and paused scenes. Never advance from a
+            // counter alone, from a loading screen, or irreversibly on a rewind.
+            if (current && (loc[0]==0 || loc[0]==11) && loc[1]<11 && loc[2]<32 &&
+                loc[3]<128 && data[5][0]>0 && data[5][0]<=28 && data[5][1]>=1 && data[5][1]<=4) {
+                current->goal=kirby::goalFor(loc[1],loc[2]);
+                current->stage=loc[2]; current->room=loc[3];
+                kirby::abilityOf(data[5][0],*current);
+                if (code=="YKWJ" && loc[1]==1 && data[6][0]<4) current->switches=data[6][0];
+                if (code=="YKWJ" && loc[1]==3) {
+                    uint64_t bits=word(data[7]) | (uint64_t(word(data[7],4))<<32);
+                    if (!(bits>>60) && __builtin_popcountll(bits)==data[7][18]) {
+                        current->chests=bits; current->hasChests=true;
+                    }
+                }
+            }
             return {{"Lives",std::to_string(data[2][4])},{"Score",std::to_string(word(data[2]))}};
         }
     return code=="A2DE"?stage(data):explorers(data,code=="C2SP");

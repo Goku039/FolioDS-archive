@@ -1,5 +1,5 @@
 // Kirby Super Star Ultra. Plain-text guidance and session-only navigation.
-// A recognized activity can point at a step. It never proves a clear.
+// A sampled location can point at a step. It never proves a clear.
 #pragma once
 #include <string>
 #include <iterator>
@@ -40,11 +40,11 @@ inline constexpr Goal goals[] = {
 	{"Milky Way Wishes","Mekkai","Look for Plasma and Yo-Yo.","Charge Plasma while keeping your distance.","Save a charge for Heavy Lobster."},
 	{"Milky Way Wishes","Halfmoon","Collect Mirror and Ninja.","Face Computer Virus in the last room.","Check the map for any unlit fountains."},
 	{"Milky Way Wishes","Galactic Nova","Fly through the passage and fire ahead.","Destroy each pillar around the nucleus.","Dodge Marx when he splits apart."},
-	{"The Arena","Rest area","Clear Milky Way Wishes to enter.","Keep the five Maxim Tomatoes for low HP.","Win 13 fights to unlock Helper to Hero."},
-	{"Revenge of the King","Masked Dedede","Clear Milky Way Wishes to unlock this.","Fight through the harder rematches.","Avoid the cage walls in the last fight."},
+	{"The Arena","Survival tips","Clear Milky Way Wishes to enter.","Keep the five Maxim Tomatoes for low HP.","Win 13 fights to unlock Helper to Hero."},
+	{"Revenge of the King","Road to Masked Dedede","Clear Milky Way Wishes to unlock this.","Fight through the harder rematches.","Avoid the cage walls in the last fight."},
 	{"Meta Knightmare Ultra","Meta Points","Clear Revenge of the King first.","Spend 8 for speed or 10 to heal.","Keep 30 for Mach Tornado in a hard fight."},
-	{"Helper to Hero","Wham Bam Jewel","Win 13 fights in The Arena to enter.","Try Bonkers for Hammer at close range.","Keep health after Wham Bam Rock."},
-	{"The True Arena","Marx Soul","Clear the other main modes first.","Select The True Arena from The Arena.","Keep healing items for the final four."}
+	{"Helper to Hero","Survival tips","Win 13 fights in The Arena to enter.","Try Bonkers for Hammer at close range.","Keep health after Wham Bam Rock."},
+	{"The True Arena","Final challenge","Clear the other main modes first.","Select The True Arena from The Arena.","Keep healing items for the final four."}
 };
 inline constexpr int count = int(std::size(goals));
 struct Power { const char *name, *helper, *where, *tip; };
@@ -76,30 +76,41 @@ inline constexpr const char* treasures[] = {
 	"Gold Watering Can","Katana","Charm","Xmas Tree","Kong's Barrel","Ramia's Scale","Shiny Bamboo","Tire","Spirit Charm","Pegasus Wing","Raccoon Doll","Shell Whistle","Orichalcum","Platinum Ring","Triforce"
 };
 static_assert(std::size(treasures)==60);
-inline std::string words(std::string s)
+// Location and mode numbers from the Japanese practice map. Route order
+// follows the game, not a count of completed missions. Unknown rooms stay unknown.
+struct Live
 {
-	std::string out=" ";
-	for (char c:s)
-		if (c>='A' && c<='Z') out+=char(c+32);
-		else if ((c>='a' && c<='z') || (c>='0' && c<='9')) out+=c;
-		else if (out.back()!=' ') out+=' ';
-	if (out.back()!=' ') out+=' ';
-	return out;
-}
-inline int locate(const std::string& activity)
+	int goal=-1, powerIndex=-1, switches=-1, stage=-1, room=-1;
+	bool hasChests=false;
+	uint64_t chests=0;
+	std::string ability;
+};
+inline int goalFor(unsigned mode,unsigned stage)
 {
-	if (activity.empty()) return -1;
-	const auto msg=words(activity);
-	auto has=[&](const char* s){ return msg.find(words(s))!=std::string::npos; };
-	// A mode alone can identify its opening instructions, never a clear.
-	int mode=-1, place=-1;
-	for (int i=0;i<count;i++) {
-		if (has(goals[i].mode) && mode<0) mode=i;
-		if (has(goals[i].place) && place<0) place=i;
+	switch(mode)
+	{
+		case 0: return stage<4 ? int(stage) : -1;
+		case 1: return stage<5 ? 4+int(stage) : -1;
+		case 2: return stage<3 ? 9+int(stage) : -1;
+		case 3: return stage<4 ? 12+int(stage) : -1;
+		case 4: return stage<8 ? 16 : -1; // mode guidance, not a boss claim
+		case 5: return stage<7 ? 19+int(stage) : stage==8 ? 26 : -1;
+		case 6: return stage<5 ? 28 : -1;
+		case 7: return 27;
+		case 8: return 29;
+		case 9: return 30;
+		case 10: return 31;
+		default: return -1;
 	}
-	if (mode>=0 && (place<0 || std::string(goals[mode].mode)!=goals[place].mode)) return mode;
-	// Avoid guessing from generic nouns in a context-free message.
-	if (mode<0 && (place==13 || place==15 || place==27)) return -1;
-	return place;
+}
+inline void abilityOf(unsigned id,Live& live)
+{
+	static const char* const names[]={"","Normal","Cutter","Mirror","Beam","Fighter","Suplex",
+		"Yo-Yo","Wheel","Bomb","Ice","Fire","Plasma","Ninja","Stone","Wing","Jet","Copy",
+		"Sword","Hammer","Parasol","Paint","Mike","Crash","Cook","Sleep"};
+	if (!id || id>=std::size(names)) return;
+	live.ability=names[id];
+	for (int i=0;i<int(std::size(powers));++i)
+		if (live.ability==powers[i].name) live.powerIndex=i;
 }
 }

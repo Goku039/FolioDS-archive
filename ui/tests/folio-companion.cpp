@@ -7,6 +7,7 @@
 #include "nds/model.h"
 #include "nds/title_status.h"
 #include "nds/kirby.h"
+#include "nds/offline_guide.h"
 #include <cassert>
 #include <fstream>
 #include <filesystem>
@@ -159,6 +160,9 @@ int main(int argc,char** argv)
 			memcpy(memory.data()+0x3ffe0c,a.code,4);
 			write32(a.marker-0x02000000,a.marker+28);
 			write32(a.score-0x02000000,12500);
+			write32(a.score-0x02000000-0x17c,0x00010100);
+			memory[a.ability-0x02000000]=3;
+			memory[a.ability-0x02000000+1]=1;
 			memory[a.score-0x02000000+4]=4;
 			memory[a.player-0x02000000]=65;
 			memory[a.player-0x02000000+2]=76;
@@ -166,7 +170,10 @@ int main(int argc,char** argv)
 			p->opened(); assert(p->tick(now) && link.waiting());
 			bcomp_service(&producer,6100);
 			const auto reply=link.receive();
-			auto rows=status::decode(a.code,0,reply);
+			kirby::Live current;
+			auto rows=status::decode(a.code,0,reply,&current);
+			assert(current.goal==5 && current.ability=="Mirror");
+			assert(status::decode(a.code,0,reply+"extra").empty());
 			assert(rows.size()==2 && rows[0].second=="4" && rows[1].second=="12500");
 			assert(status::decode(a.code,1,reply).empty());
 			assert(status::decode(a.code,0,reply.substr(0,reply.size()/2)).empty());
@@ -175,33 +182,70 @@ int main(int argc,char** argv)
 			assert(status::decode(a.code,0,link.receive()).empty());
 			now+=1000;
 		}
-		auto report=[&](const char* what){
-			bcomp_ra_begin(&producer);
-			producer.shm->ra.state=*what?BCOMP_RA_ACTIVE:BCOMP_RA_NONE;
-			strcpy(producer.shm->ra.rp,what);
-			bcomp_ra_end(&producer);
-			now+=1200; assert(p->tick(now)); bcomp_service(&producer,6300); p->tick(now+1);
+		auto a=status::adventures[2];
+		memcpy(hdr+12,a.code,4);
+		memcpy(memory.data()+0x3ffe0c,a.code,4);
+		write32(a.marker-0x02000000,a.marker+28);
+		p=makeGamePage(ov,link,d+"/Other.nds","Test",d,"assets/rnds",hdr);
+		p->opened();
+		bcomp_ra_begin(&producer);
+		producer.shm->ra.state=BCOMP_RA_NONE;
+		bcomp_ra_end(&producer);
+		auto sample=[&](uint32_t loc){
+			write32(a.score-0x02000000-0x17c,loc);
+			now+=300; p->tick(now); bcomp_service(&producer,6300); p->tick(now+1);
 		};
-		assert(kirby::locate("Playing Dyna Blade - Mallow Castle")==5);
-		assert(kirby::locate("Candy Mountain")==7 && kirby::locate("The True Arena")==31);
-		assert(kirby::locate("Menu")==-1 && kirby::locate("Crystal")==-1);
 		auto opening=draw("");
-		report("Dyna Blade / Mallow Castle");
+		sample(0x00010100);
 		auto castle=draw("Kirby-Next"); assert(castle!=opening);
 		tap(528,350); auto browsing=draw(""); assert(browsing!=castle);
-		report("Milky Way Wishes / Floria"); assert(draw("")==browsing);
+		sample(0x00000500); assert(draw("")==browsing);
 		tap(317,350); auto planet=draw("Kirby-Planet"); assert(planet!=castle && planet!=browsing);
-		report("Dyna Blade / Mallow Castle"); assert(draw("")==castle);
-		report(""); assert(draw("")!=castle);
+		bcomp_ra_begin(&producer);
+		producer.shm->ra.state=BCOMP_RA_ACTIVE;
+		strcpy(producer.shm->ra.rp,"Milky Way Wishes / Floria");
+		bcomp_ra_end(&producer);
+		now+=1200; sample(0x0001010b); assert(draw("")==castle);
+		memory[0x6bdea]=1; sample(0x00010100); assert(draw("")!=castle);
+		sample(0x00010104); assert(draw("")!=castle);
 		tap(260,435); auto powerPage=draw("Kirby-Powers");
 		tap(524,350); assert(draw("")!=powerPage);
-		tap(372,435); auto treasurePage=draw("");
-		tap(95,151); assert(draw("Kirby-Chests")!=treasurePage);
+		write32(0x6e100,5); memory[0x6e112]=2; sample(0x06010300);
+		tap(372,435); auto treasurePage=draw("Kirby-Chests");
 		tap(95,151); assert(draw("")==treasurePage);
+		write32(0x6e100,0); memory[0x6e112]=0; sample(0x06010300);
+		assert(draw("")!=treasurePage);
+		memory[0x6e112]=3; sample(0x06010300);
+		auto manual=draw(""); tap(95,151); assert(draw("")!=manual);
 		tap(574,435); auto sheet=draw("");
 		tap(90,151); assert(draw("")!=sheet);
 		tap(50,435); assert(draw("")!=sheet);
 		bcomp_service(&producer,6500); if(link.waiting()) link.receive();
+		// Install a real pack and step through start, finish and rewind.
+		for (auto ext : {"tsv","steps"}) {
+			std::string name=std::string("/companions/nds/FORC-1.")+ext;
+			std::filesystem::copy_file("../system/rootfs/usr/share/banana"+name,d+name,
+				std::filesystem::copy_options::overwrite_existing);
+		}
+		for (auto bad : {"","0:1:0:2","1:2:0:2","-1:1:0:1","0:4294967296:0:1","0:1:0:1,"})
+			assert(offline::parse(std::string(bad)+"\tRoute\tA\tB\tC",1).empty());
+		auto masked=offline::parse("0:2:2:2,1:255:0:1\tPath\tOne\tTwo\tThree",2);
+		assert(offline::match(masked,{3,1})==0 && offline::match(masked,{1,1})==-1);
+		memcpy(hdr+12,"FORC",4); memcpy(memory.data()+0x3ffe0c,"FORC",4);
+		memory[0x3ffe1e]=hdr[30]=1;
+		p=makeGamePage(ov,link,d+"/Other.nds","Star Orchard",d,"assets/rnds",hdr);
+		p->opened(); tap(240,435);
+		auto stars=[&](unsigned caught){
+			write32(0x20000,caught); write32(0x20004,12-caught); write32(0x20008,120);
+			now+=300; p->tick(now); bcomp_service(&producer,6501); p->tick(now+1);
+			return draw("");
+		};
+		auto waiting=draw(""); auto start=stars(0); auto finish=stars(12);
+		assert(waiting!=start && start!=finish && finish!=waiting);
+		assert(stars(0)==start && stars(13)==waiting);
+		memory[0x3ffe1e]=hdr[30]=0;
+		assert(stars(12)==waiting);
+		now+=300;
 		for (const std::string id : {"A2DE","C2SE","C2SP"})
 		{
 			const bool eu=id=="C2SP";
@@ -235,13 +279,14 @@ int main(int argc,char** argv)
 			else assert(rows.size()==4 && rows[0].first=="Apple Woods" && rows[3].first=="Pip" && rows[3].second=="Lv. 13");
 			now+=300; p->tick(now); bcomp_service(&producer,4001);
 			assert(p->tick(now+1)); auto valid=draw(id);
+			tap(240,435); auto route=draw(id+"-Guide"); assert(valid!=route);
 			memory[0x3ffe1e]=1;
 			p->tick(now+300); bcomp_service(&producer,4002);
-			assert(p->tick(now+301) && draw("")!=valid);
+			assert(p->tick(now+301) && draw("")!=route);
 			memory[0x3ffe1e]=0;
 			now+=2000;
 		}
 		bcomp_detach(&producer);
 	}
-	puts("PASS shared-memory counters, touch, guide, sketch, close, progress, packed guides, Kirby routes and activities, version checks, both panel sizes");
+	puts("PASS shared-memory counters, touch, guide, sketch, close, progress, packed guides, offline routes, rewind and regional layouts, version checks, both panel sizes");
 }

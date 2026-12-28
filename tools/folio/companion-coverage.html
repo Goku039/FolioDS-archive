@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Folio DS · Offline guide coverage</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(90deg,#d9e2e7 1px,transparent 1px),linear-gradient(#d9e2e7 1px,transparent 1px),#f2f6f8;background-size:26px 26px;font:16px/1.5 system-ui,sans-serif;color:#1e3140}
+main{width:min(94%,810px);margin:5vh auto;background:white;border:2px solid #456176;box-shadow:0 5px 0 #acbac3}
+header{padding:12px 5%;color:white;background:linear-gradient(#7599ae,#3b6079);display:flex;justify-content:space-between}
+section{padding:4% 5%}h1{font-size:clamp(23px,4vw,32px);margin:0}p{margin:8px 0 18px}
+button{padding:11px 16px;margin:0 6px 6px 0;font:inherit;font-weight:600;color:#203748;background:linear-gradient(white,#d0dbe1);border:1px solid #526d7d;box-shadow:0 2px #90a5b1;cursor:pointer}
+button:first-of-type{background:linear-gradient(#39789b,#215274);color:white}button:disabled{opacity:.55;cursor:default}
+button:focus-visible{outline:3px solid #cf6c00}#status{margin-top:16px;background:#e7f2fa;border-left:5px solid #427b97;padding:12px}
+table{width:100%;border-collapse:collapse;font-size:15px;text-align:left}td,th{padding:9px 4px;border-bottom:1px solid #d8e4ea}th{color:#456176}td:first-child{font-family:monospace;font-weight:bold}footer{font-size:14px;color:#445b6b;padding:12px 5% 5%}
+</style>
+<main>
+<header><strong>FOLIO DS</strong><span>Alpha 1.5 · Test 9</span></header>
+<section>
+<h1>Offline guide coverage</h1>
+<p>Choose the DS games folder on TF2 or select individual games. This page reads cartridge headers locally. It makes no network requests and never changes the card.</p>
+<input type="file" id="folder" webkitdirectory multiple hidden>
+<input type="file" id="files" accept=".nds,.dsi,.zip" multiple hidden>
+<button id="pick">Choose folder</button><button id="some">Choose games</button><button id="save" disabled>Save CSV</button>
+<p id="status" role="status">Ready for .nds, .dsi and single-game .zip files.</p>
+<table hidden id="results"><thead><tr><th>Code</th><th>Rev.</th><th>Copies</th><th>Built-in support</th></tr></thead><tbody id="rows"></tbody></table>
+</section>
+<footer>The CSV contains only game codes, revisions, copy counts and reader categories. Codes can identify your games. Missing readers appear first. Matches reflect the stock build, exclude custom packs and cannot verify gameplay or identify modified ROMs.</footer>
+</main>
+<script>
+"use strict";
+function category(code,rev){
+  if (/^(ADA|APA|CPU|IPK|IPG|IRB|IRA|IRE|IRD)[ESO]$/.test(code)) return "Pokemon reader";
+  if(rev===0 && /^YKW[EPJK]$/.test(code)) return code==="YKWJ"?"Kirby guide (experimental)":"Kirby guide (inferred layout)";
+  if(rev===0 && ["C2SE","C2SP","A2DE"].includes(code)) return "Location tips (experimental)";
+  if(code==="FORC" && rev===1) return "Star Orchard guide";
+  if(/^YKW[EPJK]$/.test(code)) return "Manual Kirby guide only";
+  return "Needs a reader";
+}
+async function bytes(file,pos,len){
+  if(pos<0 || pos+len>file.size) throw Error();
+  return new Uint8Array(await file.slice(pos,pos+len).arrayBuffer());
+}
+function u16(a,p){return new DataView(a.buffer,a.byteOffset).getUint16(p,true)}
+function u32(a,p){return new DataView(a.buffer,a.byteOffset).getUint32(p,true)}
+async function zipHeader(file){
+  const n=Math.min(65557,file.size), tail=await bytes(file,file.size-n,n);
+  let p=n-22;
+  while(p>=0 && (u32(tail,p)!==0x06054b50 || p+22+u16(tail,p+20)!==n)) p--;
+  if(p<0 || u32(tail,p+4)!==0 || u16(tail,p+10)>4096 || u32(tail,p+12)>2097152) throw Error();
+  const dir=await bytes(file,u32(tail,p+16),u32(tail,p+12));
+  let entry=null;
+  for(let i=0,q=0;i<u16(tail,p+10);i++){
+    if(u32(dir,q)!==0x02014b50) throw Error();
+    const name=new TextDecoder().decode(dir.subarray(q+46,q+46+u16(dir,q+28)));
+    if(/\.(nds|dsi)$/i.test(name) && !name.startsWith("__MACOSX/")){
+      if(entry || u16(dir,q+8)&1 || u32(dir,q+24)<512) throw Error();
+      entry={method:u16(dir,q+10),start:u32(dir,q+42),len:u32(dir,q+20)};
+    }
+    q+=46+u16(dir,q+28)+u16(dir,q+30)+u16(dir,q+32);
+  }
+  if(!entry) throw Error();
+  const {start,len,method}=entry, local=await bytes(file,start,30);
+  const offset=start+30+u16(local,26)+u16(local,28);
+  if(u32(local,0)!==0x04034b50 || offset+len>file.size || method!==u16(local,8)) throw Error();
+  if(method===0 && len>=512) return bytes(file,offset,512);
+  if(method!==8) throw Error();
+  const stream=file.slice(offset,offset+Math.min(len,65536)).stream()
+    .pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+  const out=new Uint8Array(512);
+  try {
+    for(let i=0;i<512;){
+      const {done,value}=await stream.read();
+      if(done) throw Error();
+      out.set(value.subarray(0,512-i),i); i+=value.length;
+    }
+  } finally {await stream.cancel().catch(()=>{});}
+  return out;
+}
+async function identify(f){
+  const h=/\.zip$/i.test(f.name)?await zipHeader(f):await bytes(f,0,512);
+  const code=String.fromCharCode(...h.subarray(12,16));
+  if(!/^[A-Z0-9]{4}$/.test(code)) throw Error();
+  return [code,h[30]];
+}
+const el=id=>document.getElementById(id);
+let report=[];
+async function scan(list){
+  const inputs=Array.from(list).filter(f=>/\.(nds|dsi|zip|7z)$/i.test(f.name));
+  el("save").disabled=el("pick").disabled=el("some").disabled=true;
+  el("results").hidden=true; el("rows").replaceChildren();
+  const groups=new Map(); let skipped=0,count=0;
+  for(const file of inputs){
+    if(count++%10===0) el("status").textContent="Checking "+count+" of "+inputs.length;
+    try{
+      if(/\.7z$/i.test(file.name)) throw Error();
+      const [code,rev]=await identify(file),key=code+"-"+rev;
+      if(!groups.has(key)) groups.set(key,[code,rev,0,category(code,rev)]);
+      groups.get(key)[2]++;
+    }catch{skipped++;}
+  }
+  report=[...groups.values()].sort((a,b)=>Number(b[3]==="Needs a reader")-Number(a[3]==="Needs a reader") || a[0].localeCompare(b[0]) || a[1]-b[1]);
+  for(const row of report){
+    const tr=el("rows").insertRow();
+    for(const value of row) tr.insertCell().textContent=value;
+  }
+  const gaps=report.filter(r=>r[3]==="Needs a reader"||r[3].startsWith("Manual")).length;
+  el("status").textContent=report.length+" distinct releases · "+gaps+" without automatic guides · "+skipped+" skipped."+(skipped?" Check for unreadable headers, multi-game ZIPs or unsupported archives such as .7z.":"");
+  el("results").hidden=el("save").disabled=!report.length;
+  el("pick").disabled=el("some").disabled=false;
+}
+for(const [button,input] of [["pick","folder"],["some","files"]]){
+  el(button).onclick=()=>el(input).click();
+  el(input).onchange=()=>{scan(el(input).files);el(input).value="";};
+}
+el("save").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob(["code,revision,copies,coverage\r\n",...report.map(r=>r.join(",")+"\r\n")],{type:"text/csv"}));
+  a.download="FolioDS-coverage.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+</script>
+</html>

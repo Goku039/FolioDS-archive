@@ -2,7 +2,7 @@
 
 ## Changes after Test 5 on folio/ds-first-run
 
-Alpha 1.5 Test 8 candidate, version 0.9.0-folio.13. Includes the Test 6 changes, the Test 7 cartridge features and [Kirby companion](FOLIO-COMPANION.md#kirby-super-star-ultra). A passed source workflow does not establish hardware readiness. Keep the existing card and backup intact. Rebuild the launcher **and** regenerate its themes before testing. The old classic theme burns the text “Folio DS” into the second line.
+Alpha 1.5 Test 9 candidate, version 0.9.0-folio.14. Includes the Test 6 changes, the Test 7 cartridge features and Test 8 [Kirby companion](FOLIO-COMPANION.md#kirby-super-star-ultra). Test 9 adds offline location hints and data-only objective packs. A passed source workflow does not establish hardware readiness. Keep the existing card and backup intact. Rebuild the launcher **and** regenerate its themes before testing. The old classic theme burns the text “Folio DS” into the second line.
 
 | Input | Home | Game Library |
 | --- | --- | --- |
