@@ -3465,7 +3465,9 @@ int main(int argc, char** argv)
 				std::string key = lib.gameKey(g);
 				auto t = lib.gameTitles(key);
 				ui->touchCancel();
-				settingsView.setVariant(settings["theme"]);
+				// Folio loads the current look at startup and on theme changes.
+				// Re-parsing it from TF1 on every X delays the first lid frame.
+				if (!rnds::themeFiles.folioDS) settingsView.setVariant(settings["theme"]);
 				settingsView.openGame(lib.gameAt(g).title, path.substr(path.rfind('/') + 1), lib.systemOf(g).id == "nds", key, t.name, t.sort, path, lib.gameAt(g).scraped,
 					lib.systemOf(g).id, lib.systemOf(g).folder, lib.gameAt(g).cart, lib.gameAt(g).box, lib.game(g).marquee, ui->animating() ? nullptr : &be);
 				rep.key = Key::NONE;

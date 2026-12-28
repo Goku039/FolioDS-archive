@@ -542,6 +542,7 @@ namespace banana
 		float pgLastLift = -1;
 		void captureBoard(const SoftBackend& screen, bool shelf);
 		void fallbackCard(int mode);
+		void loadGameRows();
 		void drawChipControls();
 		bool boardIcon(float x,float y,float size);
 		bool boardMoving() const;

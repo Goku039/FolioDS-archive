@@ -1,0 +1,47 @@
+--- a/src/resume.c
++++ b/src/resume.c
+@@ -4,5 +4,5 @@
+ // frontend sends SIGUSR1 instead (on ROCKNIX, through the kill command the exit hotkey runs), and this presses
+ // DraStic's own "save state" control (the joystick button drastic.cfg maps to it), waits for DraStic to finish the
+-// file, and exits the way the hotkey would have (SIGKILL). The savestate never lands in one of the player's slots:
++// file, and exits without running DraStic shutdown handlers. The savestate never lands in one of the player's slots:
+ // DraStic writes <savestates>/_savestate_temp.dss and renames it to <game>_<slot>.dss, and that rename goes to
+ // DSFLIP_RESUME_FILE instead. At the next start, with DSFLIP_RESUME_LOAD=1, the "load state" control is pressed once
+@@ -78,4 +78,8 @@
+ void audio_mute(int on);
+ void audio_hand_off(void);   /* audio.c: the output's last close left to a helper process */
++/* Like the hard stop, bypass SDL and atexit on every thread. Give the
++ * runner success only for an intentional quit with no pending save or
++ * a verified resume commit. Never reclassify a signal from outside. */
++static void quit_ok(void) { audio_hand_off(); _exit(0); }
+ static void quit_kill(void) { audio_hand_off(); kill(getpid(), SIGKILL); }
+ extern volatile int dsflip_hold;
+@@ -304,5 +308,8 @@
+     long long t0 = now_ms();
+     while (!saved && now_ms() - t0 < 5000) usleep(20000);
+-    if (saved == 1) dsflip_log("[resume] saved in %lld ms: quitting\n", now_ms() - t0);
++    if (saved == 1) {
++        dsflip_log("[resume] saved in %lld ms: quitting\n", now_ms() - t0);
++        quit_ok();
++    }
+     else dsflip_log("[resume] %s: quitting without one%s\n",
+                     saved ? "the resume state couldn't be written" : "no savestate within 5 s",
+@@ -328,5 +335,5 @@
+         combo_since = 0; held_btns = 0;
+         dsflip_log("[resume] exit combo held: quitting\n");
+-        if (!quit_saves) quit_kill();
++        if (!quit_saves && !saving) quit_ok();
+         on_usr1(SIGUSR1);
+     }
+@@ -401,4 +408,5 @@
+ int resume_quit(void) {
+     if (resume_on() && !saving) { want_save = 1; return 1; }
++    if (!saving && (!quit_saves || !resume_path[0])) quit_ok();
+     quit_kill();
+     return 0;
+@@ -407,4 +415,5 @@
+ void resume_quit_nosave(void) {
+     dsflip_log("[resume] quit without saving\n");
++    if (!saving) quit_ok();
+     quit_kill();
+ }

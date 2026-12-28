@@ -1064,7 +1064,7 @@ namespace banana
 		// the Scrape artworks page (Look & sound > Scrape artworks); its Systems page's rows are addShelfRows()
 		{
 			const char* BA = "Scrape artworks";
-			add(BA, "picture", "Fetch artworks", "Covers, logos, title screens, genres and years for the systems picked. Needs Wi-Fi.",
+			add(BA, "picture", "Fetch artworks", "Covers and game details. For cartridge fronts, choose DS cartridge scans below. Needs Wi-Fi.",
 				"", "scrape", {}, {}, Item::PAGE);
 			add(BA, "cart", "DS cartridge scans", "GameTDB, then LaunchBox for missing DS fronts. Both cards, saved on TF1. Needs Wi-Fi.",
 					"", "folio_cards", {}, {}, Item::PAGE);
@@ -7975,7 +7975,6 @@ namespace banana
 		const std::string& name, const std::string& sort, const std::string& path, const std::string& scraped, const std::string& system,
 		const std::string& folder, const std::string& front, const std::string& cover, const std::string& gameIcon, const SoftBackend* shelf)
 	{
-		open();
 		pgScraped = scraped.empty() ? (name.empty() ? title : "") : scraped;
 		pgTitle = title; pgRom = romName; pgNds = nds; pgPath = path; pgArtDone = false; artWords.clear();
 		pgSystem = system;
@@ -7983,6 +7982,14 @@ namespace banana
 		pgRows.clear();
 		pgTiles = nds && rnds::themeFiles.folioDS;
 		pgBoard=pgTiles && rnds::themeFiles.icons.count("classic-board") ? ENGINES : NO_BOARD;
+		// X enters the PCB directly. Starting the whole Settings app here used
+		// to enumerate cores, read every setting and query system devices.
+		if (pgBoard==NO_BOARD) open();
+		else {
+			mOpen=true; armed=-1; returnTo.clear();
+			dsEdit=dsApp=0; dsScene.clear();
+		}
+		ConfMemo memo;
 		pgInfrared = false;
 		uint8_t header[512];
 		if (pgTiles && banana::nds::romHeader(path, header)) {
@@ -7993,7 +8000,41 @@ namespace banana
 		}
 		pgPick = -1;
 		pgChoices.clear();
-		if (nds) pgRows = { PG_EMU, PG_SHADER, PG_RES, PG_3D, PG_MIC, PG_TIMING, PG_CPU };
+		pgLocalKey = !folder.empty() && folder[0] != '/' && hsBackend() == "romm" ? folder + "/" + romName : "";
+		pgArtPicked = false;
+		pgStyle = pgTiles ? scans::Styles(data).get(key) : 0;
+		pgDelAll = pgDelArmed = pgChanged = false;
+		std::string cur = gameEmulator(romName);
+		pgEmu = 0;
+		for (int i = 1; i < 3; i++) if (cur == GAME_EMUS[i]) pgEmu = i;
+		pgRow = pgTop = 0;
+		pgLid = {}; pgSides[0].reset(); pgSides[1].reset(); pgLidTexture.reset(); pgLastLift = -1;
+		if (pgTiles && shelf && rnds::themeFiles.icons.count("classic-board")) captureBoard(*shelf,true);
+		pgDefaults.clear();
+		pgSystemChip = getConfValue(data+"/settings.conf","nds_emulator",getConfValue("/etc/banana/settings.conf","nds_emulator","superdrastic"))=="bananads"?2:1;
+		pgIcon=gameIcon;
+		pgFront = front; pgCover = cover; pgOpen = 0; pgHop = 1; pgCue=nullptr;
+		pgPreview=pgEmu;
+		pgChip = pgOld = pgEmu ? pgEmu : pgSystemChip; pgBoardTime = now; pgOpening = false;
+		pgMotion = getConfValue(data + "/settings.conf", "motion", "on") != "off";
+		message.clear();
+		page = GAME;
+		if (pgBoard==NO_BOARD) loadGameRows();
+	}
+
+	// The chip picker only needs the emulator. Prepare shaders, achievements,
+	// guides and the other per-game controls on first entering U1.
+	void Settings::loadGameRows()
+	{
+		const auto& path=pgPath;
+		const auto& key=gameKey;
+		const auto& romName=pgRom;
+		const auto& system=pgSystem;
+		const bool nds=pgNds;
+		if (nds) {
+			pgRows = { PG_SHADER, PG_RES, PG_3D, PG_MIC, PG_TIMING, PG_CPU };
+			if (pgBoard==NO_BOARD) pgRows.insert(pgRows.begin(), PG_EMU);
+		}
 		pg3d = pgMic = pgRes = pgTiming = pgCpu = 0;
 		{
 			std::string v = perGame("nds-per-game-3d.conf", romName), m = perGame("nds-per-game-mic.conf", romName);
@@ -8070,7 +8111,6 @@ namespace banana
 		if (!pgTiles && !pgGuide.empty()) pgRows.insert(pgRows.begin(), PG_GUIDE);
 		if (!key.empty()) { pgRows.push_back(PG_NAME); pgRows.push_back(PG_SORT); }
 		pgArtTop = pgArtBottom = 0;
-		pgArtPicked = false;
 		if (!key.empty() && !path.empty())
 		{
 			// each screen's cover for this game (its line in banana/boxart-pick.tsv), and what its system's would be
@@ -8089,7 +8129,6 @@ namespace banana
 		}
 		if (!key.empty() && !path.empty()) pgRows.push_back(PG_ART);	// (after the screens' rows: "find it by name")
 		// (Save sync: only paired with RomM, for a game in a system folder of the card's; Romhost's own rules decide there)
-		pgLocalKey = !folder.empty() && folder[0] != '/' && hsBackend() == "romm" ? folder + "/" + romName : "";
 		pgLocal = false;
 		if (!pgLocalKey.empty())
 		{
@@ -8105,11 +8144,8 @@ namespace banana
 			pgRows.push_back(PG_COMPANION);
 		}
 		if (nds && !path.empty()) pgRows.push_back(PG_ACH);
-		pgStyle = 0;
-		if (pgTiles && key.rfind("nds/",0)==0 && key.find_first_of("\t\r\n")==std::string::npos) {
+		if (pgTiles && key.rfind("nds/",0)==0 && key.find_first_of("\t\r\n")==std::string::npos)
 			pgRows.push_back(PG_STUDIO);
-			pgStyle=scans::Styles(data).get(key);
-		}
 		pgGba = 0;
 		if (system == "gba" && gbadsOnCard())
 		{
@@ -8117,11 +8153,7 @@ namespace banana
 			const std::string g = gbaEmulator(romName);
 			for (int i = 1; i < 3; i++) if (g == GBA_EMUS[i]) pgGba = i;
 		}
-		pgDelAll = pgDelArmed = pgChanged = false;
 		if (deletableRom(path)) pgRows.push_back(PG_DELETE);	// (last: never the row the page opens on)
-		std::string cur = gameEmulator(romName);
-		pgEmu = 0;
-		for (int i = 1; i < 3; i++) if (cur == GAME_EMUS[i]) pgEmu = i;
 		// the shaders as Settings lists them (the card's included, as they are now), after "As in Settings"
 		std::vector<std::string> names, values;
 		shaderChoices(data, names, values);
@@ -8136,19 +8168,6 @@ namespace banana
 			pgShaderNames.push_back(sh + " (not on the card)"); pgShaderValues.push_back(sh);
 			pgShader = (int)pgShaderValues.size() - 1;
 		}
-		pgRow = pgTop = 0;
-		pgLid = {}; pgSides[0].reset(); pgSides[1].reset(); pgLidTexture.reset(); pgLastLift = -1;
-		if (pgTiles && shelf && rnds::themeFiles.icons.count("classic-board")) captureBoard(*shelf,true);
-		pgDefaults.clear();
-		pgSystemChip = getConfValue(data+"/settings.conf","nds_emulator",getConfValue("/etc/banana/settings.conf","nds_emulator","superdrastic"))=="bananads"?2:1;
-		pgIcon=gameIcon;
-		pgFront = front; pgCover = cover; pgOpen = 0; pgHop = 1; pgCue=nullptr;
-		if (pgBoard==ENGINES) pgRows.erase(pgRows.begin()); // emulator lives on the PCB
-		pgPreview=pgEmu;
-		pgChip = pgOld = pgEmu ? pgEmu : pgSystemChip; pgBoardTime = now; pgOpening = false;
-		pgMotion = getConfValue(data + "/settings.conf", "motion", "on") != "off";
-		message.clear();
-		page = GAME;
 	}
 
 	// a game's saves kept on this handheld or synced again: its line in banana/homesync-local.txt added or taken out
@@ -8216,34 +8235,35 @@ namespace banana
 
 	Settings::Result Settings::pressGame(Key k)
 	{
+		if(pgBoard==SHUT) return NONE;
+		if(pgBoard==ENGINES || pgBoard==U1) {
+			if(k==Key::B || (k==Key::A && pgBoard==ENGINES)) {
+				if(k==Key::A && pgPreview!=pgEmu) {
+					pgEmu=pgPreview;
+					saveGameRow(PG_EMU);
+				}
+				pgPreview=pgEmu;
+				pgBoard=SHUT;
+				return MOVED;
+			}
+			if(k==Key::A && pgBoard==U1) {
+				if (pgRows.empty()) loadGameRows();
+				pgBoard=OPTIONS; pgRow=pgTop=0; pgPick=-1; message.clear();
+			} else if(k==Key::DOWN) pgBoard=U1;
+			else if(k==Key::UP) pgBoard=ENGINES;
+			else if(k==Key::X) { pgBoard=ENGINES; pgPreview=0; }
+			else if(k==Key::LEFT || k==Key::RIGHT || k==Key::L || k==Key::R) {
+				pgPreview=(k==Key::LEFT || k==Key::L) ? 1 : 2;
+				pgBoard=ENGINES;
+			} else return NONE;
+			return MOVED;
+		}
 		int n = (int)pgRows.size();
 		if (!n) { if (k == Key::B || k == Key::A) { close(); return CLOSED; } return NONE; }
 		PgRow row = pgRows[std::min(pgRow, n - 1)];
 		int chosen = -1;
 		if (pgTiles)
 		{
-			if(pgBoard==SHUT) return NONE;
-			if(pgBoard==ENGINES || pgBoard==U1) {
-				if(k==Key::B || (k==Key::A && pgBoard==ENGINES)) {
-					if(k==Key::A && pgPreview!=pgEmu) {
-						pgEmu=pgPreview;
-						saveGameRow(PG_EMU);
-					}
-					pgPreview=pgEmu;
-					pgBoard=SHUT;
-					return MOVED;
-				}
-				if(k==Key::A && pgBoard==U1) {
-					pgBoard=OPTIONS; pgRow=pgTop=0; pgPick=-1; message.clear();
-				} else if(k==Key::DOWN) pgBoard=U1;
-				else if(k==Key::UP) pgBoard=ENGINES;
-				else if(k==Key::X) { pgBoard=ENGINES; pgPreview=0; }
-				else if(k==Key::LEFT || k==Key::RIGHT || k==Key::L || k==Key::R) {
-					pgPreview=(k==Key::LEFT || k==Key::L) ? 1 : 2;
-					pgBoard=ENGINES;
-				} else return NONE;
-				return MOVED;
-			}
 			if(pgBoard==OPTIONS && k==Key::B && pgPick<0 && !pgDelArmed) {
 				pgBoard=U1; message.clear(); return MOVED;
 			}
@@ -8535,6 +8555,15 @@ namespace banana
 
 	void Settings::renderGame()
 	{
+		if (onBoard() || (pgBoard==OPTIONS && (pgOpen<1 || pgChip!=3 || pgHop<1))) {
+			beginScreen(0);
+			drawBoard(pgSystemChip==2 ? "bananads" : "superdrastic");
+			be->endScreen();
+			beginScreen(1);
+			drawChipControls();
+			be->endScreen();
+			return;
+		}
 		SPal p = pal(light);
 		const std::string menu = data + "/settings.conf";
 		// The system defaults stay fixed while this game dialog is open.
@@ -8590,7 +8619,7 @@ namespace banana
 			: std::string(pgArtDone ? "Fetched" : "Find it by name"); };
 
 		beginScreen(0);
-		if (pgBoard!=NO_BOARD && (pgBoard!=OPTIONS || (row!=PG_STUDIO && row!=PG_DELETE && message.empty()))) drawBoard(global);
+		if (pgBoard==OPTIONS && row!=PG_STUDIO && row!=PG_DELETE && message.empty()) drawBoard(global);
 		else if (pgTiles && row==PG_STUDIO) {
 			folio::Paper paper{*be,s}; paper.grid(); dsBand(0); dsBand(420);
 			dsCenter("Cart Studio",320,30,580,33,0xffffff);
@@ -8600,7 +8629,7 @@ namespace banana
 				pgFront=cards.find(pgPath,gameKey.substr(4));
 			}
 			fallbackCard(mode);
-			auto hint=mode==2?"Game icon":mode==1?"Cover":pgFront.empty()?"Auto / fallback":"Auto / scan";
+			auto hint=mode==2?"Game icon":mode==1?"Cover":pgFront.empty()?"No scan yet. Choose Find scan.":"Auto / scan";
 			dsCenter(!message.empty()?message:scraping()?scrapeShort():pgPick==3?"Search GameTDB, then LaunchBox":hint,320,450,602,27,0xffffff);
 		}
 		else {
@@ -8624,11 +8653,6 @@ namespace banana
 		be->endScreen();
 
 		beginScreen(1);
-		if(pgBoard!=NO_BOARD && (pgBoard!=OPTIONS || pgOpen<1 || pgChip!=3 || pgHop<1)) {
-			drawChipControls();
-			be->endScreen();
-			return;
-		}
 		box("screen", false, 0, 0, 640, 480);
 		box("bubble", false, 18, 14, 604, 54);
 		if (pgTiles)

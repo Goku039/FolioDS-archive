@@ -28,7 +28,9 @@ bool Settings::stepBoard(double t)
 	}
 	if (!pgMotion) { pgOpen = target; pgHop = 1; }
 	else {
-		pgOpen = std::clamp(pgOpen + (target ? dt / 420.f : -dt / 320.f), 0.f, 1.f);
+		// Present a visible first step even when X and render share a timestamp.
+		const float advance = opening && !wasOpen ? 16.f : dt;
+		pgOpen = std::clamp(pgOpen + (target ? advance / 420.f : -dt / 320.f), 0.f, 1.f);
 		pgHop = std::min(1.f, pgHop + dt / 180.f);
 	}
 	if (auto cue=board_audio::cue(wasOpen, pgOpen, wasHop, pgHop, previous!=pgChip, !opening, pgMotion))
@@ -105,7 +107,7 @@ void Settings::fallbackCard(int mode)
 	if (mode || !art(pgFront,false)) {
 		paper.rect(left+5,top+5,252,274,0x313337);
 		paper.rect(left+21,top+20,220,229,0xf9f9f9);
-		if(mode==2 || !art(pgCover,true)) {
+		if(mode!=1 || !art(pgCover,true)) {
 			paper.rect(left+21,top+55,220,174,0xdde7eb);
 			boardIcon(left+83,top+68,96);
 			dsCenter(pgTitle,left+131,top+(pgIcon.empty()?141:193),202,26);
@@ -135,7 +137,9 @@ void Settings::drawBoard(const std::string& global)
 	}
 	folio::Paper paper{*be,s};
 	auto ease=[](float u) { u=std::clamp(u,0.f,1.f); return u*u*u*(u*(6*u-15)+10); };
-	float slide=ease(pgOpen*420.f/160.f), lift=ease((pgOpen*420.f-160.f)/260.f);
+	// Start moving at once, ease to rest where the hinge takes over.
+	const float rail=std::min(1.f,pgOpen*420.f/160.f);
+	const float slide=rail*(1+rail-rail*rail), lift=ease((pgOpen*420.f-160.f)/260.f);
 	paper.grid();
 	for(int i=0;i<2;i++) if(pgSides[i]) {
 		float dim=1-.56f*lift;

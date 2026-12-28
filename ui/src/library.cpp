@@ -842,7 +842,11 @@ namespace banana
 						if (g.marquee.empty()) g.marquee = g.toolIcon;
 					}
 					if (g.cart.empty()) g.cart = media.find(dir, "cart", stem);
-					if (g.cart.empty() && def.id == "nds") g.cart = fronts.find(g.path, g.rel);
+					if (def.id == "nds") {
+						// An exact code match outranks a filename match on the old card.
+						auto scan = fronts.find(g.path, g.rel);
+						if (!scan.empty() && (g.cart.empty() || dsOnly)) g.cart = scan;
+					}
 					if (g.label.empty()) g.label = media.find(dir, "label", stem);
 					// a source picked for a screen (the game's, its system's, all games'): its cover from
 					// media/box-<source>, when the scrape fetched one; else the screen keeps the cover above
@@ -1330,16 +1334,18 @@ namespace banana
 		r.last = relDay(g.last);
 		r.time = fmtTime(g.seconds);
 		r.box = g.box; r.cart = g.cart; r.label = g.label;
-		if (rnds::themeFiles.folioDS && g.cardStyle) {
-			r.cart.clear();
-			if (g.cardStyle == 2) r.box.clear();
+		if (rnds::themeFiles.folioDS && systemOf(i).id == "nds") {
+			// Auto uses an intact scan, then the ROM banner. A legacy box
+			// belongs on the card only when explicitly selected in Cart Studio.
+			if (g.cardStyle) r.cart.clear();
+			if (g.cardStyle != 1) r.box.clear();
 		}
 		if (g.topPicked) r.topArt = g.box;
 		if (g.topPicked || g.bottomPicked) r.bottomBox = g.boxBottom;
 		r.bottomPicked = g.bottomPicked;
 		const std::string& bottomBox = g.topPicked || g.bottomPicked ? g.boxBottom : g.box;
-		if (r.box.empty() && isDsRom(g.path, systemOf(i).id)) r.box = romIconCover(dataDir, g.path);	// its own icon
 		r.marquee = isDsRom(g.path, systemOf(i).id) ? romIconCover(dataDir, g.path) : g.marquee;	// (a DS game: its icon)
+		if (r.box.empty() && isDsRom(g.path, systemOf(i).id)) r.box = r.marquee;
 		std::string ext = lower(g.path.substr(g.path.rfind('.') + 1));
 		// the DS ROM's own icon on the cartridge: when there is no art (from inside a .zip too), or on every one when the
 		// owner picked the icons (DS cartridges: Game icon). Never over a source picked for the bottom screen
