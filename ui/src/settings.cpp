@@ -1066,7 +1066,7 @@ namespace banana
 			const char* BA = "Scrape artworks";
 			add(BA, "picture", "Fetch artworks", "Covers, logos, title screens, genres and years for the systems picked. Needs Wi-Fi.",
 				"", "scrape", {}, {}, Item::PAGE);
-			add(BA, "cart", "DS cartridge scans", "Match all DS games on both cards by game code via GameTDB. Scans go on TF1. Needs Wi-Fi.",
+			add(BA, "cart", "DS cartridge scans", "GameTDB, then LaunchBox for missing DS fronts. Both cards, saved on TF1. Needs Wi-Fi.",
 					"", "folio_cards", {}, {}, Item::PAGE);
 			add(BA, "picture", "Systems", "Which systems' games get artworks.", "", "art_systems", {}, {}, Item::PAGE);
 			add(BA, "picture", "Artworks from", "Where covers come from.",
@@ -8474,7 +8474,7 @@ namespace banana
 	{
 		if(row==PG_STUDIO) {
 			if(!message.empty()) return message;
-			return "Auto uses your local card or a matching scan. Cover and Game icon keep the scan on TF1. Find scan checks GameTDB over Wi-Fi.";
+			return "Auto uses your local card or a matching scan. Cover and Game icon keep the scan on TF1. Find scan checks GameTDB, then LaunchBox over Wi-Fi.";
 		}
 		const bool plus = board_() == "rgds-plus";
 		if (pgTiles && !message.empty()) return message;
@@ -8601,7 +8601,7 @@ namespace banana
 			}
 			fallbackCard(mode);
 			auto hint=mode==2?"Game icon":mode==1?"Cover":pgFront.empty()?"Auto / fallback":"Auto / scan";
-			dsCenter(!message.empty()?message:scraping()?scrapeShort():pgPick==3?"Find this game on GameTDB":hint,320,450,602,27,0xffffff);
+			dsCenter(!message.empty()?message:scraping()?scrapeShort():pgPick==3?"Search GameTDB, then LaunchBox":hint,320,450,602,27,0xffffff);
 		}
 		else {
 		box("screen", false, 0, 0, 640, 480);
@@ -9871,6 +9871,7 @@ namespace banana
 		in >> state;
 		if (state == "running") { int a = 0, b = 0; in >> a >> b; return b ? std::to_string(a) + " / " + std::to_string(b) : "Starting"; }
 		if (state == "done") { int a = 0, b = 0; in >> a >> b; return std::to_string(a) + " of " + std::to_string(b) + (scrapeLine.find("cards paused") != std::string::npos ? " paused" : " found"); }
+		if (scrapeLine == "error DS cards paused") return "Scans paused";
 		if (state == "error") return scrapeLine.find("connection") != std::string::npos ? "No connection" : "Didn't work";
 		return "Not yet";
 	}
