@@ -2,7 +2,7 @@
 
 ## Changes after Test 5 on folio/ds-first-run
 
-Alpha 1.5 Test 10 candidate, version 0.9.0-folio.15. Includes the Test 6 changes, the Test 7 cartridge features and Test 8 [Kirby companion](FOLIO-COMPANION.md#kirby-super-star-ultra). Test 10 includes the Test 9 offline guides, bundles all available profiles, and adds local game records and mechanical picker sounds. A passed source workflow does not establish hardware readiness. Keep the existing card and backup intact. Rebuild the launcher **and** regenerate its themes before testing. The old classic theme burns the text “Folio DS” into the second line.
+Alpha 1.5 Test 11 candidate, version 0.9.0-folio.16. Test 11 adds Daily Cartridge, Birthday Mode, the revised Settings buttons and more offline guides. Includes the Test 6 changes, the Test 7 cartridge features and Test 8 [Kirby companion](FOLIO-COMPANION.md#kirby-super-star-ultra). Test 10 includes the Test 9 offline guides, bundles all available profiles, and adds local game records and mechanical picker sounds. A passed source workflow does not establish hardware readiness. Keep the existing card and backup intact. Rebuild the launcher **and** regenerate its themes before testing. The old classic theme burns the text “Folio DS” into the second line.
 
 | Input | Home | Game Library |
 | --- | --- | --- |
@@ -15,7 +15,11 @@ Alpha 1.5 Test 10 candidate, version 0.9.0-folio.15. Includes the Test 6 changes
 
 These follow the stock [CartMenu controls](https://github.com/Bananalinux/BananaLinux/blob/main/ui/src/carts.cpp#L380-L405) with spatial movement for the split rows. The upper card stays disabled until a game appears in play history. The existing five-second play threshold excludes short failed starts. Continue launches that title through the usual emulator and Quick Resume settings. It never chooses a manual state slot. The bottom Game Library remains available independently.
 
-### Daily Cartridge (after Test 10)
+### Birthday Mode
+
+On your saved birthday the Classic theme shows a small cake on the upper startup panel and next to the calendar month. It follows the console's local date. First setup keeps the ordinary startup, and a skipped splash stays skipped. The same animation duration, touch prompt and chime are used. February 29 is celebrated only on leap days. To change the date, open Settings → User → Birthday.
+
+### Daily Cartridge
 
 In the rebuilt Game Library, tap **Daily** or press **L** from All games. Folio highlights one cartridge from the visible Nintendo DS list. **A** plays it through the regular launch checks, **Y** changes its star and **X** opens its options. Press **B** before moving to restore the previous shelf and game. Moving left or right resumes ordinary browsing.
 

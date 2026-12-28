@@ -81,6 +81,31 @@ with tempfile.TemporaryDirectory(prefix="folio-render-") as tmp:
         assert shot('screens')==shot('blocked') and shot('language')==shot('again')
         assert len({shot(n) for n in ('language','screens','startup')})==3
         print('PASS empty card, split row and Options navigation',size)
+    # Birthday decoration is visual only. Reuse the existing RTC hooks and
+    # a constant calendar background to isolate exactly the cake pixels.
+    env['TZ']='UTC'
+    theme['screens']['home']['top']=[dict(x=0,y=0,w=640,h=480,fill='#ffffff',visible='=rtc.day>0')]
+    (folder/'test.json').write_text(json.dumps(theme))
+    settings=folder/'data/settings.conf'
+    saved=settings.read_bytes() if settings.exists() else b''
+    from datetime import datetime, timezone
+    def capture(when, prefs, size):
+        env['BANANA_FAKE_NOW']=str(int(datetime.fromisoformat(when).replace(tzinfo=timezone.utc).timestamp()))
+        settings.write_text(prefs)
+        run('splash intro 900; splash first 2850 2; splash normal 2850; shot calendar',size)
+        return tuple(shot(name,screen) for name in ('first','intro','normal','calendar') for screen in ('bot','top'))
+    for size in ('640x480','1024x768'):
+        leap='folio_month = 2\nfolio_day = 29\n'
+        unset=capture('2028-02-29','',size)
+        match=capture('2028-02-29',leap,size)
+        assert [i for i in range(8) if match[i]!=unset[i]]==[5,7]
+        assert capture('2028-02-28T23:59',leap,size)==unset
+        assert capture('2028-03-01',leap,size)==unset
+        assert capture('2027-03-01',leap,size)==unset
+        assert capture('2028-02-29',leap.replace('29','29x'),size)==unset
+        print('PASS birthday, unset, leap day, rollover, startup and first setup',size)
+    settings.write_bytes(saved)
+    env['BANANA_FAKE_NOW']='1767225600'
     run('press y')
     assert (folder/'data/favorite-systems.txt').read_text().splitlines()==['nds']
     run('press y')

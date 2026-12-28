@@ -1,6 +1,7 @@
 #pragma once
 #include "soft.h"
 #include "folio_shutdown.h"
+#include "folio_birthday.h"
 #include <cmath>
 #include <algorithm>
 #include <vector>
@@ -13,6 +14,7 @@ namespace banana::folio
 	{
 		SoftBackend& be;
 		float scale;
+		bool birthday;
 		rnds::TexPtr word, ds, seal, warning, prompt, outline;
 		rnds::TexPtr logo, upper, lower, glow, accent;
 		std::shared_ptr<rnds::Font> font;
@@ -32,7 +34,7 @@ namespace banana::folio
 		}
 
 	public:
-		Boot(SoftBackend& backend, const std::string& assets) : be(backend), scale(be.height() / 480.f)
+		Boot(SoftBackend& backend, const std::string& assets, bool celebrate = false) : be(backend), scale(be.height() / 480.f), birthday(celebrate)
 		{
 			const auto& theme = rnds::themeFiles;
 			auto image = [&](const std::string& path) -> rnds::TexPtr
@@ -160,6 +162,8 @@ namespace banana::folio
 							0x666666,.64f*std::pow(1-u,1.75f));
 					}
 				}
+				if (birthday && !first && ms>1850)
+					birthdayCake(be,320*scale,85*scale,3.5f*scale,fade(1850,260));
 				be.endScreen();
 				be.beginScreen(1);
 				white();

@@ -21,3 +21,16 @@
 0:255:24:25,1:255:1:1	Tiny-Huge Island / Star 1	Reach the platform with the warp pipe.	Switch to the huge island.	Defeat the five large Piranha Plants.
 0:255:27:27,1:255:1:1	Tick Tock Clock / Star 1	Climb the platforms around the shaft.	Watch for the rotating blocks.	Jump into the cage to get the star.
 0:255:28:28,1:255:1:1	Rainbow Ride / Star 1	Ride the carpet to the spinning lifts.	Take the carpet route toward the ship.	Board the ship and reach its bow.
+# Bowser and character stages use the level alone. Keys are never inferred.
+0:255:35:35	Bowser in the Dark World	Wait for the flame jet to stop.	Cross the moving platforms.	Use the switch and enter the pipe.
+0:255:36:36	Bowser in the Dark World / Arena	Circle behind Bowser as Mario.	Grab his tail and spin him around.	Release toward a bomb at the rim.
+0:255:37:37	Bowser in the Fire Sea	Cross the lava on the moving platforms.	Climb past the flames and tilting floors.	Head into the funnel at the top.
+0:255:38:38	Bowser in the Fire Sea / Arena	Run uphill when the arena tips.	Get behind Bowser and grab his tail.	Swing him into a bomb at the edge.
+0:255:39:39	Bowser in the Sky	Climb the floating platforms.	Follow the arrows on the moving path.	Cross the final bridge to the pipe.
+0:255:40:40	Bowser in the Sky / Arena	Jump over the shock waves.	Grab the tail and aim for a bomb.	Land three hits as the arena shrinks.
+0:255:44:44	Goomboss Battle / Find Mario	Follow the raised paths above the fog.	Use the vines to reach the high path.	Drop into the opening to face Goomboss.
+0:255:45:45	Goomboss Battle / Arena	Get behind the line of Goombas.	As Yoshi, swallow one of the Goombas.	Spit it at the boss. Land three hits.
+0:255:46:46	Big Boo Battle / Find Luigi	Listen for the loudest laugh.	Take the door closest to that sound.	Cross the collapsing bridge and climb.
+0:255:47:47	Big Boo Battle / Mirror	Approach the mirror to start.	Track the ghost in the room or mirror.	Hit its back three times.
+0:255:48:48	Chief Chilly Challenge / Find Wario	Time your jumps between ice platforms.	Climb past the rolling snowballs.	Drop into the opening at the end.
+0:255:49:49	Chief Chilly Challenge / Arena	Back away to draw out a charge.	Knock the chief off the icy platform.	Watch for his jump back and hit again.

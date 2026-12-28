@@ -2127,7 +2127,7 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 			// splash <name> <ms> [ready]: the boot animation at that time
 			std::string name; double t = 0; int ready = 0;
 			cs >> name >> t >> ready;
-			if (rnds::themeFiles.folioDS) folio::Boot(be, o.assets).draw(t,ready==2);
+			if (rnds::themeFiles.folioDS) folio::Boot(be, o.assets, folio::Birthday::from(readSettings(o.data)).today(Library::localClock())).draw(t,ready==2);
 			else
 			{
 				static Splash sp;
@@ -3061,7 +3061,7 @@ int main(int argc, char** argv)
 	std::atomic<bool> ready{ false };
 	std::unique_ptr<folio::Boot> folioBoot;
 	if (rnds::themeFiles.folioDS && settings["splash"] != "off")
-		folioBoot = std::make_unique<folio::Boot>(be, o.assets);
+		folioBoot = std::make_unique<folio::Boot>(be, o.assets, folio::Birthday::from(settings).today(Library::localClock()));
 	std::thread loader([&]
 	{
 		double t0 = nowMs();

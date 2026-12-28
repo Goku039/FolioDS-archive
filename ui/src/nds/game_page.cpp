@@ -253,7 +253,9 @@ namespace
 			// Only prose is shared across these releases. RAM profiles must
 			// still match both the full cartridge code and revision.
 			for (const auto& root : {cardRoot,builtins})
-				if (tryGuide(root + pack) || (ultra && tryGuide(root + "/companions/nds/YKW.txt"))) return;
+				if (tryGuide(root + pack) || (ultra && tryGuide(root + "/companions/nds/YKW.txt")) ||
+					((code=="AMCE" || code=="AMCP" || code=="AMCJ" || code=="AMCK") &&
+					 tryGuide(root + "/companions/nds/AMC.txt"))) return;
 		}
 		void readFields(double now)
 		{

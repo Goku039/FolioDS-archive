@@ -288,6 +288,11 @@ int main(int argc,char** argv)
 		assert(mission(42,1)==noMission && mission(255,1)==noMission);
 		for (int course:{6,7,8,10,12,13,14,16,18,19,21,22,24,27,28})
 			assert(mission(course,1)!=noMission);
+		for (int course:{35,37,39,44,46,48}) {
+			auto approach=mission(course,0);
+			auto arena=mission(course+1,0,course==44?"ASMP-Boss":"");
+			assert(approach!=noMission && arena!=noMission && approach!=arena);
+		}
 		memory[0x3ffe1e]=1;
 		assert(mission(6,1)==noMission);
 		memory[0x3ffe1e]=0;
@@ -300,6 +305,15 @@ int main(int argc,char** argv)
 		tap(530,348); assert(draw("")!=notes);
 		tap(90,348); assert(draw("")==notes);
 		now+=300;
+		for (const std::string id : {"AMCE","AMCP","AMCJ","AMCK","AMCX"}) {
+			memcpy(hdr+12,id.data(),4);
+			p=makeGamePage(ov,link,fixture+"/Racer.nds","Mario Kart DS",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
+			p->opened(); tap(395,435);
+			auto intro=draw(id=="AMCE"?"Kart-Guide":"");
+			tap(530,348);
+			assert((draw("")!=intro)==(id!="AMCX"));
+			tap(90,348); assert(draw("")==intro);
+		}
 		for (const std::string id : {"A2DE","C2SE","C2SP"})
 		{
 			const bool eu=id=="C2SP";

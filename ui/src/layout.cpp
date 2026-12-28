@@ -1,5 +1,6 @@
 #include "layout.h"
 #include "library.h"
+#include "folio_birthday.h"
 #include "settings_defaults.h"
 #include "pool.h"
 #include <algorithm>
@@ -200,6 +201,7 @@ namespace banana
 		std::string clock, date;
 		std::map<std::string,std::string> cores;
 		std::string core, profile;
+		folio::Birthday birthday;
 		int folioFocus = 0;
 		bool hasDaily = false;
 		// Daily is a reversible jump into the real DS carousel. Never create a
@@ -1726,6 +1728,11 @@ namespace banana
 				auto all = screens.find(std::string("all.") + side);
 				if (all != screens.end())
 					for (size_t i = 0; i < all->second.size(); i++) renderNode(all->second[i].get(), ss, f, W, H, std::string("all.") + side + std::to_string(i));
+				// The classic theme samples local time for the calendar above.
+				if (screen==0 && (clockOnly || m->mView==rnds::UI::HOME) &&
+					rnds::themeFiles.folioDS && sampledTime && birthday.today(local) &&
+					rnds::themeFiles.icons.count("classic-grid"))
+					folio::birthdayCake(*m->be,342.5f*s,98.75f*s,2.5f*s);
 				if (debug && screen == 0 && !m->mErrors.empty()) drawErrors();
 				if (!clockOnly) m->be->endScreen();
 			}
@@ -2480,6 +2487,7 @@ namespace banana
 		auto prefs = readSettings(dir);
 		d->core = prefs["nds_emulator"];
 		d->profile = prefs["folio_color"];
+		d->birthday = folio::Birthday::from(prefs);
 		d->cores.clear();
 		std::string line;
 		std::ifstream in(dir+"/nds-per-game.conf");

@@ -33,6 +33,7 @@ function category(code,rev){
   if (/^(ADA|APA|CPU|IPK|IPG|IRB|IRA|IRE|IRD)[ESO]$/.test(code)) return "Pokemon reader";
   if(rev===0 && /^YKW[EPJK]$/.test(code)) return code==="YKWJ"?"Kirby guide (experimental)":"Kirby guide (inferred layout)";
   if(rev===0 && ["C2SE","C2SP","A2DE"].includes(code)) return "Location tips (experimental)";
+  if(/^AMC[EPJK]$/.test(code)) return "Mario Kart DS offline guide (manual)";
   if(code==="ASMP" && rev===0) return "Selected star routes (experimental)";
   if(code==="FORC" && rev===1) return "Star Orchard guide";
   if(/^YKW[EPJK]$/.test(code)) return "Manual Kirby guide only";

@@ -2,7 +2,7 @@
 
 ## On the handheld
 
-The Test 10 firmware includes every available Folio DS reader, profile, objective rule and guide. Launch any DS game offline. No profile manager, separate file installation, network connection, account or coverage scan is required. Matching is local and automatic. Story tracking is limited to the games and releases listed below. Additional readers ship with future OS versions.
+The Test 11 firmware includes every available Folio DS reader, profile, objective rule and guide. Launch any DS game offline. No profile manager, separate file installation, network connection, account or coverage scan is required. Matching is local and automatic. Story tracking is limited to the games and releases listed below. Additional readers ship with future OS versions.
 
 Set **Settings → R → Games → Nintendo DS → Game companion** to **All games**. New installations default to All games. Existing Off and Pokémon only choices are preserved. The earlier On setting remains available as Pokémon only. To change a single game, open its X menu in a Folio theme, turn to Companion and choose On, Off or As in Settings. Selecting Companion alone leaves the emulator unchanged.
 
@@ -46,7 +46,8 @@ The launcher reads the four-byte game code and revision from the DS header when 
 | --- | --- | --- |
 | Nine supported mainline Pokémon releases | Existing specialized party, guide, map and battle pages | Existing BananaDS readers. SuperDrastic retail verification pending |
 | Kirby Super Star Ultra, YKWE, YKWP, YKWJ and YKWK revision 0 | See above | Experimental, regional assumptions documented above |
-| Super Mario 64 DS, European ASMP revision 0 (after Test 10) | Stars, Guide, Notes and Sketch. Three-step directions for 22 selected missions, including the first star of all 15 main courses | Experimental. ARM64 synthetic memory fixtures at both screen sizes |
+| Super Mario 64 DS, European ASMP revision 0 | Stars, Guide, Notes and Sketch. Three-step directions for 22 selected missions in the 15 main courses and 12 additional Bowser and character rescue areas | Experimental. ARM64 synthetic memory fixtures at both screen sizes |
+| Mario Kart DS, AMCE, AMCP, AMCJ and AMCK | Grand Prix cup order, practice and mission directions in Guide | English text only. Trophy and race progress are not read |
 | New Super Mario Bros., US A2DE revision 0 | Course tips, stage or map, lives, coins, score and power-up in supported scenes | Experimental. Synthetic data at both screen sizes |
 | Explorers of Sky, North American C2SE and European C2SP revision 0 | Active roster names and levels, play time, dungeon and floor tips when available | Experimental. Synthetic data at both screen sizes |
 | Other recognized RetroAchievements titles | Unlocked achievement count and any current activity text supplied by the set | Both adapters compiled for ARM64. Simulated progress tested, no live account tested |
@@ -55,9 +56,13 @@ The launcher reads the four-byte game code and revision from the DS header when 
 
 Only the generic Status fallback can show an existing RetroAchievements session. No guide uses it. If enabled and connected already, the adapters reuse the emulator's current session. They do not turn the service on or create a second login. Its activity text can describe an area, mission or score, depending on the set. Achievement counts measure unlocks for the account. They do not establish the current save's completion. No game saves are uploaded by this companion. The browser uses only examples.
 
+### Mario Kart DS
+
+The Guide matches four [documented cartridge codes](https://github.com/DS-Homebrew/nds-bootstrap/blob/388fda5b0214089dc821b2712929111c9a3e7d78/retail/preLoadSettings/Title%20list.txt) offline. The same English walkthrough is bundled for these releases as AMC.txt. Any game-specific local guide still takes priority. No game memory addresses are assumed for this walkthrough.
+
 ### Super Mario 64 DS
 
-The firmware pack uses the [European cartridge identifier](https://github.com/Gota7/SM64DSe-Ultimate/blob/069442d74ad9004224ed8e0b9a976a41a469539d/src/core/NitroROM.cs), the [European reference](https://github.com/pants64DS/SM64DS-ASM-Reference), and the SM64DS Programming Interface [symbols](https://github.com/pants64DS/SM64DS-PI/blob/d7fcd195cbd24fd18f6cbd29ba2ff9860e91232e/symbols9.x), [field definitions](https://github.com/pants64DS/SM64DS-PI/blob/d7fcd195cbd24fd18f6cbd29ba2ff9860e91232e/include/SM64DS_PI.h) and [level IDs](https://github.com/pants64DS/SM64DS-PI/blob/d7fcd195cbd24fd18f6cbd29ba2ff9860e91232e/include/Lists/LevelList.h). ASMP-0 reads LEVEL_ID, STAR_ID and NUM_LIVES as individual bytes. Selecting a different mission changes the directions. Unsupported pairs clear the objective. Notes explain how to start as Yoshi and find Mario. The selected mission can persist in memory during transitions and does not establish completion or the total collected. Retail RAM and mission numbering still need validation. No addresses are extrapolated to other regions.
+The firmware pack uses the [European cartridge identifier](https://github.com/Gota7/SM64DSe-Ultimate/blob/069442d74ad9004224ed8e0b9a976a41a469539d/src/core/NitroROM.cs), the [European reference](https://github.com/pants64DS/SM64DS-ASM-Reference), and the SM64DS Programming Interface [symbols](https://github.com/pants64DS/SM64DS-PI/blob/d7fcd195cbd24fd18f6cbd29ba2ff9860e91232e/symbols9.x), [field definitions](https://github.com/pants64DS/SM64DS-PI/blob/d7fcd195cbd24fd18f6cbd29ba2ff9860e91232e/include/SM64DS_PI.h) and [level IDs](https://github.com/pants64DS/SM64DS-PI/blob/d7fcd195cbd24fd18f6cbd29ba2ff9860e91232e/include/Lists/LevelList.h). ASMP-0 reads LEVEL_ID, STAR_ID and NUM_LIVES as individual bytes. Selecting a different mission changes the directions. Bowser and character rescue stages use the level alone. Unsupported combinations clear the objective. Notes explain how to start as Yoshi and find Mario. The selected mission can persist in memory during transitions and does not establish completion or the total collected. Retail RAM and mission numbering still need validation. No addresses are extrapolated to other regions.
 
 ### Adding coverage
 

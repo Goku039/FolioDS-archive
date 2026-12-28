@@ -26,8 +26,8 @@ with old.open('rb') as f:
     f.seek(1024+128+32)
     assert struct.unpack('<QQ',f.read(16)) == (163840,688127)
 version = (repo/'VERSION').read_text().strip()
-stage = 'Alpha 1.5 Test 10'
-stem = 'FolioDS-Alpha1.5-Test10-RG-DS-Plus'
+stage = 'Alpha 1.5 Test 11'
+stem = 'FolioDS-Alpha1.5-Test11-RG-DS-Plus'
 dst.mkdir(exist_ok=True)
 payload = work/'payload'
 meta = work/'meta'
@@ -65,7 +65,7 @@ import re
 packs=src/'usr/share/banana/companions/nds'
 for path in sorted(packs.iterdir()):
     assert path.is_file() and not path.is_symlink(), path
-    assert re.fullmatch(r'(?:[A-Z0-9]{4}-[0-9]{1,3}\.(?:txt|steps|tsv)|YKW\.txt)',path.name), path
+    assert re.fullmatch(r'(?:[A-Z0-9]{4}-[0-9]{1,3}\.(?:txt|steps|tsv)|(?:YKW|AMC)\.txt)',path.name), path
     if '-' in path.stem:
         rev=path.stem.split('-')[1]
         assert int(rev)<=255 and rev==str(int(rev)), path
@@ -97,7 +97,9 @@ for name in ('usr/libexec/banana/folio-unpack','usr/libexec/banana/folio-manager
 themes = work/'themes'
 assert (themes/'folio-blue.json').is_file()
 for theme in themes.glob('folio-*.json'):
-    icons = json.loads(theme.read_bytes())['icons']
+    theme_data = json.loads(theme.read_bytes())
+    assert theme_data['behavior'].get('dailyCartridge'), theme
+    icons = theme_data['icons']
     for symbol in ('classic-card','classic-board','classic-board-ir','classic-grid','classic-child-1-0','classic-child-2-3','classic-home'):
         assert (themes/icons[symbol]).is_file()
 for path in sorted(themes.rglob('*')):
