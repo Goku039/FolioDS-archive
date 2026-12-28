@@ -1159,6 +1159,15 @@ if [ -x "$HERE/banana-ui" ]; then
     # also for a pairing that takes a moment to end, and one refused in RomM)
     UR_STATUS="done 1 0 0 0 0 0|" ur cancelst "press a; press a; type romm.example.com; press start; press start; sleep 300; wait 300; press b; wait 300; sleep 300; wait 300" FAKE_SYNC_PAIR=hang
     [ "$(cat "$BANANA_RUN/sync.status")" = "done 1 0 0 0 0 0|" ] || bad "RomM: B on the pairing screen left the Sync now row: $(cat "$BANANA_RUN/sync.status")"
+    # Force the pre-setsid window. The launcher must wait for an actual
+    # group before returning to input, or the cancelled worker can still run.
+    if cc -shared -fPIC "$HERE/tests/pair-delay.c" -o "$OUT/pair-delay.so"; then
+        UR_STATUS="done 1 0 0 0 0 0|" ur cancelstart "press a; press a; type romm.example.com; press start; press start; sleep 300; wait 300; press b; wait 300; sleep 300; wait 300" FAKE_SYNC_PAIR=hang LD_PRELOAD="$OUT/pair-delay.so" PAIR_DELAY_STATUS="$BANANA_RUN/sync.status"
+        rlog cancelstart "test: delaying pairing session"
+        [ "$(cat "$BANANA_RUN/sync.status")" = "done 1 0 0 0 0 0|" ] || bad "RomM: cancelled worker replaced the last sync"
+    else
+        bad "could not compile the pairing startup fixture"
+    fi
     UR_STATUS="done 1 0 0 0 0 0|" ur cancelslow "press a; press a; type romm.example.com; press start; press start; sleep 300; wait 300; sleep 300; press b; wait 100; sleep 1500; wait 300; sleep 300; wait 300" BANANA_SYNC="$HERE/tests/fake-sync.sh" FAKE_SYNC_PAIR=slowstop
     [ "$(cat "$BANANA_RUN/sync.status")" = "done 1 0 0 0 0 0|" ] || bad "RomM: a pairing slow to stop left the Sync now row: $(cat "$BANANA_RUN/sync.status")"
     UR_STATUS="done 1 0 0 0 0 0|" ur denyst "press a; press a; type romm.example.com; press start; press start; sleep 300; wait 300; sleep 2500; wait 600; wait 600" FAKE_SYNC_PAIR=deny

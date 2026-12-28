@@ -314,6 +314,7 @@ namespace banana
 		syncLine.clear();	// (the status read again even when its line is the one before)
 		auto q = gamesync::shellQuote;
 		hsPairGroup = hsRun("pair --romm " + q(hsUrl) + (code.empty() ? "" : " " + q(code)));
+		if (!hsPairGroup) hsPairLine("error gone");
 	}
 
 	void Settings::hsPairLine(const std::string& ln)

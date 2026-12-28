@@ -30,6 +30,7 @@
 #include <algorithm>
 #include <thread>
 #include <cctype>
+#include <cerrno>
 #include <arpa/inet.h>
 #include <chrono>
 #include <cmath>
@@ -8994,7 +8995,8 @@ namespace banana
 			hsStep = 3;
 			message = "Pairing with " + hsName + "...";
 			std::ofstream(runDir + "/sync.status") << "pairing\n";
-			hsRun("pair " + q(hsUrl) + " " + q(code));
+			if (!hsRun("pair " + q(hsUrl) + " " + q(code)))
+				std::ofstream(runDir + "/sync.status") << "error could not start pairing\n";
 			return MOVED;
 		}
 		case ENTRY_DS_MESSAGE:
@@ -9965,20 +9967,33 @@ namespace banana
 		// before banana-sync has written sync.pid is stopped through that group)
 		std::string cmd = syncCmd(args) + " >/dev/null 2>&1";
 		int fd[2];
-		if (pipe2(fd, O_CLOEXEC) != 0) fd[0] = fd[1] = -1;
+		if (pipe2(fd, O_CLOEXEC) != 0) return 0;
 		pid_t p = fork();
 		if (p == 0)
 		{
-			pid_t g = fork();
-			if (g == 0) { setsid(); execl("/bin/sh", "sh", "-c", cmd.c_str(), (char*)nullptr); _exit(127); }
-			if (fd[1] >= 0 && write(fd[1], &g, sizeof g) != (ssize_t)sizeof g) {}
-			_exit(0);
+			::close(fd[0]);
+			if (fork() != 0) _exit(0);
+			// A cancellation targets the whole process group. Publish its id
+			// from the worker only once that group exists, before starting sh.
+			pid_t group = setsid();
+			if (group < 0) _exit(127);
+			ssize_t sent;
+			do { sent = write(fd[1], &group, sizeof group); } while (sent < 0 && errno == EINTR);
+			if (sent != (ssize_t)sizeof group) _exit(127);
+			::close(fd[1]);
+			execl("/bin/sh", "sh", "-c", cmd.c_str(), (char*)nullptr);
+			_exit(127);
 		}
-		if (fd[1] >= 0) ::close(fd[1]);
+		::close(fd[1]);
 		pid_t g = 0;
-		if (p > 0 && fd[0] >= 0 && read(fd[0], &g, sizeof g) != (ssize_t)sizeof g) g = 0;
-		if (fd[0] >= 0) ::close(fd[0]);
-		if (p > 0) waitpid(p, nullptr, 0);
+		if (p > 0)
+		{
+			ssize_t got;
+			do { got = read(fd[0], &g, sizeof g); } while (got < 0 && errno == EINTR);
+			if (got != (ssize_t)sizeof g) g = 0;
+			while (waitpid(p, nullptr, 0) < 0 && errno == EINTR) {}
+		}
+		::close(fd[0]);
 		return g > 0 ? g : 0;
 	}
 	std::string Settings::homeServer() const
@@ -10110,6 +10125,7 @@ namespace banana
 		// (Get games' own run brings the games asked for and leaves the saves to the syncs that are for them; its group
 		// kept, for a run that ends before saying anything and for Stop before it has written sync.pid)
 		syncGroup = hsRun(syncGamesOnly ? "sync --games-only" : "sync");
+		if (!syncGroup) std::ofstream(runDir + "/sync.status") << "error could not start sync\n";
 	}
 	// the sync waiting for Wi-Fi: started once it has an address, or at the 20 s (a sync that can't reach the server then
 	// says so)
