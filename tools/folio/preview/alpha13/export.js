@@ -40,10 +40,10 @@ function emit(){
    bake('help-'+id,256,64,()=>osHelp(i,key,'Folio   /   '+label,name,description.replace('sample ','')),0,128)
   }
  }
- bake('home',256,192,c=>{
+ for(const extra of [false,true])bake(extra?'home-extra':'home',256,192,c=>{
   grid(c);
   for(const y of [25,121]){plate(c,33,y,190,46);fill(c,78,y+2,1,42,'#aaa')}
-  originalTile(1,32,72,96,48);originalTile(2,128,72,96,48);
+  for(const i of [1,2])originalTile(extra?0:i,32+(i-1)*96,72,96,48);
   footerIcon(5,116,169)
  });
  return out

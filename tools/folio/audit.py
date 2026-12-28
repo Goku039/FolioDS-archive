@@ -49,8 +49,9 @@ def public_theme(tmp):
     path = pack/'folio-blue.json'
     t = json.loads(path.read_text())
     t['components']['paper'] = base['components']['paper']
-    band = next(node for node in t['screens']['home']['top'] if 'children' in node)
-    t['screens']['home']['top'] = base['screens']['home']['top']
+    clock = t['screens']['home']['top'][0]
+    band = next(node for node in clock['children'] if 'children' in node)
+    clock['children'] = base['screens']['home']['top']
     t['components']['status'] = base['components']['status']
     t['components']['status']['children'].insert(1,band)
     t['vars'].update(base['vars'])
@@ -90,6 +91,7 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
         # Dereference the audit font here. The source tree is absent in QEMU.
         shutil.copytree(theme.parent, out/'themes')
         sys.exit(0)
+    subprocess.run([sys.executable, here/"test-play-log.py", launcher, theme], check=True)
     for d in ('roms/nds','data','ds','run','usr/share'):
         (root/d).mkdir(parents=True)
     (root/'usr/share/banana').symlink_to(ui/'assets',target_is_directory=True)

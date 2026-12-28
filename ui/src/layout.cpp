@@ -1,6 +1,7 @@
 #include "layout.h"
 #include "library.h"
 #include "folio_birthday.h"
+#include "folio_play.h"
 #include "settings_defaults.h"
 #include "pool.h"
 #include <algorithm>
@@ -202,6 +203,8 @@ namespace banana
 		std::map<std::string,std::string> cores;
 		std::string core, profile;
 		folio::Birthday birthday;
+		folio::PlayLog play;
+		bool clockPass = false;
 		int folioFocus = 0;
 		int middle = 1; // remember which half of the split row was selected
 		int footer = 5;
@@ -524,7 +527,11 @@ namespace banana
 			int n = m->src->systemCount();
 			for (int i = 0; i < n; i++) systems.push_back(m->src->system(i));
 			// On first boot or card removal, skip the disabled top slot.
-			if (input["home"]["a"] == "deck:open" && folioFocus == 0 && !hasCard()) folioFocus = middle;
+			if (play.mode != folio::PlayLog::Home) {
+				if (m->mView == rnds::UI::HOME) play.load(dynamic_cast<Library*>(m->src));
+				else play.reset();
+			}
+			if (play.mode==folio::PlayLog::Home && input["home"]["a"] == "deck:open" && folioFocus == 0 && !hasCard()) folioFocus = middle;
 			m->mSys = std::min(std::max(0, m->mSys), std::max(0, n - 1));
 			if (m->mView != rnds::UI::HOME)
 			{
@@ -689,6 +696,10 @@ namespace banana
 				}
 				out = EV(std::string(value == "bananads" ? "BananaDS" : "SuperDrastic"));
 				return true;
+			}
+			if (pre("play.", rest)) {
+				if (clockPass && rest=="list") { out=EV(0.0); return true; }
+				return play.read(rest,out);
 			}
 			if (n == "folioFocus") { out = EV(double(folioFocus)); return true; }
 			if (n == "dsOwner")
@@ -1738,6 +1749,7 @@ namespace banana
 
 		void render(bool clockOnly = false)
 		{
+			clockPass = clockOnly;
 			if (!clockOnly && m->mView == rnds::UI::HOME) homeKeys.clear();
 			if (!clockOnly) hits.clear();
 			if (!clockOnly) dragLists.clear();
@@ -1765,7 +1777,7 @@ namespace banana
 					for (size_t i = 0; i < all->second.size(); i++) renderNode(all->second[i].get(), ss, f, W, H, std::string("all.") + side + std::to_string(i));
 				// The classic theme samples local time for the calendar above.
 				if (screen==0 && (clockOnly || m->mView==rnds::UI::HOME) &&
-					rnds::themeFiles.folioDS && sampledTime && birthday.today(local) &&
+					rnds::themeFiles.folioDS && (clockOnly || !play.listing()) && sampledTime && birthday.today(local) &&
 					rnds::themeFiles.icons.count("classic-grid"))
 					folio::birthdayCake(*m->be,342.5f*s,98.75f*s,2.5f*s);
 				if (debug && screen == 0 && !m->mErrors.empty()) drawErrors();
@@ -2000,6 +2012,7 @@ namespace banana
 		// Older generated packs bound X/Y to deck:0 and deck:3. Keep the
 		// stock resume / system favorite semantics even with those packs.
 		if (mView == rnds::UI::HOME && rnds::themeFiles.folioDS) {
+			if (d->play.listing() && (b==rnds::UI::X || b==rnds::UI::Y)) return false;
 			if (b == rnds::UI::X) return runAction("deck:resume");
 			if (b == rnds::UI::Y) return runAction("deck:favorite");
 			if (map["a"]=="deck:open" && (b==rnds::UI::L || b==rnds::UI::R))
@@ -2067,10 +2080,20 @@ namespace banana
 		int k = arg.empty() ? 1 : std::max(1, atoi(arg.c_str()));
 		if (act == "deck" && mView == rnds::UI::HOME && rnds::themeFiles.folioDS)
 		{
-			// Card / PictoChat + Download Play / Library / Search + Settings + Recent.
+			// The Classic pack opts into a second deck. Older packs keep Recent on the arrow.
+			using Log = folio::PlayLog;
+			auto& log = d->play;
 			int& f = d->folioFocus;
 			const int old = f;
 			const bool footer = d->input["home"]["down"] == "deck:down";
+			if (arg=="back") {
+				if (log.listing()) log.mode = Log::More;
+				else if (log.mode==Log::More) { log.reset(); f=6; }
+				else return false;
+				return true;
+			}
+			if (log.listing()) return log.move(arg);
+			const bool more = log.mode==Log::More;
 			if (arg == "resume") {
 				if (!d->hasCard()) return false;
 				bool used = runAction("folio:card");
@@ -2089,20 +2112,23 @@ namespace banana
 				return false;
 			}
 			if (arg=="prev" || arg=="next") {
-				const int first=d->hasCard()?0:1, last=footer?6:3;
+				const int first=(more || d->hasCard())?0:1, last=footer?6:3;
 				f += arg=="prev" ? -1 : 1;
 				if (f<first) f=last;
 				if (f>last) f=first;
+				if (more && f>=1 && f<=3) f = arg=="prev" ? 0 : 4;
 				if (f==1 || f==2) d->middle=f;
 				if (f>=4) d->footer=f;
 				return f!=old;
 			}
 			if (arg == "up" || arg == "down" || arg == "left" || arg == "right")
 			{
-				if (arg == "up") {
+				if (more && arg=="up" && f>=4) f=0;
+				else if (more && arg=="down" && f==0) f=d->footer;
+				else if (arg == "up") {
 					if (f >= 4) f = 3;
 					else if (f == 3) f = d->middle;
-					else if (d->hasCard()) f = 0;
+					else if (more || d->hasCard()) f = 0;
 				} else if (arg == "down") {
 					if (f == 0) f = d->middle;
 					else if (f < 3) f = 3;
@@ -2117,8 +2143,23 @@ namespace banana
 			if (arg != "open") {
 				if (arg.size()!=1 || arg[0]<'0' || arg[0]>(footer?'6':'3')) return false;
 				int target = arg[0]-'0';
-				if (target==0 && !d->hasCard()) return false;
+				if (more && target>=1 && target<=3) return false;
+				if (target==0 && !more && !d->hasCard()) return false;
 				f = target;
+			}
+			if (f==6 && d->input["home"]["b"]=="deck:back") {
+				if (more) return runAction("deck:back");
+				log.mode=Log::More;
+				log.load(dynamic_cast<Library*>(src));
+				f=0;
+				return true;
+			}
+			if (more && f<4) {
+				if (f!=0) return false;
+				log.mode = Log::Time;
+				log.cursor=0;
+				log.sort();
+				return true;
 			}
 			if (f == 0 && !d->hasCard()) return false;
 			if (f == 1 || f == 2) {

@@ -109,6 +109,96 @@ def original_home(theme, original, root):
     return result
 
 
+def play_log(theme):
+    """Reuse Classic's exact Home geometry, targets, and favourite-colour corners."""
+    home = theme["screens"]["home"]
+    deck = home["bottom"]
+    # Both panels stay in the Home cache. Sliding the unused background
+    # offscreen avoids a blank frame waiting for the second texture on tap.
+    deck[0] = dict(x=0, y=0, w=640, h=480, children=[
+        dict(deck[0], x="=play.more?-640:0"),
+        dict(deck[0], x="=play.more?0:640", src=theme["icons"]["classic-home-extra"])])
+    theme["input"]["home"]["b"] = "deck:back"
+    ink, muted, accent = "#24242a", "#475763", "=profileInk"
+
+    def rect(x, y, w, h, fill, **kw):
+        return dict(x=x, y=y, w=w, h=h, fill=fill, **kw)
+
+    def text(t, x, y, w, h, size=32, color=ink, align="center", **kw):
+        return dict(x=x, y=y, w=w, h=h, text=t, font="nds", size=size, color=color,
+                    align=align, valign="middle", wrap=False, ellipsis=True, **kw)
+
+    def group(children, visible, **kw):
+        return dict(x=0, y=0, w=640, h=480, children=children, visible=visible, **kw)
+
+    def bevel(x, y, w, h, **kw):
+        return rect(x, y, w, h, "#eeeeee", gradient=["#ffffff", "#d3d3d5"], **kw)
+
+    def pixel(x, y, pattern, unit):
+        return [rect(x+j*unit, y+i*unit, unit, unit, accent if v=="+" else ink)
+                for i,row in enumerate(pattern.split("/")) for j,v in enumerate(row) if v!="."]
+
+    clock = "....#####..../..##.....##../.#....#....#./.#....#....#./#.....#.....#/#.....#.....#/#.....#+++..#/#...........#/#...........#/.#.........#./.#.........#./..##.....##../....#####...."
+    for i, node in enumerate(deck[1:5]):
+        w = node["w"]
+        normal, focus = node["children"][:-1], node["children"][-1]
+        face = []
+        if i == 0:
+            face += pixel(23, 24, clock, 5)
+            face += [text("Play Time", 110, 9, 348, 54, 42),
+                     text("=play.total+'   /   '+plural(play.size,'game')", 110, 59, 348, 42, 31, muted)]
+        else:
+            face += [text("-  -  -", 0, 0, w, 113, 32, "#969698")]
+        node["children"] = [group(normal, "=!play.more"), group(face, "=play.more"), focus]
+    # Only the lower-right direction changes. The original two footer actions stay put.
+    arrow = deck[-1]["children"]
+    arrow[0]["visible"] = "=!play.more"
+    arrow.insert(1, group(pixel(146, 14, "#.....#/#....#./#...#../#..#.../#...#../#....#./#.....#", 4), "=play.more"))
+
+    def panel(x, y, w, h):
+        return [rect(x,y,w,h,"#50545b"), rect(x+2,y+2,w-4,h-4,"#ffffff"),
+                bevel(x+5,y+5,w-10,h-10)]
+
+    def button(x,y,w,label,key):
+        return dict(x=x,y=y,w=w,h=48,onTap="do:deck:"+key,
+                    children=panel(0,0,w,48)+[text(label,0,0,w,48)])
+
+    head = [dict(use="paper"), rect(0,0,640,55,accent), text("=play.heading",16,0,460,55,35,"#ffffff","left")]
+    top = [*head, text("Nintendo DS",440,0,180,55,30,"#ffffff","right")]
+    details = panel(40,88,560,300)
+    details += [text("=play.title",55,95,530,66,38), rect(60,163,520,2,"#b2b5b9"),
+                text("=play.time",48,166,544,77,59,muted),
+                rect(77,244,486,13,"#a5a9ae"),rect(79,246,482,9,"#f8f8f8"),
+                rect(79,246,"=round(482*play.share)",9,accent,visible="=play.share>0")]
+    for i,(label,key) in enumerate([("Play count","plays"),("Last played","last")]):
+        details.extend([text(label,77,274+i*49,206,48,32,muted,"left"),
+                        text("=play."+key,297,274+i*49,266,48,33,ink,"right")])
+    top.extend([group(details,"=play.size>0"), text("No DS games found.",0,150,640,80,38,visible="=play.size==0"),
+                bevel(0,412,640,68),rect(0,412,640,2,"#767a80"),
+                text("='Total play time   '+play.total",0,418,640,51,34)])
+    bottom = [*head, text("=str(play.page)+' / '+str(play.pages)",460,0,160,55,32,"#ffffff","right")]
+    for i in range(5):
+        field = f"play.{i}."
+        row = panel(0,0,580,62)
+        row += [text("="+field+"rank",6,0,60,62,27,muted),
+                text("="+field+"name",70,0,"=play.recent?318:350",62,31,ink,"left"),
+                text("="+field+"value",395,0,168,62,31,muted,"right")]
+        corners = []
+        for x in (0,566):
+            for y in (0,48):
+                corners += [rect(x,y+(9 if y else 0),19,5,accent),
+                            rect(x+(14 if x else 0),y-5 if y else 0,5,19,accent)]
+        row.append(group(corners,f"=play.index=={i}"))
+        bottom.append(dict(x=30,y=70+i*70,w=580,h=62,visible="="+field+"show",
+                           onTap=f"do:deck:{i}",children=row))
+    bottom += [text("Insert a games card to see play time.",0,180,640,80,32,visible="=play.size==0"),
+               rect(0,420,640,60,accent),button(12,426,132,"B  Back","back"),
+               button(157,426,160,"L  Previous","prev"),button(330,426,145,"Next  R","next"),
+               button(488,426,140,"A  Sort","open")]
+    for side, nodes in (("top",top),("bottom",bottom)):
+        home[side] = [group(home[side],"=!play.list"), group(nodes,"=play.list")]
+
+
 def cartridge_library(theme, root, classic):
     """One game cursor drives the moving rail and the fixed touch panel."""
     def rect(x, y, w, h, fill, **kw):
@@ -296,7 +386,7 @@ def main():
         clips["boot"] = args.boot_sound.read_bytes()
     layers = {}
     if args.classic_art:
-        required = set("home word ds seal warning prompt outline language language-focus language-ok plate grid focus help".split())
+        required = set("home home-extra word ds seal warning prompt outline language language-focus language-ok plate grid focus help".split())
         required.update(f"{kind}-{i}" for kind in ("shoulder", "foot") for i in range(2))
         required.update(f"root-{i}" for i in range(4))
         required.update(f"help-{i}" for i in range(3))
@@ -340,6 +430,7 @@ def main():
                     deck[-2]["children"] = deck[-2]["children"][-1:]
                     home["bottom"] = [dict(x=0, y=0, w=640, h=480, src=art["classic-home"], fit="fill"),
                                       *deck[3:7], *deck[-3:]]
+                    play_log(theme)
                 old = f"DS {color} Hardware-assets/"
                 new = "folio-" + color.lower() + "/"
                 for event, clip in clips.items():

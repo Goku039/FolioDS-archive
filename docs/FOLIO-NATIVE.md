@@ -15,6 +15,14 @@ Alpha 1.5 Test 11 candidate, version 0.9.0-folio.16. Test 11 adds Daily Cartridg
 
 These follow the stock [CartMenu controls](https://github.com/Bananalinux/BananaLinux/blob/main/ui/src/carts.cpp#L380-L405) with spatial movement for the split rows. The upper card stays disabled until a game appears in play history. The existing five-second play threshold excludes short failed starts. Continue launches that title through the usual emulator and Quick Resume settings. It never chooses a manual state slot. The bottom Game Library remains available independently.
 
+### Second Home page and Play Time
+
+In the updated Classic pack, tap the lower-right arrow or select it with the D-pad and A. Both pages use the same four tile borders, selection corners and touch regions. Play Time occupies the upper tile. The other three feature positions stay inactive until assigned. B or the reverse arrow returns to the main page. The Recent shelf remains accessible in Game Library.
+
+Play Time reads the existing local DS records for games visible in the current library. The duration bar shows the selected game's share of total time. The lower list starts in library order. Press A or tap Sort to cycle through most time, play count, recent activity and library order. Tap a row or use Up and Down to inspect a title. L and R turn pages. B returns to the feature page. X and Y are inactive in the list.
+
+Regenerate the Classic layers with `tools/folio/preview/alpha13/export.py` before running `tools/folio-theme.py --classic-art`. The new pack includes `classic/home-extra.png`. Earlier packs retain the previous shortcut. Run `python3 tools/folio/test-play-log.py ui/banana-ui /path/to/folio-blue.json` with the regenerated pack. The visual audit also runs this test with disposable records.
+
 ### Birthday Mode
 
 On your saved birthday the Classic theme shows a small cake on the upper startup panel and next to the calendar month. It follows the console's local date. First setup keeps the ordinary startup, and a skipped splash stays skipped. The same animation duration, touch prompt and chime are used. February 29 is celebrated only on leap days. To change the date, open Settings → User → Birthday.
