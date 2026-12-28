@@ -79,13 +79,13 @@ index e7f442c..d6350aa 100644
      static int sel_eaten;
      if (b == b_select && down && pending) { sel_eaten = 1; swap_toggle(); return 1; }
 diff --git a/src/resume.c b/src/resume.c
-index eb1deec..3bd1275 100644
+index 2daefd5..6f23214 100644
 --- a/src/resume.c
 +++ b/src/resume.c
-@@ -299,6 +299,15 @@ int resume_exit_combo(int *start, int *select, int *menu, int *menu2) {
+@@ -365,6 +365,15 @@ int resume_exit_combo(int *start, int *select, int *menu, int *menu2) {
      return exit_combo && btn_start >= 0;
  }
- int resume_menu_busy(void) { return m_saving || m_loading || m_load_next[0] || saving; }
+ int resume_menu_busy(void) { return m_saving || m_loading || m_load_next[0] || saving || want_load || loading; }
 +/* F + R / F + L (menu.c): a press of DraStic's save / load state control, whatever button it is on (a button no pad
 + * has, when BananaOS gives none of the pad's to it); its pop-ups are the ones a press of the control gets */
 +void resume_hotkey_state(int save) {
