@@ -222,9 +222,13 @@ jobs:
             done
           done
 
+  folio-regression:
+    if: github.event_name == 'workflow_dispatch' && inputs.image
+    uses: ./.github/workflows/folio-source-checks.yml
+
   image:
     if: github.event_name == 'workflow_dispatch' && inputs.image
-    needs: [checks, studio, platform]
+    needs: [checks, studio, platform, folio-regression]
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     strategy:
@@ -269,6 +273,10 @@ jobs:
           grep -qx 'theme = user:folio-blue' system/rootfs/etc/banana/settings.conf
       - name: Build
         run: make ${{ matrix.board }}
+      - name: Check all eight SuperDrastic slots on both staged ARM libraries
+        run: |
+          sudo apt-get install -y qemu-user gcc-aarch64-linux-gnu libc6-dev-arm64-cross
+          bash tools/folio/test-superdrastic-hotkeys.sh output/${{ matrix.board }}/target
       # the menu runs a system's run line as it is (sh -c): a launcher that reaches an image without its
       # executable bit ends every game of that system at once, with nothing on screen (0.8.0 Beta: run-easy, so
       # every PSP and Dreamcast game came straight back to the menu). Nothing is uploaded that cannot start them.

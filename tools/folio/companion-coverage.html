@@ -15,7 +15,7 @@ button:focus-visible{outline:3px solid #cf6c00}#status{margin-top:16px;backgroun
 table{width:100%;border-collapse:collapse;font-size:15px;text-align:left}td,th{padding:9px 4px;border-bottom:1px solid #d8e4ea}th{color:#456176}td:first-child{font-family:monospace;font-weight:bold}footer{font-size:14px;color:#445b6b;padding:12px 5% 5%}
 </style>
 <main>
-<header><strong>FOLIO DS</strong><span>Alpha 1.5 · Test 9</span></header>
+<header><strong>FOLIO DS</strong><span>Alpha 1.5 · Guide coverage</span></header>
 <section>
 <h1>Offline guide coverage</h1>
 <p>Choose the DS games folder on TF2 or select individual games. This page reads cartridge headers locally. It makes no network requests and never changes the card.</p>
@@ -33,7 +33,7 @@ function category(code,rev){
   if (/^(ADA|APA|CPU|IPK|IPG|IRB|IRA|IRE|IRD)[ESO]$/.test(code)) return "Pokemon reader";
   if(rev===0 && /^YKW[EPJK]$/.test(code)) return code==="YKWJ"?"Kirby guide (experimental)":"Kirby guide (inferred layout)";
   if(rev===0 && ["C2SE","C2SP","A2DE"].includes(code)) return "Location tips (experimental)";
-  if(/^AMC[EPJK]$/.test(code)) return "Mario Kart DS offline guide (manual)";
+  if(/^AMC[EPJK]$/.test(code)) return "Manual Mario Kart DS guide";
   if(code==="ASMP" && rev===0) return "Selected star routes (experimental)";
   if(code==="FORC" && rev===1) return "Star Orchard guide";
   if(/^YKW[EPJK]$/.test(code)) return "Manual Kirby guide only";
@@ -108,7 +108,7 @@ async function scan(list){
     for(const value of row) tr.insertCell().textContent=value;
   }
   const gaps=report.filter(r=>r[3]==="Needs a reader"||r[3].startsWith("Manual")).length;
-  el("status").textContent=report.length+" distinct releases · "+gaps+" without automatic guides · "+skipped+" skipped."+(skipped?" Check for unreadable headers, multi-game ZIPs or unsupported archives such as .7z.":"");
+  el("status").textContent=report.length+" distinct releases · "+gaps+" without a live reader · "+skipped+" skipped."+(skipped?" Check for unreadable headers, multi-game ZIPs or unsupported archives such as .7z.":"");
   el("results").hidden=el("save").disabled=!report.length;
   el("pick").disabled=el("some").disabled=false;
 }

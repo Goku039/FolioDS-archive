@@ -99,44 +99,68 @@ int main(int argc, char **argv) {
             assert(!resume_poll(event));
         }
     }
-    // Supply only enough synthetic data to exercise the slot loader's input
-    // routing. No emulator is running and no real save is opened.
-    int (*menu_load)(const char *, const char *, const char *, const char *) = dlsym(lib, "resume_menu_load");
-    int (*compress_state)(unsigned char *, unsigned long *, const unsigned char *, unsigned long) = dlsym(lib, "compress");
-    assert(menu_load && compress_state);
-    static unsigned char screen[256*192*2];
-    unsigned char header[0x44] = "DraStic-SaveState", packed[1024];
-    unsigned long bytes = sizeof packed;
-    assert(compress_state(packed, &bytes, screen, sizeof screen) == 0);
-    header[32] = 14;
-    header[64] = bytes & 255;
-    header[65] = bytes >> 8;
-    char path[] = "slot-test-XXXXXX";
-    int fd = mkstemp(path);
-    assert(fd >= 0 && write(fd, header, sizeof header) == sizeof header);
-    assert(write(fd, packed, bytes) == (ssize_t)bytes && close(fd) == 0);
-    pid_t reader = fork();
-    assert(reader >= 0);
-    if (!reader) {
-        assert(menu_load(path, NULL, NULL, NULL) == 0);
-        state_event(atoi(argv[3]), 1);
-        for (int i = 0; i < 40; ++i) resume_frame();
-        state_event(atoi(argv[3]), 0);
-        assert(!resume_poll(event));
-        _exit(0);
-    }
-    int result;
-    assert(waitpid(reader, &result, 0) == reader && unlink(path) == 0);
-    assert(WIFEXITED(result) && WEXITSTATUS(result) == 0);
-    // The slot menu still sends a save to its configured button.
-    int (*menu_save)(const char *, const char *, const char *) = dlsym(lib, "resume_menu_save");
+    // Drive the library's real file hooks as DraStic would, using distinct
+    // synthetic v14 streams. No ROM, emulator process or real state needed.
+    int (*load)(const char *, const char *, const char *, const char *) = dlsym(lib, "resume_menu_load");
+    int (*save)(const char *, const char *, const char *) = dlsym(lib, "resume_menu_save");
     int (*busy)(void) = dlsym(lib, "resume_menu_busy");
-    assert(menu_save && busy && !busy());
+    int (*commit)(const char *, const char *) = dlsym(lib, "rename");
+    FILE *(*read_state)(const char *, const char *) = dlsym(lib, "fopen");
+    int (*pack)(unsigned char *, unsigned long *, const unsigned char *, unsigned long) = dlsym(lib, "compress");
+    assert(load && save && busy && commit && read_state && pack && !busy());
     assert(!dlsym(lib, "resume_hotkey_state"));
-    assert(menu_save("fixture.dss", NULL, NULL) == 0 && busy());
-    state_event(atoi(argv[2]), 1);
-    for (int i = 0; i < 40; ++i) resume_frame();
-    state_event(atoi(argv[2]), 0);
-    assert(!resume_poll(event));
-    printf("PASS %s no F shoulder states, plain shoulders, both release orders, menu save %s load %s\n", argv[1], argv[2], argv[3]);
+    char dir[] = "slots-XXXXXX";
+    assert(mkdtemp(dir));
+    char path[8][100], tmp[100], original[100];
+    snprintf(tmp, sizeof tmp, "%s/write.tmp", dir);
+    snprintf(original, sizeof original, "%s/native_0.dss", dir);
+    static unsigned char pixels[256*192*2], data[8][2048], actual[2048];
+    unsigned long sizes[8];
+    for (int i=0; i<8; ++i) {
+        snprintf(path[i], sizeof path[i], "%s/test_%d.dss", dir, i);
+        memset(pixels, i+1, sizeof pixels);
+        memcpy(data[i], "DraStic-SaveState", 17);
+        data[i][32]=14;
+        sizes[i]=sizeof data[i]-0x44;
+        assert(pack(data[i]+0x44, &sizes[i], pixels, sizeof pixels)==0);
+        data[i][64]=sizes[i]&255;
+        data[i][65]=sizes[i]>>8;
+        sizes[i]+=0x44;
+    }
+    for (int i=0; i<=8; ++i) {
+        // Try to overwrite slot 4 with a truncated state on the last pass.
+        int n=i==8?3:i;
+        assert(save(path[n], NULL, NULL)==0 && busy());
+        assert(load(path[n],NULL,NULL,NULL)<0);
+        state_event(atoi(argv[2]), 1);
+        FILE *fp=fopen(tmp,"wb");
+        size_t len=i==8?43:sizes[n];
+        assert(fp && fwrite(data[n],1,len,fp)==len && fclose(fp)==0);
+        int result=commit(tmp,original);
+        if (i==8) {
+            assert(result<0);
+        } else assert(result==0);
+        for (int j=0; j<40; ++j) resume_frame();
+        state_event(atoi(argv[2]), 0);
+        assert(!busy() && !resume_poll(event) && access(original,F_OK)!=0);
+        if (i==8) {
+            assert(load(tmp,NULL,NULL,NULL)==-2);
+            assert(unlink(tmp)==0);
+        }
+    }
+    for (int i=0; i<8; ++i) {
+        int n=(5*i+3)%8;
+        assert(load(path[n],NULL,NULL,NULL)==0 && busy());
+        state_event(atoi(argv[3]), 1);
+        FILE *fp=read_state(original,"rb");
+        assert(fp && fread(actual,1,sizeof actual,fp)==sizes[n] && !ferror(fp) && fclose(fp)==0);
+        assert(!memcmp(actual,data[n],sizes[n]));
+        for (int j=0; j<40; ++j) resume_frame();
+        state_event(atoi(argv[3]), 0);
+        assert(!busy() && !resume_poll(event));
+    }
+    for (int i=0; i<8; ++i) assert(unlink(path[i])==0);
+    assert(rmdir(dir)==0);
+    printf("PASS %s plain shoulders, no F states, eight independent slots, incomplete overwrite rejected, save %s load %s\n",
+           argv[1], argv[2], argv[3]);
 }

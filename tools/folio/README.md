@@ -55,3 +55,11 @@ Run `bash tools/folio/test-superdrastic-hotkeys.sh /path/to/extracted-root` with
 Run `python3 tools/folio/test-home-return.py ui/banana-ui` after a host build. The source checks run it alongside the cartridge and Companion tests. The fixture gives each Home panel a different known image, scrolls through more pictures than the cache can hold, and returns with B. It checks the cursor and the library image before comparing both panels against the warm Home reference for four consecutive frames at each of two resolutions. A failure reports panel, sequence and zero-based frame. Frame 0 is the first render after Back.
 
 Keep the return captures as `snap`. A regular `shot` redraws after image loading and can hide the first bad frame. This checks rendered pixels. It cannot detect a dropped physical display update, backlight glitch or panel timing problem.
+
+## RG DS Plus regression checks
+
+Run `bash tools/folio/check-source.sh` in a clean Linux checkout. Use a native launcher build on the host. Run `python3 tools/folio/audit.py NEW_OUTPUT_DIRECTORY` with Chromium, Pillow and Playwright to exercise the exported Classic theme. The manual GitHub image workflow requires the source workflow, then tests the staged AArch64 SuperDrastic libraries before the upload. Repeat the ARM test for a separate private build with its own trusted extracted root.
+
+To replay navigation, use `FOLIO_STRESS_SEED=12013 python3 tools/folio/test-stress.py ui/banana-ui`. The source workflow prints its run ID as the seed. Each resolution gets 2,048 left/right inputs with varied pauses, 64 artwork samples, 16 immediate two-panel Home comparisons, and a 2,880-frame rendering loop. X, chip movement and close are sampled at 17 ms intervals using the simulated clock. The timeout, memory growth and p95 thresholds detect large host regressions. Physical panel timing, audio and sustained hardware play still need device checks.
+
+The SuperDrastic probe uses synthetic v14 states for eight independent menu slots, reads them in a different order and checks interrupted writes. A separate save manager fixture verifies slot preservation across restores and transfers. Neither test needs a game or a personal save.

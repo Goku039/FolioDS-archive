@@ -81,6 +81,12 @@ Developers can open [the optional local coverage checker](../tools/folio/compani
 
 Memory map references include [the US stage declarations](https://github.com/MammaMiaTeam/NSMB-Code-Reference/blob/f0d558928cc0ba879c0f7f822251788773e89254/include/nsmb/game/game.hpp), [the symbol table](https://github.com/MammaMiaTeam/NSMB-Code-Reference/blob/f0d558928cc0ba879c0f7f822251788773e89254/symbols9.x), [Explorers RAM](https://github.com/UsernameFodder/pmdsky-debug/blob/master/symbols/ram.yml), [roster structure](https://github.com/UsernameFodder/pmdsky-debug/blob/master/headers/types/common/common.h) and [dungeon structure](https://github.com/UsernameFodder/pmdsky-debug/blob/master/headers/types/dungeon_mode/dungeon.h).
 
+### Checking batches of guides
+
+Run `c++ -std=c++17 -Iui/src tools/folio/test-guide-catalog.cpp -o /tmp/guide-check && /tmp/guide-check` from the repository root. The source workflow also runs this test. All data comes from the firmware tree. Keep opening instructions in `starter_guide.h` separate from live directions. Share prose between verified regional releases and check the actual code and revision before attaching memory fields.
+
+For every new `.steps` file, add rows to `tools/folio/guide-cases.tsv`. The tab-separated columns are the exact CODE-REV, decimal values in profile order separated by commas, and the expected heading. Include an unknown state with a dash as the heading. Exercise transitions in both directions. The test checks field bounds and evaluates the production matcher over all combinations of referenced counters up to one million combinations per pack. Larger domains need a dedicated test. It rejects shadowed rules and missing profiles. These synthetic inputs establish which instructions appear for given fields. Verifying the field addresses and the accuracy of the instructions still requires title-specific evidence.
+
 ## Source map and scope
 
 The FolioDS base is 6bb5256e. The BananaLinux upstream snapshot inspected was 644f9793. The build pins the BananaDS sources at b735f96 and SuperDrastic at 38ddea8 in the Bananalinux/SuperDrastic repository.

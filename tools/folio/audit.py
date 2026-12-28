@@ -18,7 +18,7 @@ out.mkdir(parents=True, exist_ok=False)
 frames = out/'frames'
 frames.mkdir()
 here = Path(__file__).resolve().parent
-launcher = ui/'banana-ui'
+launcher = Path(os.environ.get('FOLIO_TEST_UI',ui/'banana-ui')).resolve()
 
 
 def public_theme(tmp):
@@ -174,15 +174,23 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
                 'touchmove 1 443 285; touchup 1 450 301; shot ink; press a; shot sent')
         capture('press right; press a; shot update; press b; shot return')
         capture('shot beforeCards; touch 1 320 350; wait 800; shot cardScan; '
-                'press right; wait 800; shot cardCover; press right; wait 800; shot cardIcon')
+                'press right; wait 800; shot cardAuto; press right; wait 800; shot cardIcon')
+        styles=root/'data/nds-card-styles.tsv'
+        styles.write_text('1\tnds/Breeze.nds\n')
+        try:
+            capture('lib nds 1; wait 800; shot cardCover')
+        finally:
+            styles.unlink()
         def card(name):
             with Image.open(frames/f'ui-card{name}-top.png') as im:
                 return im.convert('RGB')
         scan, cover, icon = map(card, ('Scan','Cover','Icon'))
         for xy in ((512,364), (402,193), (590,620)):
             assert scan.getpixel(xy) == (22,123,188), 'Card scan was cropped or overlaid'
-        assert cover.getpixel((512,364)) == (51,187,85), 'Box should beat title capture'
-        for im in (cover,icon):
+        auto=card('Auto')
+        assert (51,187,85) not in set(auto.crop((330,175,690,630)).getdata()), 'Auto used the legacy cover'
+        assert cover.getpixel((512,364)) == (51,187,85), 'Explicit Cover ignored'
+        for im in (auto,cover,icon):
             assert min(im.getpixel((362,215))) > 215, 'Missing paper header'
             assert max(im.getpixel((288,368))) < 100, 'Missing card edge'
             assert (255,0,255) not in {rgb for count,rgb in im.getcolors(1024*768)}

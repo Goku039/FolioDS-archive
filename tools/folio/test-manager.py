@@ -18,9 +18,13 @@ with tempfile.TemporaryDirectory() as folder:
     sav = root/'saves/nds'/f'{name}.sav'
     resume = root/'drastic/savestates'/f'{name}.resume.dss'
     resume2 = root/'states/nds'/f'{name}.resume.mst'
-    manual = resume.with_name(name+'.1.dss')
+    slots = {resume.with_name(f'{name}_{n}.dss'): bytes([n])*128 for n in range(8)}
+    def intact():
+        return all(path.read_bytes()==blob for path,blob in slots.items())
     for path in (run, rom.parent, dsv.parent, sav.parent, resume.parent, resume2.parent):
         path.mkdir(parents=True,exist_ok=True)
+    for path, blob in slots.items():
+        path.write_bytes(blob)
     rom.write_bytes(b'test')
     env = dict(os.environ,BANANA_ROOT=str(root),BANANA_RUN=str(run),FOLIO_TEST_CARD='1')
     subprocess.run(['g++','-Wall','-Wextra','-Werror','-std=c++17','-DFOLIO_FIXTURE',
@@ -39,7 +43,7 @@ with tempfile.TemporaryDirectory() as folder:
     footer = bytes(86)+struct.pack('<I',512)+bytes(16)+b'|-DESMUME SAVE-|'
     dsv.write_bytes(old+footer)
     sav.write_bytes(b'b'*512)
-    for state in (resume,resume2,manual):
+    for state in (resume,resume2):
         state.write_bytes(b'state')
     assert 'differ' in act('check')
     sync('--prefer','dsv',status=3)
@@ -48,11 +52,11 @@ with tempfile.TemporaryDirectory() as folder:
     pin = hashlib.sha256(old+footer).hexdigest()+'.dsv'
     assert pin in cmd(app,'saves') and 'Protected' in cmd(app,'saves')
     act('resume')
-    assert not resume.exists() and not resume2.exists() and manual.read_bytes()==b'state'
+    assert not resume.exists() and not resume2.exists() and intact()
     for state in (resume,resume2):state.write_bytes(b'state')
     act('choose','sav')
     assert dsv.read_bytes()==sav.read_bytes()==b'b'*512
-    assert not resume.exists() and not resume2.exists() and manual.exists()
+    assert not resume.exists() and not resume2.exists() and intact()
     act('pinned',pin)
     assert dsv.read_bytes()==old+footer and sav.read_bytes()==old
     sync('--prefer','dsv')
@@ -89,3 +93,5 @@ with tempfile.TemporaryDirectory() as folder:
     sync('--played')  # the lifecycle record still needs to finish after a failed snapshot
     assert (run/'folio-warning').is_file()
     print('PASS corruption, interrupted restore, server lock, blank and malformed saves, TF2, backup warning')
+    assert intact()
+    print('PASS all eight manual slots preserved across save operations')

@@ -1,0 +1,16 @@
+# Exact cartridge-revision, decimal snapshot in TSV field order, expected heading or - for no dynamic steps.
+ASMP-0	6,1,3	Bob-omb Battlefield / Star 1
+ASMP-0	6,2,3	Bob-omb Battlefield / Star 2
+ASMP-0	6,5,3	-
+ASMP-0	9,1,3	Jolly Roger Bay / Star 1
+ASMP-0	46,0,1	Big Boo Battle / Find Luigi
+ASMP-0	47,0,1	Big Boo Battle / Mirror
+ASMP-0	6,1,3	Bob-omb Battlefield / Star 1
+ASMP-0	0,0,0	-
+FORC-1	0,12,120	First six stars
+FORC-1	5,7,120	First six stars
+FORC-1	6,6,120	Faster stars
+FORC-1	11,1,120	One star left
+FORC-1	12,0,120	Orchard full
+FORC-1	0,12,120	First six stars
+FORC-1	12,12,120	-
