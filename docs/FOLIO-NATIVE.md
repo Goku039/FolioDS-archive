@@ -15,6 +15,12 @@ Alpha 1.5 Test 7 candidate, version 0.9.0-folio.12. A passed source workflow doe
 
 These follow the stock [CartMenu controls](https://github.com/Bananalinux/BananaLinux/blob/main/ui/src/carts.cpp#L380-L405) with spatial movement for the split rows. The upper card stays disabled until a game appears in play history. The existing five-second play threshold excludes short failed starts. Continue launches that title through the usual emulator and Quick Resume settings. It never chooses a manual state slot. The bottom Game Library remains available independently.
 
+### Play transition after Test 7
+
+The [SLOT insertion code](https://github.com/slot-cfw/slot/blob/b3dbd3ba7b330506cbb50afe3cd345fbc819ae0f/crates/slot/src/app.rs#L5796-L5812) gates gameplay on core readiness. Its [dual-panel path](https://github.com/slot-cfw/slot/blob/b3dbd3ba7b330506cbb50afe3cd345fbc819ae0f/crates/slot/src/app.rs#L14897-L14936) starts with the card below. Folio already has the card on top. It follows the [slot lip and catch](https://github.com/slot-cfw/slot/blob/b3dbd3ba7b330506cbb50afe3cd345fbc819ae0f/crates/slot-ui/src/slot_chrome.rs) on that panel while the lower panel keeps the game details in place.
+
+The Classic theme requests a launch at 620 ms. During travel a Linux worker hints that the first MiB of the selected ROM will be needed. The hint is optional. The existing sync check, play limit, save lock and display handoff still run before the emulator starts. A launch request and the first playable frame are separate events. Measure both on the handheld with each emulator and a cold TF2 card. Check touch after a long idle, repeated A, audio release and the first image on each display. The theme alone changes the motion and cue timing. The refreshed touch clock and read-ahead require a new launcher.
+
 ### Cartridge library and chip picker in Test 7
 
 The generated Classic pack includes folio-card.png, folio-board.png and folio-board-ir.png shared between all six colours. Rebuild banana-ui, banana-scrape and the theme pack together. Previously copied theme files on TF1 can override a new system theme.

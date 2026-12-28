@@ -134,25 +134,43 @@ namespace
 					activity.push_back(textfile::utf8(line,r.first,r.second));
 				}
 		}
-		void readGuide()
+		bool tryGuide(const std::string& path)
 		{
-			loaded = true;
 			constexpr int cap = 128 * 1024;
-			auto bytes = readLocal(base + ".txt", cap + 1);
-			if (bytes.empty()) bytes = readLocal(base + ".md", cap + 1);
-			if (bytes.empty() && !pack.empty()) bytes = readLocal(cardRoot + pack,cap + 1);
-			if (bytes.empty() && !pack.empty()) bytes = readLocal("/usr/share/banana" + pack,cap + 1);
+			auto bytes = readLocal(path, cap + 1);
+			if (bytes.empty()) return false;
 			bool cut = bytes.size() > cap;
 			if (cut) bytes.resize(cap);
 			auto text = textfile::decode(bytes, cut);
-			if (text.binary || !font) return;
+			if (text.binary) return false;
+			// wrap() already emits one row for an empty line. Keep internal
+			// spacing but don't let a blank file or final page mask the guide.
+			size_t blanks = 0;
 			for (const auto& line : text.lines)
 			{
-				if (line.empty()) lines.emplace_back();
+				if (line.find_first_not_of(U" \t\u00a0\u3000") == std::u32string::npos)
+				{
+					if (!lines.empty()) ++blanks;
+					continue;
+				}
+				lines.insert(lines.end(),blanks,"");
+				blanks = 0;
 				for (auto r : textfile::wrap(line, 552, [&](char32_t c, char32_t next) { return font->advance(c, next, 23); }))
 					lines.push_back(textfile::utf8(line, r.first, r.second));
 			}
+			if (lines.empty()) return false;
 			if (cut) lines.push_back("Guide shortened at 128 KiB.");
+			return true;
+		}
+		void readGuide()
+		{
+			loaded = true;
+			if (!font || tryGuide(base + ".txt") || tryGuide(base + ".md") || pack.empty()) return;
+			// Only prose is shared across these releases. RAM profiles must
+			// still match both the full cartridge code and revision.
+			const bool kirby = code=="YKWE" || code=="YKWP" || code=="YKWJ" || code=="YKWK";
+			for (const auto& root : {cardRoot,std::string("/usr/share/banana")})
+				if (tryGuide(root + pack) || (kirby && tryGuide(root + "/companions/nds/YKW.txt"))) return;
 		}
 		void readFields(double now)
 		{

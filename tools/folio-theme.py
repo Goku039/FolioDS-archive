@@ -133,7 +133,7 @@ def cartridge_library(theme, root, classic):
     touch = ease("min(1,launch.progress/0.42)")
     seat = ease("max(0,(launch.progress-0.62)/0.38)")
     travel = (f"=374+sel*motion*(31*{touch}+11*max(0,min(1,(launch.progress-0.42)/0.2))"
-              f"+329*{seat})")
+              f"+347*{seat})")
     rail = dict(x=0, y=43, w=640, h=417, source="games", direction="row", scrollMode="center",
                 clip=True, itemW=292.5, itemH=417, loop="=count>=3",
                 item=dict(x=146.25, y=travel, opacity="=sel?1:1-easeOut(launch.progress/0.35)",
@@ -176,15 +176,17 @@ def cartridge_library(theme, root, classic):
                             text(key, 11, 9, 30, 30, 25, "#ffffff"), text(label, 42, 0, 100, 48, 29)]
         bottom.append(btn)
     theme["screens"]["library"] = dict(top=top, bottom=bottom)
-    fade = dict(x=0, y=0, w=640, h=480, fill="#ffffff", opacity="=smoothstep(0.89,1,launch.progress)")
-    theme["screens"]["launch"] = dict(top=[*top, fade], bottom=[
-        dict(use="paper"), *bar, text("Starting game", 0, 0, 640, 60, 34, "#ffffff"), panel,
-        rect(0, 420, 640, 60, "=accent"), fade])
+    # Keep the Play frame identical to the shelf. The top card is already
+    # above the slot, so only the lower panel dims as it starts sliding in.
+    # End both fades before the last update releases the panels to the game.
+    def dim(start):
+        return rect(0, 0, 640, 480, "#000000", opacity=f"=smoothstep({start},0.965,launch.progress)")
+    theme["screens"]["launch"] = dict(top=[*top, dim(0.875)], bottom=[*bottom, dim(0.62)])
     theme["icons"]["classic-card"] = "folio-card.png"
     theme["icons"].update({"classic-board": "folio-board.png", "classic-board-ir": "folio-board-ir.png"})
     theme["input"]["library"].update(left="prev", right="next", l="shelf:prev", r="shelf:next",
                                      swipeLeft="next", swipeRight="prev", up="prevLetter", down="nextLetter")
-    theme["behavior"].update(scrollMs=65, wrap=True, launchMs=850, cues={"insert": 735}, fps=60)
+    theme["behavior"].update(scrollMs=65, wrap=True, launchMs=620, cues={"insert": 420}, fps=60)
 
 
 def convert(original, color, classic=False):

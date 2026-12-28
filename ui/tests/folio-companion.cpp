@@ -100,6 +100,37 @@ int main(int argc,char** argv)
 			if (rev==1) matching=packed;
 			else assert(packed!=matching);
 		}
+		// Use the shipping prose, including actual line wrapping at both scales.
+		std::filesystem::copy_file("../system/rootfs/usr/share/banana/companions/nds/YKW.txt",
+			d+"/companions/nds/YKW.txt",std::filesystem::copy_options::overwrite_existing);
+		std::ofstream(d+"/Other.txt") << " \t\n\n";
+		std::ofstream(d+"/Other.md").write("\0\0\0",3);
+		auto openGuide=[&](const char* id,int rev,std::string name=""){
+			memcpy(hdr+12,id,4);
+			hdr[30]=rev;
+			p=makeGamePage(ov,link,d+"/Other.nds","Kirby Super Star Ultra",d,"assets/rnds",hdr);
+			p->opened(); tap(320,435); return draw(name);
+		};
+		auto first=openGuide("YKWE",0,"Kirby-Guide");
+		auto last=first;
+		for (int n=2;n<=12;n++)
+		{
+			tap(520,350); auto next=draw("Kirby-"+std::to_string(n));
+			assert(next!=last); last=next;
+		}
+		tap(520,350); assert(last==draw(""));
+		for (auto id : {"YKWP","YKWJ","YKWK"}) assert(openGuide(id,1)==first);
+		assert(openGuide("YKWZ",0)!=first);
+		std::ofstream(d+"/companions/nds/YKWE-9.txt") << "Revision-specific notes";
+		auto exact=openGuide("YKWE",9);
+		assert(exact!=first && openGuide("YKWE",1)==first);
+		std::ofstream(d+"/Other.md") << "My notes";
+		auto local=openGuide("YKWE",9);
+		assert(local!=exact && local!=first);
+		std::ofstream(d+"/Other.txt") << "My notes\n\n\n\n\n\n\n";
+		std::ofstream(d+"/Other.md") << "Second choice";
+		assert(openGuide("YKWE",9)==local);
+		memcpy(hdr+12,"TST1",4);
 		hdr[30]=0;
 		// Synthetic RAM. ROM filenames deliberately do not identify the game.
 		// A direct cartridge supplies the name even after the file was renamed.

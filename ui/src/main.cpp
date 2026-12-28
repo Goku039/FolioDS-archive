@@ -3497,6 +3497,10 @@ int main(int argc, char** argv)
 			std::string k;
 			{
 				std::lock_guard<std::mutex> l(worker.uiLock);
+				// Touch Play after an idle shelf must use the release time, just
+				// like A. An old menu timestamp can skip the entire insertion.
+				if (ev.type == InputEvent::TOUCH_UP && rnds::themeFiles.folioDS && ui->view() != rnds::UI::LAUNCH)
+					ui->update(nowMs());
 				auto before = ui->view();
 				int sysBefore = ui->systemIndex(), gameBefore = ui->gameIndex();
 				if (ev.type == InputEvent::TOUCH_MOVE) dirty |= ui->touchMove(ev.screen, ev.x, ev.y);

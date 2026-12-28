@@ -16,6 +16,14 @@ These features make no save-file changes. Per-game choices use nds-per-game-comp
 
 For Pokémon on SuperDrastic use a direct .nds file for testing. DraStic can open ZIPs directly, while the specialized ROM reader looks for an extracted copy in the BananaDS cache. A zipped title can therefore wait for that copy and lack specialist data. Do not change an existing game's file name or save location to test this. The two emulators have independent save states. Pokémon Black has not been verified on SuperDrastic.
 
+## Kirby Super Star Ultra
+
+The English guide covers controls, mode unlocks, switches, treasure counts, planet powers and boss challenges. Game codes YKWE, YKWP, YKWJ and YKWK share the text in `companions/nds/YKW.txt`. Identity comes from the cartridge header. The pages are read manually and do not track a save or read Kirby-specific RAM.
+
+The loader tries the matching .txt and then .md beside the game. Next it checks TF1's banana folder and finally the firmware. Within each root it tries the exact CODE-REV.txt before the shared Kirby guide. Blank and binary files are skipped. To use an earlier launcher, copy the guide next to the ROM and match its basename, leaving the ROM and save names unchanged. Relaunch the game after adding the guide.
+
+Reference material includes WiKirby's [mode unlocks](https://wikirby.com/wiki/Kirby_Super_Star_Ultra), [Dyna Blade switches](https://wikirby.com/wiki/Dyna_Blade_(main_game)), [race scoring](https://wikirby.com/wiki/Gourmet_Race), [treasure totals](https://wikirby.com/wiki/The_Great_Cave_Offensive) and [planet abilities](https://wikirby.com/wiki/Milky_Way_Wishes).
+
 ## Automatic recognition in Alpha 1.3.10
 
 The companion opens on first contact with the small DS and star icon in the upper-right corner of the lower game viewport. Lifting the finger after opening it cannot activate a page control. A stylus stroke that starts outside the icon remains a game gesture. The Anbernic button opens the emulator menu. The browser shortcut **Companion** starts on a captured Star Orchard frame. Tap the small icon to try the interaction.

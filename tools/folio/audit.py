@@ -223,6 +223,19 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
         assert panel('perGame','bot') != panel('u1','bot')
         assert not (root/'data/nds-per-game.conf').exists(), 'Cancel saved the chip preview'
         print('PASS chip hopping, passive lower screen, U1 and cancel')
+        for route,action in [('button','press a'), ('touch','touch 1 555 450')]:
+            log=capture(f'lib nds 1; wait 1200; shot {route}Warm; wait 1000; shot {route}Idle; '
+                        f'{action}; shot {route}Begin; wait 270; shot {route}Lip; press a; press right; '
+                        f'wait 220; shot {route}Slide; wait 119; shot {route}Dark; wait 11; wait 1')
+            assert log.count('launch 1:')==log.count('game starts:')==1, log
+            assert log.index(f'shot {route}Dark') < log.index('launch 1:')
+            for side in ('top','bot'):
+                assert panel(route+'Idle',side)==panel(route+'Begin',side)
+                assert (panel(route+'Idle',side)==panel(route+'Lip',side)) == (side=='bot')
+                assert panel(route+'Slide',side)!=panel(route+'Lip',side)
+                with Image.open(frames/f'ui-{route}Dark-{side}.png') as im:
+                    assert not im.convert('RGB').getbbox()
+        print('PASS Play by touch and A, coordinated panel fades and single launch')
         capture('row Recovery folio_check; shot recoveryPage; press r; shot recoveryMore')
         wifi=root/'wifi'
         wifi.write_text("#!/bin/sh\n[ \"$1\" = scan ] || exit 0\n"

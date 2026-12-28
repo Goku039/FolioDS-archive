@@ -36,6 +36,8 @@ run make -s -C ui -j4 CXXFLAGS=-O1 host
 run make -s -C ui -j4 CXXFLAGS=-O1 banana-scrape
 run python3 tools/folio/test-card-scans.py ui/banana-scrape
 run python3 tools/folio/test-visual-path.py
+run make -s -C ui -j4 CXXFLAGS=-O1 tests/folio-companion
+run bash -c 'cd ui && tests/folio-companion "$1"' _ "$work/companion"
 run python3 ui/tests/folio.py
 run python3 tools/folio/test-game-options.py ui/banana-ui
 if [[ $# == 2 ]]; then

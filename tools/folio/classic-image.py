@@ -60,6 +60,7 @@ assert b'theme = user:folio-blue' in config and b'nds_companion = off' in config
 mods['etc/banana/settings.conf'] = config.replace(b'nds_companion = off',b'nds_companion = all')
 helpers = 'boot-guard firstboot folio-save nds-saves run-bananads run-drastic sd2 update'.split()
 for name in ['etc/init.d/rcS','usr/bin/banana-ui-session','usr/share/banana/companions/nds/FORC-1.tsv',
+             'usr/share/banana/companions/nds/YKW.txt',
              *['usr/libexec/banana/'+h for h in helpers]]:
     mods[name] = (src/name).read_bytes()
 # The private baseline already contains the upstream runner. Apply the same

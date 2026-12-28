@@ -7,6 +7,11 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#ifdef __linux__
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 #include <time.h>
 #include <mutex>
 #include <type_traits>
@@ -277,6 +282,9 @@ namespace banana
 		std::map<std::string, std::string> latest;	// src -> its last key made (drawn scaled while another size is made)
 		struct Job { std::string key, src, fit, crop; int w, h; float radius; };
 		std::deque<Job> jobs;
+#ifdef __linux__
+		std::string warmPath; // shared with the picture workers under jm
+#endif
 		std::set<std::string> pending, pendingSrc, failed;
 		std::vector<std::pair<std::string, ImgTex>> done;
 
@@ -1728,6 +1736,27 @@ namespace banana
 		}
 		bool work()
 		{
+#ifdef __linux__
+			// Hint only. No core, save, sound or display access before launch.
+			// Leave slow card I/O off the frame thread and never wait for it.
+			std::string path;
+			{
+				std::lock_guard<std::mutex> l(m->jm);
+				path.swap(warmPath);
+			}
+			if (!path.empty())
+			{
+				int fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+				if (fd >= 0)
+				{
+					struct stat st{};
+					if (!fstat(fd,&st) && S_ISREG(st.st_mode))
+						(void)posix_fadvise(fd,0,1024*1024,POSIX_FADV_WILLNEED);
+					::close(fd);
+				}
+				return true;
+			}
+#endif
 			Job j;
 			{
 				std::lock_guard<std::mutex> l(m->jm);
@@ -1940,6 +1969,18 @@ namespace banana
 		};
 		auto launch = [&](int game)
 		{
+#ifdef __linux__
+			if (rnds::themeFiles.folioDS && game >= 0 && game < src->gameCount())
+			{
+				auto* lib = dynamic_cast<Library*>(src);
+				if (lib && lib->systemOf(game).id == "nds")
+				{
+					std::lock_guard<std::mutex> l(jm);
+					d->warmPath = lib->gameAt(game).path;
+					if (mQueued) mQueued();
+				}
+			}
+#endif
 			d->launchGame = game;
 			d->launchAt = d->now;
 			d->cuesDone = 0;
