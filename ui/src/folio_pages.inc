@@ -38,18 +38,20 @@ void Settings::dsKey(const char* key,const std::string& label,float x,float y,fl
 	int size=32;
 	while(size>20 && text(label,true,size,0,0,Color(),false,0,true)>width-46) size-=2;
 	float w=std::min(width-46,text(label,true,size,0,0,Color(),false,0,true));
-	float cx=x+(width-w)/2-4;
+	// The right shoulder button follows its label, mirroring the left one.
+	const bool trailing=*key=='R';
+	float cx=x+width/2+(trailing?1:-1)*(w/2+3);
 	folio::Paper p{*be,s};
 	for(int j=-6;j<=6;++j) {
 		float half=std::sqrt(42.25f-j*j)*2.4f;
 		p.rect(cx-half,y+21.25f+2.5f*j,2*half,2.5,0x242424);
 	}
 	static const int masks[][7]={{14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{17,17,10,4,4,4,4},
-		{17,17,10,4,10,17,17},{16,16,16,16,16,16,31}};
-	auto& mask=masks[*key=='A'?0:*key=='B'?1:*key=='X'?3:*key=='L'?4:2];
+		{17,17,10,4,10,17,17},{16,16,16,16,16,16,31},{30,17,17,30,20,18,17}};
+	auto& mask=masks[*key=='A'?0:*key=='B'?1:*key=='X'?3:*key=='L'?4:trailing?5:2];
 	for(int j=0;j<7;++j) for(int i=0;i<5;++i)
 		if(mask[j]&(16>>i)) p.rect(cx-6.25f+i*2.5f,y+13.75f+j*2.5f,2.5,2.5,0xffffff);
-	dsCenter(label,cx+21+w/2,y+22.5f,w+1,size);
+	dsCenter(label,cx+(trailing?-1:1)*(21+w/2),y+22.5f,w+1,size);
 }
 
 void Settings::dsBackground(bool bars)

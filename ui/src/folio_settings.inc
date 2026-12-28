@@ -89,12 +89,16 @@ void Settings::dsClassicGroups()
 	dsArt("grid",0,0,640,480);
 	dsBand(0);
 	if(root) {
-		float x=dsTab?20:460;
-		dsPanel(x,7.5f,150,45);
-		dsCenter(dsTab?"L   DS":"Folio   R",x+75,30,135,30);
+		for(int i=0;i<2;++i) {
+			float x=305+20*i;
+			p.rect(x-2.5f,22.5f,15,15,0x555555);
+			p.rect(x,25,10,10,i==dsTab?0xffffff:dsTint());
+		}
+		if(dsTab) dsKey("L","DS",20,7.5f,150);
+		else dsKey("R","Folio",460,7.5f,150);
 	}
 	dsBand(420);
-	dsKey("B",root?"Quit":"Go back",80,427.5f,200);
+	dsKey("B",root?"Home":"Go back",80,427.5f,200);
 	dsKey("A","Select",360,427.5f,200);
 	float slide=dsSlide*dsSlide*(3-2*dsSlide);
 	for(int t=0;t<2;++t) for(int i=0;i<4;++i) {
@@ -238,7 +242,8 @@ Settings::Result Settings::dsTouchGroups(float x,float y)
 	if(dsEdit) return dsTouchEditor(x,y);
 	bool classic=rnds::themeFiles.icons.count("classic-grid");
 	if(classic && y<60) {
-		if(dsChild<0 && ((!dsTab && x>=460 && x<620)||(dsTab && x>=20 && x<163))) return dsPressGroups(dsTab?Key::L:Key::R);
+		float left=dsTab?20:460;
+		if(dsChild<0 && x>=left && x<left+150) return dsPressGroups(dsTab?Key::L:Key::R);
 		return NONE;
 	}
 	if(y<60 && ((!dsTab && x>350)||(dsTab && x<290))) return dsPressGroups(dsTab?Key::L:Key::R);
