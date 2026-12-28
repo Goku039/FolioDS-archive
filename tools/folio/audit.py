@@ -91,6 +91,16 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
     (root/'etc').symlink_to(repo/'system/rootfs/etc',target_is_directory=True)
     for name in ('Alpine','Breeze','Castle'):
         (root/'roms/nds'/(name+'.nds')).write_bytes(bytes(4096))
+    # A full card, a box without a card, and a title screen alone. A DS
+    # title screenshot is two stacked screens and never belongs on a card.
+    media = root/'roms/nds/media'
+    for kind in ('box', 'label', 'cart'):
+        (media/kind).mkdir(parents=True)
+    for name in ('Alpine','Breeze','Castle'):
+        Image.new('RGB',(256,384),'#ff00ff').save(media/'label'/(name+'.png'))
+    for name in ('Alpine','Breeze'):
+        Image.new('RGB',(160,140),'#33bb55').save(media/'box'/(name+'.png'))
+    Image.new('RGB',(192,208),'#167bbc').save(media/'cart/Alpine.png')
     env = dict(os.environ, BANANA_BOARD='rgds-plus', BANANA_FAKE_NOW='1767225600',
                BANANA_ROOT=tmp, BANANA_DS_ROOT=str(root/'ds'), BANANA_RUN=str(root/'run'),
                BANANA_WIFI='/bin/false')
@@ -158,6 +168,20 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
         capture('press a; shot rooms; press a; shot clean; touchdown 1 88 155; '
                 'touchmove 1 443 285; touchup 1 450 301; shot ink; press a; shot sent')
         capture('press right; press a; shot update; press b; shot return')
+        capture('shot beforeCards; touch 1 320 350; wait 800; shot cardScan; '
+                'press right; wait 800; shot cardCover; press right; wait 800; shot cardIcon')
+        def card(name):
+            with Image.open(frames/f'ui-card{name}-top.png') as im:
+                return im.convert('RGB')
+        scan, cover, icon = map(card, ('Scan','Cover','Icon'))
+        for xy in ((512,364), (402,193), (590,620)):
+            assert scan.getpixel(xy) == (22,123,188), 'Card scan was cropped or overlaid'
+        assert cover.getpixel((512,364)) == (51,187,85), 'Box should beat title capture'
+        for im in (cover,icon):
+            assert min(im.getpixel((362,215))) > 215, 'Missing paper header'
+            assert max(im.getpixel((288,368))) < 100, 'Missing card edge'
+            assert (255,0,255) not in {rgb for count,rgb in im.getcolors(1024*768)}
+        print('PASS cartridge scan, box art and icon priority')
         capture('press down; press a; wait 400; shot library; press y; shot star; press r; '
                 'wait 400; shot favorites; press x; shot gameOptions')
         for name,directions in [('alarm',''),('date','press up;'),('time','press right;')]:

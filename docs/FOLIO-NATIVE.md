@@ -15,6 +15,12 @@ Alpha 1.5 Test 6 candidate, version 0.9.0-folio.11. A passed source workflow doe
 
 These follow the stock [CartMenu controls](https://github.com/Bananalinux/BananaLinux/blob/main/ui/src/carts.cpp#L380-L405) with spatial movement for the split rows. The upper card stays disabled until a game appears in play history. The existing five-second play threshold excludes short failed starts. Continue launches that title through the usual emulator and Quick Resume settings. It never chooses a manual state slot. The bottom Game Library remains available independently.
 
+### DS cartridge artwork
+
+The Classic theme generator requires Pillow and packages one shared `folio-card.png` alongside the six theme JSON files. Copy that PNG too when updating an existing TF1 theme folder. Back up the original folder first.
+
+For `roms/nds/Example.nds`, a tightly cropped front scan in `roms/nds/media/cart/Example.png` or `.jpg` supplies the whole card, including any printed code, rating and publisher marks. The library also supports a cartridge entry in gamelist.xml. Use a scan matching the release and region for an accurate label. Without one the launcher fits the selected cover into a drawn shell, or displays the game icon and title. The fallback cannot recover the original printed details. BananaOS saves title screens in `media/label`, so the carousel ignores that directory. No media files need deletion or conversion.
+
 ### Checks before a hardware candidate
 
 - Run the native suite below with a freshly generated Classic theme. Preserve the captured frames from test-first-run.py. Check all sixteen swatches, cancel, save and restart. Confirm the chosen colour appears on Settings bars, brackets and the Home cursor.
@@ -41,7 +47,7 @@ In Test 1 an erased file or a truncated file with a plausible size could replace
 
 | Area | Stage | Current behavior | Next check |
 | --- | --- | --- | --- |
-| Game Library | Native | The lower Game Library tile opens a single moving cartridge row. The fixed lower screen shows the title, play count and emulator. Card artwork comes from local media with an icon fallback. | Check long titles, large collections, ZIP files and real cover art. Compare insertion and return timing on both screens. |
+| Game Library | Native | The lower Game Library tile opens a single moving cartridge row. The fixed lower screen shows the title, play count and emulator. A local front scan takes priority over a cover, followed by the game icon and title. | Check long titles, large collections, ZIP files and real cover art. Compare insertion and return timing on both screens. |
 | Home & resume | Native | The last game occupies the top tile. In Test 5 a fresh card also opens the library from this tile. The branch removes that fallback. The lower tile always opens Game Library. Search and Settings remain in the footer. | Check the return from a real game and resume with a disposable save. The footer still differs from the original DS. |
 | Boot & sound | Partial | The launcher renders the dual-screen startup, health notice and touch prompt. The private theme carries sound clips. The public source omits the reference recordings. | Check the cold-boot handoff, speaker volume, silence mode, cue timing and missed taps on hardware. |
 | First-time setup | Native | The revised Classic setup asks for language, then shows a welcome screen and five steps for nickname, colour, date, time and birthday. Wi-Fi, time zone, RetroAchievements and box art follow Birthday before the final prompt. Start advances past each optional page. These options also remain available in Settings. | Check power interruption and resuming each step. Check the colour preview and retained selection. Emulator birthday propagation is unverified. |

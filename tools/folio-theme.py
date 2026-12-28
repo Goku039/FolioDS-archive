@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from folio_card import card_face, shell_png
+
 BASE = Path(__file__).resolve().parents[1] / "system/rootfs/usr/share/banana/themes/folio-ds.json"
 COLORS = ("Blue", "Graphite", "Red", "Gold", "Lavender", "Lime")
 
@@ -107,7 +109,7 @@ def original_home(theme, original, root):
     return result
 
 
-def cartridge_library(theme, root):
+def cartridge_library(theme, root, classic):
     """One game cursor drives the moving rail and the fixed touch panel."""
     def rect(x, y, w, h, fill, **kw):
         return dict(x=x, y=y, w=w, h=h, fill=fill, **kw)
@@ -124,28 +126,7 @@ def cartridge_library(theme, root):
             rect(0, 0, w, h, "#48484b"), rect(2, 2, w-4, h-4, "#aaaab0"),
             rect(2, 2, w-8, h-8, "#ffffff"), rect(6, 6, w-12, h-12, "#f5f5f6")], **kw)
 
-    card = [rect(3, 4, 96, 104, "#16172335")]
-    for offset, color in enumerate(("#101218", "#82838b", "#383b41")):
-        k = offset
-        card.append(rect(k, 8+k, 96-2*k, 96-2*k, color))
-        for j in range(8):
-            card.append(rect(8-j+k, j+k, 88+j-2*k, 1.2, color))
-    card.extend([
-        rect(92, 7, 4, 9, "#16171b"), rect(6, 9, 84, 81, "#202127"),
-        rect(7, 10, 82, 79, "#91939b"), rect(8, 11, 80, 77, "#ffffff"),
-        text("Nintendo DS", 8, 11, 80, 11, 11),
-        rect(8, 22, 80, 58, "=item.art?'#1b2232':accent"),
-        dict(x=8, y=22, w=80, h=58, src="=either(item.label,item.box,item.cart)", fit="contain",
-             visible="=item.art", fallback=root+"hardware/nds.png"),
-        dict(x=30, y=25, w=36, h=34, src="=item.romIcon", fit="pixelContain",
-             fallback=root+"hardware/nds.png", visible="=!item.art"),
-        text("=item.title", 10, 59, 76, 20, 10, "#ffffff", maxLines=2, wrap=True, visible="=!item.art"),
-        text("=item.title", 10, 80, 76, 8, 8),
-    ])
-    for j in range(5):
-        card += [rect(43+j, 94+j, 10-2*j, 1.2, "#73757b"), rect(43+j, 93+j, 10-2*j, 1.2, "#191b20")]
-    card += [rect(0, 0, 96, 104, "#f7f8f950", visible="=!sel"),
-             image("footer-star", 78, -5, 24, 24, visible="=item.fav")]
+    card = card_face(root, classic)
     rail = dict(x=0, y=43, w=640, h=417, source="games", direction="row", scrollMode="center",
                 clip=True, itemW=292.5, itemH=417, loop="=count>=3",
                 item=dict(x=146.25, y="=374+sel*420*max(0,min(1,(launch.progress-0.25)*1.6))",
@@ -194,7 +175,7 @@ def cartridge_library(theme, root):
     theme["behavior"].update(scrollMs=65, wrap=True)
 
 
-def convert(original, color):
+def convert(original, color, classic=False):
     theme = json.loads(BASE.read_text(encoding="utf-8"))
     restyle(theme)
     theme["name"] = "Folio DS " + color
@@ -266,7 +247,7 @@ def convert(original, color):
     theme["input"]["home"].update(a="deck:open", x="deck:resume", y="deck:favorite",
                                   l="deck:prev", r="deck:next",
                                   up="deck:up", down="deck:down", left="deck:left", right="deck:right")
-    cartridge_library(theme, root)
+    cartridge_library(theme, root, classic)
     return theme
 
 
@@ -322,10 +303,11 @@ def main():
         for color in COLORS:
             stem = f"DS {color} Hardware"
             if stem + ".json" in src.namelist():
-                themes[color] = convert(json.loads(src.read(stem + ".json")), color)
+                themes[color] = convert(json.loads(src.read(stem + ".json")), color, bool(layers))
         if not themes:
             parser.error("No DS Hardware theme found")
         with ZipFile(args.output, "x", compression=ZIP_DEFLATED) as dest:
+            dest.writestr("folio-card.png", shell_png())
             art = {key: "classic/" + layer.name for key, layer in layers.items()}
             for key, layer in layers.items():
                 dest.writestr(art[key], layer.read_bytes())
