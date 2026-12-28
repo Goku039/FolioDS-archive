@@ -106,7 +106,9 @@ themes = work/'themes'
 assert (themes/'folio-blue.json').is_file()
 for theme in themes.glob('folio-*.json'):
     theme_data = json.loads(theme.read_bytes())
-    assert theme_data['behavior'].get('dailyCartridge'), theme
+    tabs = [node['onTap'] for node in theme_data['screens']['library']['bottom']
+            if node.get('onTap', '').startswith('do:shelf:')]
+    assert tabs == ['do:shelf:nds', 'do:shelf:favorites', 'do:shelf:recently-played'], theme
     for view in ('library','launch'):
         nodes=theme_data['screens'][view]['top']
         rail=next(node for node in nodes if node.get('source')=='games')

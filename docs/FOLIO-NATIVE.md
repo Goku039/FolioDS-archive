@@ -19,11 +19,9 @@ These follow the stock [CartMenu controls](https://github.com/Bananalinux/Banana
 
 On your saved birthday the Classic theme shows a small cake on the upper startup panel and next to the calendar month. It follows the console's local date. First setup keeps the ordinary startup, and a skipped splash stays skipped. The same animation duration, touch prompt and chime are used. February 29 is celebrated only on leap days. To change the date, open Settings → User → Birthday.
 
-### Daily Cartridge
+### Game Library
 
-In the rebuilt Game Library, tap **Daily** or press **L** from All games. Folio highlights one cartridge from the visible Nintendo DS list. **A** plays it through the regular launch checks, **Y** changes its star and **X** opens its options. Press **B** before moving to restore the previous shelf and game. Moving left or right resumes ordinary browsing.
-
-The suggestion rotates one position per local calendar day. Opening Daily again recalculates it, so midnight cannot switch a game under your finger. Changing the installed titles, sort order or allowed list can change the result. An empty list or an exhausted parental time allowance disables Daily. No extra scan, history write or network access is needed. Older theme packs keep their three tabs until rebuilt.
+After Test 12a the Classic library returns to All games, Favorites and Recent. Tap a tab or cycle with L and R. B returns to Home. Y toggles a favorite and X opens the cartridge. Rebuild the Classic themes with the launcher to remove the old fourth tab. All eight manual save slots remain available.
 
 ### Play transition after Test 7
 

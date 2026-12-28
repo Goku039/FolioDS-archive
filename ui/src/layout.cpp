@@ -203,19 +203,6 @@ namespace banana
 		std::string core, profile;
 		folio::Birthday birthday;
 		int folioFocus = 0;
-		bool hasDaily = false;
-		// Daily is a reversible jump into the real DS carousel. Never create a
-		// synthetic game or change launch paths, favorites or play history.
-		std::string dailyReturn, dailyPath;
-		int dailySystem() const
-		{
-			if (!hasDaily) return -1;
-			auto* lib = dynamic_cast<Library*>(m->src);
-			if (!lib || lib->playLeft()==0) return -1;
-			for (int i=0;i<(int)systems.size();++i)
-				if (systems[i].id=="nds" && !lib->shelf(i).games.empty()) return i;
-			return -1;
-		}
 		int middle = 1; // remember which half of the split row was selected
 		int footer = 5;
 		bool hasCard() const {
@@ -486,7 +473,6 @@ namespace banana
 				if (const JVal* e = b->get("scrollEase")) scrollBounce = e->isStr() && e->s == "bounce";
 				fps = std::max(1.0, std::min(60.0, b->num("fps", fps)));
 				wrap = b->flag("wrap", wrap);
-				hasDaily = b->flag("dailyCartridge", false);
 				if (const JVal* z = b->get("zoom"))
 				{
 					zoomSteps = std::max(0, std::min(9, (int)(z->isNum() ? z->n : z->num("steps", 3))));
@@ -691,8 +677,6 @@ namespace banana
 				return true;
 			}
 			if (n == "folioColor") { out = EV(profile); return true; }
-			if (n == "folioDaily") { out = EV(!dailyReturn.empty()); return true; }
-			if (n == "folioDailyAvailable") { out = EV(dailySystem()>=0); return true; }
 			if (n == "folioEmulator")
 			{
 				auto* lib = dynamic_cast<Library*>(m->src);
@@ -1950,7 +1934,6 @@ namespace banana
 
 	void LayoutMenu::setHome(int sys)
 	{
-		d->dailyReturn.clear();
 		mView = rnds::UI::HOME;
 		mSys = sys;
 		d->rebuild();
@@ -1961,7 +1944,6 @@ namespace banana
 
 	void LayoutMenu::setLibrary(int sys, int game)
 	{
-		d->dailyReturn.clear();
 		mView = rnds::UI::LIBRARY;
 		mSys = sys;
 		mGame = game;
@@ -2053,7 +2035,6 @@ namespace banana
 			if (d->wraps()) to = ((to % n) + n) % n;
 			else to = std::min(std::max(0, to), n - 1);
 			if (to == c) return false;
-			d->dailyReturn.clear();
 			d->moveDir = to > c ? 1 : -1;
 			if (d->wraps() && std::abs(to - c) > n / 2) d->moveDir = -d->moveDir;
 			if (mView == rnds::UI::HOME) { mSys = to; src->selectSystem(to); }
@@ -2277,22 +2258,6 @@ namespace banana
 		if (act == "open" || act == "launch") { if (n == 0) return false; launch(c); return true; }
 		if (act == "back")
 		{
-			if (!d->dailyReturn.empty())
-			{
-				const auto id = d->dailyReturn;
-				d->dailyReturn.clear();
-				for (int i=0;i<(int)d->systems.size();++i) if (d->systems[i].id==id)
-				{
-					src->selectSystem(mSys=i);
-					mGame=src->openLibrary(i);
-					auto* lib=dynamic_cast<Library*>(src);
-					for (int j=0;lib && j<lib->gameCount();++j)
-						if (lib->gameAt(j).path==d->dailyPath) { mGame=j; break; }
-					d->rebuild();
-					d->scroll=(float)mGame;
-					return true;
-				}
-			}
 			src->backToHome();
 			mView = rnds::UI::HOME;
 			d->rebuild();
@@ -2324,47 +2289,20 @@ namespace banana
 		if (act == "shelf" && mView == rnds::UI::LIBRARY && rnds::themeFiles.folioDS)
 		{
 			// Collection indices can change after a search or a favorite edit.
-			const char* ids[] = {"nds", "favorites", "recently-played", "daily"};
-			int nds = d->dailySystem();
-			int tabs = nds>=0 || !d->dailyReturn.empty() ? 4 : 3;
+			const char* ids[] = {"nds", "favorites", "recently-played"};
+			constexpr int tabs = 3;
 			int direction = arg == "prev" ? -1 : 1;
 			if (arg == "next" || arg == "prev")
 			{
 				int current = 0;
 				for (int i = 0; i < 3; ++i)
 					if (mSys >= 0 && mSys < (int)d->systems.size() && d->systems[mSys].id == ids[i]) current = i;
-				if (!d->dailyReturn.empty()) current=3;
 				arg = ids[(current + direction + tabs) % tabs];
-			}
-			if (arg=="daily")
-			{
-				auto* lib=dynamic_cast<Library*>(src);
-				if (nds<0 || !lib || mSys<0 || mSys>=(int)d->systems.size()) return false;
-				if (d->dailyReturn.empty())
-				{
-					d->dailyReturn=d->systems[mSys].id;
-					d->dailyPath=c>=0 && c<n ? lib->gameAt(c).path : "";
-				}
-				// Count local civil days, not seconds. This keeps DST changes,
-				// leap days and New Year consecutive. Use only the filtered shelf.
-				auto today=Library::localClock();
-				int year=today.tm_year+1899;
-				int day=365*year+year/4-year/100+year/400+today.tm_yday;
-				src->selectSystem(mSys=nds);
-				src->openLibrary(nds);
-				mGame=day%lib->gameCount();
-				src->selectGame(mGame);
-				d->rebuild();
-				d->scroll=(float)mGame;
-				d->enteredAt=d->now;
-				d->moveDir=direction;
-				return true;
 			}
 			if (arg != ids[0] && arg != ids[1] && arg != ids[2]) return false;
 			for (int i = 0; i < (int)d->systems.size(); ++i)
 			{
-				if (d->systems[i].id != arg || (i == mSys && d->dailyReturn.empty())) continue;
-				d->dailyReturn.clear();
+				if (d->systems[i].id != arg || i == mSys) continue;
 				src->backToHome();
 				src->selectSystem(mSys = i);
 				mGame = src->openLibrary(i);

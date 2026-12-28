@@ -140,7 +140,7 @@ def cartridge_library(theme, root, classic):
                           ax=.5, ay=1, w=96, h=104, scale="=3.17-0.96*min(1,abs(pos))", children=card))
     bar = [rect(0, 0, 640, 60, "=accent"), rect(0, 58, 640, 2, "#424242")]
     top = [dict(use="paper"), rect(0, 0, 640, 42, "=accent"),
-           text("=folioDaily?'Daily Cartridge':'Nintendo DS'", 0, 0, 225, 42, 32, "#ffffff"),
+           text("Nintendo DS", 0, 0, 225, 42, 32, "#ffffff"),
            text("=empty?'0 / 0':str(cursor+1)+' / '+str(count)", 436, 0, 194, 42, 31, "#ffffff"),
            rect(130, 442, 380, 28, "#787b83"), rect(133, 445, 374, 22, "#ffffff"),
            rect(138, 448, 364, 19, "#28292c"), rail, rect(0, 460, 640, 20, "#c2c3c7"),
@@ -149,14 +149,13 @@ def cartridge_library(theme, root, classic):
     bottom = [dict(use="paper"), *bar, text("L", 0, 0, 50, 60, 35, "#ffffff", onTap="l"),
               text("R", 525, 0, 50, 60, 35, "#ffffff", onTap="r"),
               image("hardware/search", 578, 5, 50, 50, onTap="select")]
-    tabs = (("All games", "nds", 132), ("Favorites", "favorites", 135),
-            ("Recent", "recently-played", 110), ("Daily", "daily", 98))
+    tabs = (("All games", "nds", 160), ("Favorites", "favorites", 160),
+            ("Recent", "recently-played", 155))
     x = 50
     for name, shelf, width in tabs:
-        active = "folioDaily" if shelf == "daily" else "!folioDaily && sys.id=='" + shelf + "'"
-        ink = "folioDailyAvailable?'#ffffff':'#aaaaaa'" if shelf == "daily" else "'#ffffff'"
-        bottom += [plate(x, 6, width-2, 48, visible="="+active),
-                   text(name, x, 6, width-2, 48, 28, "="+active+"?'#222222':"+ink, onTap="do:shelf:"+shelf)]
+        active = "=sys.id=='" + shelf + "'"
+        bottom += [plate(x, 6, width-2, 48, visible=active),
+                   text(name, x, 6, width-2, 48, 30, active+"?'#222222':'#ffffff'", onTap="do:shelf:"+shelf)]
         x += width
     panel = plate(72, 85, 496, 310, visible="=!empty")
     panel["children"].extend([
@@ -177,7 +176,7 @@ def cartridge_library(theme, root, classic):
         key = "BYXA"[i]
         btn = plate(5+i*160, 426, 150, 48, visible="=!empty" if i else "=true", onTap=key.lower())
         btn["children"] += [rect(11, 9, 30, 30, "#25262b", radius=15),
-                            text(key, 11, 9, 30, 30, 25, "#ffffff"), text(label, 42, 0, 100, 48, 29)]
+                            text(key, 11, 9, 30, 30, 25, "#ffffff"), text(label, 42, 0, 102, 48, 25)]
         bottom.append(btn)
     theme["screens"]["library"] = dict(top=top, bottom=bottom)
     # Keep the Play frame identical to the shelf. The top card is already
@@ -190,7 +189,7 @@ def cartridge_library(theme, root, classic):
     theme["icons"].update({"classic-board": "folio-board.png", "classic-board-ir": "folio-board-ir.png"})
     theme["input"]["library"].update(left="prev", right="next", l="shelf:prev", r="shelf:next",
                                      swipeLeft="next", swipeRight="prev", up="prevLetter", down="nextLetter")
-    theme["behavior"].update(dailyCartridge=True, scrollMs=65, wrap=True, launchMs=620, cues={"insert": 420}, fps=60)
+    theme["behavior"].update(scrollMs=65, wrap=True, launchMs=620, cues={"insert": 420}, fps=60)
 
 
 def convert(original, color, classic=False):
