@@ -146,6 +146,33 @@ namespace banana
 			event("color", "scroll");
 			event("up", "select");
 			event("down", "select");
+			// SLOT ships two clicks per DS recording. Use only the first
+			// mechanical transient, so a second click cannot trail a short hop.
+			auto board = [&](const char* name, const char* file, int ms, const char* fallback) {
+				auto it=sounds.find(name);
+				if (it!=sounds.end() && (it->second=="off" || load(it->second,name))) return;
+				auto c=std::make_shared<Clip>();
+				c->channels=2; c->rate=48000;
+				c->pcm.resize(ms*48);
+				FILE* f=fopen((dir+"/../../slot-sfx/"+file).c_str(),"rb");
+				bool ok=f && fread(c->pcm.data(),sizeof(int16_t),c->pcm.size(),f)==c->pcm.size();
+				if (f) fclose(f);
+				if (!ok) {
+					if (got.count(fallback)) got[name]=got[fallback];
+					return;
+				}
+				// Fade the last 5 ms of the cut in memory.
+				for (int i=0;i<240;i++) c->pcm[c->pcm.size()-1-i]=c->pcm[c->pcm.size()-1-i]*i/240;
+				// Keep the menu's stereo stream open on the Plus.
+				c->pcm.resize(ms*48*2);
+				for (int i=ms*48-1;i>=0;--i) {
+					auto v=c->pcm[i];
+					c->pcm[2*i]=c->pcm[2*i+1]=v;
+				}
+				got[name]=c;
+			};
+			board("boardLift","ds_eject.pcm",52,"scroll");
+			board("boardSeat","ds_insert.pcm",84,"insert");
 			// Preserve a shared tick override for older themes.
 			auto tick = sounds.find("tick");
 			strike("tick",32,2960,-1150,11800);

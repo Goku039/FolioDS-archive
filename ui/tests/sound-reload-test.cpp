@@ -1,5 +1,8 @@
 // Exercise theme changes through Sound and ALSA's file/null plugins, without an audio device.
 #include "../src/sound.h"
+#include "../src/board_audio.h"
+#include <filesystem>
+#include <cassert>
 #include "../rnds/RndsUI.h"
 #include <alsa/asoundlib.h>
 #include <atomic>
@@ -48,6 +51,16 @@ static void wav(const std::string& path, int16_t value)
 
 int main()
 {
+	using banana::board_audio::cue;
+	assert(!cue(0,.2f,1,1,false,false,true));
+	assert(std::string(cue(.2f,.5f,1,1,false,false,true))=="boardLift");
+	assert(std::string(cue(1,1,1,0,true,false,true))=="boardLift");
+	assert(!cue(1,1,.2f,.8f,true,false,true)); // reversal
+	assert(std::string(cue(1,1,.9f,1,false,false,true))=="boardSeat");
+	assert(!cue(1,1,1,1,false,false,true));
+	assert(std::string(cue(1,0,1,1,false,true,true))=="boardSeat");
+	assert(std::string(cue(1,1,1,1,true,false,false))=="boardSeat");
+	assert(!cue(1,1,1,1,false,false,false));
 	char name[] = "/tmp/banana-sound-XXXXXX";
 	char* dir = mkdtemp(name);
 	if (!dir) return 1;
@@ -61,12 +74,15 @@ int main()
 	{ std::ofstream f(config); f << "pcm.!default { type file slave.pcm { type null } file \"" << fifo << "\" format \"raw\" }\n"; }
 	setenv("ALSA_CONFIG_PATH", config.c_str(), 1);
 	std::atomic<bool> done{false}, first{false}, second{false}, fallback{false}, tick{false}, transient{false};
+	std::atomic<bool> lift{false}, seat{false};
 	std::thread reader([&] {
 		unsigned char b[4096];
 		while (!done) {
 			ssize_t n = read(fd, b, sizeof b);
 			for (ssize_t i = 0; i + 1 < n; i += 2) {
 				int v = b[i] | (b[i + 1] << 8);
+				if (v == 6452 || v == 65536-6452) lift=true;
+				if (v == 65536-11397) seat=true;
 				if (v == 6000) first = true;
 				if (v == 9000) second = true;
 				if (v == 3000) fallback = true;
@@ -102,6 +118,28 @@ int main()
 			if (!heard(transient)) { fprintf(stderr,"FAIL missing %s PCM\n",event); result=1; }
 			clock.release(true);
 		}
+		namespace fs=std::filesystem;
+		auto base=fs::exists("ui/src")?fs::path("."):fs::path("..");
+		const auto clips=fs::absolute(base/"system/rootfs/usr/share/banana/slot-sfx");
+		fs::create_directories(root+"/rnds/sounds");
+		fs::create_directory_symlink(clips,root+"/slot-sfx");
+		clock.reload(root+"/rnds/sounds");
+		lift=seat=false;
+		clock.play("boardLift");
+		if (!heard(lift) || seat) { fprintf(stderr,"FAIL board lift PCM\n"); result=1; }
+		clock.release(true);
+		clock.play("boardSeat");
+		if (!heard(seat)) { fprintf(stderr,"FAIL board seat PCM\n"); result=1; }
+		clock.release(true);
+		rnds::themeFiles.sounds["boardSeat"]="off";
+		clock.reload(root+"/rnds/sounds");
+		seat=false;
+		clock.play("boardSeat");
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+		assert(!seat && !device);
+		fs::remove(root+"/slot-sfx");
+		fs::remove(root+"/rnds/sounds");
+		fs::remove(root+"/rnds");
 		rnds::themeFiles.folioDS=false;
 		rnds::themeFiles.sounds.clear();
 	}

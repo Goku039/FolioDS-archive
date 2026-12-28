@@ -6,6 +6,7 @@
 #include "settings_storage.h"
 #include <ctime>
 #include "settings.h"
+#include "board_audio.h"
 #include <ctime>
 #include "boxart_pick.h"
 #include "artsystems.h"
@@ -8141,7 +8142,7 @@ namespace banana
 		pgDefaults.clear();
 		pgSystemChip = getConfValue(data+"/settings.conf","nds_emulator",getConfValue("/etc/banana/settings.conf","nds_emulator","superdrastic"))=="bananads"?2:1;
 		pgIcon=gameIcon;
-		pgFront = front; pgCover = cover; pgOpen = 0; pgHop = 1;
+		pgFront = front; pgCover = cover; pgOpen = 0; pgHop = 1; pgCue=nullptr;
 		if (pgBoard==ENGINES) pgRows.erase(pgRows.begin()); // emulator lives on the PCB
 		pgPreview=pgEmu;
 		pgChip = pgOld = pgEmu ? pgEmu : pgSystemChip; pgBoardTime = now; pgOpening = false;

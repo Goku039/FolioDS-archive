@@ -1,0 +1,11 @@
+SLOT cartridge sound effects
+Copyright the SLOT contributors. Distributed separately under the GNU GPL v3.
+See COPYING for the license. Source recordings are included unchanged, in
+48 kHz mono signed little-endian 16-bit PCM, from
+https://github.com/slot-cfw/slot/tree/b3dbd3ba7b330506cbb50afe3cd345fbc819ae0f/crates/slot/assets
+
+ds_insert.pcm  Git blob 7bd0332a4269f35a42570969b7a355dab0f578af
+ds_eject.pcm   Git blob 6673ac639b174a0fbc6992056b51893ecefc4b3b
+
+Folio DS uses short sections of these recordings at runtime for its own
+cartridge and chip picker. SLOT does not assign them to its core picker.

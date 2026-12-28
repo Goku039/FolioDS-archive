@@ -26,8 +26,8 @@ with old.open('rb') as f:
     f.seek(1024+128+32)
     assert struct.unpack('<QQ',f.read(16)) == (163840,688127)
 version = (repo/'VERSION').read_text().strip()
-stage = 'Alpha 1.5 Test 9'
-stem = 'FolioDS-Alpha1.5-Test9-RG-DS-Plus'
+stage = 'Alpha 1.5 Test 10'
+stem = 'FolioDS-Alpha1.5-Test10-RG-DS-Plus'
 dst.mkdir(exist_ok=True)
 payload = work/'payload'
 meta = work/'meta'
@@ -59,8 +59,23 @@ config = original('etc/banana/settings.conf')
 assert b'theme = user:folio-blue' in config and b'nds_companion = off' in config
 mods['etc/banana/settings.conf'] = config.replace(b'nds_companion = off',b'nds_companion = all')
 helpers = 'boot-guard firstboot folio-save nds-saves run-bananads run-drastic sd2 update'.split()
-for name in ['etc/init.d/rcS','usr/bin/banana-ui-session','usr/share/banana/companions/nds/FORC-1.tsv',
-             *['usr/share/banana/companions/nds/'+g for g in ('YKW.txt','FORC-1.steps')],
+# Ship the full offline catalogue on every card. Never select a subset by
+# the build machine's game library. Fail on misnamed or orphaned profiles.
+import re
+packs=src/'usr/share/banana/companions/nds'
+for path in sorted(packs.iterdir()):
+    assert path.is_file() and not path.is_symlink(), path
+    assert re.fullmatch(r'(?:[A-Z0-9]{4}-[0-9]{1,3}\.(?:txt|steps|tsv)|YKW\.txt)',path.name), path
+    if '-' in path.stem:
+        rev=path.stem.split('-')[1]
+        assert int(rev)<=255 and rev==str(int(rev)), path
+    if path.suffix=='.steps':
+        assert path.with_suffix('.tsv').is_file(), path
+    limit={'.txt':131072,'.tsv':4096,'.steps':65536}[path.suffix]
+    assert 0<path.stat().st_size<=limit, path
+    mods[path.relative_to(src).as_posix()]=path.read_bytes()
+for name in ['etc/init.d/rcS','usr/bin/banana-ui-session',
+             *['usr/share/banana/slot-sfx/'+f for f in ('ds_insert.pcm','ds_eject.pcm','COPYING','NOTICE')],
              *['usr/libexec/banana/'+h for h in helpers]]:
     mods[name] = (src/name).read_bytes()
 # The private baseline already contains the upstream runner. Apply the same

@@ -1,4 +1,4 @@
-// Folio DS. Uses the shared overlay and CompLink. No save access.
+// Folio DS. Uses the shared overlay and CompLink. Only file metadata is used for the game record.
 #include "game_page.h"
 #include "label_center.h"
 #include "title_status.h"
@@ -66,14 +66,14 @@ namespace
 		unsigned address, width, limit;
 		std::string label, value;
 	};
-	std::vector<Field> profile(const std::string& data, const std::string& code, int rev, std::string& source)
+	std::vector<Field> profile(const std::string& data, const std::string& code, int rev, std::string& source, const std::string& firmware)
 	{
 		if (code.size() != 4 || code.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") != std::string::npos) return {};
 		const auto name = "/companions/nds/" + code + "-" + std::to_string(rev) + ".tsv";
 		source=data;
 		auto file = readLocal(source + name, 4097);
 		if (file.empty()) {
-			source="/usr/share/banana";
+			source=firmware;
 			file=readLocal(source + name, 4097);
 		}
 		if (file.size() > 4096) return {};
@@ -99,7 +99,40 @@ namespace
 	{
 		Overlay& overlay;
 		CompLink& link;
-		std::string title, code, base, pack, cardRoot, profileRoot;
+		std::string title, code, base, pack, cardRoot, profileRoot, builtins;
+		GameHistory history;
+		std::string saveTime, resumeTime, engine;
+		double lastRecord=-1;
+		static std::string date(std::time_t when)
+		{
+			std::tm tm{};
+			char text[32];
+			if (when<=0 || !localtime_r(&when,&tm) || !std::strftime(text,sizeof text,"%Y-%m-%d %H:%M",&tm)) return "--";
+			return text;
+		}
+		static std::string fileTime(const std::string& path)
+		{
+			struct stat st{};
+			return !lstat(path.c_str(),&st) && S_ISREG(st.st_mode) && st.st_size>0 ? date(st.st_mtime) : "--";
+		}
+		void refreshRecord()
+		{
+			saveTime=resumeTime="--";
+			engine=link.attached()?link.raw()->frontend:"";
+			if (engine=="bananads" || engine=="BANANADS") engine="BananaDS";
+			std::string stem=base.substr(base.find_last_of('/')+1);
+			if (stem.empty() || stem=="." || stem=="..") return;
+			// Same basenames as run-drastic and run-bananads, including TF2.
+			const std::string root=cardRoot+"/../";
+			if (engine=="SuperDrastic") {
+				saveTime=fileTime(root+"drastic/backup/"+stem+".dsv");
+				resumeTime=fileTime(root+"drastic/savestates/"+stem+".resume.dss");
+			} else if (engine=="BananaDS") {
+				saveTime=fileTime(root+"saves/nds/"+stem+".sav");
+				resumeTime=fileTime(root+"states/nds/"+stem+".resume.mst");
+			}
+			changed=true;
+		}
 		std::vector<std::string> activity;
 		std::string achievements;
 		status::Rows details;
@@ -219,7 +252,7 @@ namespace
 			if (!font || tryGuide(base + ".txt") || tryGuide(base + ".md") || pack.empty()) return;
 			// Only prose is shared across these releases. RAM profiles must
 			// still match both the full cartridge code and revision.
-			for (const auto& root : {cardRoot,std::string("/usr/share/banana")})
+			for (const auto& root : {cardRoot,builtins})
 				if (tryGuide(root + pack) || (ultra && tryGuide(root + "/companions/nds/YKW.txt"))) return;
 		}
 		void readFields(double now)
@@ -307,21 +340,21 @@ namespace
 				if (tab==5 && y>=134 && y<310 && x>=24 && x<616)
 					return 20+((y-134)/44)*2+(x>=320);
 			}
-			if (guided && y>=402 && y<470 && x>=8 && x<632)
+			if (!ultra && y>=402 && y<470 && x>=8 && x<632)
 			{
 				const int tabs[]={0,3,1,2};
 				return 10+tabs[(x-8)/156];
 			}
-			if (guided && tab==3) return -1;
-			if (!guided && !ultra && y >= 400 && y < 472 && x >= 8 && x < 632) return (x - 8) / 208;
+			if (!ultra && tab==3) return -1;
+			if (tab==1 && lines.empty()) return -1;
 			if (tab && y >= 322 && y < 389 && (x < 164 || x >= 476)) return x < 164 ? 4 : 5;
 			if (tab == 2 && x >= 24 && x < 616 && y >= 84 && y < 312) return 6;
 			return -1;
 		}
 	public:
 		GamePage(Overlay& ov, CompLink& cl, const std::string& file, const std::string& name, const std::string& data,
-			const std::string& assets, const uint8_t* header) : overlay(ov), link(cl), title(cartridgeTitle(file,header,name)), code((const char*)header+12,4),
-			base(file.substr(0, file.find_last_of('.'))), fields(profile(data, code, header[30], profileRoot)), k(ov.scale())
+			const std::string& assets, const uint8_t* header, GameHistory stats, const std::string& firmware) : overlay(ov), link(cl), title(cartridgeTitle(file,header,name)), code((const char*)header+12,4),
+			base(file.substr(0, file.find_last_of('.'))), builtins(firmware), history(stats), fields(profile(data, code, header[30], profileRoot, firmware)), k(ov.scale())
 		{
 			if (code.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") != std::string::npos) code = "NDS";
 			else pack = "/companions/nds/" + code + "-" + std::to_string(header[30]) + ".txt";
@@ -355,10 +388,16 @@ namespace
 			clearLive();
 			if (link.waiting()) (void)link.receive();
 			dropReply=link.waiting();
+			lastRecord=-1;
 		}
 		bool tick(double now) override
 		{
 			if (!overlay.shown()) return false;
+			if (!ultra && !guided && tab==3 && (lastRecord<0 || now-lastRecord>=2000 ||
+			    (!link.attached() && !engine.empty())))
+			{
+				refreshRecord(); lastRecord=now;
+			}
 			if (!link.attached() && sampled>=0)
 			{
 				clearLive(); sampled=-1;
@@ -403,6 +442,7 @@ namespace
 				{
 					tab = at>=10 ? at-10 : at;
 					if (tab == 0) sampled = -1;
+					if (!ultra && !guided && tab==3) lastRecord=-1;
 					if (tab == 1 && !loaded) readGuide();
 				}
 				else if (at == 3) close = true;
@@ -467,15 +507,33 @@ namespace
 			for (int y=0;y<480;y+=8) rect(0,y,640,1,0xd9dbde);
 			rect(0,0,640,65,blue); rect(0,0,640,4,0x9ab7c9);
 			text(title,20,0,444,27,white,true,65); button(486,5,148,55,"Game");
-			rect(17,76,606,239+(!tab?72:0),ink); rect(20,79,600,233+(!tab?72:0),white);
-			if (guided && tab==3)
+			const int extra = !tab || (!ultra && tab==3) || (tab==1 && lines.empty()) ? 72 : 0;
+			rect(17,76,606,239+extra,ink); rect(20,79,600,233+extra,white);
+			if (!ultra && !guided && tab==3)
+			{
+				rect(20,79,600,53,0xe0ebf4);
+				text((pack.empty()?"DS game":code+" / Rev. "+std::to_string(revision))+
+				     (engine.empty()?"":"     "+engine),30,79,580,25,ink,true,53);
+				auto record=[&](int y,const char* label,const std::string& value) {
+					text(label,38,y,255,22,ink,false,38);
+					text(value,298,y,304,22,blue,true,38);
+				};
+				record(138,"Previous sessions",std::to_string(history.plays));
+				record(176,"Previous play time",std::to_string(history.seconds/3600)+" h "+std::to_string(history.seconds/60%60)+" min");
+				record(214,"Last played",date(history.last));
+				record(252,"Save file modified",saveTime);
+				record(290,"Resume file modified",resumeTime);
+				rect(35,334,570,2,0xc5c9d0);
+				text("Story tracking unavailable for this release.",24,336,592,21,ink,true,45);
+			}
+			else if (guided && tab==3)
 			{
 				rect(20,79,600,53,0xe0ebf4);
 				text(objective.empty()?"Waiting for a known location":objective[0],35,79,570,25,ink,true,53);
 				if (objective.empty())
 				{
 					text("Enter a stage or resume playing.",35,175,570,24,ink,true);
-					text("Your local guide is in Notes.",35,223,570,23,blue,true);
+					text("See Notes for offline tips.",35,223,570,23,blue,true);
 				}
 				else for (int i=1;i<4;i++)
 				{
@@ -590,14 +648,19 @@ namespace
 			{
 				if (lines.empty())
 				{
-					text("No local guide for "+code+"-"+std::to_string(revision),30,118,580,25,ink,true);
-					text("Add a guide beside the game.",30,154,580,22,ink,true);
-					text("Use the same filename with .txt or .md",30,190,580,22,blue,true);
+					rect(20,79,600,53,0xe0ebf4);
+					text("Saving and resuming",30,79,580,25,ink,true,53);
+					text("1. Save inside the game when possible.",35,151,575,22,ink);
+					text("2. Let saving finish before you exit.",35,198,575,22,ink);
+					text("3. Load states with the same emulator.",35,245,575,22,ink);
+					text("Tap Game to return to play.",30,323,580,23,blue,true,60);
 				}
-				for (int i=0;i<6 && page*6+i<(int)lines.size();++i)
-					text(lines[page*6+i],42,88+36*i,554,23,ink);
-				button(18,324,146,60,"Previous"); button(476,324,146,60,"Next");
-				text(std::to_string(page+1)+" / "+std::to_string(std::max(1,(int(lines.size())+5)/6)),165,324,310,24,ink,true,60);
+				else {
+					for (int i=0;i<6 && page*6+i<(int)lines.size();++i)
+						text(lines[page*6+i],42,88+36*i,554,23,ink);
+					button(18,324,146,60,"Previous"); button(476,324,146,60,"Next");
+					text(std::to_string(page+1)+" / "+std::to_string(std::max(1,(int(lines.size())+5)/6)),165,324,310,24,ink,true,60);
+				}
 			}
 			else
 			{
@@ -614,19 +677,18 @@ namespace
 				const int tabs[]={0,3,4,5,1,2};
 				for (int i=0;i<6;++i) button(9+104*i,402,102,68,names[i],tab==tabs[i]);
 			}
-			else if (guided)
+			else
 			{
-				const char* names[]={code=="A2DE"?"World":(code=="C2SE" || code=="C2SP")?"Team":"Status","Guide","Notes","Sketch"};
+				const char* names[]={!guided?"Status":code=="A2DE"?"World":(code=="C2SE" || code=="C2SP")?"Team":"Status",guided?"Guide":"Record",guided?"Notes":"Guide","Sketch"};
 				const int tabs[]={0,3,1,2};
 				for (int i=0;i<4;i++) button(9+156*i,402,152,68,names[i],tab==tabs[i]);
 			}
-			else for (int i=0;i<3;++i) button(10+208*i,402,202,68,i==0?"Status":i==1?"Guide":"Sketch",tab==i);
 		}
 	};
 }
 std::unique_ptr<OverlayPage> makeGamePage(Overlay& ov, CompLink& link, const std::string& path,
-	const std::string& title, const std::string& data, const std::string& assets, const uint8_t* header)
+	const std::string& title, const std::string& data, const std::string& assets, const uint8_t* header, GameHistory history, const std::string& firmware)
 {
-	return std::make_unique<GamePage>(ov,link,path,title,data,assets,header);
+	return std::make_unique<GamePage>(ov,link,path,title,data,assets,header,history,firmware);
 }
 }

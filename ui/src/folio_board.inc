@@ -7,6 +7,8 @@ bool Settings::stepBoard(double t)
 		return false;
 	}
 	// U1 is a third spatial destination, never an emulator setting.
+	const float wasOpen=pgOpen, wasHop=pgHop;
+	const int previous=pgChip;
 	const int chip = (pgBoard==U1 || pgBoard==OPTIONS) ? 3 : pgPreview ? pgPreview : pgSystemChip;
 	const float target = pgBoard==SHUT ? 0.f : 1.f;
 	const bool opening = pgBoard!=SHUT;
@@ -29,6 +31,8 @@ bool Settings::stepBoard(double t)
 		pgOpen = std::clamp(pgOpen + (target ? dt / 420.f : -dt / 320.f), 0.f, 1.f);
 		pgHop = std::min(1.f, pgHop + dt / 180.f);
 	}
+	if (auto cue=board_audio::cue(wasOpen, pgOpen, wasHop, pgHop, previous!=pgChip, !opening, pgMotion))
+		pgCue=cue;
 	return changed;
 }
 

@@ -228,6 +228,8 @@ namespace banana
 		std::function<void()> wakeHost;
 		Result press(Key k);
 		Result finishBoard();
+		bool onBoard() const { return page==GAME && pgBoard!=NO_BOARD && pgBoard!=OPTIONS; }
+		const char* takeBoardCue() { auto cue=pgCue; pgCue=nullptr; return cue; }
 		Result touch(float x, float y, bool down, Key* key = nullptr);	// bottom panel, device px
 		void render();
 		// the textures the pages keep (the headless test's mem): their entries, the bytes they hold, the byte budget
@@ -528,6 +530,7 @@ namespace banana
 		std::string pgFront, pgCover, pgIcon;
 		enum BoardPage { NO_BOARD, ENGINES, U1, OPTIONS, SHUT };
 		BoardPage pgBoard=NO_BOARD;
+		const char* pgCue=nullptr;
 		int pgSystemChip = 1, pgPreview=0;
 		std::map<std::pair<std::string,std::string>,std::string> pgDefaults;
 		double pgBoardTime = 0;

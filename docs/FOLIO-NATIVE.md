@@ -2,7 +2,7 @@
 
 ## Changes after Test 5 on folio/ds-first-run
 
-Alpha 1.5 Test 9 candidate, version 0.9.0-folio.14. Includes the Test 6 changes, the Test 7 cartridge features and Test 8 [Kirby companion](FOLIO-COMPANION.md#kirby-super-star-ultra). Test 9 adds offline location hints and data-only objective packs. A passed source workflow does not establish hardware readiness. Keep the existing card and backup intact. Rebuild the launcher **and** regenerate its themes before testing. The old classic theme burns the text “Folio DS” into the second line.
+Alpha 1.5 Test 10 candidate, version 0.9.0-folio.15. Includes the Test 6 changes, the Test 7 cartridge features and Test 8 [Kirby companion](FOLIO-COMPANION.md#kirby-super-star-ultra). Test 10 includes the Test 9 offline guides, bundles all available profiles, and adds local game records and mechanical picker sounds. A passed source workflow does not establish hardware readiness. Keep the existing card and backup intact. Rebuild the launcher **and** regenerate its themes before testing. The old classic theme burns the text “Folio DS” into the second line.
 
 | Input | Home | Game Library |
 | --- | --- | --- |
@@ -29,6 +29,12 @@ The generated Classic pack includes folio-card.png, folio-board.png and folio-bo
 - The cartridge job reads a DS header, including supported archives. GameTDB receives the region and four-character code in an HTTPS image URL. It receives no games, filenames or save data. Valid fronts are stored unaltered in banana/cache/nds-cards on TF1. This job writes no files beside the ROMs. Regular box art scraping remains a separate action. A missing scan or unknown region leaves the fallback in place. The code alone cannot distinguish every revision, language variant or ROM hack. A matching local scan can override it.
 - **X** opens the card on the upper screen. Left and right swap SuperDrastic and BananaDS. The active upper chip carries the selection. Down highlights the large U1 chip. A on U1 opens the other settings on the lower panel. B returns to U1 and Up returns to emulator selection. The lower screen stays on game information until U1 opens. X restores the system default in the preview. A commits and B cancels. Swipes move the focus. The A and B hardware buttons confirm or cancel. Motion off bypasses travel. The two illustrated boards use the same emulator footprints. Known IR families IPK, IPG, IRA, IRB, IRD, IRE and IMW get an additional receiver. These are illustrations of two PCB families.
 - The [SLOT picker](https://github.com/slot-cfw/slot/blob/b3dbd3ba7b330506cbb50afe3cd345fbc819ae0f/crates/slot/src/core_picker.rs) and [board](https://github.com/slot-cfw/slot/blob/b3dbd3ba7b330506cbb50afe3cd345fbc819ae0f/crates/slot-ui/src/board.rs) informed the 160 ms slide, 260 ms lift, five-degree lid tilt, 180 ms hop and 320 ms close. [SLOT artwork jobs](https://github.com/slot-cfw/slot/blob/b3dbd3ba7b330506cbb50afe3cd345fbc819ae0f/crates/slot/src/art/jobs.rs) use an indexed artwork collection. Folio uses [GameTDB](https://www.gametdb.com/DS/AMCE) DS fronts. No game scans are shipped in the source tree or firmware.
+
+### Cartridge sounds
+
+[SLOT's picker](https://github.com/slot-cfw/slot/blob/b3dbd3ba7b330506cbb50afe3cd345fbc819ae0f/crates/slot/src/app.rs#L9413-L9469) does not emit a dedicated chip sound. Its [DS recordings](https://github.com/slot-cfw/slot/blob/b3dbd3ba7b330506cbb50afe3cd345fbc819ae0f/crates/slot/src/audio/sfx.rs) are for inserting and ejecting cartridges. Folio uses the first 52 ms of ds_eject.pcm and 84 ms of ds_insert.pcm on the lid and the three chip positions. The original recordings and license are in usr/share/banana/slot-sfx. The launcher prepares the stereo samples once when the theme loads, fading the final 5 ms.
+
+The lid click follows the slide/lift boundary. The chip releases on departure and seats once at the destination. Reversing mid-flight does not restart the release. With motion off a change clicks once. Menu sounds Off and Quiet apply. Theme authors may override boardLift and boardSeat or set them to off. The separate Play transition retains the theme's insert cue.
 
 ### DS cartridge artwork
 

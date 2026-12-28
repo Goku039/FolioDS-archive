@@ -2203,7 +2203,14 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 				draw / n, drawWorst, work / n, workWorst, be.skipped, 2 * n, 100.0 * be.redrawn / (2.0 * n * be.width() * be.height()));
 		}
 		else if (!op.empty()) { logf("unknown command %s", op.c_str()); return 2; }
-		if (settings.isOpen()) { settings.update(now); settings.update(now); settings.finishBoard(); }
+		if (settings.isOpen()) {
+			settings.update(now); settings.update(now);
+			if (auto cue=settings.takeBoardCue()) logf("board cue %s at %.0f",cue,now);
+			if (settings.finishBoard()!=Settings::NONE) {
+				if (auto* layout=dynamic_cast<LayoutMenu*>(&ui)) layout->loadProfile(o.data);
+				ui.dataChanged();
+			}
+		}
 		if (gameEnd.check(now)) logf("notice: %s: %s", gameEnd.title.c_str(), gameEnd.body.c_str());
 		if (lib.pendingLaunch() >= 0 && lib.pendingLaunch() >= lib.gameCount()) lib.clearLaunch();	// (the shelf changed under it)
 		if (lib.pendingLaunch() >= 0)
@@ -3261,7 +3268,7 @@ int main(int argc, char** argv)
 	};
 
 	// what a change on the settings screen means for the menu (called with uiLock held)
-	auto applySettings = [&](Settings::Result r, Key key, bool wasGrid, bool wasTyping)
+	auto applySettings = [&](Settings::Result r, Key key, bool wasGrid, bool wasTyping, bool boardClosed=false)
 	{
 		switch (r)
 		{
@@ -3271,6 +3278,7 @@ int main(int argc, char** argv)
 			if (!launchPath(lib, settingsView.launchPath)) logf("launch: %s isn't in the library", settingsView.launchPath.c_str());
 			break;
 		case Settings::MOVED:
+			if (settingsView.onBoard()) break;
 			if (!rnds::themeFiles.folioDS) sound.play("scroll");
 			else if (wasGrid && !settingsView.groupGridOpen()) sound.play("group");
 			else if (!wasGrid && settingsView.groupGridOpen()) sound.play("collapse");
@@ -3299,6 +3307,7 @@ int main(int argc, char** argv)
 			sound.enabled = settings["sounds"] != "off"; sound.gain = settings["sounds"] == "quiet" ? 0.4f : 1.0f;
 			bottomReload();	// the idle dim's timeout or level may have changed
 			ui->dataChanged();
+			if (boardClosed) break;
 			if (!rnds::themeFiles.folioDS) sound.play("select");
 			else if (key == Key::LEFT || key == Key::RIGHT) sound.play(key == Key::LEFT ? "down" : "up");
 			else sound.play("confirm");
@@ -3333,7 +3342,7 @@ int main(int argc, char** argv)
 		case Settings::CLOSED:
 			if (auto* layout = dynamic_cast<LayoutMenu*>(ui)) layout->loadProfile(o.data);
 			if (lib.dsOnly) lib.dsOwner = settingsView.ownerName();
-			sound.play("back");
+			if (!boardClosed) sound.play("back");
 			recordEvent("settings", "closed");
 			break;
 		case Settings::TITLES:
@@ -3345,7 +3354,7 @@ int main(int argc, char** argv)
 			ui->dataChanged();
 			for (int i = 0; i < lib.gameCount(); i++) if (lib.gameAt(i).path == path) { ui->setLibrary(sys, i); break; }
 			logf("titles %s: \"%s\" / \"%s\"", settingsView.gameKey.c_str(), settingsView.gameName.c_str(), settingsView.gameSort.c_str());
-			sound.play("select");
+			if (!boardClosed) sound.play("select");
 			break;
 		}
 		case Settings::ACTED: sound.play("select"); break;	// (Files: a copy, a rename... no setting changed)
@@ -3460,7 +3469,7 @@ int main(int argc, char** argv)
 				settingsView.openGame(lib.gameAt(g).title, path.substr(path.rfind('/') + 1), lib.systemOf(g).id == "nds", key, t.name, t.sort, path, lib.gameAt(g).scraped,
 					lib.systemOf(g).id, lib.systemOf(g).folder, lib.gameAt(g).cart, lib.gameAt(g).box, lib.game(g).marquee, ui->animating() ? nullptr : &be);
 				rep.key = Key::NONE;
-				sound.play("select");
+				if (!settingsView.onBoard()) sound.play("select");
 				dirty = true;
 				return;
 			}
@@ -4005,6 +4014,11 @@ int main(int argc, char** argv)
 		const auto ndsMode = !panel && sd.id == "nds" && disp.isOpen() ?
 			settingsView.dsCompanion(basename, getConfValue(o.data + "/settings.conf", "nds_companion", "all")) : "off";
 		const bool universal = ndsMode == "all";
+		auto generalCompanion = [&]() {
+			const auto& entry=lib.gameAt(game);
+			return nds::makeGamePage(ndsOverlay,compLink,rom,entry.title,o.data,o.assets,ndsHdr,
+				{entry.plays,entry.seconds,entry.last});
+		};
 		if (ndsMode == "test" || ndsMode == "on" || universal)
 		{
 			nds::Game g;
@@ -4018,7 +4032,7 @@ int main(int argc, char** argv)
 			if ((ndsMode == "test" || known || universal) && ndsOverlay.create(disp.width(), disp.height()))
 			{
 				if (ndsMode == "test") ndsPage = nds::makeTestPage(ndsOverlay);
-				else if (!known) ndsPage = nds::makeGamePage(ndsOverlay, compLink, rom, lib.gameAt(game).title, o.data, o.assets, ndsHdr);
+				else if (!known) ndsPage = generalCompanion();
 				else
 				{
 					auto pp = std::make_unique<nds::PagesPage>(ndsOverlay, o.assets, variant == "light");
@@ -4195,7 +4209,7 @@ int main(int argc, char** argv)
 						ndsBase = ndsLoad.get();
 						if (universal && !ndsBase.rom)
 						{
-							ndsPages->fallback = nds::makeGamePage(ndsOverlay, compLink, rom, lib.gameAt(game).title, o.data, o.assets, ndsHdr);
+							ndsPages->fallback = generalCompanion();
 							ndsPages = nullptr;
 							return;
 						}
@@ -4501,8 +4515,15 @@ int main(int argc, char** argv)
 		{
 			std::lock_guard<std::mutex> l(worker.uiLock);
 			if (settingsView.update(now)) dirty = true;	// a Wi-Fi scan came back, a network joined
+			if (auto cue=settingsView.takeBoardCue()) sound.play(cue);
 			auto ended=settingsView.finishBoard();
-			if(ended!=Settings::NONE) applySettings(ended,Key::NONE,false,false);
+			if (ended!=Settings::NONE) {
+				// Confirming a core returns CHANGED, and an art edit can
+				// return TITLES. Both paths must refresh the cartridge footer.
+				if (ended!=Settings::CLOSED)
+					if (auto* layout=dynamic_cast<LayoutMenu*>(ui)) layout->loadProfile(o.data);
+				applySettings(ended,Key::NONE,false,false,true);
+			}
 			if (settingsView.takeLibraryChanged()) roms.due = now;	// box art fetched: the library again, at home
 		}
 		else if (settingsView.syncWaitsForWifi() || settingsView.watchesSync())

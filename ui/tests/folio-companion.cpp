@@ -221,19 +221,40 @@ int main(int argc,char** argv)
 		tap(90,151); assert(draw("")!=sheet);
 		tap(50,435); assert(draw("")!=sheet);
 		bcomp_service(&producer,6500); if(link.waiting()) link.receive();
-		// Install a real pack and step through start, finish and rewind.
-		for (auto ext : {"tsv","steps"}) {
-			std::string name=std::string("/companions/nds/FORC-1.")+ext;
-			std::filesystem::copy_file("../system/rootfs/usr/share/banana"+name,d+name,
-				std::filesystem::copy_options::overwrite_existing);
+		// No card profiles or adjacent files. Test both emulator naming conventions.
+		auto fixture=d+"/clean"+std::to_string(w);
+		while (std::filesystem::exists(fixture)) fixture+="x";
+		auto card=fixture+"/banana";
+		std::filesystem::create_directories(card);
+		memcpy(hdr+12,"ZZZZ",4);
+		hdr[30]=7;
+		for (bool sd:{true,false}) {
+			auto emu=sd?"SuperDrastic":"BananaDS";
+			bcomp_set_info(&producer,"nds","test",emu);
+			p=makeGamePage(ov,link,fixture+"/Sample.zip","Sample",card,"assets/rnds",hdr,{4,3900,1700000000});
+			p->opened(); tap(240,435); p->tick(now);
+			auto empty=draw("");
+			auto save=fixture+(sd?"/drastic/backup/Sample.dsv":"/saves/nds/Sample.sav");
+			auto resume=fixture+(sd?"/drastic/savestates/Sample.resume.dss":"/states/nds/Sample.resume.mst");
+			for (auto& path:{save,resume}) {
+				std::filesystem::create_directories(std::filesystem::path(path).parent_path());
+				std::ofstream(path)<<"test";
+				now+=2100; p->tick(now);
+				auto next=draw("");
+				assert(next!=empty); empty=next;
+			}
+			draw(sd?"Record-SuperDrastic":"Record-BananaDS");
+			tap(395,435); assert(draw("Built-in-tips")!=empty);
+			assert(!std::filesystem::exists(card+"/companions"));
 		}
+		// Run the firmware profile directly with a clean settings card.
 		for (auto bad : {"","0:1:0:2","1:2:0:2","-1:1:0:1","0:4294967296:0:1","0:1:0:1,"})
 			assert(offline::parse(std::string(bad)+"\tRoute\tA\tB\tC",1).empty());
 		auto masked=offline::parse("0:2:2:2,1:255:0:1\tPath\tOne\tTwo\tThree",2);
 		assert(offline::match(masked,{3,1})==0 && offline::match(masked,{1,1})==-1);
 		memcpy(hdr+12,"FORC",4); memcpy(memory.data()+0x3ffe0c,"FORC",4);
 		memory[0x3ffe1e]=hdr[30]=1;
-		p=makeGamePage(ov,link,d+"/Other.nds","Star Orchard",d,"assets/rnds",hdr);
+		p=makeGamePage(ov,link,fixture+"/Game.nds","Star Orchard",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
 		p->opened(); tap(240,435);
 		auto stars=[&](unsigned caught){
 			write32(0x20000,caught); write32(0x20004,12-caught); write32(0x20008,120);
@@ -241,6 +262,7 @@ int main(int argc,char** argv)
 			return draw("");
 		};
 		auto waiting=draw(""); auto start=stars(0); auto finish=stars(12);
+		assert(!std::filesystem::exists(card+"/companions"));
 		assert(waiting!=start && start!=finish && finish!=waiting);
 		assert(stars(0)==start && stars(13)==waiting);
 		memory[0x3ffe1e]=hdr[30]=0;
