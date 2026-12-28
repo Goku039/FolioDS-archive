@@ -26,8 +26,8 @@ with old.open('rb') as f:
     f.seek(1024+128+32)
     assert struct.unpack('<QQ',f.read(16)) == (163840,688127)
 version = (repo/'VERSION').read_text().strip()
-stage = 'Alpha 1.5 Test 12'
-stem = 'FolioDS-Alpha1.5-Test12-RG-DS-Plus'
+stage = 'Alpha 1.5 Test 12a'
+stem = 'FolioDS-Alpha1.5-Test12a-RG-DS-Plus'
 dst.mkdir(exist_ok=True)
 payload = work/'payload'
 meta = work/'meta'
@@ -93,6 +93,12 @@ for name in ('usr/libexec/banana/folio-unpack','usr/libexec/banana/folio-manager
              'usr/bin/banana-ui','usr/bin/banana-scrape'):
     data = (work/'bin'/Path(name).name).read_bytes()
     assert data[:5] == b'\x7fELF\x02' and data[18:20] == b'\xb7\x00', name
+    if name.startswith('usr/lib/superdrastic/'):
+        # A private build may stage old binaries even with a current patch tree.
+        # Both variants must export the state handler and include its menu bindings.
+        for marker in (b'resume_hotkey_state\0', b'F + R\0', b'F + L\0', b'DSFLIP_SWAP_BUTTONS\0'):
+            if marker not in data:
+                raise ValueError(f'Rebuild {name} with the SuperDrastic hotkey patch (missing {marker!r})')
     mods[name] = data
 themes = work/'themes'
 assert (themes/'folio-blue.json').is_file()

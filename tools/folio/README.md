@@ -43,3 +43,9 @@ Build the new manager with the target C++17 toolchain against the same ARM64 run
 Run `python3 tools/folio/test-manager.py` on the host. Only the test harness should define FOLIO_FIXTURE. It redirects data and lock paths to a temporary directory. The production binary requires writable storage on the actual root disk. The manager acquires BananaOS save.lock before folio-manager.lock. The launcher and sync adapter take the latter around save reconciliation. The original BananaOS vault and home server pages remain independent.
 
 See the [Alpha 1.2 hardware guide](../../docs/FOLIO-ALPHA1.2.md) for recovery, backup, TF2 and migration checks. Recalculate the download hash and file size in the offline checker when repackaging a release.
+
+## Checking SuperDrastic in a private RG DS Plus image
+
+Build both libraries from the pinned SuperDrastic revision. Apply the package patches first, then the global patches, then the VM diffs for the virtual variant. Stage both libraries in `WORK/bin`. The Classic packager rejects stale libraries missing the hotkey handler or labels.
+
+Run `bash tools/folio/test-superdrastic-hotkeys.sh /path/to/extracted-root` with QEMU user mode and an AArch64 C compiler. Set `CC` and `SYSROOT` for a non-default cross toolchain. Use a trusted root extracted from the candidate image. This exercises both shipped libraries against their SDL runtime and controls, with a disposable copy of drastic.cfg. It checks F+R, F+L, both release orders, plain shoulders and remapped save/load buttons. On hardware, use a disposable slot to confirm an actual save, move in the game, then confirm loading returns to the saved position.
