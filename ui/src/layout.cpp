@@ -2012,7 +2012,8 @@ namespace banana
 		// Older generated packs bound X/Y to deck:0 and deck:3. Keep the
 		// stock resume / system favorite semantics even with those packs.
 		if (mView == rnds::UI::HOME && rnds::themeFiles.folioDS) {
-			if (d->play.listing() && (b==rnds::UI::X || b==rnds::UI::Y)) return false;
+			if (d->play.listing() && (b==rnds::UI::X || b==rnds::UI::Y))
+				return runAction(b==rnds::UI::X ? "deck:x" : "deck:y");
 			if (b == rnds::UI::X) return runAction("deck:resume");
 			if (b == rnds::UI::Y) return runAction("deck:favorite");
 			if (map["a"]=="deck:open" && (b==rnds::UI::L || b==rnds::UI::R))
@@ -2087,12 +2088,35 @@ namespace banana
 			const int old = f;
 			const bool footer = d->input["home"]["down"] == "deck:down";
 			if (arg=="back") {
-				if (log.listing()) log.mode = Log::More;
+				if (log.listing()) log.back();
 				else if (log.mode==Log::More) { log.reset(); f=6; }
 				else return false;
 				return true;
 			}
-			if (log.listing()) return log.move(arg);
+			if (log.listing()) {
+				const auto id = log.jump(arg);
+				if (id.empty()) return log.move(arg);
+				// Resolve again on the live, restricted shelf. Jump to the
+				// cartridge, never the emulator or an index from an old scan.
+				auto* lib = dynamic_cast<Library*>(src);
+				if (!lib) return false;
+				for (int i=0; i<lib->systemCount(); ++i) {
+					const auto& shelf = lib->shelf(i);
+					if (shelf.def.id!="nds" || shelf.favorites || shelf.apps) continue;
+					for (int j=0; j<(int)shelf.games.size(); ++j) {
+						if (shelf.games[j].rel!=id) continue;
+						mSys=i; src->selectSystem(i); src->openLibrary(i);
+						mGame=j; src->selectGame(j);
+						f=3;
+						mView=rnds::UI::LIBRARY;
+						d->rebuild();
+						d->scroll=(float)mGame;
+						d->enteredAt=d->now; d->moveDir=1;
+						return true;
+					}
+				}
+				return false;
+			}
 			const bool more = log.mode==Log::More;
 			if (arg == "resume") {
 				if (!d->hasCard()) return false;
@@ -2116,16 +2140,13 @@ namespace banana
 				f += arg=="prev" ? -1 : 1;
 				if (f<first) f=last;
 				if (f>last) f=first;
-				if (more && f>=1 && f<=3) f = arg=="prev" ? 0 : 4;
 				if (f==1 || f==2) d->middle=f;
 				if (f>=4) d->footer=f;
 				return f!=old;
 			}
 			if (arg == "up" || arg == "down" || arg == "left" || arg == "right")
 			{
-				if (more && arg=="up" && f>=4) f=0;
-				else if (more && arg=="down" && f==0) f=d->footer;
-				else if (arg == "up") {
+				if (arg == "up") {
 					if (f >= 4) f = 3;
 					else if (f == 3) f = d->middle;
 					else if (more || d->hasCard()) f = 0;
@@ -2143,7 +2164,6 @@ namespace banana
 			if (arg != "open") {
 				if (arg.size()!=1 || arg[0]<'0' || arg[0]>(footer?'6':'3')) return false;
 				int target = arg[0]-'0';
-				if (more && target>=1 && target<=3) return false;
 				if (target==0 && !more && !d->hasCard()) return false;
 				f = target;
 			}
@@ -2155,10 +2175,8 @@ namespace banana
 				return true;
 			}
 			if (more && f<4) {
-				if (f!=0) return false;
-				log.mode = Log::Time;
-				log.cursor=0;
-				log.sort();
+				if (f==1 || f==2) d->middle=f;
+				log.enter(f);
 				return true;
 			}
 			if (f == 0 && !d->hasCard()) return false;
@@ -2537,6 +2555,7 @@ namespace banana
 		d->core = prefs["nds_emulator"];
 		d->profile = prefs["folio_color"];
 		d->birthday = folio::Birthday::from(prefs);
+		d->play.dir = dir;
 		d->cores.clear();
 		std::string line;
 		std::ifstream in(dir+"/nds-per-game.conf");

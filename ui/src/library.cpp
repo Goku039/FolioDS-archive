@@ -1,5 +1,6 @@
 #include "library.h"
 #include "folio_scans.h"
+#include "folio_shelf.h"
 #include "lang.h"
 #include "pinyin_initials.h"
 #include "playtime.h"
@@ -1234,7 +1235,9 @@ namespace banana
 		{
 			st.plays++;
 			st.seconds += seconds;
-			st.last = time(nullptr);
+			time_t now = time(nullptr);
+			if (dsOnly && sid=="nds") folio::PlayDays{}.record(dataDir,g->rel,st.last,now);
+			st.last = now;
 		}
 		if (achB > 0) { st.achA = achA; st.achB = achB; }
 		saveStats();

@@ -147,8 +147,16 @@ def play_log(theme):
             face += pixel(23, 24, clock, 5)
             face += [text("Play Time", 110, 9, 348, 54, 42),
                      text("=play.total+'   /   '+plural(play.size,'game')", 110, 59, 348, 42, 31, muted)]
+        elif i in (1, 2):
+            check = "..#######../.#.......#./.#.......#./.#......++./.#.....++#./.#.+..++.#./.#..++...#./.#.......#./..#######.."
+            cal = "..#.....#../###########/#.#.....#.#/###########/#.........#/#.+.+.+.+.#/#.........#/#.+.+.+...#/###########"
+            face += pixel(89, 13, check if i==1 else cal, 5)
+            face += [text("Game Tracker" if i==1 else "Play Calendar", 5, 58, w-10, 46, 32)]
         else:
-            face += [text("-  -  -", 0, 0, w, 113, 32, "#969698")]
+            card = "..##########./.#..........#/#.#########.#/#.#.......#.#/#.#...+...#.#/#.#..+++..#.#/#.#.+++++.#.#/#.#..+++..#.#/#.#..+.+..#.#/#.#########.#/#...........#/#....###....#/#############"
+            face += pixel(23, 24, card, 5)
+            face += [text("Quick Access",110,9,348,54,42),
+                     text("Cartridge shortcuts",110,59,348,42,31,muted)]
         node["children"] = [group(normal, "=!play.more"), group(face, "=play.more"), focus]
     # Only the lower-right direction changes. The original two footer actions stay put.
     arrow = deck[-1]["children"]
@@ -173,15 +181,51 @@ def play_log(theme):
     for i,(label,key) in enumerate([("Play count","plays"),("Last played","last")]):
         details.extend([text(label,77,274+i*49,206,48,32,muted,"left"),
                         text("=play."+key,297,274+i*49,266,48,33,ink,"right")])
-    top.extend([group(details,"=play.size>0"), text("No DS games found.",0,150,640,80,38,visible="=play.size==0"),
-                bevel(0,412,640,68),rect(0,412,640,2,"#767a80"),
-                text("='Total play time   '+play.total",0,418,640,51,34)])
+    # The top screen carries details. All actions remain on the touchscreen.
+    top.append(group([group(details,"=play.size>0"),
+                      text("No DS games found.",0,150,640,80,38,visible="=play.size==0"),
+                      bevel(0,412,640,68),rect(0,412,640,2,"#767a80"),
+                      text("='Total play time   '+play.total",0,418,640,51,34)],"=play.stats"))
+    stamp = [rect(148,186,344,104,accent),rect(153,191,334,94,"#ffffff"),
+             rect(159,197,322,82,accent),rect(162,200,316,76,"#ffffff"),
+             *pixel(184,212,"........+/.......++/......++./+....++../++..++.../.++++..../..++.....",7),
+             text("CLEARED",254,196,205,82,49,accent)]
+    tracker = [*panel(40,86,560,300),text("=play.title",54,95,532,65,37),
+               rect(60,160,520,2,"#b2b5b9"),group(stamp,"=play.cleared"),
+               text("=play.mark",52,185,536,102,51,muted,visible="=!play.cleared && play.size>0"),
+               text("No games here yet.",54,185,532,102,38,muted,visible="=play.size==0"),
+               text("='Showing   '+play.filter",60,310,520,52,33)]
+    top.append(group(tracker,"=play.tracker"))
+    pins = [*panel(40,86,560,300),text("='Shortcut  '+str(play.slot)",60,104,520,60,36,muted),
+            rect(70,169,500,2,"#b2b5b9"),text("=play.title",55,190,530,85,39),
+            text("=play.picker?'A   Pin to this shortcut':play.pinned?'X   Edit        Y   Clear':'A   Choose a game'",
+                 58,290,524,64,32,muted)]
+    top.append(group(pins,"=play.pins || play.picker"))
+    top.append(group([bevel(0,412,640,68),rect(0,412,640,2,"#767a80"),
+                      text("=play.error?'Changes could not be saved.':play.tracker?'Press A to change the game status.':'Open a cartridge to view it in the library.'",
+                           0,418,640,51,31)],"=play.pins || play.picker || play.tracker"))
+    calendar = [bevel(88,61,464,56),text("=play.day",88,61,464,56,36),rect(88,117,464,296,"#797d86")]
+    for col, weekday in enumerate(("Su","Mo","Tu","We","Th","Fr","Sa")):
+        x=90+col*66
+        calendar += [rect(x,119,64,40,"#ac3243" if col==0 else "#2363ad" if col==6 else "#40444a"),
+                     text(weekday,x,119,64,40,28,"#ffffff")]
+        for row in range(6):
+            key=f"play.d{row*7+col:02d}"
+            y=161+row*42
+            calendar += [rect(x,y,64,40,f"={key}s?profileInk:'#ffffff'"),
+                         text("="+key+"n",x,y-3,64,40,28,f"={key}s?'#ffffff':'#24242a'"),
+                         rect(x+16,y+34,32,4,accent,visible=f"={key}p && !{key}s")]
+    top.append(group([group(calendar,"=play.size>0"),
+                      text("No recorded days.",20,170,600,80,38,visible="=play.size==0"),
+                      bevel(0,415,640,65),rect(0,415,640,2,"#767a80"),
+                      text("=play.error?'Some dates could not be read.':'L  /  R     Browse recorded days'",0,417,640,54,31)],
+                     "=play.calendar"))
     bottom = [*head, text("=str(play.page)+' / '+str(play.pages)",460,0,160,55,32,"#ffffff","right")]
     for i in range(5):
         field = f"play.{i}."
         row = panel(0,0,580,62)
         row += [text("="+field+"rank",6,0,60,62,27,muted),
-                text("="+field+"name",70,0,"=play.recent?318:350",62,31,ink,"left"),
+                text("="+field+"name",70,0,"=play.calendar?488:play.stats && !play.recent?350:318",62,31,ink,"left"),
                 text("="+field+"value",395,0,168,62,31,muted,"right")]
         corners = []
         for x in (0,566):
@@ -191,10 +235,19 @@ def play_log(theme):
         row.append(group(corners,f"=play.index=={i}"))
         bottom.append(dict(x=30,y=70+i*70,w=580,h=62,visible="="+field+"show",
                            onTap=f"do:deck:{i}",children=row))
-    bottom += [text("Insert a games card to see play time.",0,180,640,80,32,visible="=play.size==0"),
+    bottom += [text("=play.tracker?'Try another filter.':play.calendar?'Play a game to start your calendar.':'No DS games found.'",
+                    0,180,640,80,32,visible="=play.size==0"),
                rect(0,420,640,60,accent),button(12,426,132,"B  Back","back"),
-               button(157,426,160,"L  Previous","prev"),button(330,426,145,"Next  R","next"),
-               button(488,426,140,"A  Sort","open")]
+               group([button(157,426,160,"=play.calendar?'L  Earlier':'L  Previous'","prev"),
+                      button(330,426,145,"=play.calendar?'Later  R':'Next  R'","next")],
+                     "=!play.tracker && !play.pins"),
+               group([button(157,426,160,"=play.tracker?'X  Filter':'X  Edit'","x"),
+                      button(330,426,145,"=play.tracker?'Y  View':'Y  Clear'","y")],
+                     "=play.tracker || play.pins"),
+               button(488,426,140,"=play.stats?'A  Sort':play.tracker?'A  Mark':play.picker?'A  Pin':'A  Open'","open")]
+    # Stylus-only paging on screens whose footer is used for other actions.
+    bottom.append(group([button(335,3,80,"<","pageUp"),button(424,3,80,">","pageDown")],
+                        "=(play.tracker || play.calendar) && play.pages>1"))
     for side, nodes in (("top",top),("bottom",bottom)):
         home[side] = [group(home[side],"=!play.list"), group(nodes,"=play.list")]
 
