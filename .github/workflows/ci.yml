@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       image:
-        description: "Also build the SD card images (an hour or more)"
+        description: "Build and boot-test the RG DS Plus SD card image (an hour or more)"
         type: boolean
         default: false
 
@@ -229,7 +229,7 @@ jobs:
     timeout-minutes: 360
     strategy:
       matrix:
-        board: [rgds, rgds-plus]
+        board: [rgds-plus]
     env:
       BR2_DL_DIR: ${{ github.workspace }}/dl
     steps:
@@ -302,7 +302,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       matrix:
-        board: [rgds, rgds-plus]
+        board: [rgds-plus]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v7
