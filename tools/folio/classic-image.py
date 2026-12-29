@@ -1,7 +1,7 @@
 """Build an RG DS Plus test image from the pinned private Alpha 1.2.1 base.
 
 Arguments: directory containing alpha.img, staging directory, output directory,
-private signing key (or --development for a local image without a signed update). Stage bin/{banana-ui,banana-scrape,folio-manager,folio-unpack,
+private signing key (or --development / --developer for a local image without a signed update). Stage bin/{banana-ui,banana-scrape,folio-manager,folio-unpack,
 libsuperdrastic.so} and the generated themes directory. See docs/FOLIO-NATIVE.md.
 """
 import gzip
@@ -20,8 +20,9 @@ if not __debug__:
 repo = Path(__file__).resolve().parents[2]
 base, work, dst = (Path(x).resolve() for x in sys.argv[1:4])
 if len(sys.argv) != 5:
-    raise SystemExit('Expected base, staging, destination and a key path or --development')
-development = sys.argv[4] == '--development'
+    raise SystemExit('Expected base, staging, destination and a key path, --development or --developer')
+developer = sys.argv[4] == '--developer'
+development = developer or sys.argv[4] == '--development'
 if development and dst.exists():
     raise SystemExit('Use a fresh development image destination')
 old = base/'alpha.img'
@@ -36,6 +37,9 @@ stem = 'FolioDS-Alpha1.5-Test13-RG-DS-Plus'
 if development:
     stage = 'Development (unverified)'
     stem = 'FolioDS-Dev-RG-DS-Plus'
+if developer:
+    stage = 'Developer Mode (unverified)'
+    stem = 'FolioDS-Developer-RG-DS-Plus'
 dst.mkdir(exist_ok=not development)
 payload = work/'payload'
 meta = work/'meta'
@@ -110,6 +114,17 @@ for name in ('usr/libexec/banana/folio-unpack','usr/libexec/banana/folio-manager
             if marker not in data:
                 raise ValueError(f'Rebuild {name} with slot and screen controls (missing {marker!r})')
     mods[name] = data
+if developer:
+    # No extra network service. This helper exists only in private preview images.
+    assert b'Folio developer v1:' in mods['usr/bin/banana-ui']
+    mods['usr/libexec/banana/folio-dev'] = (Path(__file__).parent/'developer/folio-dev').read_bytes()
+    session = 'usr/bin/banana-ui-session'
+    normal = b'exec /usr/bin/banana-ui >> "$LOG" 2>&1'
+    assert mods[session].count(normal) == 1
+    hook = b'if [ -f "$R/dev/approved" ]; then exec /usr/libexec/banana/folio-dev start >> "$LOG" 2>&1; fi\n'
+    mods[session] = mods[session].replace(normal, hook + normal)
+else:
+    assert b'Folio developer v1:' not in mods['usr/bin/banana-ui'], 'Use a normal launcher for non-developer images'
 themes = work/'themes'
 assert (themes/'folio-blue.json').is_file()
 for theme in themes.glob('folio-*.json'):
@@ -158,7 +173,7 @@ with tempfile.TemporaryDirectory() as temp:
         offset=source.stat().st_size-f.tell()
         for name,data in mods.items():
             assert not any(c.isspace() for c in name)
-            mode=modes.get(name,'644')
+            mode=modes.get(name,'755' if name == 'usr/libexec/banana/folio-dev' else '644')
             if name.startswith(('usr/bin/','usr/libexec/','etc/init.d/')):
                 assert mode=='755',name
             out.write(f'{name} R {stamp} {mode} 0 0 {len(data)} {offset} 0\n'.encode())

@@ -46,8 +46,13 @@ pick_kernel
 # (exec, so that started with & the pid in $! is QEMU's own, and a kill stops the VM and not only the shell around it;
 # called in the foreground, it is the shell's last command)
 run_qemu() {    # run_qemu <display and serial arguments>
+    run_qemu_drive "$CARD" raw "$@"
+}
+run_qemu_drive() {
+    disk=$1 format=$2
+    shift 2
     exec qemu-system-aarch64 -M virt -cpu cortex-a55 -smp 4 -m 1024 -kernel "$OUT/Image" -append "$APPEND" \
-        -device sdhci-pci -drive if=none,id=sd,file="$CARD",format=raw -device sd-card,drive=sd \
+        -device sdhci-pci -drive if=none,id=sd,file="$disk",format="$format" -device sd-card,drive=sd \
         -device virtio-gpu-pci,id=gpu,max_outputs=2,xres=640,yres=480 -device virtio-keyboard-pci -device virtio-tablet-pci \
         -device virtio-net-pci,netdev=n0 -netdev user,id=n0,hostfwd=tcp:127.0.0.1:$SSH_PORT-:22 \
         -no-reboot -rtc base=utc "$@"

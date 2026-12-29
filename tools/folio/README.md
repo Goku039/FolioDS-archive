@@ -1,5 +1,7 @@
 # Folio DS private release tools
 
+See [RG DS Plus developer tools](developer/README.md) for temporary launcher testing, native visual comparisons, profiling, incremental builds and reusable QEMU setup.
+
 The RG DS Plus Alpha 1.2 overlay is derived from the private Test 1 image. Its upstream base is BananaOS v0.8.1. This directory contains only source and tests. A retail game, user save or key is never required for the tests of save handling.
 
 ## Creating a subsequent update

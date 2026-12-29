@@ -21,12 +21,14 @@ def digest(path):
 
 def configuration(mode):
     args = ['ALSA=' + ('0' if mode == 'host' else '1')]
+    if mode == 'arm64' and os.environ.get('FOLIO_DEVELOPER') == '1':
+        args.append('CXXFLAGS=' + os.getenv('CXXFLAGS', '-O2') + ' -DFOLIO_DEVELOPER')
     if mode == 'arm64' and not os.getenv('FOLIO_SDK_ID'):
         raise SystemExit('Specify FOLIO_SDK_ID and the target compiler environment for ARM64.')
     for env, var in [('UI_INC', 'UI_COMMON_FLAGS'), ('UI_LIB', 'UI_LIBS')]:
         if env in os.environ:
             args.append(var + '=' + os.environ[env])
-    if 'CXXFLAGS' not in os.environ:
+    if not any(a.startswith('CXXFLAGS=') for a in args) and 'CXXFLAGS' not in os.environ:
         args.append('CXXFLAGS=-O1' if mode == 'host' else 'CXXFLAGS=-O2')
     signature = [mode, *args, digest(ui/'Makefile'), digest(Path(__file__))]
     for key, default in [('CXX', 'g++'), ('CC', 'cc')]:

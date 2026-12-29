@@ -5,6 +5,9 @@
 //
 //   banana-ui [--assets DIR] [--systems FILE] [--roms DIR] [--data DIR]
 //   banana-ui --headless OUTPREFIX --script "home 0; wait 2400; shot home" [--size 640x480] ...   (renders PNGs)
+#ifdef FOLIO_TRACY
+#include <tracy/Tracy.hpp>
+#endif
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
 #define STBI_ONLY_JPEG
@@ -2188,6 +2191,10 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 			for (int i = 0; i < n; i++)
 			{
 				now += 1000.0 / 60;
+#ifdef FOLIO_TRACY
+				FrameMark;
+				ZoneScopedN("Headless frame");
+#endif
 				rnds::UI::Button btn;
 				if (every > 0 && i % every == 0 && uiButton(bk, btn)) ui.press(btn);
 				double t0 = nowMs();
@@ -4450,6 +4457,10 @@ int main(int argc, char** argv)
 	bool firstTurn = true;
 	while (!quit)
 	{
+#ifdef FOLIO_TRACY
+		FrameMark;
+		ZoneScopedN("Launcher loop");
+#endif
 		if (firstTurn)
 		{
 			firstTurn = false;
@@ -4838,6 +4849,9 @@ int main(int argc, char** argv)
 		int n = poll(fds, nf, timeout);
 		if (n == 0 && !want) dirty = true;	// the engine's next step is due
 		if (n <= 0) continue;
+#ifdef FOLIO_DEVELOPER
+		bool developerRequest = false;
+#endif
 		for (int i = 0; i < nf; i++)
 		{
 			auto& p = fds[i];
@@ -4891,6 +4905,9 @@ int main(int argc, char** argv)
 					{
 						auto* e = (inotify_event*)q;
 						if (e->len && strcmp(e->name, "fetch.finished") == 0) fetchDone = true;
+#ifdef FOLIO_DEVELOPER
+						if (e->len && !strcmp(e->name, "dev-request")) developerRequest = true;
+#endif
 						q += sizeof(inotify_event) + e->len;
 					}
 			}
@@ -4925,6 +4942,29 @@ int main(int argc, char** argv)
 			else
 				input.read(p.fd, handle);
 		}
+#ifdef FOLIO_DEVELOPER
+		// Consume one reload request on the main thread after processing all input.
+		// Never defer a busy request until a later visit to Home.
+		if (developerRequest)
+		{
+			static const char request[] = "/run/banana/dev-request";
+			std::lock_guard<std::mutex> l(worker.uiLock);
+			long owner = 0;
+			std::ifstream file(request);
+			file >> owner;
+			const bool idle = !quit && !recovery && !shuttingDown && disp.isOpen() &&
+				!settingsView.isOpen() && !gate.active() && !lib.parentalOn() &&
+				ui->view() == rnds::UI::HOME && launchLater.empty() && resumeLater.until <= 0 &&
+				access("/run/banana/game.pid", F_OK) != 0 && access("/boot/trial", F_OK) != 0 &&
+				access("/run/banana/launch", F_OK) != 0 && access("/run/banana/dev/enabled", F_OK) == 0;
+			if (file && owner == getpid() && idle && rename(request, "/run/banana/dev/approved") == 0)
+			{
+				logf("Folio developer v1: restarting from Home");
+				quit = true;
+			}
+			else unlink(request);
+		}
+#endif
 	}
 	gate.end();	// (a quit while a game waited: no sync left behind)
 	{

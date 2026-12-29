@@ -1,0 +1,126 @@
+#!/bin/sh
+# Only installed in explicit RG DS Plus developer images. The SSH service and
+# authorized key are managed separately by the owner, never by this script.
+set -eu
+umask 077
+R=/run/banana
+D=$R/dev
+stock=/usr/bin/banana-ui
+board=/etc/banana/board
+version=/etc/banana/version
+trial=/boot/trial
+die() { echo "$*" >&2; exit 1; }
+safe() {
+    [ "$(cat "$board")" = rgds-plus ] && [ -f "$R/data-ready" ] &&
+    [ ! -e "$R/data-failed" ] && [ ! -e "$R/folio-recovery" ] &&
+    [ ! -e "$R/game.pid" ] && [ ! -e "$trial" ] && [ ! -e "$R/launch" ]
+}
+valid() {
+    case "$1" in ''|*[!0-9a-f]*) return 1 ;; esac
+    [ "${#1}" = 64 ] && [ -f "$2" ] && [ ! -L "$2" ] &&
+    [ "$(wc -c < "$2")" -le 33554432 ] &&
+    [ "$(od -An -N6 -tx1 "$2" | tr -d ' \n')" = 7f454c460201 ] &&
+    [ "$(od -An -j18 -N2 -tx1 "$2" | tr -d ' \n')" = b700 ] &&
+    [ "$(sha256sum "$2" | cut -d' ' -f1)" = "$1" ]
+}
+# A single-use ticket is consumed BEFORE exec. On a crash init respawns
+# the built-in menu. The watchdog only acts on this specific preview process.
+if [ "${1:-}" = start ]; then
+    [ -f "$D/approved" ] || exec "$stock"
+    read -r old hash < "$D/approved" || hash=invalid
+    rm -f "$D/approved"
+    if [ "$hash" = revert ]; then
+        rm -f "$D/enabled" "$D/banana-ui"
+        exec "$stock"
+    fi
+    if ! safe || [ ! -e "$D/enabled" ] || ! valid "$hash" "$D/next"; then
+        rm -f "$D/next" "$D/enabled"
+        exec "$stock"
+    fi
+    mv -f "$D/next" "$D/banana-ui"
+    pid=$$
+    (
+        for i in $(seq 1 45); do
+            sleep 1
+            [ "$(readlink "/proc/$pid/exe")" = "$D/banana-ui" ] || exit 0
+            [ "$(cat "$R/boot-ok" 2>/dev/null || :)" != "$pid" ] || exit 0
+        done
+        [ "$(readlink "/proc/$pid/exe")" = "$D/banana-ui" ] || exit 0
+        [ ! -e "$R/game.pid" ] || exit 0
+        [ "$(cat "$R/boot-ok" 2>/dev/null || :)" != "$pid" ] || exit 0
+        rm -f "$D/enabled"
+        kill -KILL "$pid"
+    ) </dev/null >/dev/null 2>&1 &
+    exec "$D/banana-ui"
+fi
+
+[ "$(id -u)" = 0 ] || die 'Requires authorized device administrator'
+[ "$(cat "$board")" = rgds-plus ] || die 'Wrong board'
+mkdir -p "$D"
+chmod 700 "$D"
+exec 9>"$D/lock"
+flock -n 9 || die 'Another preview operation is running'
+current() {
+    owner=$(cat "$R/boot-ok" 2>/dev/null || :)
+    case "$owner" in ''|*[!0-9]*) return 1 ;; esac
+    exe=$(readlink "/proc/$owner/exe") || return 1
+    [ "$exe" = "$stock" ] || [ "$exe" = "$D/banana-ui" ]
+}
+case "${1:-}" in
+    status)
+        current || die 'Launcher not ready'
+        if [ "$exe" = "$stock" ]; then echo 'Built-in launcher'; else echo 'RAM preview'; fi
+        if [ -f "$D/enabled" ]; then echo 'Developer Mode enabled'; else echo 'Developer Mode off'; fi
+        exit 0 ;;
+    enable)
+        safe && current || die 'Wait for Home, stop games and finish updates'
+        : > "$D/enabled"; echo 'Developer Mode enabled until off or reboot'; exit 0 ;;
+    off)
+        current || die 'Launcher not ready'
+        if [ "$exe" = "$stock" ]; then
+            rm -f "$D/enabled" "$D/next" "$D/banana-ui" "$D/incoming"
+            echo 'Developer Mode off'; exit 0
+        fi
+        hash=revert; target=$stock ;;
+    put|apply)
+        [ -f "$D/enabled" ] || die 'Enable Developer Mode first'
+        safe && current || die 'Busy or recovering'
+        [ "$exe" = "$stock" ] || die 'Use off to restore the built-in launcher before another test'
+        [ "${2:-}" = "$(cat "$version")" ] || die 'Wrong firmware version'
+        hash=${3:-}; target=$D/banana-ui
+        trap 'rm -f "$D/incoming"' EXIT
+        if [ "$1" = put ]; then
+            rm -f "$D/incoming"
+            # Stop after 32 MiB plus one byte, even if the peer streams forever.
+            timeout 90 head -c 33554433 > "$D/incoming"
+        fi
+        valid "$hash" "$D/incoming" || die 'Invalid preview size, architecture or checksum'
+        chmod 700 "$D/incoming"
+        mv -f "$D/incoming" "$D/next" ;;
+    *) die 'Expected status, enable, put, apply or off' ;;
+esac
+safe && [ -f "$D/enabled" ] && [ "$(cat "$R/boot-ok")" = "$owner" ] || die 'Launcher changed or busy'
+printf '%s %s\n' "$owner" "$hash" > "$D/request"
+mv -f "$D/request" "$R/dev-request"
+for i in 1 2 3 4 5; do
+    sleep 1
+    [ -f "$R/dev-request" ] || break
+done
+if [ -f "$R/dev-request" ]; then
+    rm -f "$R/dev-request" "$D/next"
+    die 'Launcher did not accept the reload'
+fi
+for i in $(seq 1 60); do
+    if [ -f "$R/boot-ok" ] && [ "$(cat "$R/boot-ok")" != "$owner" ]; then
+        # Confirm a stable menu, not a stale marker or an immediate crash.
+        current || { sleep 1; continue; }
+        [ "$exe" = "$target" ] || die 'Preview failed. Built-in menu restored.'
+        expected=$owner
+        sleep 3
+        current && [ "$owner" = "$expected" ] && [ "$exe" = "$target" ] || die 'Unstable launcher'
+        echo "Ready: $target"; exit 0
+    fi
+    [ "$i" != 2 ] || [ -f "$D/approved" ] || [ "$(cat "$R/boot-ok" 2>/dev/null || :)" != "$owner" ] || die 'Return to Home and retry'
+    sleep 1
+done
+die 'Launcher readiness timed out'

@@ -58,6 +58,44 @@ jobs:
           path: audit/
           if-no-files-found: error
 
+      - name: Developer Mode guardrails and visual fault injection
+        if: ${{ !cancelled() }}
+        run: |
+          /usr/bin/python3 tools/folio/developer/test-tools.py
+          for f in tools/folio/developer/folio-dev tools/folio/developer/*.sh tools/folio/{setup-vm,qemu-snapshot}.sh; do sh -n "$f"; done
+      - name: Check out reviewed visual baseline separately
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: 682297123e7264eaab9a46588e4e85a440ac909d
+          path: visual-base
+          persist-credentials: false
+      - name: Compare dual-screen launcher frames
+        run: |
+          source "$RUNNER_TEMP/folio/bin/activate"
+          tools/folio/developer/check-visual.sh visual-base visual-results
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: folio-visual-diff
+          path: visual-results/
+          retention-days: 5
+          if-no-files-found: error
+
+  sanitizer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Check generated DS inputs under ASan and UBSan
+        env:
+          FUZZ_SECONDS: ${{ inputs.extended && '30' || '4' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang pkg-config libdrm-dev libfreetype-dev zlib1g-dev
+          sh ui/fuzz/run.sh json expr cardfiles romicon layout ndsrom gamecomp
+
   endurance:
     if: inputs.extended
     runs-on: ubuntu-24.04
