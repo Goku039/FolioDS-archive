@@ -81,3 +81,6 @@ for (const code of ['ANOP','AP2P','AL8E','AL8P','YAAE']) {
 assert.match(context.category('AS2X',0),/^Chapter unlocks/);
 assert.match(context.category('AS2X',1),/^Manual walkthrough/);
 assert.match(context.category('YAAP',0),/^Manual walkthrough/);
+for(const code of ['YLKE','YLKP']) {
+  for(const rev of [0,1,255]) assert.match(context.category(code,rev),/^Manual walkthrough.*18 pages/);
+}

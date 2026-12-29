@@ -33,6 +33,7 @@ run cc -O2 -Wall -Wextra -Iui/src tools/folio/test-progress-producer.c ui/src/bc
 run c++ -std=c++17 -Wall -Wextra -Iui/src tools/folio/test-route-reader.cpp -o "$work/replay"
 run python3 tools/folio/test-progress.py "$work/capture" "$work/producer" "$work/guide-catalog" "$work/replay"
 run python3 tools/folio/test-replays.py
+run /usr/bin/python3 tools/folio/test-catalog.py
 run python3 tools/folio/test-route-compiler.py
 run python3 tools/folio/test-source-tables.py
 run c++ -std=c++17 -O2 -Wall -Wextra -Iui/src tools/folio/test-source-matrix.cpp -o "$work/matrix"

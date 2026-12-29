@@ -119,6 +119,17 @@ int main(int argc, char** argv) try {
         auto book=fs::path(entry.file).extension()==".steps" ?
             walk::missions(offline::parse(bytes,3),tracking) : walk::parse(bytes,tracking);
         require(!book.pages.empty(),code);
+        if (code=="YLKE" || code=="YLKP") {
+            require(!book.tracking && book.pages.size()==18,code+" manual only");
+            for (int i=0;i<18;i++) {
+                book.observe("fake");
+                require(book.selected==i && !book.following(),code+" page drift");
+                book.move(1);
+            }
+            require(book.selected==17 && book.pages[17][0]=="13 The End / Heart",code+" last");
+            for (int i=0;i<18;i++) book.move(-1);
+            require(book.selected==0 && book.pages[0][0]=="01 Prologue / First duel",code+" first");
+        }
         for (auto& [key,i]:book.index) {
             book.observe(key);
             require(book.following()==book.tracking,code+key);

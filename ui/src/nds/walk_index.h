@@ -69,6 +69,8 @@ inline constexpr Entry catalog[] = {
     {"TADP","TADE.walk",",0,"},
     {"YAAE","YAAE.walk",",0,"},
     {"YAAP","YAAE.walk",",,"},
+    {"YLKE","YLKE.walk",",,"},
+    {"YLKP","YLKE.walk",",,"},
     {"YLTE","YLTE.walk",",0,"},
     {"YLTP","YLTP.walk",",,"},
     {"YMYE","YMYE.walk",",,"},

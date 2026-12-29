@@ -22,7 +22,7 @@ jobs:
       - name: Install host build libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y imagemagick g++ make pkg-config libasound2-dev libdrm-dev libfreetype-dev libssl-dev zlib1g-dev python3-cryptography
+          sudo apt-get install -y imagemagick g++ make pkg-config libasound2-dev libdrm-dev libfreetype-dev libssl-dev zlib1g-dev python3-cryptography python3-pil
       - name: Test native launcher, control routing, PCM and storage fixtures
         env:
           FOLIO_STRESS_SEED: ${{ github.run_id }}

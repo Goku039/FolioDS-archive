@@ -215,3 +215,41 @@ in the reviewed sources. YAAP remains manual. The stage facts in
 `routes/YAAE.quests` give the round, target, quantity or rescue, limit and
 unit. The per-game guide files cite the references used. AYAP and AL2E/AL2P
 have manual routes. Test slots and carried map items are ambiguous signals.
+
+### Check guide listings and replay inputs in bulk
+
+On a development host use the reference CSV from audit-companion.sh and
+the inventory CSV from replay-sources.py. Both commands below work from
+previously downloaded metadata or recordings when --fetch is omitted.
+
+```sh
+python3 tools/folio/capture_batch.py references.csv inputs.csv movies capture.csv --fetch
+python3 tools/folio/faq_catalog.py references.csv listings.jsonl coverage.csv --fetch --recordings capture.csv
+```
+
+A full listing is a candidate in the DS section of the same game page.
+Check its actual scope, edition, language and ending. Some indexes include
+console versions or collectible lists. To compile many reviewed manual
+routes at once, add `--compile reviews.json new-directory` to faq_catalog.py.
+Supply a JSON array. Each record has a codes array, source URL from the
+candidate column, review set to "original DS main route", and pages (arrays
+of heading and three original instructions, each up to 80 ASCII characters).
+Review is an author's attestation. The compiler checks structure, rejects
+duplicate codes and produces drafts outside the OS. Review against game
+facts before packaging. YLKE and YLKP have an 18-page manual main route,
+with no live stage claim.
+
+For optional playback add `--play local.json --out new-private-dir` to
+capture_batch.py. Use an isolated disposable host with Pillow, a display
+and dedicated BizHawk installs. Only use trusted local executable paths.
+The config has two objects, games mapping codes to paths of your local
+.nds files and players mapping exact emulator strings from the report
+to executable paths. Only matching cold-start input movies are eligible.
+The runner copies the game to scratch and requests 32 evenly spaced RAM
+samples with a screenshot on each side. A failed run may leave a partial
+directory. Use a fresh output directory for a retry. Keep all data private.
+
+Playback integration needs validation on each real player version. Inspect
+the screens for desync and label independently before import-replay.py.
+A speedrun may skip required sections. Even complete BizHawk runs cannot
+replace separate BananaDS and SuperDrastic replays for verify_releases.py.

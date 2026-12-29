@@ -1,0 +1,109 @@
+"""Offline, synthetic guide and input-playback checks."""
+from hashlib import sha1
+from io import BytesIO
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+import capture_batch as cb
+import faq_catalog as faq
+
+
+class TestCatalog(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.url = faq.FAQ+'/ds/123-a/faqs'
+        self.text = ('<h3>Full Game Guides</h3><li data-platform="DS">'
+                     '<a href="/ds/123-a/faqs/12">Game guide</a></li>')
+        self.rows = [dict(Code=c,**{'GameFAQs DS guide listings':self.url,'Current guide':'missing'})
+                     for c in ('TEST','TESP')]
+        self.review = dict(codes=['TEST','TESP'],source=self.url+'/12',
+                           review='original DS main route',
+                           pages=[['Start','Step A','Step B','Step C'],['End','D','E','F']])
+
+    def test_platform(self):
+        for original,replacement,result in [
+                ('"DS"','"PS3"','other release'),('123-a','124-b','other release'),
+                ('Full Game Guides','Maps','other DS material'),
+                ('Game guide','Guide (French)','translation only'),
+                ('data-platform','invalid','unclassified')]:
+            r = faq.classify(self.url,self.text.replace(original,replacement))
+            self.assertEqual((r['status'],r['full']),(result,[]))
+
+    def test_packs(self):
+        index = {self.url:faq.classify(self.url,self.text)}
+        out = self.root/'new'
+        for bad in [dict(codes=['FAIL']),dict(review=''),dict(source=self.url+'/11'),
+                    dict(pages=[['Start','A','B','C'],['End','D','E','F\n# live TEST-0']])]:
+            with self.assertRaises(ValueError):
+                faq.compile_routes(self.rows,index,[dict(self.review,**bad)],out)
+            self.assertFalse(out.exists())
+        with self.assertRaises(ValueError):
+            faq.compile_routes(self.rows,index,[self.review,self.review],out)
+        self.assertFalse(out.exists())
+        faq.compile_routes(self.rows,index,[self.review],out)
+        self.assertTrue((out/'TEST.walk').read_text().startswith('# codes TEST TESP\n'))
+        with self.assertRaises(ValueError):
+            faq.compile_routes(self.rows,index,[self.review],out)
+
+    def test_frames(self):
+        from PIL import Image
+        row = dict(SHA1='A'*40,MD5='B'*32,Frames=8,Code='TEST')
+        movie = self.root/'3.bk2'
+        (self.root/'session.txt').write_text('A'*40+'\n8\n3.bk2\n')
+        before = self.root/'000000003-before.png'
+        after = self.root/'000000003-after.png'
+        with (self.root/'000000003.ram').open('wb') as f:
+            f.truncate(4<<20)
+            f.seek(0x3ffe0c)
+            f.write(b'TEST')
+        def check(rev):
+            cb.validate_capture(self.root,row,movie,[3],bytes([rev]))
+        Image.new('RGB',(256,384)).save(before)
+        with self.assertRaises(FileNotFoundError):
+            check(0)
+        Image.new('RGB',(256,384)).save(after)
+        check(0)
+        with self.assertRaises(ValueError):
+            check(1)
+
+    def test_recording(self):
+        game = self.root/'local.nds'
+        game.write_bytes(bytes(12)+b'TEST'+bytes(16))
+        row = dict(Submission='3',Code='TEST',Emulator='BizHawk 2.11',SHA1=sha1(game.read_bytes()).hexdigest().upper(),
+                   MD5='F'*32,Format='bk2',Start='Power on',Flags='',Frames='8',
+                   SyncListed='yes',Status='Published',Superseded='')
+        def movie(extra='',file=None):
+            raw = BytesIO()
+            with ZipFile(raw,'w') as z:
+                z.writestr('Header.txt','Platform NDS\nSHA1 '+row['SHA1']+'\nCore MelonDS\nemuVersion Version 2.11\n'+extra)
+                z.writestr('Input Log.txt','[Input]\n'+'|a|\n'*8+'[/Input]\n')
+                if file:
+                    z.writestr(file,'unexpected')
+            return raw.getvalue()
+        for raw in [movie('StartsFromSavestate True'),movie('StartsFromSaveRam True'),movie(file='script.lua')]:
+            with self.assertRaises(ValueError):
+                cb.movie_bytes(raw)
+        (self.root/'3.bk2').write_bytes(movie())
+        path = cb.obtain(row,self.root,False)
+        for change in [dict(Frames='7'),dict(SHA1='B'*40),dict(Emulator='BizHawk 2.10'),
+                       dict(Flags='modified'),dict(Status='Rejected'),dict(SyncListed='no')]:
+            with self.assertRaises(ValueError):
+                cb.obtain(dict(row,**change),self.root,False)
+        cfg = dict(games={'TEST':str(game)},players={row['Emulator']:str(game)})
+        with patch.object(cb.subprocess,'run') as launch:
+            with self.assertRaises(ValueError):
+                cb.playback(dict(row,SHA1='F'*40),path,cfg,self.root/'bad',2)
+            launch.assert_not_called()
+            with self.assertRaises(FileNotFoundError):
+                cb.playback(row,path,cfg,self.root/'good',2)
+            launch.assert_called_once()
+            self.assertEqual(game.read_bytes(),bytes(12)+b'TEST'+bytes(16))
+
+
+if __name__=='__main__':
+    unittest.main()
