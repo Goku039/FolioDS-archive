@@ -582,7 +582,7 @@ int main(int argc,char** argv)
 			memory[0x3ffe1e]=0; poll(); assert(draw("")==ember);
 			write32(base,0); poll(); assert(draw("")==idle);
 		}
-		for (std::string id:{"YQUJ","YVIE","YVIP","B6FE","AKUE","YCSP","AZKP"}) {
+		for (std::string id:{"YQUJ","YVIE","YVIP","B6FE","AKUE","YCSP","AZKP","ARYE","ARYP","AWAP"}) {
 			memcpy(hdr+12,id.data(),4);
 			hdr[30]=0;
 			p=makeGamePage(ov,link,fixture+"/Game.nds","Guide",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");

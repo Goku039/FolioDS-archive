@@ -180,5 +180,102 @@ class TestCatalog(unittest.TestCase):
             self.assertEqual(game.read_bytes(),bytes(12)+b'TEST'+bytes(16))
 
 
+    def test_counter_survey(self):
+        import community_evidence as ce
+        from PIL import Image
+        import csv
+        labels = {}
+        image = Image.new('RGB',(256,384))
+        with (self.root/'evidence.csv').open('w') as out:
+            writer = csv.writer(out)
+            writer.writerow(('fingerprint','code','frames','status','screen','identity'))
+            for value in [1,41,39]:
+                ram = bytes(123)+bytes([value])+bytes(4194304-124)
+                key = sha256(ram).hexdigest()
+                (self.root/(key+'.ram')).write_bytes(ram)
+                image.save(self.root/(key+'.png'))
+                labels[key] = value
+                writer.writerow((key,'TEST','','review required',sha256(image.tobytes()).hexdigest(),'rev 0'))
+        self.assertEqual(ce.survey(self.root,labels),[123])
+        with self.assertRaises(ValueError):
+            ce.survey(self.root,{key:39})
+        image.putpixel((0,0),(255,0,0))
+        image.save(self.root/(key+'.png'))
+        with self.assertRaises(ValueError):
+            ce.survey(self.root,labels)
+        (self.root/(key+'.ram')).write_bytes(bytes(4194304))
+        with self.assertRaises(ValueError):
+            ce.survey(self.root,labels)
+
+    def test_public_pairs(self):
+        import struct
+        import zlib
+        import community_evidence as ce
+        pack = struct.pack
+        ram = bytearray(4194304)
+        ram[0x3ffe0c:0x3ffe10] = b'TEST'
+        ram[0x3ffe1e] = 1
+        mem = pack('<4sII',b'WRAM',1,len(ram))+ram
+        pixels = b'\x1f\x00'*98304
+        gpu = pack('<I',1)+pixels+bytes(32)
+        def chunk(num, data):
+            return pack('<II',num,len(data))+data
+        def state(raw, offset=0):
+            data = zlib.compress(raw)
+            return b'DeSmuME SState\0\0'+pack('<4I',12,90600,len(raw)+offset,len(data))+data
+        end = pack('<I',0xffffffff)
+        raw = chunk(4,mem)+chunk(7,gpu)+end
+        blob = state(raw)
+        self.assertEqual(ce.pair(blob,{'TEST'}),('TEST',1,90600,ram,pixels))
+        self.assertEqual(ce.preview(pixels).getpixel((0,383)),(255,0,0))
+        with self.assertRaises(ValueError):
+            ce.pair(blob,{'TESP'})
+        for bad in (blob[:-1], blob+b'x', state(raw,-1), state(raw,1),
+                    state(raw[:-4]), state(chunk(4,mem)+raw),
+                    state(chunk(4,mem+mem)+chunk(7,gpu)+end),
+                    state(chunk(4,mem)+chunk(7,gpu[:-1])+end)):
+            with self.assertRaises(ValueError):
+                ce.pair(bad,{'TEST'})
+        items = [('one',None,'TEST',len(blob)),('two',None,'TEST',len(blob))]
+        rows = list(ce.audit(items,lambda *_:blob,{}, {'TEST'},self.root))
+        self.assertEqual(rows[1]['duplicate'],'one')
+        self.assertEqual(len(list(self.root.glob('*.ram'))),1)
+
+    def test_community_matches(self):
+        import community_evidence as ce
+        import gzip
+        raw = b'version 1\nromSerial NTR-TEST-USA\nromChecksum 1234ABCD\n|...|\n'
+        index = {('TEST','1234ABCD'):{('TEST','F'*40)}}
+        self.assertEqual(ce.movie(gzip.compress(raw),index,1)[0],'TEST')
+        for change in (b'savestate xxx\n',b'sram x\n',b'binary 1\n',b'version 1\n'):
+            with self.assertRaises(ValueError):
+                ce.movie(change+raw,index)
+        for args in [(raw,index,2),(raw,{},1),(raw.replace(b'TEST',b'TESP'),index,1)]:
+            with self.assertRaises(ValueError):
+                ce.movie(*args)
+        index[('TEST','1234ABCD')].add(('TEST','0'*40))
+        with self.assertRaises(ValueError):
+            ce.movie(raw,index)
+        for key in ('A'*32,'B'*40):
+            buf = BytesIO()
+            with ZipFile(buf,'w') as z:
+                z.writestr('Header.txt','Platform NDS\nCore MelonDS\nSHA1 '+key+'\n')
+                z.writestr('Input Log.txt','|...|\n')
+            self.assertEqual(ce.movie(buf.getvalue(),{key:{('ABCD','B'*40)}},1)[0],'ABCD')
+
+    def test_archive_sources(self):
+        import community_evidence as ce
+        url = ce.ARCHIVE+'DeSmuME%200.9.6%20saves.zip/Game%2Ftest.ds1'
+        page = '<a href="'+url[6:]+'">Game/test.ds1</a> <td id="size">127</tr>'
+        self.assertEqual(list(ce.members(page)),[(url,'Game/test.ds1',127)])
+        for bad in (page.replace('archive.org','example.org'),page.replace('Game','..'),
+                    page.replace('.ds1','.nds'),page.replace('127','99999999')):
+            self.assertEqual(list(ce.members(bad)),[])
+        with patch.object(ce,'urlopen') as net:
+            with self.assertRaises(FileNotFoundError):
+                ce.obtain(self.root,url,False)
+            net.assert_not_called()
+
+
 if __name__=='__main__':
     unittest.main()

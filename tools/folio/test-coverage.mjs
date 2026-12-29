@@ -78,7 +78,7 @@ for (const code of ['ANOP','AP2P','AL8E','AL8P','YAAE']) {
   assert.match(context.category(code,0),/^Selection \(experimental\)/);
   assert.match(context.category(code,1),/^Manual walkthrough/);
 }
-for (const [code,count] of [['AKUE',18],['AKUP',18],['YCSE',10],['YCSP',10],['AZKP',7],['YQUJ',994],['YQUE',994],['YQUP',994],['YVIE',926],['YVIP',926],['B6FE',21]]) {
+for (const [code,count] of [['ARYE',26],['ARYP',26],['AWAP',24],['AKUE',18],['AKUP',18],['YCSE',10],['YCSP',10],['AZKP',7],['YQUJ',994],['YQUE',994],['YQUP',994],['YVIE',926],['YVIP',926],['B6FE',21]]) {
   for (const revision of [0,1,255])
     assert.match(context.category(code,revision),new RegExp('^Manual walkthrough.*'+count+' pages'));
 }

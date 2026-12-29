@@ -318,3 +318,46 @@ Without specific frames, sampling is evenly spaced. These numbers refer to
 the input recording. Align any public video independently before selecting
 frames. Reject edits, desyncs and unsupported releases. Keep all capture
 files private and verify the visual labels with another independent run.
+
+## Community recordings and paired screens
+
+Run the developer tool outside the handheld. Use a private directory for
+the cache and each new report. Python 3 and Pillow are required for states.
+The English CSV and No-Intro DAT are the same inputs as replay-sources.py.
+
+```sh
+umask 077
+python3 tools/folio/community_evidence.py nds.dat english.csv cache review-01 \
+  --state 'ARYP=Rayman DS' --state 'ABUP=Jungle Climber' \
+  --game 4344 --per-title 6 --fetch
+```
+
+Repeat --game for TASVideos UserFiles game numbers. The tool reads the listed
+DS input files on each game page. Repeat --state with the expected cartridge
+code and a literal filename fragment. The tool samples evenly across matching
+single-state members of the [DeSmuME collection](https://archive.org/details/desmume-save-states)
+for 0.9.6 through 0.9.9. Omit --fetch to use only local cache entries.
+Source websites can change layout. A missing match does not establish that
+a recording is unavailable.
+
+The tool parses bounded data records without executing saves. In evidence.csv
+a paired screen row records a code and revision from the RAM header, a build,
+a RAM digest and the digest of the RGB pixels. Review the 256 by 384 PNG next
+to the 4 MiB RAM file with the same stem. Both come from one state. A mirrored
+header alone cannot establish the exact ROM or prove the screen is current.
+Menus, transitions, cheats, stale displays and repeated runs require review.
+Never commit, ship or load public snapshots into the user's game.
+
+For exploratory byte counters, label visible readings by RAM digest in a
+private JSON object. Inside tools/folio, call `community_evidence.survey`
+with the report Path and the decoded object. It checks the paired files
+and returns matching offsets relative to DS main RAM. Check at least three
+different readings. This is a shortlist only. Require separate runs,
+negative controls, repeated observations per label, and validation with
+progress-lab.py before considering runtime changes.
+
+Input rows use the movie header and English edition catalogue. The SHA1 in
+a match description is the catalogue target. Older BK2 headers can carry MD5
+and DSM serial plus CRC32 is weaker still. A matching label does not establish
+synchronization. Do not feed community uploads into the trusted playback
+queue. Obtain independent edition and synchronization evidence first.
