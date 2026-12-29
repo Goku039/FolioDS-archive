@@ -256,5 +256,363 @@
       }
     ],
     "first": "Take the plant reports to Moti in the middle-right house."
+  },
+  {
+    "codes": [
+      "YQUJ",
+      "YQUE",
+      "YQUP"
+    ],
+    "title": "Chrono Trigger",
+    "scope": "Main story",
+    "first": "Start at the fair. Route goes straight to Lavos after The Fated Hour.",
+    "chapters": [
+      {
+        "name": "The Millennial Fair",
+        "revision": 912034,
+        "short": "01 The Millennial Fair"
+      },
+      {
+        "name": "The Queen Returns",
+        "revision": 912044,
+        "short": "02 The Queen Returns"
+      },
+      {
+        "name": "The Queen is Gone",
+        "revision": 912046,
+        "short": "03 The Queen is Gone"
+      },
+      {
+        "name": "We're Back!",
+        "revision": 1070270,
+        "short": "04 We're Back!"
+      },
+      {
+        "name": "The Trial",
+        "revision": 831454,
+        "short": "05 The Trial"
+      },
+      {
+        "name": "Beyond the Ruins",
+        "revision": 1080369,
+        "short": "06 Beyond the Ruins"
+      },
+      {
+        "name": "The Factory Ruins",
+        "revision": 978014,
+        "short": "07 The Factory Ruins"
+      },
+      {
+        "name": "The End of Time",
+        "revision": 1070330,
+        "short": "08 The End of Time"
+      },
+      {
+        "name": "The Village of Magic",
+        "revision": 831660,
+        "short": "09 The Village of Magic"
+      },
+      {
+        "name": "The Hero Appears",
+        "revision": 1022551,
+        "short": "10 The Hero Appears"
+      },
+      {
+        "name": "Tata and the Frog",
+        "revision": 1161113,
+        "short": "11 Tata and the Frog"
+      },
+      {
+        "name": "The Rare Red Rock",
+        "revision": 1022697,
+        "short": "12 The Rare Red Rock"
+      },
+      {
+        "name": "Footsteps! Follow!",
+        "revision": 888368,
+        "short": "13 Footsteps! Follow!"
+      },
+      {
+        "name": "The Masamune!",
+        "revision": 758727,
+        "short": "14 The Masamune!"
+      },
+      {
+        "name": "Magus's Castle",
+        "revision": 1060560,
+        "short": "15 Magus's Castle"
+      },
+      {
+        "name": "Forward to the Past",
+        "revision": 1195127,
+        "short": "16 Forward to the Past"
+      },
+      {
+        "name": "Unnatural Selection?",
+        "revision": 998843,
+        "short": "17 Unnatural Selection?"
+      },
+      {
+        "name": "The Magic Kingdom",
+        "revision": 1083583,
+        "short": "18 The Magic Kingdom"
+      },
+      {
+        "name": "Break the Seal!",
+        "revision": 1083585,
+        "short": "19 Break the Seal!"
+      },
+      {
+        "name": "The Guru on Mt. Woe",
+        "revision": 1083899,
+        "short": "20 The Guru on Mt. Woe"
+      },
+      {
+        "name": "What Lies Beyond?",
+        "revision": 1083906,
+        "short": "21 What Lies Beyond?"
+      },
+      {
+        "name": "Lavos Beckons",
+        "revision": 1085035,
+        "short": "22 Lavos Beckons"
+      },
+      {
+        "name": "The New King",
+        "revision": 1103135,
+        "short": "23 The New King"
+      },
+      {
+        "name": "The Time Egg",
+        "revision": 1103194,
+        "short": "24 The Time Egg"
+      },
+      {
+        "name": "The Fated Hour",
+        "revision": 1070298,
+        "short": "25 The Fated Hour"
+      },
+      {
+        "name": "The Final Battle",
+        "revision": 1090762,
+        "short": "26 The Final Battle"
+      }
+    ]
+  },
+  {
+    "codes": [
+      "YVIE",
+      "YVIP"
+    ],
+    "title": "Dragon Quest VI: Realms of Revelation",
+    "scope": "Main story",
+    "first": "Follow remake directions. Optional grinding and casino tables omitted.",
+    "chapters": [
+      {
+        "name": "Murdaw's Keep",
+        "revision": 863777,
+        "short": "01 Murdaw's Keep"
+      },
+      {
+        "name": "Weaver's Peak",
+        "revision": 863750,
+        "short": "02 Weaver's Peak"
+      },
+      {
+        "name": "Haggleton",
+        "revision": 861623,
+        "short": "03 Haggleton"
+      },
+      {
+        "name": "Wellshire",
+        "revision": 801545,
+        "short": "04 Wellshire"
+      },
+      {
+        "name": "Somnia",
+        "revision": 861631,
+        "short": "05 Somnia"
+      },
+      {
+        "name": "A new mission",
+        "revision": 859786,
+        "short": "06 A new mission"
+      },
+      {
+        "name": "Port Haven",
+        "revision": 861633,
+        "short": "07 Port Haven"
+      },
+      {
+        "name": "Lucid Grotto",
+        "revision": 861634,
+        "short": "08 Lucid Grotto"
+      },
+      {
+        "name": "Somnia (Real World)",
+        "revision": 861636,
+        "short": "09 Somnia (Real World)"
+      },
+      {
+        "name": "Amor",
+        "revision": 861679,
+        "short": "10 Amor"
+      },
+      {
+        "name": "Moonmirror Tower",
+        "revision": 801553,
+        "short": "11 Moonmirror Tower"
+      },
+      {
+        "name": "The Underkeep",
+        "revision": 801554,
+        "short": "12 The Underkeep"
+      },
+      {
+        "name": "Ghent",
+        "revision": 885574,
+        "short": "13 Ghent"
+      },
+      {
+        "name": "Murdaw's Keep II",
+        "revision": 865269,
+        "short": "14 Murdaw's Keep II"
+      },
+      {
+        "name": "VS. Murdaw, Round 3",
+        "revision": 863814,
+        "short": "15 VS. Murdaw, Round 3"
+      },
+      {
+        "name": "Scrimsley",
+        "revision": 801560,
+        "short": "16 Scrimsley"
+      },
+      {
+        "name": "Arkbolt",
+        "revision": 860138,
+        "short": "17 Arkbolt"
+      },
+      {
+        "name": "Wayfarer's Pass",
+        "revision": 1167820,
+        "short": "18 Wayfarer's Pass"
+      },
+      {
+        "name": "Aridea",
+        "revision": 801566,
+        "short": "19 Aridea"
+      },
+      {
+        "name": "Howcastle",
+        "revision": 860140,
+        "short": "20 Howcastle"
+      },
+      {
+        "name": "Clearvale",
+        "revision": 801568,
+        "short": "21 Clearvale"
+      },
+      {
+        "name": "Item collection: Part 1",
+        "revision": 801573,
+        "short": "22 Item collection: Part 1"
+      },
+      {
+        "name": "Castle Swanstone",
+        "revision": 801646,
+        "short": "23 Castle Swanstone"
+      },
+      {
+        "name": "The Ultimate Key",
+        "revision": 801574,
+        "short": "24 The Ultimate Key"
+      },
+      {
+        "name": "Item collection: Part 2",
+        "revision": 837777,
+        "short": "25 Item collection: Part 2"
+      },
+      {
+        "name": "Helm of Sebath",
+        "revision": 867353,
+        "short": "26 Helm of Sebath"
+      },
+      {
+        "name": "Sword of Ramias",
+        "revision": 865407,
+        "short": "27 Sword of Ramias"
+      },
+      {
+        "name": "Item collection: Part 3",
+        "revision": 1095003,
+        "short": "28 Item collection: Part 3"
+      },
+      {
+        "name": "Seabed Shrine",
+        "revision": 801762,
+        "short": "29 Seabed Shrine"
+      },
+      {
+        "name": "Armour of Orgo",
+        "revision": 801581,
+        "short": "30 Armour of Orgo"
+      },
+      {
+        "name": "Shield of Valora",
+        "revision": 801772,
+        "short": "31 Shield of Valora"
+      },
+      {
+        "name": "Stormsgate Citadel",
+        "revision": 843380,
+        "short": "32 Stormsgate Citadel"
+      },
+      {
+        "name": "Pillar of Pegasus",
+        "revision": 1010949,
+        "short": "33 Pillar of Pegasus"
+      },
+      {
+        "name": "Item collection: Part 4",
+        "revision": 837529,
+        "short": "34 Item collection: Part 4"
+      },
+      {
+        "name": "Despairia",
+        "revision": 801942,
+        "short": "35 Despairia"
+      },
+      {
+        "name": "Greedmore Valley",
+        "revision": 1010950,
+        "short": "36 Greedmore Valley"
+      },
+      {
+        "name": "Gallows Moor",
+        "revision": 1095689,
+        "short": "37 Gallows Moor"
+      },
+      {
+        "name": "Prison of Sorrow",
+        "revision": 837487,
+        "short": "38 Prison of Sorrow"
+      },
+      {
+        "name": "Mortamor's Dreadlair",
+        "revision": 801969,
+        "short": "39 Mortamor's Dreadlair"
+      },
+      {
+        "name": "VS. Mortamor",
+        "revision": 837488,
+        "short": "40 VS. Mortamor"
+      },
+      {
+        "name": "Epilogue",
+        "revision": 837492,
+        "short": "41 Epilogue"
+      }
+    ]
   }
 ]

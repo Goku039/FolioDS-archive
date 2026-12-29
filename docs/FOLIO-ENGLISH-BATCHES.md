@@ -153,12 +153,34 @@ and X missions, ACHP runs from Hometown Prairie to the final battle, AFFP
 covers the DS story route with some version comparisons and ASEP covers early
 areas and quests only. Do not treat these as exhaustively checked solutions.
 
-The adapted guide texts in ANOP, AKDP, ACHP, AFFP and ASEP are by StrategyWiki
+The adapted guide texts in ANOP, AKDP, ACHP, AFFP, ASEP, YQUJ and YVIE are by StrategyWiki
 contributors, abridged and reformatted for Folio. They are distributed under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Individual
 revision links are in each book and source IDs are in the manifest. Keep these
 credits with the texts. No wiki images, raw cache or network client is needed
 on the handheld.
+
+YQUJ, YQUE and YQUP follow the main plot through the direct route to Lavos. YVIE and
+YVIP share a remake guide through the epilogue. These guides omit optional
+activities. The shorter GameFAQs-based books focus on missions or objectives.
+For example, AY7E covers single duels. The Nintendogs editions share care
+and contest instructions. All of these use manual page navigation.
+
+## Video references for review
+
+Run this on a workstation with the coverage CSV from faq_catalog.py, the
+matched TAS submission CSV and the directory of TASVideos API pages.
+
+    python3 tools/folio/video_references.py coverage.csv matched.csv metadata archive.json videos.csv --fetch --samples previews
+
+Omit `--fetch` to reuse the Archive search and omit `--samples` for fully
+offline matching. Sampling uses Pillow and a new private directory. The tool
+checks three available thumbnails per longplay when possible, using the
+Archive digests. It lists YouTube URLs from published DS recordings with
+matching submission IDs and frame counts. Check the actual edition and
+scene before using any lead. Edited videos and speedruns can skip objectives.
+A video cannot establish a RAM location. Use independently labelled,
+revision-matched local captures for reader verification.
 
 To cross-reference every batch with StrategyWiki and the public LiveSplit
 catalogue, run this on a workstation after the batch audit.

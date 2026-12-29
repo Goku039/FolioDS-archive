@@ -22,7 +22,7 @@ const files=[...codes,'ZZZZ','ARGE'].map(code=>{
 await context.scan(files);
 assert.equal(rows.length,codes.length+1);
 assert.equal(rows.filter(r=>r[3]==='Manual opening guide').length,46);
-assert.equal(rows.filter(r=>r[4]==='Manual opening guide').length,codes.length-28);
+assert.equal(rows.filter(r=>r[4]==='Manual opening guide').length,codes.length-30);
 assert.deepEqual(rows.find(r=>r[0]==='ARGE'),['ARGE',3,2,'Needs a reader','Manual opening guide']);
 assert.deepEqual(rows.find(r=>r[0]==='ZZZZ'),['ZZZZ',3,1,'Needs a reader','Needs a reader']);
 assert.equal(context.category('C2SE',0,false),'Location tips (experimental)');
@@ -77,6 +77,10 @@ for(const code of ["YMYE","YMYP","CS3E","CS3P"]) assert.match(context.category(c
 for (const code of ['ANOP','AP2P','AL8E','AL8P','YAAE']) {
   assert.match(context.category(code,0),/^Selection \(experimental\)/);
   assert.match(context.category(code,1),/^Manual walkthrough/);
+}
+for (const [code,count] of [['YQUJ',994],['YQUE',994],['YQUP',994],['YVIE',926],['YVIP',926],['B6FE',21]]) {
+  for (const revision of [0,1,255])
+    assert.match(context.category(code,revision),new RegExp('^Manual walkthrough.*'+count+' pages'));
 }
 assert.match(context.category('AS2X',0),/^Chapter unlocks/);
 assert.match(context.category('AS2X',1),/^Manual walkthrough/);

@@ -119,6 +119,22 @@ int main(int argc, char** argv) try {
         auto book=fs::path(entry.file).extension()==".steps" ?
             walk::missions(offline::parse(bytes,3),tracking) : walk::parse(bytes,tracking);
         require(!book.pages.empty(),code);
+        if (book.index.empty() && !tracking) {
+            for (int i=0;i<int(book.pages.size());++i) {
+                book.observe("unmatched");
+                require(!book.following() && book.selected==i && !book.visible(0).empty(),code+" browse");
+                book.move(1);
+            }
+            require(book.selected==int(book.pages.size())-1,code+" last page");
+            for (size_t i=0;i<book.pages.size();++i) book.move(-1);
+            require(book.selected==0,code+" back to start");
+        }
+        const map<string,int> mainRoutes={{"YQUJ",994},{"YQUE",994},{"YQUP",994},{"YVIE",926},{"YVIP",926},{"B6FE",21}};
+        if (mainRoutes.count(code)) {
+            require(book.index.empty() && int(book.pages.size())==mainRoutes.at(code),code+" incomplete route");
+            for (int rev=0;rev<256;++rev)
+                require(!walk::supports(entry,rev),code+" unverified tracking");
+        }
         if (code=="YLKE" || code=="YLKP") {
             require(!book.tracking && book.pages.size()==18,code+" manual only");
             for (int i=0;i<18;i++) {

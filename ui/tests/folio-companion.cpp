@@ -558,6 +558,16 @@ int main(int argc,char** argv)
 			memory[0x3ffe1e]=0; poll(); assert(draw("")==ember);
 			write32(base,0); poll(); assert(draw("")==idle);
 		}
+		for (std::string id:{"YQUJ","YVIE","YVIP","B6FE"}) {
+			memcpy(hdr+12,id.data(),4);
+			hdr[30]=0;
+			p=makeGamePage(ov,link,fixture+"/Game.nds","Guide",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
+			p->opened(); tap(395,435);
+			auto first=draw("");
+			tap(520,350);
+			assert(draw("Quest-Campaign-"+id+"-"+std::to_string(w))!=first);
+			tap(90,350); assert(draw("")==first);
+		}
 		for (std::string id:{"AS2X","YAAE"}) {
 			memcpy(hdr+12,id.data(),4);
 			memcpy(memory.data()+0x3ffe0c,id.data(),4);

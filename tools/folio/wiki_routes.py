@@ -11,6 +11,26 @@ LICENSE = 'https://creativecommons.org/licenses/by-sa/4.0/'
 REV = 'https://strategywiki.org/w/index.php?oldid='
 
 
+def ds_text(text):
+    # Resolve the DS alternative before plain() drops presentation templates.
+    text = re.sub(r'{{ct/[ie]\|([^{}|]+)}}',r'\1',text)
+    text = re.sub(r'{{(?:ds|snes|psx)\|([^{}|]+)}}',r'\1',text)
+    text = text.replace('{{plus}}','+')
+    text = re.sub(r'{{ctcontrol\s*\|[^{}|]*\|([^{}|]+)}}',r'\1',text)
+    text = re.sub(r'{{control\|[^{}|]*\|[^{}|]*\|([^{}|]+)(?:\|[^{}|]*)?}}',r'\1',text)
+    text = re.sub(r'(?m)^-{4,}\s*$','',text)
+    text = re.sub(r'\[\[(?:Image|File):[^\[\]]+\]\]', '', text)
+    # Main strategy lives inside the boss infobox for Chrono Trigger.
+    def boss(m):
+        body = m[1]
+        title = re.search(r'(?m)^\|dsname=(.+)$',body) or re.search(r'(?m)^\|name=(.+)$',body)
+        if not title or '|text=' not in body:
+            raise ValueError('incomplete boss strategy')
+        return '\n=== '+title[1].strip()+' ===\n'+body.split('|text=',1)[1].strip()+'\n'
+    text = re.sub(r'(?ms)^{{Chrono Trigger/Boss\s*(.*?)^}}',boss,text)
+    return text.replace('clos[ing]','closing')
+
+
 def plain(text):
     text = html.unescape(text).replace(chr(127),'').replace('Βlow','Blow')
     text = text.translate(str.maketrans({'’':"'",'‘':"'",'“':'"','”':'"','–':'-','—':'-', '…':'...'}))
@@ -64,7 +84,7 @@ def sections(body, chapter):
         yield name,' '.join(lines)
 
 
-def screens(text):
+def screens(text, width_limit=76):
     """End at a sentence boundary where possible. Never drop the end of a chapter."""
     words = text.split()
     start = 0
@@ -72,7 +92,7 @@ def screens(text):
         end = start
         for _ in range(3):
             length = -1
-            while end<len(words) and length+1+len(words[end])<=76:
+            while end<len(words) and length+1+len(words[end])<=width_limit:
                 length += 1+len(words[end])
                 end += 1
         if end-start<3:
@@ -84,13 +104,13 @@ def screens(text):
                     break
             end = min(end,len(words)-3)
         chunk = ' '.join(words[start:end])
-        for width in range(max(1,len(chunk)//3),77):
+        for width in range(max(1,len(chunk)//3),width_limit+1):
             parts = textwrap.wrap(chunk,width,break_long_words=False,break_on_hyphens=False)
-            if len(parts)==3 and max(map(len,parts))<=76:
+            if len(parts)==3 and max(map(len,parts))<=width_limit:
                 break
         else:
-            parts = textwrap.wrap(chunk,76,break_long_words=False,break_on_hyphens=False)
-            if max(map(len,parts))>76:
+            parts = textwrap.wrap(chunk,width_limit,break_long_words=False,break_on_hyphens=False)
+            if max(map(len,parts))>width_limit:
                 raise ValueError('long token')
             while len(parts)<3:
                 i = max(range(len(parts)),key=lambda j:len(parts[j].split()))
@@ -120,6 +140,8 @@ def book(spec, revisions):
             raise ValueError('wrong source revision')
         rows.append('# source '+REV+str(rev))
         body = page['revisions'][0]['slots']['main']['*']
+        if spec['title'] in ('Chrono Trigger','Dragon Quest VI: Realms of Revelation'):
+            body = ds_text(body)
         key = chapter.get('key','-')
         prefix = chapter.get('short',chapter['name'])
         groups = list(sections(body,prefix))
@@ -127,10 +149,16 @@ def book(spec, revisions):
             raise ValueError('empty chapter '+prefix)
         for name,text in groups:
             title = name if name==prefix else prefix+' / '+name
+            if spec['title']=='Dragon Quest VI: Realms of Revelation' and re.search(r'(?i)SNES (players )?only',name):
+                continue
+            if chapter['name']=='Epilogue' and text=='Leave.':
+                text = 'Leave '+name+' to continue.'
             if len(text.split())<3:
                 raise ValueError('short section '+title)
-            pages = list(screens(text))
+            pages = list(screens(text,80 if spec['title']=='Chrono Trigger' else 76))
             for i,parts in enumerate(pages,1):
+                if len(title)>71 and spec['title']=='Dragon Quest VI: Realms of Revelation':
+                    title = prefix[:2]+' / '+name
                 heading = title+(f' ({i}/{len(pages)})' if len(pages)>1 else '')
                 rows.append('|'.join([key,heading,*parts]))
                 key = '-'

@@ -9,6 +9,8 @@ from zipfile import ZipFile
 
 import capture_batch as cb
 import faq_catalog as faq
+import video_references as video
+from wiki_routes import ds_text
 
 
 class TestCatalog(unittest.TestCase):
@@ -70,6 +72,32 @@ class TestCatalog(unittest.TestCase):
         check(0)
         with self.assertRaises(ValueError):
             check(1)
+
+    def test_ds_controls(self):
+        self.assertEqual(ds_text('{{control|{{snes|L}}|{{psx|T}}|{{ds|Y}}|touch}}'),'Y')
+        self.assertEqual(ds_text('{{ctcontrol|{{ct/i|Tonic}}|{{ct/i|Potion}}}}'),'Potion')
+        box = '{{Chrono Trigger/Boss\n|name=Old\n|dsname=New\n|text=Use fire.\n}}'
+        self.assertEqual(ds_text(box).strip(),'=== New ===\nUse fire.')
+        with self.assertRaises(ValueError):
+            ds_text(box.replace('text=', 'extra='))
+
+    def test_video_leads(self):
+        pool = [dict(Code='TEST',Title='Moon')]
+        items = [dict(identifier='ds',title='Nintendo DS Longplay [010] Moon (US)'),
+                 dict(identifier='other',title='Nintendo DS Longplay [099] Another Moon')]
+        url = 'https://www.youtube.com/watch?v=0123456789A'
+        pub = dict(submissionId=1,systemCode='DS',title='DS Moon',frames=100,urls=[url])
+        row = dict(Submission='1',Code='TEST',Status='Published',Superseded='',Frames='100',URL='input')
+        matches = video.references(pool,items,[pub],[row])
+        self.assertEqual({r[2] for r in matches},{video.IA+'details/ds',url})
+        for mod in [dict(systemCode='GBA'),dict(obsoletedById=2),dict(frames=101)]:
+            self.assertFalse(video.references(pool,[],[dict(pub,**mod)],[row]))
+        with self.assertRaises(ValueError):
+            list(video.frames('ds',dict(metadata=dict(identifier='other'))))
+        files = [dict(format='Thumbnail',name=f'ds.thumbs/m_{i:06}.jpg',sha1=str(i))
+                 for i in reversed(range(10))]
+        picked = list(video.frames('ds',dict(metadata=dict(identifier='ds'),files=files)))
+        self.assertEqual([h for _,h in picked],['1','5','9'])
 
     def test_recording(self):
         game = self.root/'local.nds'
