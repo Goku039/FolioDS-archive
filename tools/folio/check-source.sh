@@ -35,6 +35,9 @@ run python3 tools/folio/test-progress.py "$work/capture" "$work/producer" "$work
 run python3 tools/folio/test-replays.py
 run python3 tools/folio/test-route-compiler.py
 run python3 tools/folio/test-source-tables.py
+run c++ -std=c++17 -O2 -Wall -Wextra -Iui/src tools/folio/test-source-matrix.cpp -o "$work/matrix"
+run python3 tools/folio/test-source-matrix.py "$work/matrix"
+run python3 tools/folio/test-verify-releases.py "$work/replay"
 run node tools/folio/test-coverage.mjs
 adapter=buildroot/package/superdrastic
 run cc -Iui/src -I"$adapter" -pthread tools/folio/test-superdrastic-companion.c \

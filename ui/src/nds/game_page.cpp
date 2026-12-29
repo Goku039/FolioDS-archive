@@ -181,6 +181,7 @@ namespace
 		bool savedInventory() const { return signals && (code=="AZEE" || code=="AZEP"); }
 		const char* signalLabel(const char* fallback) const {
 			if (code=="AMHP" && revision==1) return "Current room";
+			if (book.suggestion && code=="AS2X") return "Highest unlock (estimate)";
 			if (book.suggestion) return "Suggested page";
 			if (savedInventory()) return "Saved inventory";
 			return signals.milestones() ? "Suggested route" : fallback;
@@ -728,10 +729,8 @@ namespace
 					guide.goal=row[0];
 					auto skip=book.road(guide.road);
 					guide.browse=[this](int n){ book.move(n-book.selected); };
-					guide.steps.assign(row.begin()+1+skip,row.end());
+					guide.steps=book.visible(skip);
 					position=std::to_string(book.selected+1)+" / "+std::to_string(book.pages.size());
-					if (book.prose && book.selected>0 && !skip)
-						guide.steps={row[1]+" "+row[2]+" "+row[3]};
 					guide.suggestion=puzzleIndex!=nullptr || book.suggestion;
 					if (!book.following()) guide.context="Browse manually";
 					else if (puzzleIndex && puzzleIndex->kind!=puzzles::Kind::Layton && details.size()>=2)

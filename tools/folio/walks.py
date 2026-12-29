@@ -6,6 +6,7 @@ import subprocess
 import sys
 import route_compiler
 import source_tables
+import quest_routes
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
@@ -110,6 +111,7 @@ def main():
         require(args.database and not folder.exists(),'supply --database and a new output directory')
         route_compiler.check_editions(dat)
     owners = route_compiler.build(packs,header.with_name('route_layouts.inc'),args.write,args.database)
+    quest_routes.compile_all(route_compiler.ROUTES,packs,args.write)
     source_tables.compile_all(route_compiler.ROUTES,packs,args.write,args.database)
     rows, html, total, signals = [], {}, 0, 0
     for path in sorted([*packs.glob('*.walk'), packs/'ASMP-0.steps']):

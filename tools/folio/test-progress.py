@@ -339,9 +339,15 @@ with tempfile.TemporaryDirectory() as tmp:
             ("File 1 / Collect stars","Open Mission and pick an athlete with empty stars."),
             ("File 1 / Rival ready","Find an athlete with five stars but no emblem.")])
             for c in ("AY9E","AY9P")),
+        ("AS2X",0,0x166da0,[(i*20,1,int(i==0)) for i in range(13)],[
+            ("14 / Final Showdown","Move past Ock's jumps. Watch for falling rocks after the warning."),
+            ("2 / Convict Caper","Sweep the rooftops for escaped prisoners. Drop to the streets too.")]),
+        ("YAAE",0,0x22e408,[(0,4,9)],[
+            ("Quest / A-5","Break all 3 yellow blocks."),
+            ("Quest / B-5","Break all 4 yellow blocks.")]),
         ("ANOP",0,0x615d0,[(0,19,39),(4,19,39)],[
-            ("Chapter 3","As you enter the Bronze Hall, D will remember more"),
-            ("Epilogue (1/8)","In this chapter you do not need to examine items or solve")]),
+            ("Chapter 3","As you enter the Bronze Hall, D will remember more about Franny. You cannot go any farther as D will want to go to the art room at the lower right door."),
+            ("Epilogue (1/8)","In this chapter you do not need to examine items or solve mysteries. When you leave the cave with D, head to the beach. There, a short scene with Ashley will take place.")]),
         ("AP2P",0,0x3d4274,[(0,1,2)],[
             ("Phazon Mines","Aim for the Omega Pirate and keep the ball in play."),
             ("Phendrana Drifts","Hit Thardus with the ball to break down his defenses.")]),

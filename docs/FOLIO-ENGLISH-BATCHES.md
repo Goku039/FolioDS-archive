@@ -170,3 +170,48 @@ queries public metadata. Local inventory and title matching stay on the machine.
 The report links to possible sources. It does not download or execute scripts,
 change firmware, infer DS compatibility, or treat a wiki stage as proof of a
 complete walkthrough. Distinct games can have the same name across platforms.
+
+## Reference search and replay audit
+
+Run the entire audit on a development machine. Use the previous English CSV
+as the baseline for the reference report. Output and fetched metadata need
+new directories. Omit `--fetch` to reuse the cache with no network access.
+
+    bash tools/folio/audit-companion.sh /private/nds.dat /private/metadata /private/previous/english.csv /private/sessions /private/index /private/output --fetch
+
+The public inputs are the DS category pages at GameFAQs, SuperCheats' guides
+index and IGN game identifiers from Wikidata. Title matching is local. A
+GameFAQs FAQ may cover only one mechanic. A SuperCheats match can be for
+another platform. An IGN game ID does not establish that a guide exists.
+Review title, platform, edition and language before authoring original text
+from facts. Keep downloaded HTML, captures, games and user files out of git.
+
+- `references.csv` covers codes missing at baseline. It records the current
+  guide status and source leads. The handheld has no dependency on the sites.
+- `test-source-matrix.py` exercises the compiled reader using pinned addresses
+  and synthetic replies. It tests all binary unlock patterns, broken mirrors,
+  unmapped byte values, higher bits, bad revisions, truncated replies and
+  recovery. This can identify a compiler or reader error even without a game.
+  It cannot prove that the source labels describe normal gameplay.
+- `replays.csv` uses separate `BananaDS/CODE-REV` and `SuperDrastic/CODE-REV`
+  directories below the session root. Each contains `samples.json` and
+  `samples.steps.json` as above. Large datasets may use one level of named
+  subdirectories. Each set needs repeated training labels, held-out labels
+  and a negative example such as an unrelated menu. Supply the first step
+  as displayed, including the joined paragraph for prose pages. Collect
+  independent sessions with reloads, backtracking and alternate saves.
+  Each emulator must cover every keyed heading. Duplicate observations are
+  rejected across datasets. Directory names alone cannot authenticate capture
+  origin. A replay pass only describes these examples and does not test hardware.
+- Missing readers, partial evidence and readers needing their own native
+  tests cause a nonzero audit result. Nothing is promoted or installed.
+
+AS2X rev 0 uses a contiguous prefix of 13 chapter unlock bytes. An empty,
+nonbinary or discontinuous pattern has no suggestion. The last unlocked
+chapter can differ from the one being played. YAAE rev 0 suggests only
+28 documented fifth rounds. The metadata is a starting-stage selector,
+not evidence of a completed quest. W', X' and Y' have no corresponding quests
+in the reviewed sources. YAAP remains manual. The stage facts in
+`routes/YAAE.quests` give the round, target, quantity or rescue, limit and
+unit. The per-game guide files cite the references used. AYAP and AL2E/AL2P
+have manual routes. Test slots and carried map items are ambiguous signals.

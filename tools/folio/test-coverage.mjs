@@ -74,7 +74,10 @@ for(const code of ["TADE","TADP","ANWP","ASNP"]){
 assert.match(context.category("AMHP",1),/^Room tracking/);
 for(const code of ["AMHE","AMHP"]) assert.match(context.category(code,0),/^Manual walkthrough/);
 for(const code of ["YMYE","YMYP","CS3E","CS3P"]) assert.match(context.category(code,0),/^Manual walkthrough/);
-for (const code of ['ANOP','AP2P','AL8E','AL8P']) {
+for (const code of ['ANOP','AP2P','AL8E','AL8P','YAAE']) {
   assert.match(context.category(code,0),/^Selection \(experimental\)/);
   assert.match(context.category(code,1),/^Manual walkthrough/);
 }
+assert.match(context.category('AS2X',0),/^Chapter unlocks/);
+assert.match(context.category('AS2X',1),/^Manual walkthrough/);
+assert.match(context.category('YAAP',0),/^Manual walkthrough/);

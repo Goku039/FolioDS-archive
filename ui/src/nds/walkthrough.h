@@ -40,6 +40,11 @@ struct Book {
         }
         return skip;
     }
+    std::vector<std::string> visible(unsigned skip) const {
+        const auto& row=pages.at(selected);
+        if (prose && selected>0 && !skip) return {row[1]+" "+row[2]+" "+row[3]};
+        return {row.begin()+1+skip,row.end()};
+    }
     void move(int delta) {
         if (pages.empty()) return;
         paused=tracking;

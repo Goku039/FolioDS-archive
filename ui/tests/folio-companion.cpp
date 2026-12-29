@@ -558,6 +558,35 @@ int main(int argc,char** argv)
 			memory[0x3ffe1e]=0; poll(); assert(draw("")==ember);
 			write32(base,0); poll(); assert(draw("")==idle);
 		}
+		for (std::string id:{"AS2X","YAAE"}) {
+			memcpy(hdr+12,id.data(),4);
+			memcpy(memory.data()+0x3ffe0c,id.data(),4);
+			hdr[30]=memory[0x3ffe1e]=0;
+			bool unlock=id=="AS2X";
+			unsigned base=unlock?0x166da0:0x22e408;
+			std::fill_n(memory.begin()+base,260,0);
+			p=makeGamePage(ov,link,fixture+"/Game.nds","Guide",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
+			p->opened(); tap(240,435);
+			auto poll=[&](){
+				now+=300; p->tick(now); assert(link.waiting());
+				bcomp_service(&producer,now); p->tick(now+1);
+			};
+			auto stem="Milestone-"+id+"-"+std::to_string(w);
+			poll(); auto idle=draw("");
+			if (unlock) memory[base+20]=1;
+			else write32(base,139); // W' absent from the quest list
+			poll(); assert(draw("")==idle);
+			memory[base]=unlock?1:4;
+			poll(); auto first=draw(stem+"-guide"); assert(first!=idle);
+			if (unlock) memory[base+20]=0;
+			else write32(base,9);
+			poll(); auto next=draw(stem+"-next"); assert(next!=idle && next!=first);
+			memory[0x3ffe1e]=1; poll(); assert(draw("")==idle);
+			memory[0x3ffe1e]=0; poll(); assert(draw("")==next);
+			tap(520,350); auto manual=draw(""); assert(manual!=next);
+			memory[base]=0; poll(); assert(draw("")==manual);
+			tap(302,365); assert(draw("")==idle);
+		}
 		for (std::string id:{"ANOP","AL8E","AL8P","AP2P"}) {
 			memcpy(hdr+12,id.data(),4);
 			memcpy(memory.data()+0x3ffe0c,id.data(),4);

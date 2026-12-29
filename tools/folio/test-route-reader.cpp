@@ -43,7 +43,7 @@ int main(int argc,char** argv) {
                 progress::Road road;
                 auto skip=book.road(road);
                 const auto& page=book.pages.at(book.selected);
-                shown=page[0]+"\t"+page.at(1+skip)+"\t"+(road.stops.at(book.selected).done?"1":"0");
+                shown=page[0]+"\t"+book.visible(skip).at(0)+"\t"+(road.stops.at(book.selected).done?"1":"0");
             }
             if ((layout || poll || shown!="-") && shown!=expected) return 5;
         }

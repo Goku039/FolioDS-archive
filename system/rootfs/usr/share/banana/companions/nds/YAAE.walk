@@ -1,0 +1,194 @@
+# codes YAAE YAAP
+# live YAAE-0
+# selection
+# source https://gamefaqs.gamespot.com/ds/942703-arkanoid-ds/faqs/53571
+# source https://gamefaqs.gamespot.com/ds/942703-arkanoid-ds/faqs/51658
+# source https://github.com/libretro/libretro-database/tree/12c21cf79f1e/cht/Nintendo%20-%20Nintendo%20DS
+-|Clear Game / First route|Start in A. Clear five rounds and take one branch at each fork.|Reach the seventh row and hit the blue prison until it breaks.|Follow other branches to rescue the other pilots.
+-|Quest / Find a round|Beat the matching round in Clear Game or Uranoid to open its quest.|Use the stage number to find the target. Check the limit before serving.|Only some round fives have location hints. No result is inferred.
+-|Uranoid / Return trip|Finish the Clear Game routes and look for Uranoid in the menu.|Start at Alpha. Follow the branches to Eta, Theta or Iota.|Win the final battle on each path to open its last quest.
+-|Quest / A-1|Break 10 blocks of any color.|Finish within 45 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / A-2|Break all 2 orange blocks.|Use at most 10 launches.|Locate the orange targets first. Clear only the blocks in your way.
+-|Quest / A-3|Break 10 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / A-4|Clear all 40 breakable blocks.|Finish within 120 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+ZA|Quest / A-5|Break all 3 yellow blocks.|Finish within 45 seconds.|Locate the yellow targets first. Clear only the blocks in your way.
+-|Quest / B-1|Break 10 blocks of any color.|Finish within 45 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / B-2|Break all 6 yellow blocks.|Finish within 60 seconds.|Locate the yellow targets first. Clear only the blocks in your way.
+-|Quest / B-3|Break the red block.|Use at most 5 launches.|Locate the red targets first. Clear only the blocks in your way.
+-|Quest / B-4|Break all 7 green blocks.|Finish within 60 seconds.|Locate the green targets first. Clear only the blocks in your way.
+ZB|Quest / B-5|Break all 4 yellow blocks.|Finish within 100 seconds.|Locate the yellow targets first. Clear only the blocks in your way.
+-|Quest / C-1|Break all 9 silver blocks.|Finish within 75 seconds.|Aim for repeat hits. Silver blocks can take several strikes.
+-|Quest / C-2|Break all 4 pink blocks.|Use at most 15 launches.|Locate the pink targets first. Clear only the blocks in your way.
+-|Quest / C-3|Break all 10 blue blocks.|Finish within 60 seconds.|Locate the blue targets first. Clear only the blocks in your way.
+-|Quest / C-4|Clear all 81 breakable blocks.|Finish within 150 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+ZC|Quest / C-5|Break all 4 yellow blocks.|Finish within 45 seconds.|Locate the yellow targets first. Clear only the blocks in your way.
+-|Quest / D-1|Break 10 blocks of any color.|Finish within 45 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / D-2|Break 15 blocks of any color.|Finish within 45 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / D-3|Break all 6 silver blocks.|Finish within 60 seconds.|Aim for repeat hits. Silver blocks can take several strikes.
+-|Quest / D-4|Break all 14 aqua blocks.|Finish within 75 seconds.|Locate the aqua targets first. Clear only the blocks in your way.
+ZD|Quest / D-5|Break all 6 yellow blocks.|Use at most 15 launches.|Locate the yellow targets first. Clear only the blocks in your way.
+-|Quest / E-1|Break all 3 red blocks.|Finish within 90 seconds.|Locate the red targets first. Clear only the blocks in your way.
+-|Quest / E-2|Clear all 11 breakable blocks.|Finish within 75 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+-|Quest / E-3|Break all 10 silver blocks.|Finish within 75 seconds.|Aim for repeat hits. Silver blocks can take several strikes.
+-|Quest / E-4|Break all 6 pink blocks.|Finish within 60 seconds.|Locate the pink targets first. Clear only the blocks in your way.
+ZE|Quest / E-5|Break 2 blocks of any color.|Finish within 15 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / F-1|Break the pink block.|Finish within 30 seconds.|Locate the pink targets first. Clear only the blocks in your way.
+-|Quest / F-2|Break 10 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / F-3|Break all 2 yellow blocks.|Use at most 5 launches.|Locate the yellow targets first. Clear only the blocks in your way.
+-|Quest / F-4|Break all 7 orange blocks.|Finish within 60 seconds.|Locate the orange targets first. Clear only the blocks in your way.
+ZF|Quest / F-5|Break 6 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / G-1|Break 10 blocks of any color.|Finish within 20 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / G-2|Break all 6 silver blocks.|Finish within 100 seconds.|Aim for repeat hits. Silver blocks can take several strikes.
+-|Quest / G-3|Break the red block.|Finish within 30 seconds.|Locate the red targets first. Clear only the blocks in your way.
+-|Quest / G-4|Break all 2 silver blocks.|Finish within 60 seconds.|Aim for repeat hits. Silver blocks can take several strikes.
+ZG|Quest / G-5|Break the yellow block.|Finish within 30 seconds.|Locate the yellow targets first. Clear only the blocks in your way.
+-|Quest / H-1|Break 10 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / H-2|Break the blue block.|Use at most 2 launches.|Locate the blue targets first. Clear only the blocks in your way.
+-|Quest / H-3|Break all 10 silver blocks.|Finish within 90 seconds.|Aim for repeat hits. Silver blocks can take several strikes.
+-|Quest / H-4|Break 10 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+ZH|Quest / H-5|Break 12 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / I-1|Break the silver block.|Use at most 2 launches.|Aim for repeat hits. Silver blocks can take several strikes.
+-|Quest / I-2|Clear all 70 breakable blocks.|Finish within 180 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+-|Quest / I-3|Break all 5 red blocks.|Finish within 60 seconds.|Locate the red targets first. Clear only the blocks in your way.
+-|Quest / I-4|Break all 3 silver blocks.|Finish within 60 seconds.|Aim for repeat hits. Silver blocks can take several strikes.
+ZI|Quest / I-5|Break the red block.|Finish within 60 seconds.|Locate the red targets first. Clear only the blocks in your way.
+-|Quest / J-1|Break all 10 aqua blocks.|Finish within 60 seconds.|Locate the aqua targets first. Clear only the blocks in your way.
+-|Quest / J-2|Break the red block.|Finish within 75 seconds.|Locate the red targets first. Clear only the blocks in your way.
+-|Quest / J-3|Break 10 blocks of any color.|Finish within 45 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / J-4|Break 10 blocks of any color.|Finish within 45 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+ZJ|Quest / J-5|Break all 16 red blocks.|Finish within 100 seconds.|Locate the red targets first. Clear only the blocks in your way.
+-|Quest / K-1|Break 20 blocks of any color.|Finish within 60 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / K-2|Break all 3 red blocks.|Finish within 60 seconds.|Locate the red targets first. Clear only the blocks in your way.
+-|Quest / K-3|Break all 2 red blocks.|Finish within 45 seconds.|Locate the red targets first. Clear only the blocks in your way.
+-|Quest / K-4|Clear all 65 breakable blocks.|Finish within 120 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+ZK|Quest / K-5|Break 2 blocks of any color.|Use at most 2 launches.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / L-1|Break 10 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / L-2|Break 20 blocks of any color.|Finish within 45 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / L-3|Break the aqua block.|Use at most 5 launches.|Locate the aqua targets first. Clear only the blocks in your way.
+-|Quest / L-4|Clear all 22 breakable blocks.|Finish within 90 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+ZL|Quest / L-5|Break all 4 yellow blocks.|Finish within 60 seconds.|Locate the yellow targets first. Clear only the blocks in your way.
+-|Quest / M-1|Break all 5 white blocks.|Finish within 60 seconds.|Locate the white targets first. Clear only the blocks in your way.
+-|Quest / M-2|Break 2 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / M-3|Break 5 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / M-4|Break 5 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+ZM|Quest / M-5|Break 1 block of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / N-1|Break all 6 red blocks.|Use at most 15 launches.|Locate the red targets first. Clear only the blocks in your way.
+-|Quest / N-2|Break all 3 blue blocks.|Finish within 30 seconds.|Locate the blue targets first. Clear only the blocks in your way.
+-|Quest / N-3|Clear all 60 breakable blocks.|Finish within 180 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+-|Quest / N-4|Break all 2 orange blocks.|Use at most 5 launches.|Locate the orange targets first. Clear only the blocks in your way.
+ZN|Quest / N-5|Break 5 blocks of any color.|Use at most 15 launches.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / O-1|Break 20 blocks of any color.|Finish within 45 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / O-2|Clear all 18 breakable blocks.|Finish within 90 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+-|Quest / O-3|Clear all 25 breakable blocks.|Finish within 60 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+-|Quest / O-4|Break 2 blocks of any color.|Finish within 20 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+ZO|Quest / O-5|Break 10 blocks of any color.|Finish within 45 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / P-1|Break 5 blocks of any color.|Use at most 3 launches.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / P-2|Break 3 blocks of any color.|Use a single launch.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / P-3|Break all 8 pink blocks.|Finish within 120 seconds.|Locate the pink targets first. Clear only the blocks in your way.
+-|Quest / P-4|Break the silver block.|Finish within 60 seconds.|Aim for repeat hits. Silver blocks can take several strikes.
+ZP|Quest / P-5|Clear all 30 breakable blocks.|Finish within 120 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+-|Quest / Q-1|Break 10 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / Q-2|Break all 2 silver blocks.|Finish within 60 seconds.|Aim for repeat hits. Silver blocks can take several strikes.
+-|Quest / Q-3|Break the white block.|Use at most 5 launches.|Locate the white targets first. Clear only the blocks in your way.
+-|Quest / Q-4|Break the green block.|Use at most 5 launches.|Locate the green targets first. Clear only the blocks in your way.
+ZQ|Quest / Q-5|Break 20 blocks of any color.|Finish within 45 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / R-1|Break 2 blocks of any color.|Use at most 5 launches.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / R-2|Break 15 blocks of any color.|Finish within 45 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / R-3|Break the aqua block.|Finish within 30 seconds.|Locate the aqua targets first. Clear only the blocks in your way.
+-|Quest / R-4|Break all 8 pink blocks.|Use at most 10 launches.|Locate the pink targets first. Clear only the blocks in your way.
+ZR|Quest / R-5|Break 4 blocks of any color.|Finish within 10 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / S-1|Break 5 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / S-2|Break all 12 orange blocks.|Finish within 45 seconds.|Locate the orange targets first. Clear only the blocks in your way.
+-|Quest / S-3|Clear all 40 breakable blocks.|Finish within 180 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+-|Quest / S-4|Break 5 blocks of any color.|Use at most 10 launches.|Angle the first hit toward a dense group. Count only destroyed blocks.
+ZS|Quest / S-5|Break 2 blocks of any color.|Finish within 35 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / T-1|Break 10 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / T-2|Break 20 blocks of any color.|Finish within 60 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / T-3|Clear all 19 breakable blocks.|Finish within 90 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+-|Quest / T-4|Break all 15 orange blocks.|Finish within 60 seconds.|Locate the orange targets first. Clear only the blocks in your way.
+ZT|Quest / T-5|Break all 2 yellow blocks.|Finish within 60 seconds.|Locate the yellow targets first. Clear only the blocks in your way.
+-|Quest / U-1|Break 2 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / U-2|Clear all 26 breakable blocks.|Finish within 60 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+-|Quest / U-3|Break all 2 green blocks.|Finish within 25 seconds.|Locate the green targets first. Clear only the blocks in your way.
+-|Quest / U-4|Break the green block.|Finish within 180 seconds.|Locate the green targets first. Clear only the blocks in your way.
+ZU|Quest / U-5|Clear all 16 breakable blocks.|Finish within 100 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+-|Quest / V-1|Break all 6 red blocks.|Finish within 30 seconds.|Locate the red targets first. Clear only the blocks in your way.
+-|Quest / V-2|Break 10 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / V-3|Break all 6 red blocks.|Finish within 45 seconds.|Locate the red targets first. Clear only the blocks in your way.
+-|Quest / V-4|Break 12 blocks of any color.|Finish within 45 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+ZV|Quest / V-5|Free Rhea from the blue prison.|Finish within 90 seconds.|Open a lane to the prison and keep hitting it until the pilot escapes.
+-|Quest / W-1|Break 10 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / W-2|Break 10 blocks of any color.|Use at most 15 launches.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / W-3|Break the yellow block.|Use a single launch.|Locate the yellow targets first. Clear only the blocks in your way.
+-|Quest / W-4|Break 1 block of any color.|Use a single launch.|Angle the first hit toward a dense group. Count only destroyed blocks.
+ZW|Quest / W-5|Free Operon from the blue prison.|Finish within 90 seconds.|Open a lane to the prison and keep hitting it until the pilot escapes.
+-|Quest / X-1|Break 5 blocks of any color.|Use at most 5 launches.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / X-2|Break 3 blocks of any color.|Finish within 45 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / X-3|Break all 8 yellow blocks.|Finish within 45 seconds.|Locate the yellow targets first. Clear only the blocks in your way.
+-|Quest / X-4|Break all 3 pink blocks.|Finish within 60 seconds.|Locate the pink targets first. Clear only the blocks in your way.
+ZX|Quest / X-5|Free Deimos from the blue prison.|Finish within 100 seconds.|Open a lane to the prison and keep hitting it until the pilot escapes.
+-|Quest / Y-1|Break the orange block.|Finish within 45 seconds.|Locate the orange targets first. Clear only the blocks in your way.
+-|Quest / Y-2|Clear all 5 breakable blocks.|Finish within 45 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+-|Quest / Y-3|Break 10 blocks of any color.|Finish within 45 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / Y-4|Break the orange block.|Use at most 4 launches.|Locate the orange targets first. Clear only the blocks in your way.
+ZY|Quest / Y-5|Free Kronos from the blue prison.|Finish within 100 seconds.|Open a lane to the prison and keep hitting it until the pilot escapes.
+-|Quest / Z-1|Break the blue block.|Use a single launch.|Locate the blue targets first. Clear only the blocks in your way.
+-|Quest / Z-2|Break 4 blocks of any color.|Use at most 5 launches.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / Z-3|Break 3 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / Z-4|Clear all 3 breakable blocks.|Finish within 300 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+ZZ|Quest / Z-5|Free Idana from the blue prison.|Finish within 150 seconds.|Open a lane to the prison and keep hitting it until the pilot escapes.
+-|Quest / V'-1|Break all 2 green blocks.|Finish within 45 seconds.|Locate the green targets first. Clear only the blocks in your way.
+-|Quest / V'-2|Break all 4 silver blocks.|Finish within 60 seconds.|Aim for repeat hits. Silver blocks can take several strikes.
+-|Quest / V'-3|Break all 2 aqua blocks.|Use at most 10 launches.|Locate the aqua targets first. Clear only the blocks in your way.
+-|Quest / V'-4|Break 5 blocks of any color.|Use at most 10 launches.|Angle the first hit toward a dense group. Count only destroyed blocks.
+ZVprime|Quest / V'-5|Free Artemis from the blue prison.|Finish within 150 seconds.|Open a lane to the prison and keep hitting it until the pilot escapes.
+-|Quest / Z'-1|Break the yellow block.|Use at most 5 launches.|Locate the yellow targets first. Clear only the blocks in your way.
+-|Quest / Z'-2|Break all 2 orange blocks.|Use at most 5 launches.|Locate the orange targets first. Clear only the blocks in your way.
+-|Quest / Z'-3|Clear all 13 breakable blocks.|Finish within 100 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+-|Quest / Z'-4|Break 10 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+ZZprime|Quest / Z'-5|Free Neith from the blue prison.|Finish within 90 seconds.|Open a lane to the prison and keep hitting it until the pilot escapes.
+-|Quest / Alpha-1|Break 10 blocks of any color.|Use at most 3 launches.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / Alpha-2|Break all 11 aqua blocks.|Finish within 45 seconds.|Locate the aqua targets first. Clear only the blocks in your way.
+-|Quest / Alpha-3|Break all 6 pink blocks.|Finish within 45 seconds.|Locate the pink targets first. Clear only the blocks in your way.
+-|Quest / Alpha-4|Clear all 14 breakable blocks.|Use at most 20 launches.|Open a side passage first. Send the ball behind the remaining rows.
+-|Quest / Alpha-5|Break all 2 white blocks.|Use at most 10 launches.|Locate the white targets first. Clear only the blocks in your way.
+-|Quest / Beta-1|Break the white block.|Finish within 45 seconds.|Locate the white targets first. Clear only the blocks in your way.
+-|Quest / Beta-2|Break the aqua block.|Finish within 45 seconds.|Locate the aqua targets first. Clear only the blocks in your way.
+-|Quest / Beta-3|Break all 12 pink blocks.|Finish within 45 seconds.|Locate the pink targets first. Clear only the blocks in your way.
+-|Quest / Beta-4|Break 20 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / Beta-5|Break the yellow block.|Use at most 3 launches.|Locate the yellow targets first. Clear only the blocks in your way.
+-|Quest / Gamma-1|Break 1 block of any color.|Use a single launch.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / Gamma-2|Break all 3 green blocks.|Finish within 30 seconds.|Locate the green targets first. Clear only the blocks in your way.
+-|Quest / Gamma-3|Break all 11 green blocks.|Finish within 45 seconds.|Locate the green targets first. Clear only the blocks in your way.
+-|Quest / Gamma-4|Break all 7 red blocks.|Finish within 45 seconds.|Locate the red targets first. Clear only the blocks in your way.
+-|Quest / Gamma-5|Break 3 blocks of any color.|Finish within 20 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / Delta-1|Break all 2 green blocks.|Finish within 15 seconds.|Locate the green targets first. Clear only the blocks in your way.
+-|Quest / Delta-2|Break all 5 red blocks.|Finish within 30 seconds.|Locate the red targets first. Clear only the blocks in your way.
+-|Quest / Delta-3|Break 12 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / Delta-4|Break 10 blocks of any color.|Use at most 5 launches.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / Delta-5|Break 10 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / Epsilon-1|Clear all 9 breakable blocks.|Finish within 90 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+-|Quest / Epsilon-2|Break all 4 red blocks.|Finish within 45 seconds.|Locate the red targets first. Clear only the blocks in your way.
+-|Quest / Epsilon-3|Break all 4 green blocks.|Finish within 60 seconds.|Locate the green targets first. Clear only the blocks in your way.
+-|Quest / Epsilon-4|Break the aqua block.|Use a single launch.|Locate the aqua targets first. Clear only the blocks in your way.
+-|Quest / Epsilon-5|Break all 5 red blocks.|Finish within 60 seconds.|Locate the red targets first. Clear only the blocks in your way.
+-|Quest / Zeta-1|Clear all 28 breakable blocks.|Finish within 60 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+-|Quest / Zeta-2|Break 2 blocks of any color.|Finish within 10 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / Zeta-3|Clear all 1 breakable blocks.|Finish within 30 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+-|Quest / Zeta-4|Break all 10 blue blocks.|Finish within 60 seconds.|Locate the blue targets first. Clear only the blocks in your way.
+-|Quest / Zeta-5|Break all 2 white blocks.|Finish within 20 seconds.|Locate the white targets first. Clear only the blocks in your way.
+-|Quest / Eta-1|Break the blue block.|Finish within 75 seconds.|Locate the blue targets first. Clear only the blocks in your way.
+-|Quest / Eta-2|Break all 4 silver blocks.|Finish within 30 seconds.|Aim for repeat hits. Silver blocks can take several strikes.
+-|Quest / Eta-3|Break 10 blocks of any color.|Finish within 20 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / Eta-4|Break all 3 aqua blocks.|Use at most 10 launches.|Locate the aqua targets first. Clear only the blocks in your way.
+-|Quest / Eta-5|Defeat the Machine Alien.|Finish within 300 seconds.|Keep the ball moving toward the boss. Cover the return before attacking.
+-|Quest / Theta-1|Break the green block.|Use a single launch.|Locate the green targets first. Clear only the blocks in your way.
+-|Quest / Theta-2|Break 1 block of any color.|Finish within 10 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / Theta-3|Break the orange block.|Finish within 45 seconds.|Locate the orange targets first. Clear only the blocks in your way.
+-|Quest / Theta-4|Break all 5 silver blocks.|Finish within 60 seconds.|Aim for repeat hits. Silver blocks can take several strikes.
+-|Quest / Theta-5|Defeat the Machine Alien.|Finish within 240 seconds.|Keep the ball moving toward the boss. Cover the return before attacking.
+-|Quest / Iota-1|Break 1 block of any color.|Use a single launch.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / Iota-2|Break all 3 silver blocks.|Finish within 60 seconds.|Aim for repeat hits. Silver blocks can take several strikes.
+-|Quest / Iota-3|Clear all 26 breakable blocks.|Finish within 120 seconds.|Open a side passage first. Send the ball behind the remaining rows.
+-|Quest / Iota-4|Break 4 blocks of any color.|Finish within 30 seconds.|Angle the first hit toward a dense group. Count only destroyed blocks.
+-|Quest / Iota-5|Defeat the Machine Alien.|Finish within 220 seconds.|Keep the ball moving toward the boss. Cover the return before attacking.
