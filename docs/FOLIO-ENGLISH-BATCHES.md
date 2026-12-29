@@ -26,3 +26,17 @@ The runner invokes `progress-lab.py` for each captured revision. It checks exist
 The three Castlevania guides cite the US memory maps and strategy references in the .walk headers. Revision 0 in normal story mode uses the earliest unfinished tracked boss in the suggested route. Individual flags can be set out of order. Untracked detours and the ending require manual reading. In Portrait of Ruin, [The Creature shares a flag with a regular enemy](https://github.com/LagoLunatic/DSVEdit/blob/d252b04237a1d40c1168f2d487685b6ea08fd73f/asm/por_fix_the_creature_boss_death_flag.asm), so its page stays manual. European editions and other revisions use manual pages. Explorers of Time and Darkness share the main route from Sky, with manual browsing only.
 
 Run `python3 tools/folio/walks.py --write` to regenerate ordered boss profiles and the catalogue. Run `python3 tools/folio/walks.py` to check for drift. The catalogue test exercises every tracked boss combination and the Companion test exercises simulated memory transitions. Confirm on actual gameplay before describing any new layout as verified.
+
+## Check the full catalogue
+
+Replace `--batch 1` with `--all-batches` to run every batch in one invocation. The runner continues past a missing capture or failed replay, writes the results and returns a nonzero exit status if any evidence is missing or invalid. Keep synthetic and gameplay sessions in separate directories and use separate outputs for them.
+
+- `batches.csv` lists the source coverage and replay counts by batch. A code with a failed revision and a missing revision appears in both exception counts.
+- `evidence.csv` records the revision, sample count, held-out samples and negative controls. A blank revision on a missing row means that neither a specific revision nor a capture was available. An existing numeric reader declaration requires a capture for each listed revision. A successful replay only covers the supplied evidence.
+- The replay command exercises the generic .track reader. The Pokémon, Kirby, Spirit Tracks and other custom readers still have their own tests. A missing generic replay says nothing about their existing hardware support.
+
+## Phantom Hourglass
+
+AZEE and AZEP revision 0 use different addresses for the saved inventory in ARM9 overlay 0. The guide cites the region-specific symbol files, the inventory layout and the save routine. Fifteen saved item flags select the first outstanding objective on a recommended route. A missing initial sword flag leaves the reader unmatched. The Story tab explains that the inventory can lag until an in-game save. The final page selection points to the last descent and makes no claim that Bellum was defeated. Browse the other pages by hand for detours or a different dungeon order.
+
+The tests cover every combination of the fifteen flags for both editions, a missing sword, the wrong revision, restoration of earlier flags and a stale value at the other region's address. Retail gameplay checks remain necessary for save timing, switching slots and menu transitions.

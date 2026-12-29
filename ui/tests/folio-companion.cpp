@@ -63,7 +63,7 @@ int main(int argc,char** argv)
 			auto pixels=ov.pixels();
 			std::vector<uint8_t> rgb(w*h*3);
 			for (int i=0;i<w*h;i++) for (int j=0;j<3;j++) rgb[i*3+j]=(pixels[i]>>(16-j*8))&255;
-			if(!name.empty() && (w==1024 || name.rfind("BKI",0)==0 || name.rfind("Kart-",0)==0 || name.rfind("Quest-",0)==0)) assert(stbi_write_png((d+"/"+name+".png").c_str(),w,h,3,rgb.data(),w*3));
+			if(!name.empty() && (w==1024 || name.rfind("BKI",0)==0 || name.rfind("Kart-",0)==0 || name.rfind("Quest-",0)==0 || name.rfind("Inventory-",0)==0)) assert(stbi_write_png((d+"/"+name+".png").c_str(),w,h,3,rgb.data(),w*3));
 			return rgb;
 		};
 		auto tap=[&](int x,int y){
@@ -533,6 +533,29 @@ int main(int argc,char** argv)
 			write32(ptr,0x023ffffc); poll(); assert(draw("")==idle);
 			write32(ptr,0x02200000); poll(); poll(); assert(draw("")==gates);
 			write32(ptr,0x02200100); poll(); assert(draw("")==idle);
+		}
+		for (std::string id:{"AZEE","AZEP"}) {
+			memcpy(hdr+12,id.data(),4);
+			memcpy(memory.data()+0x3ffe0c,id.data(),4);
+			hdr[30]=memory[0x3ffe1e]=0;
+			unsigned base=id=="AZEE" ? 0xe9db8 : 0xe9e18;
+			write32(base,0); write32(base+4,0);
+			p=makeGamePage(ov,link,fixture+"/Game.nds","Phantom Hourglass",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
+			p->opened(); tap(240,435);
+			auto poll=[&](){
+				now+=300; p->tick(now); assert(link.waiting());
+				bcomp_service(&producer,now); p->tick(now+1);
+			};
+			auto stem="Inventory-"+id+"-"+std::to_string(w);
+			poll(); auto idle=draw("");
+			write32(base,1); poll(); auto first=draw(stem+"-pass"); assert(first!=idle);
+			write32(base+4,2); poll(); auto ember=draw(stem+"-ember");
+			assert(ember!=first && ember!=idle);
+			write32(base,5); poll(); assert(draw("")!=ember);
+			write32(base,1); poll(); assert(draw("")==ember);
+			memory[0x3ffe1e]=1; poll(); assert(draw("")==idle);
+			memory[0x3ffe1e]=0; poll(); assert(draw("")==ember);
+			write32(base,0); poll(); assert(draw("")==idle);
 		}
 		struct BossTest { const char* code; unsigned scene,mode,flags; };
 		for (auto t:{BossTest{"ACVE",0xc07e8,0xf7256,0xf7038},

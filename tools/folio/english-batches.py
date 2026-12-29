@@ -121,23 +121,27 @@ def run(args):
         return 0
     # The directory must match an independently labelled, release-specific
     # manifest. Keep missing evidence distinct from successful replays.
-    pending = {r[1] for r in rows}
-    ok = True
-    with (args.out/"evidence.csv").open("x",newline="") as out:
+    totals = defaultdict(Counter)
+    missing = blocked = 0
+    with (args.out/"evidence.csv").open("x", newline="") as out:
         writer = csv.writer(out)
-        writer.writerow(["Code","Revision","Result"])
-        for code in sorted(pending):
-            seen = False
+        writer.writerow(["Code","Revision","Result","Batch","Guide","Samples","Holdout","Negatives"])
+        for batch, code, _, _, guide, _, declared, _ in rows:
+            stats = totals[batch]
+            stats["codes"] += 1
+            stats[guide] += 1
+            seen = set()
+            failed = False
             for path in sorted(args.sessions.glob(code+"-*/samples.json")):
                 match = re.fullmatch(code+r"-(0|[1-9][0-9]{0,2})",path.parent.name)
                 if not match:
                     continue
-                seen = True
                 rev = int(match[1])
+                seen.add(rev)
                 try:
                     data = json.loads(path.read_text())
                     if (not isinstance(data,dict) or data.get("code")!=code or
-                            data.get("revision")!=rev or rev>255):
+                            type(data.get("revision")) is not int or data["revision"]!=rev or rev>255):
                         raise ValueError("wrong release")
                     cmd = [sys.executable, TOOLS/"progress-lab.py","--profiles",args.profiles,
                            "--replay-route",args.reader]
@@ -145,16 +149,36 @@ def run(args):
                         cmd.extend(["--draft",args.out/"drafts"])
                     proc = subprocess.run([*cmd,path],capture_output=True,text=True,timeout=120)
                     result = json.loads(proc.stdout)
-                    if proc.returncode or result.get("status")!="replay_pass":
+                    if (proc.returncode or result.get("status")!="replay_pass" or
+                            result.get("game") != path.parent.name):
                         raise ValueError("failed replay")
-                    writer.writerow([code,rev,result["source"]+" replay passed"])
+                    writer.writerow([code,rev,result["source"]+" replay passed",batch,guide,
+                                     result["samples"],result["holdout"],result["negatives"]])
                 except (OSError,ValueError,subprocess.TimeoutExpired):
-                    writer.writerow([code,rev,"blocked"])
-                    ok = False
-            if not seen:
-                writer.writerow([code,"","no captures"])
-                ok = False
-    return int(not ok)
+                    writer.writerow([code,rev,"blocked",batch,guide,"","",""])
+                    failed = True
+            expected = {int(v) for v in declared.split() if v.isdecimal()}
+            absent = sorted(expected - seen)
+            if not seen or absent:
+                for revision in absent or [""]:
+                    writer.writerow([code,revision,"no captures",batch,guide,"","",""])
+                missing += 1
+                stats["missing captures"] += 1
+            if failed:
+                blocked += 1
+                stats["failed"] += 1
+            if seen and not absent and not failed:
+                stats["replayed"] += 1
+    with (args.out/"batches.csv").open("x", newline="") as out:
+        writer = csv.writer(out)
+        keys = ["codes","missing","starter","manual","experimental","native reader",
+                "missing captures","failed","replayed"]
+        writer.writerow(["Batch","Codes","No guide","Starter","Manual","Experimental","Native reader",
+                         "Missing captures","Replay failure","Replayed codes"])
+        for batch, counts in sorted(totals.items()):
+            writer.writerow([batch, *(counts[k] for k in keys)])
+    return int(bool(missing or blocked))
+
 
 
 if __name__=="__main__":
@@ -162,12 +186,17 @@ if __name__=="__main__":
     p.add_argument("dat",type=Path)
     p.add_argument("out",type=Path)
     p.add_argument("--size",type=int,default=25)
-    p.add_argument("--batch",type=int)
+    selection = p.add_mutually_exclusive_group()
+    selection.add_argument("--batch",type=int)
+    selection.add_argument("--all-batches",action="store_true",help="replay the entire English queue")
     for flag in ("sessions","profiles","reader"):
         p.add_argument("--"+flag,type=Path)
     args = p.parse_args()
     if args.size<1 or (args.batch is not None and args.batch<1):
         p.error("batch and size must be positive")
-    if any((args.sessions,args.profiles,args.reader)) and not all((args.sessions,args.profiles,args.reader,args.batch)):
-        p.error("replay needs --batch, --sessions, --profiles and --reader")
+    if any((args.sessions,args.profiles,args.reader,args.all_batches)) and not all(
+            (args.sessions,args.profiles,args.reader,args.batch or args.all_batches)):
+        p.error("replay needs --batch N or --all-batches plus --sessions, --profiles and --reader")
+    if args.sessions and not (args.sessions.is_dir() and args.profiles.is_dir() and args.reader.is_file()):
+        p.error("replay needs readable sessions, profiles and a native reader")
     sys.exit(run(args))

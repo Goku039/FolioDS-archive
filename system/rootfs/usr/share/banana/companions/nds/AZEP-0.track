@@ -1,0 +1,50 @@
+game AZEP 0
+# Saved item flags. Require Oshus's Sword before following the suggested route.
+# See the versioned SaveItemManager, ItemFlag and overlay references in AZEE.walk.
+field 020e9e18 -1 1 1
+field 020e9e1c -1 1 2
+field 020e9e18 -1 1 4
+field 020e9e1c -1 1 1
+field 020e9e1c -1 1 4
+field 020e9e1d -1 1 2
+field 020e9e18 -1 1 8
+field 020e9e18 -1 1 16
+field 020e9e1d -1 1 16
+field 020e9e18 -1 1 32
+field 020e9e1c -1 1 8
+field 020e9e18 -1 1 128
+field 020e9e18 -1 1 64
+field 020e9e1c -1 1 16
+field 020e9e19 -1 1 1
+field 020e9e1c -1 1 32
+page SW 1 0 * * * * * * * * * * * * * *
+page Boom 1 2 0 * * * * * * * * * * * * *
+page Glass 1 2 4 0 * * * * * * * * * * * *
+page NW 1 2 4 1 0 * * * * * * * * * * *
+page Cannon 1 2 4 1 4 0 * * * * * * * * * *
+page Shovel 1 2 4 1 4 2 0 * * * * * * * * *
+page Bombs 1 2 4 1 4 2 8 0 * * * * * * * *
+page Arm 1 2 4 1 4 2 8 16 0 * * * * * * *
+page Bow 1 2 4 1 4 2 8 16 16 0 * * * * * *
+page SE 1 2 4 1 4 2 8 16 16 32 0 * * * * *
+page Chu 1 2 4 1 4 2 8 16 16 32 8 0 * * * *
+page Hook 1 2 4 1 4 2 8 16 16 32 8 128 0 * * *
+page NE 1 2 4 1 4 2 8 16 16 32 8 128 64 0 * *
+page Hammer 1 2 4 1 4 2 8 16 16 32 8 128 64 16 0 *
+page Forge 1 2 4 1 4 2 8 16 16 32 8 128 64 16 1 0
+page finish 1 2 4 1 4 2 8 16 16 32 8 128 64 16 1 32
+event 33 1 2
+event 2 2 4
+event 32 3 1
+event 34 4 4
+event 41 5 2
+event 3 6 8
+event 4 7 16
+event 44 8 16
+event 5 9 32
+event 35 10 8
+event 7 11 128
+event 6 12 64
+event 36 13 16
+event 8 14 1
+event 37 15 32

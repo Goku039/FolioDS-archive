@@ -176,6 +176,11 @@ namespace
 		std::string guideAssets;
 		std::unique_ptr<Pages> reader;
 		bool swiping = false;
+		bool savedInventory() const { return signals && (code=="AZEE" || code=="AZEP"); }
+		const char* signalLabel(const char* fallback) const {
+			if (savedInventory()) return "Saved inventory";
+			return signals.milestones() ? "Suggested route" : fallback;
+		}
 		const char* statusLabel() const {
 			if (signals.milestones()) return "Story";
 			if (signals) return code.substr(0,3)=="AMC" ? "Race" : "Status";
@@ -680,7 +685,7 @@ namespace
 					guide.browse=[this](int n){ book.move(n-book.selected); };
 					guide.steps.assign(row.begin()+1+skip,row.end());
 					position=std::to_string(book.selected+1)+" / "+std::to_string(book.pages.size());
-					guide.context=book.following() ? (signals.milestones()?"Suggested route":signals?"Current event":tracks.layout?"Saved progress":code=="ASMP"?"Selected mission":"Current area") : "Browse manually";
+					guide.context=book.following() ? (signals?signalLabel("Current event"):tracks.layout?"Saved progress":code=="ASMP"?"Selected mission":"Current area") : "Browse manually";
 					if (book.following() && !details.empty() && details.front().second.rfind("Floor ",0)==0)
 						guide.context+="   "+details.front().second;
 					guide.context+="   /   "+position;
@@ -784,9 +789,10 @@ namespace
 				else if (live && signals) {
 					rect(20,79,600,53,0xe0ebf4);
 					row(90,"Game card",code);
-					text(book.current<0?"No live match":signals.milestones()?"Suggested route":"Following offline",30,160,580,23,ink,true);
+					text(book.current<0?"No live match":signalLabel("Following offline"),30,160,580,23,ink,true);
 					text(book.current<0?"Browse the Guide or resume play.":book.pages[book.current][0],
 						30,204,580,24,0x305980,true);
+					if (savedInventory()) text("Save in the game to refresh the Guide.",30,290,580,21,ink,true);
 				}
 				else if (live && tracks.layout && book.current>=0) {
 					rect(20,79,600,53,0xe0ebf4);

@@ -1,0 +1,69 @@
+# codes AZEE AZEP
+# live AZEE-0 AZEP-0
+# source https://zeldacentral.com/games/phantom-hourglass/walkthrough/
+# source https://github.com/zeldaret/ph/blob/f0799bd6038be6858499ec68f0d03cdbbfa53d0b/include/Item/Item.hpp
+# source https://github.com/zeldaret/ph/blob/f0799bd6038be6858499ec68f0d03cdbbfa53d0b/include/Save/SaveItemManager.hpp
+# source https://github.com/zeldaret/ph/blob/f0799bd6038be6858499ec68f0d03cdbbfa53d0b/src/00_Core/Item/ItemManager.cpp
+# source https://github.com/zeldaret/ph/blob/f0799bd6038be6858499ec68f0d03cdbbfa53d0b/config/usa/arm9/overlays/ov000/symbols.txt
+# source https://github.com/zeldaret/ph/blob/f0799bd6038be6858499ec68f0d03cdbbfa53d0b/config/eur/arm9/overlays/ov000/symbols.txt
+-|Mercay / Oshus's sword|Talk to Oshus. Check the broken bridge and return to his house.|Lift the barrel by his cave. Count the palms on the beach.|Write 7 on the sign. Take the sword and practice with Oshus.
+# progress SW|-|-|33
+SW|Mercay / The mountain pass|Cut through the bushes. Clear the enemies for a key.|Pull levers 2, 1, 4, 3 counting from the left. Take the next key.|Block one rat hole with a block. Catch the rat at the other hole.
+-|Mercay / Rescue Linebeck|Buy a shield if you have 80 rupees. Ask at the bar about Linebeck.|Enter the northern temple. Use purple tiles to escape the curse.|Hit the switch to free Linebeck. Get his key and open the west door.
+-|Mercay / Southwest chart|Hit both switches before time runs out. Open the chart chest.|Meet Linebeck at the port. Rub the ink off the chart to find Ember.|Plot a sea route around the rocks. Jump over obstacles with the ship.
+# progress Boom|-|-|2
+Boom|Ember / Find Astrid|Clear the basement under Astrid's house. Call through the door.|Speak to Kayo. Mark his islet, his house and the north torch.|Tap those three locations on the basement door map.
+-|Ember / Climb the volcano|Get Astrid's reading. Open the seal on the mountain path.|Circle the volcano, dodging the shadows of falling rocks.|Blow out both candles with the game microphone. Enter the temple.
+-|Fire / Find the Boomerang|Copy the safe path from the wall. Follow it across the trap floor.|Hit the four nearby switches with a spin attack. Collect the key.|Use the stairs and defeat the enemies on 2F for the Boomerang.
+# progress Glass|-|-|32
+Glass|Fire / Reach Blaaz|Curve throws over lava to hit crystals. Stun the rat to get its key.|On 3F blow out the candles. Throw through all four switches.|Go bottom left, top right, top left, bottom right. Light the torches.
+-|Fire / Blaaz|Carry the Boss Key past the flames. Unlock the barrier and go up.|Read the horns on the map. Hit skulls 1, 2, 3 in one throw.|Slash the joined boss. Free Leaf, take the heart and visit Astrid.
+-|Mercay / Get the hourglass|Sail back to Mercay and enter the Temple of the Ocean King.|Go up the entrance stairs. Take the Phantom Hourglass.|Head downstairs. Stay on purple tiles to conserve sand.
+# progress NW|-|-|34
+NW|Ocean King / B1 to B3|Watch the patrols. Hit switches and use fire to ignite the torch.|On B2 lure the guard away and recover the key with the Boomerang.|On B3 use the raised switches to drop the key carrier into a pit.
+-|Ocean King / Force Gems|Carry the three triangular gems to the sockets in the safe zone.|Set a gem down before running past a guard. Return when it turns.|Open the chamber for the northwestern chart. Warp out.
+# progress Cannon|-|-|41
+Cannon|Cannon Island / Eddo|Take the path behind the workshop and enter the bomb garden.|Carry bomb flowers to cracked rocks. Pull blocks clear of the exit.|Reach Eddo through the back door. Buy the cannon for 50 rupees.
+# progress Shovel|-|-|3
+Shovel|Molida / The first hideaway|Break the rocky sea barrier with the cannon. Follow the Ghost Ship.|When fog sends you back, dock at Molida. Speak to Romanos twice.|Go through the cave. Bomb the cracked wall to find the Shovel.
+# progress Bombs|-|-|4
+Bombs|Molida / The fog route|Mark four stone tablets. Connect opposite pairs on your map.|Dig where the lines cross. Drop into the second hideaway.|Copy the chart route. Follow it through the fog to the Isle of Gust.
+-|Isle of Gust / Windmills|Ride the wind over gaps. Wait for a lull on narrow paths.|Throw bombs to distract the sandworms. Copy the windmill map.|Blow into the game microphone at the three marked windmills.
+-|Wind / Bomb Bag|Time the bomb flowers to trip the two switches. Follow the gusts.|Push the blocks to redirect air. Dig up covered jets with the Shovel.|Point both fans at their windmills. Take the bombs from the chest.
+# progress Arm|-|-|44
+Arm|Wind / Cyclok|Use a bomb on the rising jet to blast the rocks above.|Take the Boss Key up. Watch which whirlwind is under Cyclok.|Throw a bomb into that gust. Slash the fallen boss and rescue Neri.
+-|Ocean King / B4 to B6|Bomb cracked walls for shortcuts. Stun the Phantom Eyes on B4.|Fight through B5. On B6 read the tablets to learn the drawing order.|Trace top left, top right, bottom left, bottom right, top left.
+-|Ocean King / Transfer the seal|Open the southwest chart opposite the crest on the wall.|Use the emulator's DS lid close and reopen action. Check the mark.|Warp out. Sail to Cannon Island and buy Eddo's Salvage Arm.
+# progress Bow|-|-|5
+Bow|Molida / Sun Key|Stop on the new mark. Lower the claw and avoid mines on both trips.|Take the Sun Key to Molida. Shoot the sea monster's open eye.|Dig into the second hideaway again. Open the sun door.
+-|Molida / Three statues|Strike the statues and aim the beams at the temple entrance.|Reach the distant statue with a curved Boomerang throw.|Enter Courage. Study the moving rollers before you cross.
+-|Courage / Invisible floor|Note the tablet clues. Use up, down, right, left for the levers.|Bomb between the tablets. Copy the hidden route onto your B1 map.|Follow your line, turning at each corner. Take the Bow.
+# progress SE|-|-|35
+SE|Courage / Crayk|Shoot the eyes in the lever order. Use sound to stun Pols Voice.|Carry the Boss Key upstairs. The top screen shows Crayk's view.|When Link is centered, shoot toward Crayk. Break the purple orbs.
+-|Courage / The third spirit|Strike the claws to make Crayk guard. Run behind and hit the tail.|Collect the heart and meet the spirit. Return to Linebeck.|In the fog, turn toward the strongest fairy signal to find the ship.
+-|Ghost Ship / Rescue the sisters|Escort each sister back. Stop when she freezes and kill the spiders.|Carry the round crystal to its pedestal. Avoid the Reaplings.|On B3 count from the left and pull the levers 4, 1, 5, 2, 3.
+-|Ghost Ship / Cubus Sisters|Reunite all four. Return the energy ball with timed sword swings.|Dodge the lasers. Avoid the false volleys near the end.|Take the Ghost Key. Find Tetra, then visit Zauz in the northwest.
+-|Ocean King / B7 to B9|Copy the Triforce at Zauz's house. Draw it on the B6 red door.|Use the yellow light to save the return point. Ride the platforms.|Gather the three shape crystals on B9. Open the chart room.
+# progress Chu|-|-|7
+Chu|Goron Island / Meet Gongoron|Take the southeast chart. Sail east and shoot the giant eye.|Talk to each Goron. Count the residents and houses for the quiz.|Pass Biggoron's quiz. Follow Gongoron through the bombable maze.
+-|Goron Temple / Bombchus|Bomb the weak walls. Check the floor pattern for hidden openings.|Switch to Gongoron. Roll over gaps and clear enemies for Link.|Stand on the paired switches. Cross as Link for the Bombchu Bag.
+# progress Hook|-|-|6
+Hook|Goron Temple / Dongorongo|Send Bombchus through small holes to hit switches. Unlock the boss.|Ram its flank with Gongoron. Guide a Bombchu into its open mouth.|As Link, bomb an inhale and hit the back jewel. Take Crimsonine.
+-|Frost / The disguised Yook|Cannon the ring of ice as you circle the island. Dock and meet the chief.|Question the six villagers. Accuse Aroo in the back middle house.|Cross the ice field. Throw bombs into the Yooks' open mouths.
+-|Ice / Grappling Hook|Use the ice paths to reach the higher floors. Shoot the crystal.|On 3F pull levers 1, 4, 3, 2 counting from the left.|Clear the battle on 3F. Take the Grappling Hook.
+# progress NE|-|-|36
+NE|Ice / Gleeok|Stretch ropes between pegs. Use a rope as a slingshot to cross gaps.|Bounce each head's shots into the other head with diagonal ropes.|Hook a tongue to a peg, then slash the stunned head. Take Azurine.
+-|Ocean King / The northeast chart|Return to B9. Place square, circle, triangle in that exact order.|Step into the chamber, then exit it again to reach B10.|Avoid the gold guards. Use boulders and floor traps to make a path.
+-|Ocean King / B11 to B13|Raise the bridges with the switches and cross before guards return.|Move the Force Gems to the safe zone. Watch for the new guards.|Take the northeast chart. Warp out and sail to the Isle of the Dead.
+# progress Hammer|-|-|8
+Hammer|Isle of the Dead / The necklace|At the tree on the king's chin, count 13 squares west and 7 north.|Dig down, follow the passage and read the sages' graves.|Go north, east, east, north, north. Take the Regal Necklace.
+-|Isle of Ruins / The King's Key|Pass the cyclone with the necklace. Visit the kings in their pyramids.|Take the King's Key to its pedestal to drain the water.|Find Max, then trace the tablet path across the maze on your map.
+-|Isle of Ruins / Mutoh's Temple|Copy the path as one stroke on the red door. Defeat the two guards.|Inside, trip the switches to make bridges. Cross before they vanish.|Climb past the rolling logs. Clear the enemies to get the Hammer.
+# progress Forge|-|-|37
+Forge|Mutoh / Hammer puzzles|Stand on a catapult's footprints. Hit the other end with the Hammer.|Flip the colored tiles. A strike also changes neighboring tiles.|Change the water level to reach the next set. Find the Boss Key.
+-|Mutoh / Eox|Launch yourself with a catapult. Hammer the red bolts while airborne.|Hit the exposed targets before they reset. Jump onto the loose head.|Slash the crystal, then collect Aquanine from King Mutoh.
+-|Zauz / Forge the blade|Take all three Pure Metals to Zauz. Leave the island while he works.|Set sail and face Jolene. Dodge her lunge and attack from behind.|Pick up the blade. Bring it to Oshus on Mercay for the Phantom Sword.
+finish|Ocean King / The last descent|Return to the deepest floor. Use the yellow portal and shortcuts.|Strike Phantoms from behind with the new sword. Clear every wave.|Save before entering the final chamber. Carry healing potions.
+-|Bellum / The pool|Pull the sludge off Bellum with the hook. Drag it in and strike.|Climb the stairs. Shoot the tentacle eyes with arrows.|Return to the pool each time it falls. Watch for Ciela's spheres.
+-|Bellum / Stop time|Tap the hourglass. Draw across the top, diagonally down to the left,|across the bottom and back to the start. Slash the frozen eye.|At sea, shoot the eyes on the Ghost Ship and intercept its shots.
+-|Bellumbeck / The final eye|Freeze time and move behind him. Watch Ciela's view of the eye.|Clash swords and rub to win the duel. Hit him to free Ciela.|Take her sphere. Stop time when the eye opens and strike from behind.

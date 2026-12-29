@@ -195,6 +195,38 @@ int main(int argc, char** argv) try {
             require(manual.flags.empty() && manual.current==-1,"unverified revision");
             continue;
         }
+        if (code=="AZEE" || code=="AZEP") {
+            auto reader=route::parse(readFile(dir/(code+"-0.track"),65536),code,0,book);
+            require(reader.milestones() && !walk::supports(entry,1) && book.pages.size()==46,code);
+            unsigned base=code=="AZEE" ? 0x020e9db8u : 0x020e9e18u;
+            vector<unsigned> bits={0,33,2,32,34,41,3,4,44,5,35,7,6,36,8,37};
+            vector<string> keys={"SW","Boom","Glass","NW","Cannon","Shovel","Bombs","Arm",
+                                 "Bow","SE","Chu","Hook","NE","Hammer","Forge","finish"};
+            require(reader.fields.size()==bits.size() && reader.events.size()==15,code);
+            for (unsigned i=0;i<bits.size();++i) {
+                auto f=reader.fields.at(i);
+                require(f.address==base+bits[i]/8 && f.width==1 && f.offset==-1 &&
+                        f.mask==(1u<<(bits[i]%8)),code+" saved item");
+                if (i) {
+                    auto e=reader.events.at(i-1);
+                    require(e.field==i && e.bit==bits[i] && e.value==f.mask &&
+                            book.stages.at(keys[i-1]).complete==int(bits[i]),code+" marker");
+                }
+            }
+            for (unsigned pattern=0;pattern<32768;++pattern) {
+                vector<unsigned> values={1};
+                unsigned first=15;
+                for (unsigned i=1;i<bits.size();++i) {
+                    bool got=pattern & (1u<<(i-1));
+                    if (!got && first==15) first=i-1;
+                    values.push_back(got ? 1u<<(bits[i]%8) : 0);
+                }
+                require(reader.match(values)==keys[first],code+" out-of-order inventory");
+                values[0]=0;
+                require(reader.match(values).empty(),code+" no initial sword");
+            }
+            continue;
+        }
         if (code=="ACVE" || code=="ACBE" || code=="YR9E") {
             auto reader=route::parse(readFile(dir/(code+"-0.track"),65536),code,0,book);
             require(reader.milestones() && !walk::supports(entry,1),"milestone reader");

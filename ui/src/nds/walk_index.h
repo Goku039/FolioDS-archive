@@ -23,6 +23,8 @@ inline constexpr Entry catalog[] = {
     {"ASME","ASMP-0.steps",",,"},
     {"ASMJ","ASMP-0.steps",",,"},
     {"ASMK","ASMP-0.steps",",,"},
+    {"AZEE","AZEE.walk",",0,"},
+    {"AZEP","AZEE.walk",",0,"},
     {"BKIE","BKIE.walk",",0,"},
     {"BKIP","BKIE.walk",",0,1,"},
     {"C2SE","C2SE.walk",",0,"},

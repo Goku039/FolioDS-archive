@@ -204,20 +204,30 @@ with tempfile.TemporaryDirectory() as tmp:
             dest.mkdir()
             for file in path.parent.iterdir():
                 (dest/file.name).hardlink_to(file)
-        def planned(name, ok):
+        def planned(name, ok, selection=("--batch","1"), count=2):
             # Drafts must be outside profiles. In this case the two
             # approved profiles were copied in above, so both are replays.
             output = sessions/name
-            proc = subprocess.run([sys.executable,planner,dat,output,"--batch","1","--sessions",
+            proc = subprocess.run([sys.executable,planner,dat,output,*selection,"--sessions",
                                    sessions,"--profiles",root,"--reader",reader],
                                   text=True,capture_output=True,timeout=60)
             assert proc.returncode==int(not ok),proc.stderr
             summary=json.loads(proc.stdout)
-            assert summary["codes"]==2 and summary["review"]==2
+            assert summary["codes"]==count and summary["review"]==2
             return (output/"evidence.csv").read_text()
         assert planned("valid",True).count("replay passed")==2
         (sessions/"MOVE-2"/"samples.json").write_text("{}")
         assert "MOVE,2,blocked" in planned("invalid",False)
+        both = ("--all-batches","--size","1")
+        # A blocked release must not prevent a later batch from running.
+        (sessions/"MOVE-2"/"samples.json").write_text(original)
+        before = dat.read_text()
+        assert planned("both",True,both).count("replay passed")==2
+        dat.write_text(record("0 Missing (USA)","NONE","USA","English")+before)
+        result = planned("gap",False,both,3)
+        assert "NONE,,no captures,1," in result and result.count("replay passed")==2
+        assert len((sessions/"gap"/"batches.csv").read_text().splitlines())==4
+        dat.write_text(before)
         moving.write_text(original)
         wrong = moving.with_suffix(".steps.json")
         wrong.write_text(wrong.read_text().replace("Go inside","Open the door"))
@@ -255,6 +265,32 @@ with tempfile.TemporaryDirectory() as tmp:
         path.with_suffix(".steps.json").write_text(json.dumps({
             "0":{"next":"Start wide and drift into the first long curve."},
             "1":{"next":"Collect coins in groups around the arena."}}))
+        subprocess.run([sys.executable,lab,"--profiles","system/rootfs/usr/share/banana/companions/nds",
+                        "--replay-route",reader,path],check=True,timeout=60)
+    # Exercise the actual packaged inventory routes with independent page
+    # labels. Include the other region's flags as a distracting stale save.
+    checks = {
+        "0": ("Mercay / The mountain pass", "Cut through the bushes. Clear the enemies for a key."),
+        "1": ("Ember / Find Astrid", "Clear the basement under Astrid's house. Call through the door."),
+        "2": ("Fire / Reach Blaaz", "Curve throws over lava to hit crystals. Stun the rat to get its key."),
+    }
+    for code, base, other in (("AZEE",0xe9db8,0xe9e18), ("AZEP",0xe9e18,0xe9db8)):
+        path = fixture(root,code,"state",[0,1,2])
+        data = json.loads(path.read_text())
+        data.update(revision=0,pages={k:v[0] for k,v in checks.items()})
+        for group in ("train","check"):
+            for rows in data[group].values():
+                for label, name in rows:
+                    with (path.parent/name).open("r+b") as ram:
+                        ram.seek(0x3ffe1e)
+                        ram.write(bytes([0]))
+                        ram.seek(other)
+                        ram.write(bytes([5,0,0,0,3]))
+                        ram.seek(base)
+                        ram.write(bytes([{None:0,"0":1,"1":1,"2":5}[label],0,0,0,
+                                         0 if label=="0" else 2]))
+        path.write_text(json.dumps(data))
+        path.with_suffix(".steps.json").write_text(json.dumps({k:{"next":v[1]} for k,v in checks.items()}))
         subprocess.run([sys.executable,lab,"--profiles","system/rootfs/usr/share/banana/companions/nds",
                         "--replay-route",reader,path],check=True,timeout=60)
     faults = ["alias", "moved", "menu", "revision", "duplicate", "incomplete", "same", "short"]
