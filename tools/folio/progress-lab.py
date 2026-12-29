@@ -324,14 +324,24 @@ def replay_route(path, args):
         name = game+".track"
         track = args.profiles / name
         source = "existing route"
-        if args.draft:
+        # A built-in reader must use the device logic, even if an unrelated
+        # counter could fit every capture. Never draft a shadow route for it.
+        probe = subprocess.run([args.replay_route.resolve(), code, rev, "--probe"],
+                               stdout=subprocess.DEVNULL, timeout=10)
+        require(probe.returncode in (0, 2), "reader probe failed")
+        native = probe.returncode == 0
+        if native:
+            require(not track.exists() and not args.known_field, "conflicting native reader")
+            source = "native puzzle index"
+        elif args.draft:
             result = analyze(path, args.profiles)
             content = build_track(result, pages, stages, walk.read_text("ascii"), args.known_field)
             track = tmp / name
             track.write_text(content, encoding="ascii")
             source = "existing counter" if args.known_field else "discovery"
-        require(track.stat().st_size <= 65536, "profile size")
-        with subprocess.Popen([args.replay_route.resolve(), code, rev, walk, track],
+        if not native:
+            require(track.stat().st_size <= 65536, "profile size")
+        with subprocess.Popen([args.replay_route.resolve(), code, rev, walk, "--native" if native else track],
                               stdin=subprocess.PIPE, stdout=subprocess.DEVNULL) as proc:
             try:
                 with proc.stdin as stream:
@@ -345,7 +355,7 @@ def replay_route(path, args):
                 require(proc.wait(timeout=30) == 0, "native replay mismatch")
             except BrokenPipeError:
                 raise ValueError("native replay rejected profile or sample") from None
-        if args.draft:
+        if args.draft and not native:
             args.draft.mkdir(mode=0o700, parents=True, exist_ok=True)
             with (args.draft / name).open("x",encoding="ascii") as out:
                 out.write(content)

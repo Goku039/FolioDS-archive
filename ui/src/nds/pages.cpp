@@ -1312,7 +1312,7 @@ namespace banana::nds
 					bool here = road.current == n, view = road.viewing == n;
 					roadMark(30, y+4, stop.done, here || view, n+1<int(road.stops.size()));
 					text(stop.title, view, 14, 52, y+6, stop.done ? p.muted : p.ink, true, 446);
-					if (here || view) text(here ? tr("In game") : tr("Reading"), true, 12, 518, y+8, p.accent, true, 100);
+					if (here || view) text(here ? (guide.suggestion ? tr("Suggested") : tr("In game")) : tr("Reading"), true, 12, 518, y+8, p.accent, true, 100);
 					if (guide.browse) hit(16,y,608,32,[go=guide.browse,n]{ go(n); });
 				}
 			}

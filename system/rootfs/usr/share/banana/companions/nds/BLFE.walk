@@ -1,0 +1,357 @@
+# codes BLFE
+# live BLFE-0
+# source https://professorlayton4walkthrough.blogspot.com/
+# Reference route and numbered puzzle hints. Some entries give a first move only.
+# source https://github.com/libretro/libretro-database/tree/12c21cf79f1e/cht/Nintendo%20-%20Nintendo%20DS
+-|1 / The message|Read Clark's letter for the concealed message in 001.|Travel with Emmy to Misthallery. Talk to Charlie.|Inspect the crate on the left, then make for the Triton home.
+-|2 / The prediction|Meet Clark. Inspect the oval mirror for 008.|Go up to Luke's room and inspect how he controls the objects.|Ask him about the next attack. Head for the hotel.
+-|3 / Night watch|Inspect the little pool on the left after visiting the hotel.|Investigate the view from the windows. Wait for the specter.|Return to the damaged streets in daylight and question witnesses.
+-|4 / The market|Inspect the desk in the corner for 022. Search the market stalls.|Follow the Black Raven clues. Look for the children behind the legend.|Use their information to find the house by the water.
+-|5 / The castle|Visit the mansion and ask about Arianna and her brother.|Investigate the garden entrance and follow the trail towards the lake.|Check what the police know and send Emmy to London.
+-|6 / London|Enter the university and talk to Delmona. Follow the library clues.|Visit Scotland Yard and talk to Chelmey or Barton.|Check the shelves for file 29. Take the information back to town.
+-|7 / The inspector|Investigate what Jakes knows. Talk to witnesses in the town.|Compare the reports about the previous attacks with Luke's prediction.|Work out where to wait and prepare for another encounter.
+-|8 / Face to face|Visit the cafe and speak to Greppe. Check the escape routes.|Follow the specter and watch what happens near the water.|Revisit Arianna and piece together the sightings.
+-|9 / Expose the trick|Question the townspeople and check the market and the hotel.|Work out the route in 125. Investigate the factory door in 129.|Enter the factory, inspect the machinery and look for an escape.
+-|10 / The legend|Return to the house and speak to Beth. Look for the matching light.|Cut the wires in 138. Use 140 to predict where to intervene.|Connect the terminals and assemble the device for the confrontation.
+-|11 / The final gift|Look at Loosha. Activate the four eyes in 144.|Finish the scenes and save. Check the index for missing puzzles.|Look in the Challenges for the last group of puzzles.
+# progress P001|-|-|0
+P001|001 / A Secret Message|Puzzle index / 001 of 170|Read the letter during the prologue.|Read the hidden request as HELPSOS.
+# progress P002|-|-|1
+P002|002 / Tourist Spotting|Puzzle index / 002 of 170|Look for Charlie.|Select photos A, B and D.
+# progress P003|-|-|2
+P003|003 / Pick a Package|Puzzle index / 003 of 170|Inspect the wooden box on the left.|Choose red, diagonally in from the lower right corner.
+# progress P004|-|-|3
+P004|004 / Reloading the Cart|Puzzle index / 004 of 170|Look for Jasmine.|Fit the largest cargo around the edges of the cart first.
+# progress P005|-|-|4
+P005|005 / River Crossing|Puzzle index / 005 of 170|Look for Bucky.|Check both banks after each crossing, including the return.
+# progress P006|-|-|5
+P006|006 / The Mailbox Panels|Puzzle index / 006 of 170|Look for Finch.|Start with the top right plate in the top right slot.
+# progress P007|-|-|6
+P007|007 / Mopping Up|Puzzle index / 007 of 170|Look for Beth.|Count ten mops.
+# progress P008|-|-|7
+P008|008 / Mirror Ballroom|Puzzle index / 008 of 170|Examine the oval mirror.|Take exit B.
+# progress P009|-|-|8
+P009|009 / Certain Curtains|Puzzle index / 009 of 170|Look for Beth.|Check curtain B.
+# progress P010|-|-|9
+P010|010 / Rat Rations|Puzzle index / 010 of 170|Look for Thomas.|Slide the cheese on the right down first.
+# progress P011|-|-|10
+P011|011 / Downhill from Here|Puzzle index / 011 of 170|Look for Mido.|The slope rises towards A.
+# progress P012|-|-|11
+P012|012 / Room Check /Hotel Rooms|Puzzle index / 012 of 170|Ask Joseph to retry.|Try room 25.
+# progress P013|-|-|12
+P013|013 / Bucket Run|Puzzle index / 013 of 170|Earlier puzzle 012.|Find a route back from the last bucket before tracing.
+# progress P014|-|-|13
+P014|014 / Cafeteria Conundrum|Puzzle index / 014 of 170|Look for Paddy.|A was ordered last.
+# progress P015|-|-|14
+P015|015 / Eating Point|Puzzle index / 015 of 170|Look for Dominica.|Choose restaurant A.
+# progress P016|-|-|15
+P016|016 / Captain's Call|Puzzle index / 016 of 170|Look for Doland.|Match Brown to ship A.
+# progress P017|-|-|16
+P017|017 / Which Doll?|Puzzle index / 017 of 170|Look for Bobbi.|Doll C matches the fourth.
+# progress P018|-|-|17
+P018|018 / Faulty Streetlights|Puzzle index / 018 of 170|No bulbs stay on.|Enter zero.
+# progress P019|-|-|18
+P019|019 / Fish Feud|Puzzle index / 019 of 170|Look for Marion.|Count each kind of fish before dividing the catch.
+# progress P020|-|-|19
+P020|020 / Counting Cats|Puzzle index / 020 of 170|Look for Hugo.|There are eight cats in the picture.
+# progress P021|-|-|20
+P021|021 / Foggy Numbers|Puzzle index / 021 of 170|Look for Mr Browne.|Enter 978564231.
+# progress P022|-|-|21
+P022|022 / Paper Pair|Puzzle index / 022 of 170|Look for Hugo.|Check whether both cut edges will match when unfolded.
+# progress P023|-|-|22
+P023|023 / The Cracked Clock|Puzzle index / 023 of 170|Look for Chippe.|Add the clock numbers before dividing by the number of pieces.
+# progress P024|-|-|23
+P024|024 / Moonlight Melancholy|Puzzle index / 024 of 170|Look for Aldus.|Turn the drops to build a heart.
+# progress P025|-|-|24
+P025|025 / Taste Test|Puzzle index / 025 of 170|Look for Paddy.|One bun is enough for the taste test.
+# progress P026|-|-|25
+P026|026 / UFO SOS|Puzzle index / 026 of 170|Look for Clarence.|Slide yellow down first.
+# progress P027|-|-|26
+P027|027 / Floating Cottages|Puzzle index / 027 of 170|Look for Jasmine.|Begin at cottage D.
+# progress P028|-|-|27
+P028|028 / Black and White Cats|Puzzle index / 028 of 170|Look for Hugo.|Use one colour of cat to mark the spaces left for the other.
+# progress P029|-|-|28
+P029|029 / How Old?|Puzzle index / 029 of 170|Look for Finch.|Try twins of six and a one-year-old.
+# progress P030|-|-|29
+P030|030 / Book Stacks|Puzzle index / 030 of 170|Look for Olga.|Count sixteen books including those under others.
+# progress P031|-|-|30
+P031|031 / Light Height|Puzzle index / 031 of 170|Look for Sebastian.|The height is four in the units shown.
+# progress P032|-|-|31
+P032|032 / Fit for a King|Puzzle index / 032 of 170|Look for Beth.|Plan the last dirty tile before starting the cleaning path.
+# progress P033|-|-|32
+P033|033 / Fruit Friends|Puzzle index / 033 of 170|Look for Louis.|Mark meeting point B.
+# progress P034|-|-|33
+P034|034 / Apple Picking|Puzzle index / 034 of 170|Look for Tweeds.|Check each basket count again after placing shared apples.
+# progress P035|-|-|34
+P035|035 / Candy Counter|Puzzle index / 035 of 170|Look for Aunt Taffy.|Order 4 diamonds, 3 clubs, 4 hearts and 2 spades.
+# progress P036|-|-|35
+P036|036 / How Many Ones?|Look for Tweeds.|Count the ones in each digit position.|Total 53.
+# progress P037|-|-|36
+P037|037 / Seven Coins|Puzzle index / 037 of 170|Look for Badger.|Flip the lower right coin first.
+# progress P038|-|-|37
+P038|038 / Flip Maze|Puzzle index / 038 of 170|Look for Louis.|Track which way the tiles face after each flip.
+# progress P039|-|-|38
+P039|039 / Raven Medals|Puzzle index / 039 of 170|Look for Nabby.|Take one Raven Medal and find three more before speaking to Nabby.
+# progress P040|-|-|39
+P040|040 / Fill 'er Up|Puzzle index / 040 of 170|Look for Badger.|Buy pump A.
+# progress P041|-|-|40
+P041|041 / Stargazing|Puzzle index / 041 of 170|Look for Louis.|Start with pieces whose stars fix their orientation.
+# progress P042|-|-|41
+P042|042 / Angle Time|Puzzle index / 042 of 170|Look for Maggie.|The widest angle occurs at 15:55.
+# progress P043|-|-|42
+P043|043 / Armor Antics|Puzzle index / 043 of 170|Look for Chippe.|Choose D.
+# progress P044|-|-|43
+P044|044 / Family Portraits|Puzzle index / 044 of 170|Look for Chippe.|Place known relatives first and check each generation.
+# progress P045|-|-|44
+P045|045 / Sign Flipper|Puzzle index / 045 of 170|Read the sign over the door.|Mark which panels flip together before changing a sign.
+# progress P046|-|-|45
+P046|046 / Overgrown Garden|Puzzle index / 046 of 170|Try the entrance to the garden.|Trace the last turns in the garden from the exit.
+# progress P047|-|-|46
+P047|047 / The Terrace Door|Puzzle index / 047 of 170|Try the door at the end of the hall.|Enter 8 and 6.
+# progress P048|-|-|47
+P048|048 / Crawling the Web|Puzzle index / 048 of 170|Earlier puzzle 047.|Choose threads 2 and 4.
+# progress P049|-|-|48
+P049|049 / Picture Key|Puzzle index / 049 of 170|Examine the painting to the left.|Open the case with key C.
+# progress P050|-|-|49
+P050|050 / Middle of the Deck|Puzzle index / 050 of 170|Look for Crow.|Choose the jack of clubs.
+# progress P051|-|-|50
+P051|051 / Family Tides|Puzzle index / 051 of 170|Look for Nabby.|Plan who brings the boat back after each trip.
+# progress P052|-|-|51
+P052|052 / What Am I?|Puzzle index / 052 of 170|Look for Scraps.|Select the hourglass.
+# progress P053|-|-|52
+P053|053 / Tricky Tomes|Puzzle index / 053 of 170|Look for Delmona.|Check book 8.
+# progress P054|-|-|53
+P054|054 / It's in the Bag|Puzzle index / 054 of 170|Earlier puzzle 053.|Fit the sharpest corners before filling the middle.
+# progress P055|-|-|54
+P055|055 / Hat Trick|Puzzle index / 055 of 170|Earlier puzzle 054.|Start with the brim and work up to the crown.
+# progress P056|-|-|55
+P056|056 / Fortune Flowers|Puzzle index / 056 of 170|Look for Augustus.|Pick bunch D.
+# progress P057|-|-|56
+P057|057 / Right the Routes|Puzzle index / 057 of 170|Look for Hanna.|Connect the most restricted ends first.
+# progress P058|-|-|57
+P058|058 / Favorite Umbrella|Puzzle index / 058 of 170|Look for Mick.|Take umbrella A.
+# progress P059|-|-|58
+P059|059 / Lost in the Museum|Puzzle index / 059 of 170|Look for Ewan.|Mark the upper right room.
+# progress P060|-|-|59
+P060|060 / Dinosaur Bones|Puzzle index / 060 of 170|Earlier puzzle 059.|The skeleton needs 326 bones.
+# progress P061|-|-|60
+P061|061 / Find the File|Puzzle index / 061 of 170|Look for Chappy.|Fetch file 29.
+# progress P062|-|-|61
+P062|062 / A Familiar Face|Puzzle index / 062 of 170|Look for Maggie.|Choose girl E.
+# progress P063|-|-|62
+P063|063 / Son's Slipup|Puzzle index / 063 of 170|Look for Sean.|Look for the error at L.
+# progress P064|-|-|63
+P064|064 / Cutting the Cake|Puzzle index / 064 of 170|Look for Tweeds.|Cut ten inches along the side.
+# progress P065|-|-|64
+P065|065 / Rubble Trouble|Puzzle index / 065 of 170|Look for Dugan.|Move the light blue block on the right upwards.
+# progress P066|-|-|65
+P066|066 / Sorting Artifacts|Puzzle index / 066 of 170|Earlier puzzle 065.|Group the runes by shape before drawing boundaries.
+# progress P067|-|-|66
+P067|067 / Reflections|Puzzle index / 067 of 170|Look for Dugan.|The reflected price reads 546.
+# progress P068|-|-|67
+P068|068 / The Cat in the Maze|Puzzle index / 068 of 170|Look for Hugo.|Track how the cat reacts to each fish before placing the next.
+# progress P069|-|-|68
+P069|069 / Lanky Lamppost|Puzzle index / 069 of 170|Look for Clarence.|The lamp stands four metres high.
+# progress P070|-|-|69
+P070|070 / Good Neighbors|Puzzle index / 070 of 170|Look for Dominica.|Pair each roof with its house before comparing neighbours.
+# progress P071|-|-|70
+P071|071 / Fountain Fightin'|Puzzle index / 071 of 170|Look for Charlie.|Open the bottom left valve and mirror A's moves.
+# progress P072|-|-|71
+P072|072 / Checkerboard Caps|Puzzle index / 072 of 170|Look for Mr Browne.|Check the effect of moving two caps together.
+# progress P073|-|-|72
+P073|073 / Bottle Game|Look for Joseph.|Take two first.|After that, make each pair of turns total four.
+# progress P074|-|-|73
+P074|074 / Emergency Lighting|Puzzle index / 074 of 170|Look for Bobbi.|Place seven lamps, starting where fewest positions give light.
+# progress P075|-|-|74
+P075|075 / The Magic Paint|Puzzle index / 075 of 170|Look for Goosey.|Count five strokes, including continuous bends.
+# progress P076|-|-|75
+P076|076 / Swap Meet|Puzzle index / 076 of 170|Look for Finch.|Swap C and D.
+# progress P077|-|-|76
+P077|077 / How the Bells Toll|Puzzle index / 077 of 170|Look for Sebastian.|Check which blocks move together when struck.
+# progress P078|-|-|77
+P078|078 / Lucky Tablecloth|Puzzle index / 078 of 170|Look for Beth.|Match the pattern along both sides of the proposed cut.
+# progress P079|-|-|78
+P079|079 / Sweet Sums|Puzzle index / 079 of 170|Look for Aunt Taffy.|Jar C holds six sweets.
+# progress P080|-|-|79
+P080|080 / Paint the Plinth|Look for Shackwell.|Count the hidden faces too.|Use seven cubes.
+# progress P081|-|-|80
+P081|081 / Stick and Move|Puzzle index / 081 of 170|Look for Delmona.|The jug finishes 40 cm ahead.
+# progress P082|-|-|81
+P082|082 / Block Ostrich|Puzzle index / 082 of 170|Look for Rosa.|Use the outline to anchor the outer pieces.
+# progress P083|-|-|82
+P083|083 / Silver Marbles|Puzzle index / 083 of 170|Look for Monica.|Jump the lower marble of column two up first.
+# progress P084|-|-|83
+P084|084 / Sixteen Tulips|Puzzle index / 084 of 170|Look for Augustus.|Mark the squares watered from each position.
+# progress P085|-|-|84
+P085|085 / Bus Stop|Puzzle index / 085 of 170|Look for Mick.|The route needs at least five buses.
+# progress P086|-|-|85
+P086|086 / Window Boarder|Puzzle index / 086 of 170|Look for Chappy.|Turn the lower middle board through 180 degrees.
+# progress P087|-|-|86
+P087|087 / Flip Maze 2|Puzzle index / 087 of 170|Look for Hans.|Check the maze again after each flip.
+# progress P088|-|-|87
+P088|088 / Fuel for the Fire|Puzzle index / 088 of 170|Look for Chippe.|The month is November, number 11.
+# progress P089|-|-|88
+P089|089 / Proper Storage|Puzzle index / 089 of 170|Look for the wine crate at the front left.|Start with the bottles whose neighbours are fixed.
+# progress P090|-|-|89
+P090|090 / Puppet Master|Puzzle index / 090 of 170|Look for Rosa.|Match the joints before filling the puppet outline.
+# progress P091|-|-|90
+P091|091 / Evacuate|Puzzle index / 091 of 170|Look for Greppe.|Assign the most restricted evacuees first.
+# progress P092|-|-|91
+P092|092 / Key Quandary|Puzzle index / 092 of 170|Look for Crow.|Use key A.
+# progress P093|-|-|92
+P093|093 / Escape Route|Puzzle index / 093 of 170|Earlier puzzle 092.|Work in from the exit to identify the last safe turn.
+# progress P094|-|-|93
+P094|094 / Policing the Streets|Puzzle index / 094 of 170|Look for Hans.|Mark each officer's line of sight before covering gaps.
+# progress P095|-|-|94
+P095|095 / House Hunting|Puzzle index / 095 of 170|Look for Maggie.|Find house 64.
+# progress P096|-|-|95
+P096|096 / Seven Towers|Puzzle index / 096 of 170|Look for Otaki-san.|Mark the upper right tower.
+# progress P097|-|-|96
+P097|097 / How Many Friends?|Puzzle index / 097 of 170|Look for Sean.|Expect five friends.
+# progress P098|-|-|97
+P098|098 / Symbol Code|Puzzle index / 098 of 170|Look for Tweeds.|Use symbol D.
+# progress P099|-|-|98
+P099|099 / A Watched Pot|Puzzle index / 099 of 170|Look for Dugan.|Pot D shows 9:15.
+# progress P100|-|-|99
+P100|100 / Cat Catcher|Puzzle index / 100 of 170|Look for Hugo.|Follow E, F, A or F, E, A.
+# progress P101|-|-|100
+P101|101 / Square Goldfish|Puzzle index / 101 of 170|Look for Marion.|Find four pieces with matching boundaries.
+# progress P102|-|-|101
+P102|102 / Window Pains|Puzzle index / 102 of 170|Look for Jasmine.|Start with 33 panes.
+# progress P103|-|-|102
+P103|103 / Cogs and Pulleys|Puzzle index / 103 of 170|Look for Clarence.|The bucket rises.
+# progress P104|-|-|103
+P104|104 / Many to Cross|Puzzle index / 104 of 170|Look for Dominica.|B lives at number 7.
+# progress P105|-|-|104
+P105|105 / Bouquet Giveaway|Puzzle index / 105 of 170|Look for Aldus.|The bouquet held 63 flowers.
+# progress P106|-|-|105
+P106|106 / Apple Bounce|Puzzle index / 106 of 170|Look for Charlie.|Trace the apple's fall to find the first bounce.
+# progress P107|-|-|106
+P107|107 / How Many Rooms?|Puzzle index / 107 of 170|Look for Joseph.|Count 40 guest rooms.
+# progress P108|-|-|107
+P108|108 / Pendant Penchant|Puzzle index / 108 of 170|Look for Bobbi.|Choose pendant C.
+# progress P109|-|-|108
+P109|109 / An Orderly Bookcase|Puzzle index / 109 of 170|Look for Olga.|Place books with fixed positions first.
+# progress P110|-|-|109
+P110|110 / Jumpin' Marbles|Puzzle index / 110 of 170|Look for Thomas.|Jump the bottom ball of column two upwards.
+# progress P111|-|-|110
+P111|111 / Empty Seats|Puzzle index / 111 of 170|Look for Hanna.|Seat wife C in chair 2.
+# progress P112|-|-|111
+P112|112 / Wall Repair|Puzzle index / 112 of 170|Look for Brock.|Fill the tight corners of the wall first.
+# progress P113|-|-|112
+P113|113 / Crystal Carafes|Puzzle index / 113 of 170|Look for Marilyn.|Choose shopkeeper C.
+# progress P114|-|-|113
+P114|114 / Typing Numbers|Puzzle index / 114 of 170|Look for Crow.|Allow five seconds.
+# progress P115|-|-|114
+P115|115 / Market Shortcut|Puzzle index / 115 of 170|Look for Nabby.|Compare the shortest trips before and after adding a road.
+# progress P116|-|-|115
+P116|116 / Stained Glass|Puzzle index / 116 of 170|Look for Scraps.|Match patterns across panel edges.
+# progress P117|-|-|116
+P117|117 / A Token Puzzle|Puzzle index / 117 of 170|Look for Shackwell.|Start with tokens that have only one possible neighbour.
+# progress P118|-|-|117
+P118|118 / Sketchy Stars|Puzzle index / 118 of 170|Look for Louis.|Check both outlines after moving the yellow stars.
+# progress P119|-|-|118
+P119|119 / Window Design|Puzzle index / 119 of 170|Look for Delmona.|Keep the upper left sticker in the upper left corner.
+# progress P120|-|-|119
+P120|120 / Gallon Hat|Puzzle index / 120 of 170|Look for Rosa.|Form the outside of the hat first.
+# progress P121|-|-|120
+P121|121 / Flatfoot Families|Puzzle index / 121 of 170|Look for Monica.|Three people suffice.
+# progress P122|-|-|121
+P122|122 / Balanced Fruit|Puzzle index / 122 of 170|Look for Augustus.|Balance one orange against two lemons.
+# progress P123|-|-|122
+P123|123 / The Same Chain|Puzzle index / 123 of 170|Look for Mick.|Match chains A and D.
+# progress P124|-|-|123
+P124|124 / Snake Mummies|Puzzle index / 124 of 170|Look for Ewan.|Pick mummy D.
+# progress P125|-|-|124
+P125|125 / The Specter's Path|Puzzle index / 125 of 170|Look for Tony.|Trace the specter past point E.
+# progress P126|-|-|125
+P126|126 / Mirror Mirror|Puzzle index / 126 of 170|Look for Chippe.|Choose reflected image E.
+# progress P127|-|-|126
+P127|127 / Redial|Puzzle index / 127 of 170|Earlier puzzle 125.|The last digit was 8.
+# progress P128|-|-|127
+P128|128 / Watermelon Bounce|Puzzle index / 128 of 170|Look for Mimi.|Plan the last trampoline bounce back from the target.
+# progress P129|-|-|128
+P129|129 / The Factory Door|Look for Sebastian.|Tap the knob three times.|Press 1, 4 and 6.
+# progress P130|-|-|129
+P130|130 / The Four Weights|Puzzle index / 130 of 170|Look for Bram.|Arrange the weights 8192 or 2918.
+# progress P131|-|-|130
+P131|131 / Dark Maze|Puzzle index / 131 of 170|Earlier puzzle 130.|Mark visited junctions on the memo as you explore.
+# progress P132|-|-|131
+P132|132 / Paint Spinner|Puzzle index / 132 of 170|Look for Goosey.|Choose pattern C.
+# progress P133|-|-|132
+P133|133 / Freight Crane|Puzzle index / 133 of 170|Inspect the crane on the right.|Start with the red circle and green triangle.
+# progress P134|-|-|133
+P134|134 / Engine Parts|Puzzle index / 134 of 170|Earlier puzzle 133.|Complete the base before aligning the upper tiers.
+# progress P135|-|-|134
+P135|135 / Blasted Plank|Puzzle index / 135 of 170|Earlier puzzle 134.|Check the range of every blast before setting off the dynamite.
+# progress P136|-|-|135
+P136|136 / Three Chandeliers|Puzzle index / 136 of 170|Look for Beth.|Choose chandelier B.
+# progress P137|-|-|136
+P137|137 / All the Sons|Puzzle index / 137 of 170|Ask Wren or Socket in chapter 10.|Three sons are enough.
+# progress P138|-|-|137
+P138|138 / Wire Cutter|Puzzle index / 138 of 170|Examine the machinery.|Cut the upper and lower wires.
+# progress P139|-|-|138
+P139|139 / Emergency Stop|Puzzle index / 139 of 170|Earlier puzzle 138.|Press A and D.
+# progress P140|-|-|139
+P140|140 / The Next Attack|Puzzle index / 140 of 170|Earlier puzzle 139.|Mark point 15.
+# progress P141|-|-|140
+P141|141 / The Red Connection|Puzzle index / 141 of 170|Earlier puzzle 140.|Connect the top terminals first.
+# progress P142|-|-|141
+P142|142 / Enigmachine|Puzzle index / 142 of 170|Earlier puzzle 141.|Press the button showing a circle and a triangle.
+# progress P143|-|-|142
+P143|143 / Layton's Catapult|Puzzle index / 143 of 170|Answer B, C, A, C before assembling it.|Connect the fixed ends before fitting the last links.
+# progress P144|-|-|143
+P144|144 / Ancient Crest|Earlier puzzle 143.|Big buttons TL, BL, BR.|Then press the small bottom right button.
+# progress P145|-|-|144
+P145|145 / Planet Cube|Puzzle index / 145 of 170|Look for Mr Browne.|Build the planet's rim first.
+# progress P146|-|-|145
+P146|146 / Seventy Books|Puzzle index / 146 of 170|Search the cabinet above Marion repeatedly.|You take 18 books.
+# progress P147|-|-|146
+P147|147 / Tricolor Cube|Puzzle index / 147 of 170|Earlier puzzle 019.|Combine A, C and E.
+# progress P148|-|-|147
+P148|148 / Glass Boxes|Puzzle index / 148 of 170|Search the brickwork on the left repeatedly.|Only five boxes contain gems.
+# progress P149|-|-|148
+P149|149 / Marble Thirds|Puzzle index / 149 of 170|Look for Nabby.|Regions I and II are equal.
+# progress P150|-|-|149
+P150|150 / Lily Pad Leapfrog|Puzzle index / 150 of 170|Earlier puzzle 039.|Begin right, down, up, up, right, down, down.
+# progress P151|-|-|150
+P151|151 / Coax the Kitty|Puzzle index / 151 of 170|Look for Hans.|Use the fish nearest the cat to test the first move.
+# progress P152|-|-|151
+P152|152 / Either Oar|Puzzle index / 152 of 170|Inspect the woods on the right repeatedly.|Choose tool B.
+# progress P153|-|-|152
+P153|153 / Two Pictures|Puzzle index / 153 of 170|Earlier puzzle 046.|The two paintings total nine million.
+# progress P154|-|-|153
+P154|154 / Wire to Wire|Puzzle index / 154 of 170|Look for Thomas.|Trace each wire from its target before joining the ends.
+# progress P155|-|-|154
+P155|155 / One Way|Puzzle index / 155 of 170|Earlier puzzle 064.|Swap the upper orange arrow with the lower yellow one.
+# progress P156|-|-|155
+P156|156 / Which Direction?|Layton's Challenges / 156|The Boatman's House|Face southwest.
+# progress P157|-|-|156
+P157|157 / Emergency Stop 2|Layton's Challenges / 157|The Boatman's House|Press every button exactly once, in any order.
+# progress P158|-|-|157
+P158|158 / Touch Stone|Layton's Challenges / 158|The Boatman's House|Slide the green square on the left up.
+# progress P159|-|-|158
+P159|159 / Bomb Squad|Layton's Challenges / 159|The Biologist's House|Shift the top green block left and down.
+# progress P160|-|-|159
+P160|160 / Gold Marbles|Layton's Challenges / 160|The Biologist's House|Jump the lowest marble of column three up.
+# progress P161|-|-|160
+P161|161 / Lily Pad Leapfrog 2|Layton's Challenges / 161|The Biologist's House|Identify the final jump and leave a route to that pad.
+# progress P162|-|-|161
+P162|162 / Cube Hammer|Layton's Challenges / 162|The Puppeteer's House|Match the adjoining faces before folding up the cube.
+# progress P163|-|-|162
+P163|163 / Mother and Daughter|Layton's Challenges / 163|The Puppeteer's House|They meet at E.
+# progress P164|-|-|163
+P164|164 / Jewel Swap|Layton's Challenges / 164|The Puppeteer's House|Slide the upper left frame left.
+# progress P165|-|-|164
+P165|165 / Three Blocks|Layton's Challenges / 165|The Flute Player's House|Connect the blocks with the most restricted exits first.
+# progress P166|-|-|165
+P166|166 / Sliding Pipes|Layton's Challenges / 166|The Flute Player's House|Start with the second green piece from the left on the bottom.
+# progress P167|-|-|166
+P167|167 / Bomb Bounce|Layton's Challenges / 167|The Flute Player's House|Trace the final bounce back to the preceding trampoline.
+# progress P168|-|-|167
+P168|168 / Button to Button|Layton's Challenges / 168|The Puzzle Keeper's House|Begin at the middle button of row two.
+# progress P169|-|-|168
+P169|169 / Mysterious Maze|Layton's Challenges / 169|The Puzzle Keeper's House|Mark turns on the memo as you explore.
+# progress P170|-|-|169
+P170|170 / The Greatest Escape|Layton's Challenges / 170|The Puzzle Keeper's House|In part two start with the plain block at the lower left.
+Index|Puzzle index / No open entries|All puzzles found so far are marked solved.|Use Next for the story route, or pick a puzzle below.|Unseen puzzles and chapters may still remain.

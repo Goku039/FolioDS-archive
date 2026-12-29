@@ -3,6 +3,7 @@
 #include "nds/starter_guide.h"
 #include "nds/walkthrough.h"
 #include "nds/route_reader.h"
+#include "nds/puzzle_index.h"
 #include "nds/spirit_tracks.h"
 #include <filesystem>
 #include <fstream>
@@ -131,7 +132,7 @@ int main(int argc, char** argv) try {
             if (!walk::supports(entry,rev)) continue;
             auto name=code+"-"+to_string(rev);
             auto path=dir/(name+".track");
-            bool custom=code=="BKIP" || code=="BKIE" || !status::plan(code,rev).empty()
+            bool custom=puzzles::find(code,rev) || code=="BKIP" || code=="BKIE" || !status::plan(code,rev).empty()
                 || fs::exists(dir/(name+".steps"));
             if (custom) {
                 require(!fs::exists(path),name+" competing track");
@@ -141,6 +142,60 @@ int main(int argc, char** argv) try {
                     && route::parse(readFile(path,65536),code,rev,book),name+" missing or invalid reader");
         }
         if (!walk::supports(entry,0)) continue;
+        if (auto layout=puzzles::find(code,0)) {
+            const unsigned total=code=="YLTE"?153:code.substr(0,3)=="C3J"?168:170;
+            require(!puzzles::find(code,1) && layout->count==total && book.index.size()==total+1,code);
+            status::Block header(19), table(total*layout->stride), guard(total==168?2:4);
+            copy(code.begin(),code.end(),header.begin());
+            auto sample=[&]() {
+                ostringstream o;
+                auto ranges=puzzles::plan(*layout);
+                auto emit=[&](int r,const status::Block& data) {
+                    o<<"READ_CORE_MEMORY "<<hex<<ranges[r].address;
+                    for (unsigned n:data) o<<" "<<n;
+                    o<<"\n";
+                };
+                emit(0,header); emit(1,table); emit(2,guard);
+                return puzzles::read(*layout,o.str());
+            };
+            require(sample().key.empty(),"unloaded puzzle index");
+            guard[0]=1;
+            for(unsigned i=0;i<total;++i) {
+                string key="P"+to_string(1001+i).substr(1);
+                auto& cell=table.at(i*layout->stride);
+                cell=1;
+                auto found=sample();
+                require(found.key==key && found.found==1 && found.cleared==0,code+key);
+                book.observe(found.key,found.solved);
+                require(book.pages.at(book.selected)[0].find(key.substr(1)+" / ")==0,code+key);
+                cell=2;
+                if (total==168) guard[1]=1;
+                auto solved=sample();
+                require(solved.key=="Index" && solved.cleared==1,code);
+                book.observe(solved.key,solved.solved);
+                progress::Road road;
+                book.road(road);
+                require(road.stops.at(book.index.at(key)).done && count_if(road.stops.begin(),
+                    road.stops.end(),[](auto& s){return s.done;})==1,code+" false clear");
+                cell=0; guard[1]=0;
+            }
+            table[0]=table[2*layout->stride]=1;
+            if(total==168) guard[0]=2;
+            require(sample().key=="P001","oldest numbered puzzle");
+            table[0]=2;
+            if(total==168) guard[1]=1;
+            require(sample().key=="P003","unseen puzzle must remain unknown");
+            guard[0]=guard[1]=255;
+            require(sample().key.empty(),"invalid guard");
+            guard[0]=2; guard[1]=total==168;
+            header[18]=1;
+            require(sample().key.empty(),"wrong revision");
+            header[18]=0; header[0]='?';
+            require(sample().key.empty(),"wrong cartridge");
+            header[0]=code[0]; table[0]=3;
+            require(sample().key.empty() && puzzles::read(*layout,"").key.empty(),"invalid index");
+            continue;
+        }
         if (code=="BKIP" || code=="BKIE") {
             for (int v=0;v<3;v++) {
                 spirit::Reader reader;

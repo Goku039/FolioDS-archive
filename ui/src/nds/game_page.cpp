@@ -8,6 +8,7 @@
 #include "starter_guide.h"
 #include "walkthrough.h"
 #include "route_reader.h"
+#include "puzzle_index.h"
 #include "spirit_tracks.h"
 #include "../textfile.h"
 #include <algorithm>
@@ -169,6 +170,7 @@ namespace
 		int chapter=0;
 		walk::Book book;
 		spirit::Reader tracks;
+		const puzzles::Layout* puzzleIndex=nullptr;
 		banana::nds::route::Reader signals;
 		bool reading() const {
 			return !book.pages.empty() && (guided ? tab==3 : tab==1 && lines.empty());
@@ -182,6 +184,7 @@ namespace
 			return signals.milestones() ? "Suggested route" : fallback;
 		}
 		const char* statusLabel() const {
+			if (puzzleIndex) return "Puzzles";
 			if (signals.milestones()) return "Story";
 			if (signals) return code.substr(0,3)=="AMC" ? "Race" : "Status";
 			if (tracks.layout) return "Story";
@@ -306,6 +309,20 @@ namespace
 				std::string reply = link.receive();
 				if (reply.empty() && link.waiting()) return;
 				if (dropReply) dropReply=false;
+				else if (puzzleIndex) {
+					auto snap=puzzles::read(*puzzleIndex,reply);
+					status::Rows rows;
+					if (!snap.key.empty()) {
+						rows={{"Index","Experimental"},{"Found",std::to_string(snap.found)},
+						      {"Solved",std::to_string(snap.cleared)},
+						      {"First open",snap.key=="Index"?"None":snap.key.substr(1)}};
+					}
+					int last=book.current;
+					auto prior=book.flags;
+					book.observe(snap.key,snap.solved);
+					changed |= rows!=details || last!=book.current || prior!=book.flags;
+					details=std::move(rows);
+				}
 				else if (signals) {
 					int last=book.current;
 					auto prior=book.flags;
@@ -474,6 +491,11 @@ namespace
 				}
 				else book=walk::parse(readLocal(file,262145),tracking);
 				if (!guided && fields.empty() && walk::supports(entry,revision) && !book.pages.empty()) {
+					if ((puzzleIndex=puzzles::find(code,revision))) {
+						ranges=puzzles::plan(*puzzleIndex);
+						guided=book.tracking=true;
+						break;
+					}
 					auto path=firmware+"/companions/nds/"+code+"-"+std::to_string(revision)+".track";
 					signals=banana::nds::route::parse(readLocal(path,65537),code,revision,book);
 					if (signals) {
@@ -685,7 +707,12 @@ namespace
 					guide.browse=[this](int n){ book.move(n-book.selected); };
 					guide.steps.assign(row.begin()+1+skip,row.end());
 					position=std::to_string(book.selected+1)+" / "+std::to_string(book.pages.size());
-					guide.context=book.following() ? (signals?signalLabel("Current event"):tracks.layout?"Saved progress":code=="ASMP"?"Selected mission":"Current area") : "Browse manually";
+					guide.suggestion=puzzleIndex!=nullptr;
+					if (!book.following()) guide.context="Browse manually";
+					else if (puzzleIndex) {
+						auto index=book.index.find("Index");
+						guide.context=index!=book.index.end() && index->second==book.selected?"Puzzle index":"First open puzzle";
+					} else guide.context=signals?signalLabel("Current event"):tracks.layout?"Saved progress":code=="ASMP"?"Selected mission":"Current area";
 					if (book.following() && !details.empty() && details.front().second.rfind("Floor ",0)==0)
 						guide.context+="   "+details.front().second;
 					guide.context+="   /   "+position;

@@ -1,0 +1,357 @@
+# codes C3JE
+# live C3JE-0
+# source https://professorlayton3walkthrough.blogspot.com/
+# Reference route and numbered puzzle hints. Some entries give a first move only.
+# source https://github.com/libretro/libretro-database/tree/12c21cf79f1e/cht/Nintendo%20-%20Nintendo%20DS
+-|1 / The letter|Speak to the guests at the demonstration, then to Smith for 001.|Locate the shop in 002. Go through the rear door to the clock.|Operate the clock and put the mechanism back together in 009.
+-|2 / Future London|Ask about the date outside. Find the hotel and head for the station.|Locate the underground in 014. Visit the hospital and find room 63.|Meet the doctor. Work out the secret number in 023.
+-|3 / A second Luke|Return to the station and make for the casino.|Examine the players for 027. Look closely at the orange hat.|Repair the machine with Luke and hear his explanation.
+-|4 / To the gate|Ask about Chinatown. Investigate the Family and the rival professor.|Follow the streets to the gate. Check the blocked route with Hardy.|Go back to the clock shop when you need a route to the present.
+-|5 / Back home|Check the parrot near Graham. Use the clock to return to your time.|Visit Scotland Yard to ask about the old investigation.|Look for the clock tower on the map in 044.
+-|6 / The old case|Investigate the laboratory accident and speak to the inspector.|Visit the university and question the people who remember the blast.|Go back to the shop. Take your travelling companions through the clock.
+-|7 / Back to the future|Return to the hotel and look for Flora.|Speak to Art after Chelmey and check the path to the observatory.|Find the older Luke. Ask how to cross into Chinatown.
+-|8 / Chinatown|Find Hardy after 035. Connect the tunnel in 061.|Follow the clues through Chinatown and visit the bookshop.|Work with the parrot and look for the route to the river.
+-|9 / By the river|Visit Maya and explore the riverside. Track down the missing companion.|Follow the Family's movements back towards Chinatown.|Prepare to enter the pagoda. Save before the series of locks.
+-|10 / Inside the pagoda|Examine the eye for 090. Go through the double doors.|Guide the beams and open the bridge. Use 095 to orient yourself.|Choose the correct star in 096 and find the escape route.
+-|11 / Across the Thames|Return to the river after leaving the pagoda.|Work with the inventor to cross the water and approach the facility.|At the far side search for the research entrance.
+-|12 / The facility|Inspect the left door for 111. Use the beams and ladders inside.|Search each room for evidence about the time machine.|Make your way out and compare notes with Chelmey and Barton.
+-|13 / The explanation|Speak to the inspector or Barton. Check the tile beneath the monkey.|Listen to the explanation of the city and identify the real danger.|Find Don Paolo and return to the car.
+-|14 / The fortress|Examine the Laytonmobile. Follow the stairs to the round door.|Check Flora, use the password in 122, then examine the monitors.|Free the captive. Inspect the prime minister after puzzle 126.
+-|15 / Farewell|Save after 127. Check the gears and reverse their rotation.|Place five charges in 129. Watch through the credits.|Tap to bring up 130. Revisit earlier puzzles through the index.
+# progress P001|-|-|0
+P001|001 / Party Crasher|Puzzle index / 001 of 168|Look for Smith.|Seat the guard at the red cloth with a red flower.
+# progress P002|-|-|1
+P002|002 / The Clock Shop|Puzzle index / 002 of 168|Earlier puzzle 001.|Choose building H.
+# progress P003|-|-|2
+P003|003 / Bus Scheduling|Puzzle index / 003 of 168|Look for Vito.|Take bus E at midnight.
+# progress P004|-|-|3
+P004|004 / Moving Day|Look for Stachenscarfen.|They can work together.|Allow three minutes.
+# progress P005|-|-|4
+P005|005 / The Timepiece|Puzzle index / 005 of 168|Use the back door of the clock shop.|Press the hourglass panel.
+# progress P006|-|-|5
+P006|006 / Needling Needles|Puzzle index / 006 of 168|Earlier puzzle 005.|Trace thread A through ten eyes.
+# progress P007|-|-|6
+P007|007 / What's the Time?|Puzzle index / 007 of 168|Earlier puzzle 006.|Read it as six o'clock.
+# progress P008|-|-|7
+P008|008 / The Odd Clock|Puzzle index / 008 of 168|Earlier puzzle 006.|Read noon or midnight on the dial.
+# progress P009|-|-|8
+P009|009 / Cogged Down|Puzzle index / 009 of 168|Earlier puzzle 008.|Fit cog B into the gap.
+# progress P010|-|-|9
+P010|010 / What Day Is It? 1|Look for Anita.|Count back one day from today.|Choose Friday.
+# progress P011|-|-|10
+P011|011 / The Professor's Hat|Puzzle index / 011 of 168|Look for Shipley.|Build the brim along the bottom before fitting the crown.
+# progress P012|-|-|11
+P012|012 / Follow the Arrows|Puzzle index / 012 of 168|Look for Family Goon.|Use 3 + 4 - 2 = 5.
+# progress P013|-|-|12
+P013|013 / Pick the Pen|Puzzle index / 013 of 168|Look for Margaret.|Try pen C.
+# progress P014|-|-|13
+P014|014 / Find the Station|Puzzle index / 014 of 168|Look for Becky.|Choose the top left building.
+# progress P015|-|-|14
+P015|015 / Boxes of Matches|Earlier puzzle 014.|Count hidden boxes in each layer.|There are 21.
+# progress P016|-|-|15
+P016|016 / What Day Is It? 2|Look for Family Goon.|Ten weeks preserve the weekday.|Pick Sunday.
+# progress P017|-|-|16
+P017|017 / The Messy Note|Puzzle index / 017 of 168|Look for Paillard.|Recover the digit 8.
+# progress P018|-|-|17
+P018|018 / Slippery Trip 1|Puzzle index / 018 of 168|Look for Dupree.|Trace back from the exit to find a stopping point on the ice.
+# progress P019|-|-|18
+P019|019 / Checkerboard Bridge|Look for Berta.|Add the routes meeting at each square.|There are 15.
+# progress P020|-|-|19
+P020|020 / Making the Rounds|Puzzle index / 020 of 168|Look for Natalia.|The fifth visit is to room 63.
+# progress P021|-|-|20
+P021|021 / Medicine Time|Puzzle index / 021 of 168|Look for Dr Schrader.|Mark the dose using the bottle's graduations.
+# progress P022|-|-|21
+P022|022 / X-ray Vision|Puzzle index / 022 of 168|Look for Dr Schrader.|Look at the white mark near the bottom.
+# progress P023|-|-|22
+P023|023 / The Secret Number|Puzzle index / 023 of 168|Check the Laytonmobile.|Enter 47.
+# progress P024|-|-|23
+P024|024 / No-Go Arrows|Puzzle index / 024 of 168|Look for Max.|Start at the exit and exclude the paths blocked by arrows.
+# progress P025|-|-|24
+P025|025 / Back and Forth|Puzzle index / 025 of 168|Look for Horace.|Budget five hours including return trips.
+# progress P026|-|-|25
+P026|026 / Upon Reflection|Puzzle index / 026 of 168|Look for Ward.|Reverse the reflection to get P.
+# progress P027|-|-|26
+P027|027 / A Game of Cards|Puzzle index / 027 of 168|Speak to Harold to retry.|Look at how the man in the orange hat spreads his cards.
+# progress P028|-|-|27
+P028|028 / Slot Machine Gun|Puzzle index / 028 of 168|Look for Future Luke.|Start with the part that fixes the position of the handle.
+# progress P029|-|-|28
+P029|029 / Our Dream House|Puzzle index / 029 of 168|Look for Belle.|Divide the space around the fixed walls first.
+# progress P030|-|-|29
+P030|030 / Cookie Conundrum|Puzzle index / 030 of 168|Look for Minnie.|The supply runs out after four minutes.
+# progress P031|-|-|30
+P031|031 / False Memory|Look for Family Goon.|Check B's claim against the other accounts.|B is lying.
+# progress P032|-|-|31
+P032|032 / Broken Lance|Puzzle index / 032 of 168|Inspect the statue.|Look for the repair in lance C.
+# progress P033|-|-|32
+P033|033 / Brothers 'n' Sisters|Puzzle index / 033 of 168|Look for Raleigh.|A family of six siblings works.
+# progress P034|-|-|33
+P034|034 / The Mysterious Memo|Puzzle index / 034 of 168|Look for Layman.|Read the signal as SOS.
+# progress P035|-|-|34
+P035|035 / Twisted Tunnels|Puzzle index / 035 of 168|Look for Hardy.|Route C needs a section above ground.
+# progress P036|-|-|35
+P036|036 / Hide-and-Goon-Seek|Look for Cuthbert.|Include the hidden figures.|Count nine.
+# progress P037|-|-|36
+P037|037 / Cat Romance|Puzzle index / 037 of 168|Look for Catanova.|Take entrance C.
+# progress P038|-|-|37
+P038|038 / Cluttered Bag|Puzzle index / 038 of 168|Look for Graham.|Move the green object up first.
+# progress P039|-|-|38
+P039|039 / Coat Confusion|Puzzle index / 039 of 168|Look for Silky.|Choose child C.
+# progress P040|-|-|39
+P040|040 / Missing Tiles|Puzzle index / 040 of 168|Earlier puzzle 039.|Try 2315 or its reverse, 5132.
+# progress P041|-|-|40
+P041|041 / Carrying Glasses|Puzzle index / 041 of 168|Look for Anita.|Choose glass B.
+# progress P042|-|-|41
+P042|042 / Create the Key|Puzzle index / 042 of 168|Look for Ernest.|Fit the teeth before you close the handle.
+# progress P043|-|-|42
+P043|043 / Making the Cut|Puzzle index / 043 of 168|Look for Art.|Test the cut by rotating one wooden piece against the other.
+# progress P044|-|-|43
+P044|044 / Find the Clock Tower|Puzzle index / 044 of 168|Look for Stachenscarfen.|Mark H on the map.
+# progress P045|-|-|44
+P045|045 / How Many People?|Puzzle index / 045 of 168|Look for Vito.|The total is 37.
+# progress P046|-|-|45
+P046|046 / A Heartfelt Heart|Puzzle index / 046 of 168|Look for Florence.|Pick A for the confession.
+# progress P047|-|-|46
+P047|047 / The Shady Trio|Puzzle index / 047 of 168|Look for Rosetta.|Match the most distinctive clothes first.
+# progress P048|-|-|47
+P048|048 / 1/1000|Puzzle index / 048 of 168|Look for Delmona.|Discard a match to show 10CM.
+# progress P049|-|-|48
+P049|049 / The Missing Block|Puzzle index / 049 of 168|Look for Rosetta.|Insert block B.
+# progress P050|-|-|49
+P050|050 / A Dangerous Place|Look for Colby.|Consider who goes to a hospital in the first place.|Choose it.
+# progress P051|-|-|50
+P051|051 / Park the Car|Puzzle index / 051 of 168|Look for Barton.|Plan backwards from the parking space.
+# progress P052|-|-|51
+P052|052 / The Checkerboard|Puzzle index / 052 of 168|Look for Vito.|Put sheet B underneath the rest.
+# progress P053|-|-|52
+P053|053 / Making Another Cut|Puzzle index / 053 of 168|Look for Art.|Rotate the offcuts to check your outline.
+# progress P054|-|-|53
+P054|054 / Lunchtime|Puzzle index / 054 of 168|Look for Anita.|Line up the layers against the edge of the sandwich.
+# progress P055|-|-|54
+P055|055 / Picky Moviegoers|Puzzle index / 055 of 168|Look for Adeline.|Place the pickiest viewer first, then fill adjacent seats.
+# progress P056|-|-|55
+P056|056 / Five Stamps|Puzzle index / 056 of 168|Look for Family Goon.|Use just 3 and 6.
+# progress P057|-|-|56
+P057|057 / Mispainted Plates|Puzzle index / 057 of 168|Look for Paillard.|Rule out plates 6 and 9.
+# progress P058|-|-|57
+P058|058 / Gravity Maze|Puzzle index / 058 of 168|Earlier puzzle 057.|Turn clockwise five times.
+# progress P059|-|-|58
+P059|059 / Leapfrogs|Puzzle index / 059 of 168|Look for Silky.|Jump the red frog right first.
+# progress P060|-|-|59
+P060|060 / The Inheritance|Puzzle index / 060 of 168|Look for Layman.|Assign the marked land to house A.
+# progress P061|-|-|60
+P061|061 / A Tunnel Out|Puzzle index / 061 of 168|Look for Hardy.|Join the fixed entrances before the central tunnel sections.
+# progress P062|-|-|61
+P062|062 / Lunar Leapfrogs|Puzzle index / 062 of 168|Earlier puzzle 061.|Jump the red frog left first.
+# progress P063|-|-|62
+P063|063 / Which Finger?|Look for Rudolph.|Count each change of direction.|Stop on finger 3.
+# progress P064|-|-|63
+P064|064 / Who Broke It?|Puzzle index / 064 of 168|Look for Misha.|Select C.
+# progress P065|-|-|64
+P065|065 / Strange Shapes|Puzzle index / 065 of 168|Look for Duncan.|Choose the shape at the lower left.
+# progress P066|-|-|65
+P066|066 / Faces on Vases|Puzzle index / 066 of 168|Look for Viv.|Pick vase A.
+# progress P067|-|-|66
+P067|067 / Noodling Around|Puzzle index / 067 of 168|Look for Pepper.|Look for a single move that changes several strands at once.
+# progress P068|-|-|67
+P068|068 / Paper Cuts|Puzzle index / 068 of 168|Look for Chequer.|Fold the shapes mentally before cutting.
+# progress P069|-|-|68
+P069|069 / Which One's White|Puzzle index / 069 of 168|Earlier puzzle 068.|Select cat C.
+# progress P070|-|-|69
+P070|070 / The Third Youngest|Puzzle index / 070 of 168|Look for Ward.|B ranks third from the youngest.
+# progress P071|-|-|70
+P071|071 / Peculiar Paint Job|Puzzle index / 071 of 168|Look for Slate.|White was used most.
+# progress P072|-|-|71
+P072|072 / Tricolor Template|Puzzle index / 072 of 168|Look for Slate.|Mark A red.
+# progress P073|-|-|72
+P073|073 / Tricky Tilework|Puzzle index / 073 of 168|Look for Slate.|Start with tiles fixed by two edges.
+# progress P074|-|-|73
+P074|074 / Slippery Trip 2|Puzzle index / 074 of 168|Look for Pepper.|Find an obstacle that will stop you in line with the goal.
+# progress P075|-|-|74
+P075|075 / Create the Chick|Puzzle index / 075 of 168|Look for Paige.|Fit the head and feet into the narrow parts of the outline.
+# progress P076|-|-|75
+P076|076 / Around the Table|Puzzle index / 076 of 168|Look for Maya.|The minimum is five people.
+# progress P077|-|-|76
+P077|077 / Timely Arrivals|Puzzle index / 077 of 168|Look for Horace.|Allow for an arrival 20 minutes early.
+# progress P078|-|-|77
+P078|078 / Rabbit Hops|Puzzle index / 078 of 168|Speak to Subject 3 to retry.|The shortest route needs 20 hops.
+# progress P079|-|-|78
+P079|079 / Five Swimmers|Puzzle index / 079 of 168|Earlier puzzle 078.|Pick swimmer D.
+# progress P080|-|-|79
+P080|080 / Making a Scene|Puzzle index / 080 of 168|Look for Beacon.|Three people can play all the parts.
+# progress P081|-|-|80
+P081|081 / Diced Dates|Look for Bartender.|Change the 6.|Consider which digits can be inverted.
+# progress P082|-|-|81
+P082|082 / Wheat Stash|Puzzle index / 082 of 168|Look for Grafton.|Choose container A.
+# progress P083|-|-|82
+P083|083 / Shelve the Books|Puzzle index / 083 of 168|Look for Misha.|Place the tallest volumes before filling shorter gaps.
+# progress P084|-|-|83
+P084|084 / Crossing the River|Puzzle index / 084 of 168|Look for Barton.|Allow six minutes for the crossing.
+# progress P085|-|-|84
+P085|085 / More Noodling Around|Puzzle index / 085 of 168|Look for Pepper.|Look for a one-move solution.
+# progress P086|-|-|85
+P086|086 / The Impassable Gate|Puzzle index / 086 of 168|Look for Ward.|Move Luke and Layton left first.
+# progress P087|-|-|86
+P087|087 / Sam's Allowance|Puzzle index / 087 of 168|Look for Duncan.|Sam gets zero pounds.
+# progress P088|-|-|87
+P088|088 / The Discount|Puzzle index / 088 of 168|Look for Viv.|Buy three apples, two pumpkins and one jar of preserves.
+# progress P089|-|-|88
+P089|089 / Photo Finish|Puzzle index / 089 of 168|Look for Shmarton.|Runner F finished third.
+# progress P090|-|-|89
+P090|090 / Eye of the Dragon|Puzzle index / 090 of 168|Earlier puzzle 089.|Choose eye A.
+# progress P091|-|-|90
+P091|091 / Strange Glasses|Puzzle index / 091 of 168|Earlier puzzle 090.|Check the outline of G.
+# progress P092|-|-|91
+P092|092 / Cave Cover-Up|Puzzle index / 092 of 168|Earlier puzzle 091.|Measure the gap against the board before cutting.
+# progress P093|-|-|92
+P093|093 / The Mirror Maze|Puzzle index / 093 of 168|Earlier puzzle 092.|Trace each beam from the target back to its source.
+# progress P094|-|-|93
+P094|094 / The Dragon Bridge|Puzzle index / 094 of 168|Earlier puzzle 093.|Move the sideways T to the right.
+# progress P095|-|-|94
+P095|095 / Looking Up|Puzzle index / 095 of 168|Earlier puzzle 094.|D points up.
+# progress P096|-|-|95
+P096|096 / The Right Button|Puzzle index / 096 of 168|Watch the scene in the pagoda.|Pick the star diagonally next to the lower left moon.
+# progress P097|-|-|96
+P097|097 / A Blind Escape|Puzzle index / 097 of 168|Inspect the desk.|Mark the walls on the memo before planning turns.
+# progress P098|-|-|97
+P098|098 / Slippery Trip 3|Puzzle index / 098 of 168|Earlier puzzle 074.|Look for a straight slide to the finish, then find its start.
+# progress P099|-|-|98
+P099|099 / An Odd Invitation|Puzzle index / 099 of 168|Look for Duncan.|Open the lower right door.
+# progress P100|-|-|99
+P100|100 / The Lost Number|Puzzle index / 100 of 168|Look for Viv.|Enter 74.
+# progress P101|-|-|100
+P101|101 / Shy Guys and Gals|Puzzle index / 101 of 168|Look for Misha.|Trace each pair from opposite ends.
+# progress P102|-|-|101
+P102|102 / Balance Your Books|Puzzle index / 102 of 168|Look for Maya.|Pick the books priced 27, 33, 15 and 24.
+# progress P103|-|-|102
+P103|103 / Pool Problem|Puzzle index / 103 of 168|Look for Hardy.|Follow the pipes from the outlets to identify the three valves.
+# progress P104|-|-|103
+P104|104 / The Cake Gobbler|Puzzle index / 104 of 168|Look for Raleigh.|Look for the pointed blue hat.
+# progress P105|-|-|104
+P105|105 / The Fingerprint|Puzzle index / 105 of 168|Look for Inspector Chelmey.|Choose suspect A.
+# progress P106|-|-|105
+P106|106 / Four Stamps|Puzzle index / 106 of 168|Look for Dupree.|Use stamps 3 and 5.
+# progress P107|-|-|106
+P107|107 / Chicken Race|Puzzle index / 107 of 168|Look for Family Goon.|Chicken E was seventh.
+# progress P108|-|-|107
+P108|108 / Dogs and Cats|Puzzle index / 108 of 168|Look for Catanova.|The minimum is 110.
+# progress P109|-|-|108
+P109|109 / Three Blocks|Puzzle index / 109 of 168|Look for Grafton.|Turn the board left twice to begin.
+# progress P110|-|-|109
+P110|110 / A Zero-Sum Game|Puzzle index / 110 of 168|Earlier puzzle 109.|Press A once, B nine times, C seven times and D four times.
+# progress P111|-|-|110
+P111|111 / Follow the Code|Puzzle index / 111 of 168|Look for Ward.|Pick square A.
+# progress P112|-|-|111
+P112|112 / Beams and Ladders|Puzzle index / 112 of 168|Earlier puzzle 111.|Place ladders where the beams leave no other crossing.
+# progress P113|-|-|112
+P113|113 / One Step at a Time|Puzzle index / 113 of 168|Check the shutter at the back.|Work backwards from the final step, checking height changes.
+# progress P114|-|-|113
+P114|114 / Roped In|Puzzle index / 114 of 168|Earlier puzzle 113.|Anchor the ends of the rope before working the middle.
+# progress P115|-|-|114
+P115|115 / Hidden in Plain Sight|Puzzle index / 115 of 168|Look for Cuthbert.|Look for the outline of a plus sign.
+# progress P116|-|-|115
+P116|116 / Which Way Is Up?|Puzzle index / 116 of 168|Ask Pavel to retry.|Side C faces north.
+# progress P117|-|-|116
+P117|117 / Where's the Arrow?|Puzzle index / 117 of 168|Speak to Chelmey or Barton.|Lift the tile directly under the monkey's face.
+# progress P118|-|-|117
+P118|118 / Scrutinized Screws|Puzzle index / 118 of 168|Look for Celeste.|Try screw D.
+# progress P119|-|-|118
+P119|119 / Swap to Unlock|Puzzle index / 119 of 168|Inspect the door beside the Laytonmobile.|Trace which dial positions change together.
+# progress P120|-|-|119
+P120|120 / A Cryptic Combo|Puzzle index / 120 of 168|Earlier puzzle 119.|Record the order of the digits before pressing the keypad.
+# progress P121|-|-|120
+P121|121 / Arrow Flow|Puzzle index / 121 of 168|Earlier puzzle 120.|Choose the diagonal neighbour of the bottom right button.
+# progress P122|-|-|121
+P122|122 / Password Pieces|Puzzle index / 122 of 168|Earlier puzzle 121.|Enter 081127.
+# progress P123|-|-|122
+P123|123 / Cat's-Eye View|Puzzle index / 123 of 168|Look for Fisheye.|Place nine stones.
+# progress P124|-|-|123
+P124|124 / The Final Tile|Puzzle index / 124 of 168|Look for Clive.|Pick the spade diagonally next to the lower left tile.
+# progress P125|-|-|124
+P125|125 / Connect the Bots|Earlier puzzle 124.|Check the monitors after 124.|Trace which room connects the robots.
+# progress P126|-|-|125
+P126|126 / Ten-Step Solution|Puzzle index / 126 of 168|Earlier puzzle 125.|Slide the second bar from the top to the left first.
+# progress P127|-|-|126
+P127|127 / A Real Heart Swapper|Puzzle index / 127 of 168|Earlier puzzle 126.|Swap blocks two and four in the middle row.
+# progress P128|-|-|127
+P128|128 / Reverse Rotation|Earlier puzzle 127.|Trace rotations from the drive gear.|Each contact reverses direction.
+# progress P129|-|-|128
+P129|129 / Block Blockade|Puzzle index / 129 of 168|Earlier puzzle 128.|Cover the isolated blocks first with the five blasts.
+# progress P130|-|-|129
+P130|130 / The Final Puzzle|Puzzle index / 130 of 168|Tap after the closing credits.|Choose stamp C.
+# progress P131|-|-|130
+P131|131 / A Pricey Pen|Puzzle index / 131 of 168|Look for Becky.|Profit comes to 270.
+# progress P132|-|-|131
+P132|132 / Calendar Collage|Puzzle index / 132 of 168|Look for Max.|The arrow points to page 1.
+# progress P133|-|-|132
+P133|133 / The Two Necklaces|Puzzle index / 133 of 168|Look for Grafton.|Slide the red block down first.
+# progress P134|-|-|133
+P134|134 / A Question of Taste|Puzzle index / 134 of 168|Look for Rosetta.|Choose hanger C.
+# progress P135|-|-|134
+P135|135 / Four Jams|Puzzle index / 135 of 168|Look for Alfie.|Label the jars 1, 4, 2, 3 in order.
+# progress P136|-|-|135
+P136|136 / Destination Station|Puzzle index / 136 of 168|Look for Marzano.|Choose train D.
+# progress P137|-|-|136
+P137|137 / Pieces of Chocolate|Puzzle index / 137 of 168|Look for Minnie.|Eight more pieces can be broken off.
+# progress P138|-|-|137
+P138|138 / Quirky Clockwork|Puzzle index / 138 of 168|Look for Harold.|Pick example C.
+# progress P139|-|-|138
+P139|139 / Bricks 'n' Bullion|Puzzle index / 139 of 168|Look for Inspector Chelmey.|Lay the longest bars before filling the smaller gaps.
+# progress P140|-|-|139
+P140|140 / Ripple Effect|Puzzle index / 140 of 168|Look for Marzano.|Count six pebbles.
+# progress P141|-|-|140
+P141|141 / A Roll of the Die|Puzzle index / 141 of 168|Look for Mark.|The heart prints upside down.
+# progress P142|-|-|141
+P142|142 / The Marked Cup|Puzzle index / 142 of 168|Look for Mark.|Look under cup A.
+# progress P143|-|-|142
+P143|143 / Double Digits|Puzzle index / 143 of 168|Look for Art.|Plan the cut so that both resulting digits fit.
+# progress P144|-|-|143
+P144|144 / Mr 8:20|Puzzle index / 144 of 168|Earlier puzzle 026.|Choose person E.
+# progress P145|-|-|144
+P145|145 / Time Cards|Puzzle index / 145 of 168|Earlier puzzle 078.|There are 20 valid times.
+# progress P146|-|-|145
+P146|146 / Birds on a Wire|Puzzle index / 146 of 168|Look for Edgar.|The wire originally held two birds.
+# progress P147|-|-|146
+P147|147 / Paving the Garden|Puzzle index / 147 of 168|Earlier puzzle 036.|Choose stone E.
+# progress P148|-|-|147
+P148|148 / Matchstick Math|Puzzle index / 148 of 168|Leave the matches alone.|Enter 0.
+# progress P149|-|-|148
+P149|149 / Strange Symbols|Puzzle index / 149 of 168|Search the far left locker repeatedly.|Symbol C represents 52.
+# progress P150|-|-|149
+P150|150 / Half as Old|Puzzle index / 150 of 168|Search the pool repeatedly.|The younger sister is nine.
+# progress P151|-|-|150
+P151|151 / A Difference of 39|Puzzle index / 151 of 168|Each tap flips a panel's colour.|Use 98 and 59.
+# progress P152|-|-|151
+P152|152 / Cluttered Cans|Puzzle index / 152 of 168|Earlier puzzle 036.|Start by taking two cans from stack two.
+# progress P153|-|-|152
+P153|153 / An Extra Block|Puzzle index / 153 of 168|Search the left door repeatedly.|Eliminate the piece made of two triangles.
+# progress P154|-|-|153
+P154|154 / A Stacked Deck|Layton's Challenges / 154|The Storyteller's House|There are three extra black cards.
+# progress P155|-|-|154
+P155|155 / Three More Blocks|Layton's Challenges / 155|The Storyteller's House|Start with a clockwise turn.
+# progress P156|-|-|155
+P156|156 / ABCs ... and Ds|Layton's Challenges / 156|The Storyteller's House|Slide the bottom blue stone to the right.
+# progress P157|-|-|156
+P157|157 / The Crazy Keyholes|Layton's Challenges / 157|The Hotelier's House|Choose A, B, D, F and G.
+# progress P158|-|-|157
+P158|158 / From A to D|Layton's Challenges / 158|The Hotelier's House|Allow 20 minutes.
+# progress P159|-|-|158
+P159|159 / Impassable Gate 2|Layton's Challenges / 159|The Hotelier's House|Slide yellow up and right first.
+# progress P160|-|-|159
+P160|160 / Dirt Patchwork|Layton's Challenges / 160|The Delivery Bird's House|Aim for 16 separate sections.
+# progress P161|-|-|160
+P161|161 / Black Hat, White Hat|The Delivery Bird's House|Fit blocks around the hat.|Check the negative space too.
+# progress P162|-|-|161
+P162|162 / Cluttered Cans 2|Layton's Challenges / 162|The Delivery Bird's House|Take one can from the fourth stack first.
+# progress P163|-|-|162
+P163|163 / Time Times Three|Layton's Challenges / 163|The Time Traveller's House|Write out each time in digits before rearranging the equation.
+# progress P164|-|-|163
+P164|164 / Calendar Conundrum|Layton's Challenges / 164|The Time Traveller's House|The lowest possible number is 18.
+# progress P165|-|-|164
+P165|165 / One Big Necklace|Layton's Challenges / 165|The Time Traveller's House|Start by sliding left twice.
+# progress P166|-|-|165
+P166|166 / Perplexing Produce|Layton's Challenges / 166|The Puzzle Keeper's House|Turn the lower right square through 180 degrees.
+# progress P167|-|-|166
+P167|167 / Impassable Gate 3|Layton's Challenges / 167|The Puzzle Keeper's House|Move green down first.
+# progress P168|-|-|167
+P168|168 / The Time Machine|Layton's Challenges / 168|The Puzzle Keeper's House|Slide the upper small L to the left first.
+Index|Puzzle index / No open entries|All puzzles found so far are marked solved.|Use Next for the story route, or pick a puzzle below.|Unseen puzzles and chapters may still remain.

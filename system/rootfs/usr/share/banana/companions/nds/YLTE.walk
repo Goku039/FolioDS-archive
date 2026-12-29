@@ -1,0 +1,320 @@
+# codes YLTE
+# live YLTE-0
+# source https://professorlayton2walkthrough.blogspot.com/
+# Reference route and numbered puzzle hints. Some entries give a first move only.
+# source https://github.com/libretro/libretro-database/tree/12c21cf79f1e/cht/Nintendo%20-%20Nintendo%20DS
+-|1 / The doctor's flat|Look in the middle drawer for the keys and piece together map 001.|Find the window in 002. Inspect the double doors for the key in 003.|Inspect the torn curtain. The ticket points to the Molentary Express.
+-|2 / The train|Pack Luke's trunk in 005. Check the dining car and speak to the staff.|Search the carriages for Tom. Ask about his hat and follow the clues.|Visit the observation deck and talk to the passengers before leaving.
+-|3 / Dropstone|Talk to Sammy and inspect the poster for 027.|Work through the festival and find the mayor's home. Ask about Katia.|Speak to Conrad before heading back to the train.
+-|4 / A second route|Look at the carriage door lock for 056. Match the marks to the code.|Check the torn ticket for 059 and investigate the change of route.|At the new station inspect the photographs before entering town.
+-|5 / Folsense|Test the front doors near the hotel. Pick the building in 061.|Explore the square and gather the keys for the old diary.|Go up the watchtower. Fix the lift and look for the way to the mine.
+-|6 / The photograph|Retrace Chelmey's route for 110. Gather the pieces of the torn photo.|Fit the fragments together and take the result to the inspector.|Question witnesses about the object in the picture before leaving.
+-|7 / To Herzen Castle|Return to the museum and trace the family history.|Follow the forest trail. Inspect the fallen lamp for the light puzzles.|Cross the ice using 126 to 128. Save before entering the castle.
+-|8 / The box|Study the painting on the right. Solve 130 and escape in 131.|Find the Great Room. Speak to Katia and identify the sword in 137.|For 138 face the couple together, raise the sun and blow into the mic.
+# progress P001|-|-|0
+P001|001 / Dr Schrader's Map|Puzzle index / 001 of 153|Arrange the map edges.|Move the far right fragment into the middle gap.
+# progress P002|-|-|1
+P002|002 / The Doctor's Home|Earlier puzzle 001.|Pick the upper left window.|Look for sunrise.
+# progress P003|-|-|2
+P003|003 / The Right Key|Puzzle index / 003 of 153|Look for Damon.|Spin the bottom key through 180 degrees.
+# progress P004|-|-|3
+P004|004 / A Secure Room|Earlier puzzle 003.|Look left.|Mark the tear in the curtain.
+# progress P005|-|-|4
+P005|005 / Luke's Trunk|Puzzle index / 005 of 153|Open Luke's trunk.|Pack the awkward shapes first and fill single gaps last.
+# progress P006|-|-|5
+P006|006 / Pancake Stacks 1|Puzzle index / 006 of 153|Look for Sally.|Stack the two small pancakes in the middle before moving the largest right.
+# progress P007|-|-|6
+P007|007 / Dining Couples|Look for Chester.|Place each pair first.|Mrs Hadley takes E.
+# progress P008|-|-|7
+P008|008 / Luke's Big Dinner|Puzzle index / 008 of 153|Look for Chester.|Order the four dishes priced 12, 16, 17 and 25.
+# progress P009|-|-|8
+P009|009 / Stacked Glasses|Puzzle index / 009 of 153|Compare the rims of the glasses.|Choose D.
+# progress P010|-|-|9
+P010|010 / A Work of Art|Look for Beluga.|Reuse a colour where regions only meet at a point.|Three suffice.
+# progress P011|-|-|10
+P011|011 / Trees in the Forest|Puzzle index / 011 of 153|Look out the rear of the train.|Count the trees in each share before drawing the borders.
+# progress P012|-|-|11
+P012|012 / Clouds and Sky|Look for Grousley.|Pair the curved pieces.|Sky covers 6 units and cloud covers 4.
+# progress P013|-|-|12
+P013|013 / On Your Plate|Look for Macaroon.|Compare the bases and heights.|The area ratio is 4 to 1.
+# progress P014|-|-|13
+P014|014 / Red Caps|Puzzle index / 014 of 153|Track balloons, not caps.|Six go home with red ones.
+# progress P015|-|-|14
+P015|015 / Who Is Tom Really?|Puzzle index / 015 of 153|Find Tom's shoe after questioning the passengers.|Slide the upper left fragment left to open up the corner.
+# progress P016|-|-|15
+P016|016 / Crazy Daisies|Puzzle index / 016 of 153|Inspect the vase near the window.|Compare petal positions in A with the original.
+# progress P017|-|-|16
+P017|017 / The Worker Ant|Puzzle index / 017 of 153|Check the sugar beside the teapot.|Mark the longest continuous trail before tracing it.
+# progress P018|-|-|17
+P018|018 / The Shoe Maze|Puzzle index / 018 of 153|Look for Karla.|Work from the exit and check which shoes can lead into it.
+# progress P019|-|-|18
+P019|019 / The Train Ride|Puzzle index / 019 of 153|Count the people who could already be aboard.|Six fit.
+# progress P020|-|-|19
+P020|020 / The Shoe Store Thief|Look for Inspector Chelmey.|Cancel the exchange of real cash.|The loss is 50.
+# progress P021|-|-|20
+P021|021 / Pass It On|Look for Chester.|Pass the news in parallel.|It takes three minutes.
+# progress P022|-|-|21
+P022|022 / Taking Out the Trash|Puzzle index / 022 of 153|Collect the litter before returning to the dining car.|Free the block in the lower right first.
+# progress P023|-|-|22
+P023|023 / Pitchers and Poison|Puzzle index / 023 of 153|Eliminate the safe pitchers.|Pick B.
+# progress P024|-|-|23
+P024|024 / A Strip of Paper|Look for Lili.|Measure between the creases.|Enter 10.
+# progress P025|-|-|24
+P025|025 / Surviving in the Wild|Puzzle index / 025 of 153|Look for Hank.|The animal that got through was the lion.
+# progress P026|-|-|25
+P026|026 / Train Swap|Puzzle index / 026 of 153|Look for Hank.|Shunt red engine 1 to the upper right siding first.
+# progress P027|-|-|26
+P027|027 / A Dramatic Farewell|Puzzle index / 027 of 153|Look for Sammy.|Mark the glass above the open window on the left.
+# progress P028|-|-|27
+P028|028 / The Warped Wheel|Puzzle index / 028 of 153|Follow the axle rather than the rim.|Pick A.
+# progress P029|-|-|28
+P029|029 / The Winning Arrow|Puzzle index / 029 of 153|Check the green stall before solving 048.|Trace backwards from the sweet to arrow B.
+# progress P030|-|-|29
+P030|030 / The Secret Message|Puzzle index / 030 of 153|Inspect the monument on the right.|Read the message as BED.
+# progress P031|-|-|30
+P031|031 / Pass the Apples|Puzzle index / 031 of 153|Look for Dorothea.|Leave Johnny with 7 and Thomas with 5.
+# progress P032|-|-|31
+P032|032 / It's a Wrap|Puzzle index / 032 of 153|Look for Laura.|Use fold C to start.
+# progress P033|-|-|32
+P033|033 / Fishing Net|Puzzle index / 033 of 153|Look for Gabe.|Follow the net boundary around seven fish.
+# progress P034|-|-|33
+P034|034 / Trees on an Old Road|Puzzle index / 034 of 153|Earlier puzzle 032.|Connect trees A and E.
+# progress P035|-|-|34
+P035|035 / Which House Where?|Puzzle index / 035 of 153|Look for Parcelle.|Colour A green, B blue, C red and D yellow.
+# progress P036|-|-|35
+P036|036 / The Trapped Bird|Puzzle index / 036 of 153|Look for Laurel.|Follow tunnel B.
+# progress P037|-|-|36
+P037|037 / World's Best Golfer|Look for Kostya.|Plan a rebound.|Two strokes suffice.
+# progress P038|-|-|37
+P038|038 / Moving Day|Puzzle index / 038 of 153|Pair the horses on each trip.|Allow 13 hours.
+# progress P039|-|-|38
+P039|039 / A Change of Clothes|Puzzle index / 039 of 153|Look for Lopez.|Check each possible outfit against the colour restrictions.
+# progress P040|-|-|39
+P040|040 / The Tiled Box|Puzzle index / 040 of 153|Look for Madeline.|Join matching patterns along adjacent edges before filling the middle.
+# progress P041|-|-|40
+P041|041 / Cube Halves|Look for Wurtzer.|Rotate the halves.|C fails to fit.
+# progress P042|-|-|41
+P042|042 / Board Splitter 1|Puzzle index / 042 of 153|Look for Balsa.|Find matching corners on the two halves before cutting.
+# progress P043|-|-|42
+P043|043 / Board Splitter 2|Puzzle index / 043 of 153|Look for Balsa.|Trace the second piece in reverse to check the cut.
+# progress P044|-|-|43
+P044|044 / Tangled Ropes|Look for Remy.|Trace each end separately.|No loop catches.
+# progress P045|-|-|44
+P045|045 / Baggage Claim|Puzzle index / 045 of 153|Look for Romie.|Slide the upper left green box up first.
+# progress P046|-|-|45
+P046|046 / Odd Shape Out|Puzzle index / 046 of 153|Look for Lulu.|Check D against the narrowest part of the box.
+# progress P047|-|-|46
+P047|047 / The Mayoral Election|Puzzle index / 047 of 153|Plan for a rival taking as many votes as possible.|You need 20.
+# progress P048|-|-|47
+P048|048 / Who's Mr Anderson?|Puzzle index / 048 of 153|Earlier puzzle 050.|Pick the bald man at the upper left.
+# progress P049|-|-|48
+P049|049 / A Royal Show-off|Puzzle index / 049 of 153|Look for Madeline.|The king wanted everyone to buy a telephone.
+# progress P050|-|-|49
+P050|050 / Misinformootion|Puzzle index / 050 of 153|Ask Oscar or Clabber.|Choose cows A, C and E.
+# progress P051|-|-|50
+P051|051 / Flipped Cats|Look for Dorothea.|Compare the tails after reflection.|Choose B.
+# progress P052|-|-|51
+P052|052 / Hat Weather|Look for Lopez.|Enter the fixed days first.|Use exclusions for the remaining hats.
+# progress P053|-|-|52
+P053|053 / Boys Club|Puzzle index / 053 of 153|Look for Jacques.|Circle the portrait with the big red nose.
+# progress P054|-|-|53
+P054|054 / Painting the Flag|Look for Kostya.|Count the possible colours at each position.|There are 36 flags.
+# progress P055|-|-|54
+P055|055 / Sammy's Necklace|Look for Sammy.|Open only the links you need.|Total cost is 14.
+# progress P056|-|-|55
+P056|056 / The Door's Code|Puzzle index / 056 of 153|Look for Marjorie.|Match the symbols on the door to the clues before rearranging them.
+# progress P057|-|-|56
+P057|057 / Smell the Roses|Puzzle index / 057 of 153|Look for Sammy.|Start with squares covered from only one possible rose position.
+# progress P058|-|-|57
+P058|058 / In the Tunnel|Puzzle index / 058 of 153|Earlier puzzle 057.|Send green engine 1 to the lower left first.
+# progress P059|-|-|58
+P059|059 / A Ticket to Where?|Puzzle index / 059 of 153|Examine the torn train ticket.|Complete the gaps on the ticket to reveal a 2.
+# progress P060|-|-|59
+P060|060 / Plaza Puzzle|Puzzle index / 060 of 153|Look for Rory.|Draw a small circle centred on the plaza with a third of its radius.
+# progress P061|-|-|60
+P061|061 / Where's the Hotel|Puzzle index / 061 of 153|Look for Parcelle.|Find building C.
+# progress P062|-|-|61
+P062|062 / Smell the Roses Again|Puzzle index / 062 of 153|Inspect the vase on the table.|Mark the reach of the corner roses before choosing the others.
+# progress P063|-|-|62
+P063|063 / Numbered Cards|Puzzle index / 063 of 153|Look for Dawson.|Start with the cards whose positions have just one possibility.
+# progress P064|-|-|63
+P064|064 / Stones in a Vase|Puzzle index / 064 of 153|Look for Dawson.|Remove 100 stones.
+# progress P065|-|-|64
+P065|065 / The Ancient Map|Puzzle index / 065 of 153|Look for Dawson.|Aim at the central point of the map.
+# progress P066|-|-|65
+P066|066 / The Locked Box|Puzzle index / 066 of 153|Finish the differences in photo 006.|Turn the red dial to 2, 7, 1 and 4 in order.
+# progress P067|-|-|66
+P067|067 / Sammy's Work Week|Look for Sammy.|Count full weeks first.|Sammy works 219 days.
+# progress P068|-|-|67
+P068|068 / Hat Trick|Puzzle index / 068 of 153|Look for Felix.|Trace the hat outline, checking which edges must be used last.
+# progress P069|-|-|68
+P069|069 / Copying the Menu|Look for Felix.|Copy several lines together.|Three passes suffice.
+# progress P070|-|-|69
+P070|070 / The Jeweled Necklace|Puzzle index / 070 of 153|Look for Ilyana.|Count jewels from both ends before cutting the chain.
+# progress P071|-|-|70
+P071|071 / How Old Is She?|Puzzle index / 071 of 153|Look for Ilyana.|The girl is 15.
+# progress P072|-|-|71
+P072|072 / Scrambled Photos|Puzzle index / 072 of 153|Look for Joseph.|Order the photos C, D, B, A.
+# progress P073|-|-|72
+P073|073 / Can Conundrum|Puzzle index / 073 of 153|Look for Niles.|Select can A for the water.
+# progress P074|-|-|73
+P074|074 / PU|Puzzle index / 074 of 153|Look for Garland.|Tap the nose to plug both holes.
+# progress P075|-|-|74
+P075|075 / Candy for Five|Puzzle index / 075 of 153|Look for Marina.|Separate the treats by type before balancing each share.
+# progress P076|-|-|75
+P076|076 / Top of the Tower|Puzzle index / 076 of 153|Look for Geoff.|Look from inside the tower itself.
+# progress P077|-|-|76
+P077|077 / Balancing Ornaments|Puzzle index / 077 of 153|Look for Pavel.|Balance the bar with the crescent moon.
+# progress P078|-|-|77
+P078|078 / A Maze of Doors|Puzzle index / 078 of 153|Earlier puzzle 079.|Mark the lower door in the centre room.
+# progress P079|-|-|78
+P079|079 / The Gear Switch|Puzzle index / 079 of 153|Check the rear door.|Pull the switch towards B.
+# progress P080|-|-|79
+P080|080 / The Elevator Switch|Puzzle index / 080 of 153|Try riding the lift down.|Start by moving the right purple block one space up.
+# progress P081|-|-|80
+P081|081 / The Old Safe|Puzzle index / 081 of 153|Earlier puzzle 080.|Enter 0154, keeping the leading zero.
+# progress P082|-|-|81
+P082|082 / Restarting the Lift|Puzzle index / 082 of 153|Earlier puzzle 081.|Trace from the positive contact to avoid crossing wires.
+# progress P083|-|-|82
+P083|083 / Pancake Stacks 2|Puzzle index / 083 of 153|Look for Gertie.|Build a smaller stack to the side before transferring the base.
+# progress P084|-|-|83
+P084|084 / Pancake Stacks 3|Puzzle index / 084 of 153|Look for Gertie.|Move the smallest pancake right first, then alternate legal moves.
+# progress P085|-|-|84
+P085|085 / The Missing Shape|Puzzle index / 085 of 153|Look for Olson.|Fit piece B into the sequence.
+# progress P086|-|-|85
+P086|086 / Perplexing Figures|Puzzle index / 086 of 153|Look for Dogey.|Identify the two odd junctions and try starting at one.
+# progress P087|-|-|86
+P087|087 / Different Suits|Puzzle index / 087 of 153|Look for Ray.|Rule out suits already present before placing each card.
+# progress P088|-|-|87
+P088|088 / The Frog's Path|Puzzle index / 088 of 153|Work backwards from the goal.|It takes 12 jumps.
+# progress P089|-|-|88
+P089|089 / Flower Bed Fun|Look for Derby.|Rearrange matching shapes.|Red covers 400 square units.
+# progress P090|-|-|89
+P090|090 / The Unusual Fountain|Puzzle index / 090 of 153|Look at the fountain inside the museum gate.|Trace the pipes back from spout J.
+# progress P091|-|-|90
+P091|091 / Sharing the Wealth|Puzzle index / 091 of 153|Look for Opal.|Balance the value of each share as well as its area.
+# progress P092|-|-|91
+P092|092 / Precious Metals|Puzzle index / 092 of 153|Look for Krantz.|Start by testing the five-square claim.
+# progress P093|-|-|92
+P093|093 / How Old Am I?|Puzzle index / 093 of 153|Look for Joanie.|Joanie is five years old.
+# progress P094|-|-|93
+P094|094 / The Mystery Cube|Look for Grinko.|Fold the cube towards the marked face.|Choose B.
+# progress P095|-|-|94
+P095|095 / Box of Books|Puzzle index / 095 of 153|Look for Grinko.|Alternate orientations to fit six books.
+# progress P096|-|-|95
+P096|096 / A Ghostly Puzzle|Puzzle index / 096 of 153|Look for Joseph.|Pick slab B.
+# progress P097|-|-|96
+P097|097 / A Starry Sky|Earlier puzzle 121.|Fill the most constrained line first.|Mark nearby exclusions.
+# progress P098|-|-|97
+P098|098 / Jars and Cans 1|Puzzle index / 098 of 153|Earlier puzzle 074.|Slide items two and three together into the gap first.
+# progress P099|-|-|98
+P099|099 / Jars and Cans 2|Puzzle index / 099 of 153|Look for Garland.|Start with the second and third items from the left.
+# progress P100|-|-|99
+P100|100 / A Rickety Bridge|Puzzle index / 100 of 153|Earlier puzzle 126.|Check which footprints can reach the far bank and work back.
+# progress P101|-|-|100
+P101|101 / Disappearing Act 1|Puzzle index / 101 of 153|Look for Niles.|Jump left from the middle column, one below the top.
+# progress P102|-|-|101
+P102|102 / Disappearing Act 2|Puzzle index / 102 of 153|Look for Hopper.|Jump down from the middle column, one above the bottom.
+# progress P103|-|-|102
+P103|103 / Disappearing Act 3|Puzzle index / 103 of 153|Look for Rory.|Jump down from the centre ball of column three.
+# progress P104|-|-|103
+P104|104 / Disappearing Act 4|Puzzle index / 104 of 153|Look for Olson.|Jump the top centre ball to the left.
+# progress P105|-|-|104
+P105|105 / Disappearing Act 5|Puzzle index / 105 of 153|Look for Ray.|Start with the ball one below the top in column three.
+# progress P106|-|-|105
+P106|106 / The Knight's Tour 1|Look for Gregorio.|Move to the bottom square first.|Visit corners early.
+# progress P107|-|-|106
+P107|107 / The Knight's Tour 2|Look for Gregorio.|Start to the right.|Leave an exit from each corner.
+# progress P108|-|-|107
+P108|108 / The Knight's Tour 3|Look for Gregorio.|Start to the right.|Prioritise squares with few exits.
+# progress P109|-|-|108
+P109|109 / Walking the Dog|Look for Lila.|Count the whole run.|The dog travels 50 units.
+# progress P110|-|-|109
+P110|110 / Chelmey's Route|Puzzle index / 110 of 153|Look for Inspector Chelmey.|Work back from the inspector's destination to check your turns.
+# progress P111|-|-|110
+P111|111 / How Many Turns?|Puzzle index / 111 of 153|Look for Barton.|Select the two officers with 105 and 113 turns.
+# progress P112|-|-|111
+P112|112 / Turn On the Light|Puzzle index / 112 of 153|Look for Duke.|Join the left bulb contact to the bottom battery contact.
+# progress P113|-|-|112
+P113|113 / A Stack of Dice|Puzzle index / 113 of 153|Look for Hopper.|Use opposite faces to find 6 on top.
+# progress P114|-|-|113
+P114|114 / Fair Compensation|Puzzle index / 114 of 153|Look for Krantz.|Give six coins to A and three to B.
+# progress P115|-|-|114
+P115|115 / Tricky Digits|Puzzle index / 115 of 153|Look for Krantz.|Check the digit shapes against total A.
+# progress P116|-|-|115
+P116|116 / The Torn Photo|Puzzle index / 116 of 153|Look for Marina.|Anchor the loose scrap in the top left corner.
+# progress P117|-|-|116
+P117|117 / Three Couples|Puzzle index / 117 of 153|Look for Narice.|Exclude man B from both possible marriages.
+# progress P118|-|-|117
+P118|118 / Garbage Disposal|Puzzle index / 118 of 153|Recheck the red bottle after finishing photo 002.|Move purple up and left to make room for orange.
+# progress P119|-|-|118
+P119|119 / The Fake Coins|Puzzle index / 119 of 153|Finish the differences in photo 005.|Weigh a different number from each batch in one go.
+# progress P120|-|-|119
+P120|120 / Tug of War|Puzzle index / 120 of 153|Look for Lila.|Choose horse D alone.
+# progress P121|-|-|120
+P121|121 / Light the Forest 1|Puzzle index / 121 of 153|Earlier puzzle 082.|Mark each lamp's coverage before adding the next.
+# progress P122|-|-|121
+P122|122 / Light the Forest 2|Puzzle index / 122 of 153|Earlier puzzle 121.|Start with corners that only a few lamps reach.
+# progress P123|-|-|122
+P123|123 / Light the Forest 3|Puzzle index / 123 of 153|Earlier puzzle 125.|Work inwards from the most isolated trees.
+# progress P124|-|-|123
+P124|124 / UFOs Spotted|Puzzle index / 124 of 153|Finish the differences in photo 003.|Rotate part C to form each silhouette.
+# progress P125|-|-|124
+P125|125 / Forest Mushrooms|Puzzle index / 125 of 153|Inspect the large mushroom on the trail.|Plan the border of each patch before drawing your cuts.
+# progress P126|-|-|125
+P126|126 / Slippery Crossings 1|Puzzle index / 126 of 153|Earlier puzzle 125.|Slide up, down, right, up, right, up.
+# progress P127|-|-|126
+P127|127 / Slippery Crossings 2|Puzzle index / 127 of 153|Earlier puzzle 126.|Slide U D R U L D R D R U.
+# progress P128|-|-|127
+P128|128 / Slippery Crossings 3|Puzzle index / 128 of 153|Earlier puzzle 127.|Slide U R U L D L D R D R U L U.
+# progress P129|-|-|128
+P129|129 / The Slobbish Mole|Puzzle index / 129 of 153|Look for Ilyana.|Start the mole in hole C.
+# progress P130|-|-|129
+P130|130 / The Strange Painting|Puzzle index / 130 of 153|Examine the painting to the right.|Circle the reflection at the couple's feet.
+# progress P131|-|-|130
+P131|131 / How to Escape?|Puzzle index / 131 of 153|Earlier puzzle 130.|Lift the middle post on the right.
+# progress P132|-|-|131
+P132|132 / Sharing Paintings|Puzzle index / 132 of 153|Inspect the painting on the right.|Give the appraiser painting E.
+# progress P133|-|-|132
+P133|133 / Grab the Key|Puzzle index / 133 of 153|Try the door near the painting.|Move the left red block right first.
+# progress P134|-|-|133
+P134|134 / Steam Power|Puzzle index / 134 of 153|Earlier puzzle 133.|Trace the steam backwards to find the three valves to open.
+# progress P135|-|-|134
+P135|135 / The Magic Lock|Puzzle index / 135 of 153|Earlier puzzle 134.|Find the common line sum and solve the lines with one gap.
+# progress P136|-|-|135
+P136|136 / The Hidden Door|Puzzle index / 136 of 153|Look for Nigel.|Match the wall pattern before tapping the hidden switch.
+# progress P137|-|-|136
+P137|137 / One True Sword|Puzzle index / 137 of 153|Look for Katia.|Pick the blade held by the armour on the right.
+# progress P138|-|-|137
+P138|138 / The Elysian Box|Puzzle index / 138 of 153|Earlier puzzle 137.|Face the figures together, raise the sun and blow into the DS mic.
+# progress P139|-|-|138
+P139|139 / Coast to Coast|Layton's Challenges / 139|The Musician's House|The return time is 1400 in Los Angeles.
+# progress P140|-|-|139
+P140|140 / One Extra Block|Layton's Challenges / 140|The Musician's House|Look inside chunk B for the extra block.
+# progress P141|-|-|140
+P141|141 / Disappearing Act 6|Layton's Challenges / 141|The Musician's House|Jump right with the middle ball in column two.
+# progress P142|-|-|141
+P142|142 / The Scholar's Life|Layton's Challenges / 142|The Tea Master's House|The mathematician lived for 84 years.
+# progress P143|-|-|142
+P143|143 / Letter Calculations|Layton's Challenges / 143|The Tea Master's House|Set A to 8, B to 7 and C to 4.
+# progress P144|-|-|143
+P144|144 / Super Pancakes|Layton's Challenges / 144|The Tea Master's House|Send the smallest pancake to the right first.
+# progress P145|-|-|144
+P145|145 / 500 Pearls|Layton's Challenges / 145|The Animal Lover's House|The traveller took 211 pearls.
+# progress P146|-|-|145
+P146|146 / Angles in a Box|Layton's Challenges / 146|The Animal Lover's House|The angle is 120 degrees.
+# progress P147|-|-|146
+P147|147 / Sliding Labyrinth|Layton's Challenges / 147|The Animal Lover's House|Slide down, right and up to begin.
+# progress P148|-|-|147
+P148|148 / Eight Cards|Layton's Challenges / 148|Choose the matching puzzle in Bonuses.|Make 582 x 3 = 1746.
+# progress P149|-|-|148
+P149|149 / Number Cycle|Layton's Challenges / 149|Choose the matching puzzle in Bonuses.|Insert 89 in the cycle.
+# progress P150|-|-|149
+P150|150 / The Knight's Tour 4|Layton's Challenges / 150|Move right first.|Keep a route out of every corner.
+# progress P151|-|-|150
+P151|151 / Colin's Score|Layton's Challenges / 151|The Puzzle Doctor's House|The final score is 60.
+# progress P152|-|-|151
+P152|152 / The Card Tournment|Layton's Challenges / 152|The Puzzle Doctor's House|Count four hands before the departure.
+# progress P153|-|-|152
+P153|153 / The Diabolical Box|Layton's Challenges / 153|The Puzzle Doctor's House|Shift orange left, then clear space for yellow.
+Index|Puzzle index / No open entries|All puzzles found so far are marked solved.|Use Next for the story route, or pick a puzzle below.|Unseen puzzles and chapters may still remain.

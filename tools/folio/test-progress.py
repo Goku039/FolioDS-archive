@@ -293,6 +293,36 @@ with tempfile.TemporaryDirectory() as tmp:
         path.with_suffix(".steps.json").write_text(json.dumps({k:{"next":v[1]} for k,v in checks.items()}))
         subprocess.run([sys.executable,lab,"--profiles","system/rootfs/usr/share/banana/companions/nds",
                         "--replay-route",reader,path],check=True,timeout=60)
+    # A title with no .track uses the same native puzzle reader as the device.
+    path = fixture(root,"C3JE","state",[0,1])
+    data = json.loads(path.read_text())
+    data.update(revision=0, pages={"0":"001 / Party Crasher","1":"014 / Find the Station"})
+    for group in ("train","check"):
+        for rows in data[group].values():
+            for label, name in rows:
+                with (path.parent/name).open("r+b") as ram:
+                    ram.seek(0x3ffe1e)
+                    ram.write(bytes([0]))
+                    ram.seek(0xfe764)
+                    ram.write(bytes([1 if label=="0" else 2]))
+                    ram.seek(0xfe764+26)
+                    ram.write(bytes([1]))
+                    ram.seek(0xfe726)
+                    ram.write(bytes([2,int(label=="1")]))  # stale index in the negative
+    path.write_text(json.dumps(data))
+    steps = {"0":{"next":"Puzzle index / 001 of 168"},"1":{"next":"Puzzle index / 014 of 168"}}
+    draft = root/"puzzle-draft"
+    for valid in (True,False):
+        if not valid:
+            steps["1"]["next"] = steps["0"]["next"]
+        path.with_suffix(".steps.json").write_text(json.dumps(steps))
+        proc = subprocess.run([sys.executable,lab,"--profiles","system/rootfs/usr/share/banana/companions/nds",
+                              "--replay-route",reader,"--draft",draft,path],capture_output=True,text=True,timeout=60)
+        assert proc.returncode==int(not valid) and not draft.exists(),proc.stderr
+        result = json.loads(proc.stdout)
+        assert result["status"]==("replay_pass" if valid else "invalid")
+        if valid:
+            assert result["source"]=="native puzzle index"
     faults = ["alias", "moved", "menu", "revision", "duplicate", "incomplete", "same", "short"]
     files = [fixture(root, f"T00{i}", "counter", [0, 3], fault) for i, fault in enumerate(faults)]
     rows = run(root, files + [files[0]], 1)

@@ -49,6 +49,7 @@ namespace banana::nds
 		std::vector<std::string> steps, tabs;
 		int selected = 0;
 		bool navigation = false;
+		bool suggestion = false;
 		progress::Road road;
 		std::function<void(int)> browse;
 	};

@@ -63,7 +63,7 @@ int main(int argc,char** argv)
 			auto pixels=ov.pixels();
 			std::vector<uint8_t> rgb(w*h*3);
 			for (int i=0;i<w*h;i++) for (int j=0;j<3;j++) rgb[i*3+j]=(pixels[i]>>(16-j*8))&255;
-			if(!name.empty() && (w==1024 || name.rfind("BKI",0)==0 || name.rfind("Kart-",0)==0 || name.rfind("Quest-",0)==0 || name.rfind("Inventory-",0)==0)) assert(stbi_write_png((d+"/"+name+".png").c_str(),w,h,3,rgb.data(),w*3));
+			if(!name.empty() && (w==1024 || name.rfind("BKI",0)==0 || name.rfind("Kart-",0)==0 || name.rfind("Quest-",0)==0 || name.rfind("Puzzles-",0)==0 || name.rfind("Inventory-",0)==0)) assert(stbi_write_png((d+"/"+name+".png").c_str(),w,h,3,rgb.data(),w*3));
 			return rgb;
 		};
 		auto tap=[&](int x,int y){
@@ -293,6 +293,7 @@ int main(int argc,char** argv)
 					auto firstLine=start.begin()+3*w*(80*w/640);
 					std::vector<uint8_t> body(firstLine,start.begin()+3*w*(310*w/640));
 					if (firstPage.empty()) firstPage=body;
+					if (firstPage!=body) fprintf(stderr,"Different opening on %s %s\n",id,engine);
 					assert(firstPage==body);
 					tap(520,350); assert(draw("")!=start);
 					tap(90,350);
@@ -556,6 +557,38 @@ int main(int argc,char** argv)
 			memory[0x3ffe1e]=1; poll(); assert(draw("")==idle);
 			memory[0x3ffe1e]=0; poll(); assert(draw("")==ember);
 			write32(base,0); poll(); assert(draw("")==idle);
+		}
+		// Independent, synthetic index bytes through the real emulator link protocol.
+		for (std::string id:{"C3JE","C3JP","YLTE","BLFE","BLFP"}) {
+			auto future=id.substr(0,3)=="C3J";
+			unsigned table=future?0xfe764:id=="YLTE"?0x1e67fc:id=="BLFE"?0xfaab0:0xe4970;
+			unsigned guard=future?0xfe726:id=="YLTE"?0x1e6914:id=="BLFE"?0xfaa74:0xe4934;
+			unsigned stride=id=="YLTE"?1:2;
+			memcpy(hdr+12,id.data(),4);
+			memcpy(memory.data()+0x3ffe0c,id.data(),4);
+			hdr[30]=memory[0x3ffe1e]=0;
+			std::fill_n(memory.begin()+table,170*stride,0);
+			write32(guard,0);
+			p=makeGamePage(ov,link,fixture+"/Game.nds","Layton",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
+			p->opened(); tap(240,435);
+			auto poll=[&](){
+				now+=300; p->tick(now); assert(link.waiting());
+				bcomp_service(&producer,now); p->tick(now+1);
+			};
+			auto prefix="Puzzles-"+id+"-"+std::to_string(w);
+			auto idle=draw(prefix+"-story");
+			memory[table]=memory[table+stride*13]=1;
+			memory[guard]=2;
+			poll(); auto first=draw(prefix+"-first"); assert(first!=idle);
+			memory[table]=2;
+			if (future) memory[guard+1]=1;
+			poll(); auto next=draw(prefix+"-later"); assert(next!=first && next!=idle);
+			tap(520,350); auto browse=draw(""); assert(browse!=next);
+			memory[table]=1; memory[guard+1]=0;
+			poll(); assert(draw("")==browse);
+			tap(302,365); assert(draw("")==first);
+			memory[0x3ffe1e]=1; poll(); assert(draw("")==idle);
+			memory[0x3ffe1e]=0; poll(); assert(draw("")==first);
 		}
 		struct BossTest { const char* code; unsigned scene,mode,flags; };
 		for (auto t:{BossTest{"ACVE",0xc07e8,0xf7256,0xf7038},
