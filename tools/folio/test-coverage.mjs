@@ -1,0 +1,30 @@
+// Compare the offline TF2 checker with the actual starter routes using only synthetic headers.
+import {readFileSync} from 'node:fs';
+import {strict as assert} from 'node:assert';
+import {runInNewContext} from 'node:vm';
+
+const html=readFileSync(new URL('companion-coverage.html',import.meta.url),'utf8');
+const header=readFileSync(new URL('../../ui/src/nds/starter_guide.h',import.meta.url),'utf8');
+const codes=[...header.matchAll(/\{"([A-Z0-9]{4})","([A-Z0-9]{4})",\{/g)].flatMap(m=>[m[1],m[2]]);
+const rows=[], elements={};
+const document={getElementById:id=>elements[id]??={
+    replaceChildren:()=>{rows.length=0;},
+    insertRow:()=>{const row=[]; rows.push(row); return {insertCell:()=>({set textContent(x){row.push(x);}})};}
+}};
+const context={document};
+runInNewContext(html.split('<script>')[1].split('</script>')[0],context);
+const files=[...codes,'ZZZZ','ARGE'].map(code=>{
+    const data=new Uint8Array(512);
+    data.set(Buffer.from(code),12);
+    data[30]=3; // manual routes apply across revisions
+    return {name:'Renamed.nds',size:data.length,slice:(a,b)=>new Blob([data.slice(a,b)])};
+});
+await context.scan(files);
+assert.equal(rows.length,codes.length+1);
+assert.equal(rows.filter(r=>r[3]==='Manual opening guide').length,46);
+assert.equal(rows.filter(r=>r[4]==='Manual opening guide').length,codes.length);
+assert.deepEqual(rows.find(r=>r[0]==='ARGE'),['ARGE',3,2,'Needs a reader','Manual opening guide']);
+assert.deepEqual(rows.find(r=>r[0]==='ZZZZ'),['ZZZZ',3,1,'Needs a reader','Needs a reader']);
+assert.equal(context.category('C2SE',0),'Location tips (experimental)');
+assert.equal(context.category('A2DP',0),'Manual opening guide');
+console.log('PASS offline comparison for',codes.length,'regional codes, duplicates and unknown titles');

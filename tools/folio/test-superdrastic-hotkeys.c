@@ -106,7 +106,11 @@ int main(int argc, char **argv) {
     int (*busy)(void) = dlsym(lib, "resume_menu_busy");
     int (*commit)(const char *, const char *) = dlsym(lib, "rename");
     FILE *(*read_state)(const char *, const char *) = dlsym(lib, "fopen");
-    int (*pack)(unsigned char *, unsigned long *, const unsigned char *, unsigned long) = dlsym(lib, "compress");
+    // Test-only input encoder. The private libraries statically link the
+    // decompressor and have no reason to export zlib's encoder.
+    void *zlib = dlopen("libz.so.1", RTLD_NOW | RTLD_LOCAL);
+    if (!zlib) { fprintf(stderr, "%s\n", dlerror()); return 1; }
+    int (*pack)(unsigned char *, unsigned long *, const unsigned char *, unsigned long) = dlsym(zlib, "compress");
     assert(load && save && busy && commit && read_state && pack && !busy());
     assert(!dlsym(lib, "resume_hotkey_state"));
     char dir[] = "slots-XXXXXX";

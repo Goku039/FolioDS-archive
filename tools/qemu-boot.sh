@@ -175,6 +175,18 @@ add_game() {
 }
 with_data add_game
 
+# Opt in to real SDL joystick quit paths. Never substitute them for the
+# existing abnormal termination, BananaDS and rollback checks below.
+if [ -n "${FOLIO_PAD_TESTS:-}" ]; then
+    . "$HERE/tools/folio/superdrastic-pad.sh"
+    aarch64-linux-gnu-gcc -O2 -Wall -Wextra -Werror "$HERE/tools/folio/test-ds-pad.c" -o "$OUT/test-ds-pad"
+    case "$FOLIO_PAD_TESTS" in
+        all) pad_exit select; pad_exit resume; pad_exit menu ;;
+        select|resume|menu) pad_exit "$FOLIO_PAD_TESTS" ;;
+        *) echo 'Use all, select, resume or menu for FOLIO_PAD_TESTS' >&2; exit 2 ;;
+    esac
+fi
+
 echo "2. SuperDrastic from Game Library"
 boot second
 wait_for "Folio: session ready" 30 "second: Folio ready"

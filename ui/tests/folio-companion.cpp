@@ -284,7 +284,7 @@ int main(int argc,char** argv)
 					p->opened();
 					bool live=!status::plan(id,0).empty() || std::string(id)=="ASMP";
 					tap(live?240:395,435);
-					auto start=draw(std::string(id)=="ASCE"?"Sonic-Guide":"");
+					auto start=draw(std::string(id)=="ASCE"?"Sonic-Guide":std::string(id)=="ARGE"?"Ranger-Guide":"");
 					// The header and tab names depend on the region's live reader.
 					auto firstLine=start.begin()+3*w*(80*w/640);
 					std::vector<uint8_t> body(firstLine,start.begin()+3*w*(310*w/640));
@@ -396,8 +396,18 @@ int main(int argc,char** argv)
 			now+=300; p->tick(now); bcomp_service(&producer,4001);
 			assert(p->tick(now+1)); auto valid=draw(id);
 			tap(240,435); auto route=draw(id+"-Guide"); assert(valid!=route);
+			if (id!="A2DE") {
+				// Exercise live area changes, including a rewind on both regional maps.
+				auto& dungeon=memory[(eu?0x1ba674:0x1b9d34)+0x748];
+				dungeon=16;
+				now+=300; p->tick(now); bcomp_service(&producer,4002);
+				assert(p->tick(now+1) && draw(id+"-Peak")!=route);
+				dungeon=7;
+				now+=300; p->tick(now); bcomp_service(&producer,4003);
+				assert(p->tick(now+1) && draw("")==route);
+			}
 			memory[0x3ffe1e]=1;
-			p->tick(now+300); bcomp_service(&producer,4002);
+			p->tick(now+300); bcomp_service(&producer,4004);
 			assert(p->tick(now+301) && draw("")!=route);
 			memory[0x3ffe1e]=0;
 			now+=2000;

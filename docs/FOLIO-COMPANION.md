@@ -61,7 +61,57 @@ The launcher reads the four-byte game code and revision from the DS header when 
 | Other games | Game title, code, timing, history, save activity, offline tips and sketch pad | General fallback. No story, team or location inferred |
 | Star Orchard FORC revision 1 | Stars caught, stars remaining and basket position | SuperDrastic running the supplied homebrew in a disposable QEMU session |
 
-The opening guides cover GTA Chinatown Wars (YGX), Ghost Trick (BGT), Kingdom Hearts 358/2 Days (YKG), LEGO Star Wars The Complete Saga (YLG), Mario & Luigi Partners in Time (ARM), Sonic Rush (ASC), Star Wars Episode III (AST), Fire Emblem Shadow Dragon (YFE), Super Mario 64 DS (ASM), New Super Mario Bros. (A2D) and Explorers of Sky (C2S). Each prefix requires an exact E or P suffix. The same prose applies across revisions. A matching live objective takes priority. For the general Guide tab, locally supplied notes take priority. The opening guides never estimate progress or require a download.
+The first 23 games below shipped in Test 13. The next 24 are additions after Test 13. All 94 codes were checked against the Nintendo DS serial list in the 2026.11.14 libretro database. Matching uses the full cartridge code across revisions. These are two-page manual introductions, with three instructions per page. Only validated game readers can replace them with a live objective. Personal notes take precedence in the general Guide tab.
+
+| Cartridge codes | US title | European title |
+| --- | --- | --- |
+| YGXE / YGXP | Grand Theft Auto - Chinatown Wars | Same title |
+| BGTE / BGTP | Ghost Trick - Phantom Detective | Same title |
+| YKGE / YKGP | Kingdom Hearts - 358-2 Days | Same title |
+| YLGE / YLGP | LEGO Star Wars - The Complete Saga | Same title |
+| ARME / ARMP | Mario & Luigi - Partners in Time | Same title |
+| ASCE / ASCP | Sonic Rush | Same title |
+| ASTE / ASTP | Star Wars - Episode III - Revenge of the Sith | Same title |
+| YFEE / YFEP | Fire Emblem - Shadow Dragon | Same title |
+| ASME / ASMP | Super Mario 64 DS | Same title |
+| A2DE / A2DP | New Super Mario Bros. | Same title |
+| C2SE / C2SP | Pokemon Mystery Dungeon - Explorers of Sky | Same title |
+| AZEE / AZEP | Legend of Zelda, The - Phantom Hourglass | Same title |
+| BKIE / BKIP | Legend of Zelda, The - Spirit Tracks | Same title |
+| ADME / ADMP | Animal Crossing - Wild World | Same title |
+| YQUE / YQUP | Chrono Trigger | Same title |
+| AGYE / AGYP | Phoenix Wright - Ace Attorney | Same title |
+| A5FE / A5FP | Professor Layton and the Curious Village | Same title |
+| A8TE / A8TP | Mario Party DS | Same title |
+| BWBE / BWBP | Plants vs. Zombies | Same title |
+| CLJE / CLJP | Mario & Luigi - Bowser's Inside Story | Same title |
+| AKWE / AKWP | Kirby - Squeak Squad | Kirby - Mouse Attack |
+| AYWE / AYWP | Yoshi's Island DS | Same title |
+| ASPE / ASPP | Super Princess Peach | Same title |
+| ATRE / ATRP | Tetris DS | Same title |
+| AZWE / AZWP | WarioWare - Touched! | Same title |
+| YLZE / YLZP | Rhythm Heaven | Rhythm Paradise |
+| AOSE / AOSP | Elite Beat Agents | Same title |
+| AWRE / AWRP | Advance Wars - Dual Strike | Same title |
+| AMHE / AMHP | Metroid Prime - Hunters | Same title |
+| ATKE / ATKP | Kirby - Canvas Curse | Kirby - Power Paintbrush |
+| AMQE / AMQP | Mario vs. Donkey Kong 2 - March of the Minis | Same title |
+| A3YE / A3YP | Sonic Rush Adventure | Same title |
+| AWLE / AWLP | World Ends with You, The | Same title |
+| BSLE / BSLP | Scribblenauts | Same title |
+| A2GE / A2GP | Phoenix Wright - Ace Attorney - Justice for All | Same title |
+| YG3E / YG3P | Phoenix Wright - Ace Attorney - Trials and Tribulations | Same title |
+| AGCE / AGCP | Apollo Justice - Ace Attorney | Same title |
+| C32E / C32P | Ace Attorney Investigations - Miles Edgeworth | Same title |
+| YLTE / YLTP | Professor Layton and the Diabolical Box | Professor Layton and Pandora's Box |
+| C3JE / C3JP | Professor Layton and the Unwound Future | Professor Layton and the Lost Future |
+| AWIE / AWIP | Hotel Dusk - Room 215 | Same title |
+| ACVE / ACVP | Castlevania - Dawn of Sorrow | Same title |
+| ACBE / ACBP | Castlevania - Portrait of Ruin | Same title |
+| YR9E / YR9P | Castlevania - Order of Ecclesia | Same title |
+| ARGE / ARGP | Pokemon Ranger | Same title |
+| AKYE / AKYP | Etrian Odyssey | Same title |
+| YDQE / YDQP | Dragon Quest IX - Sentinels of the Starry Skies | Same title |
 
 Only the generic Status fallback can show an existing RetroAchievements session. No guide uses it. If enabled and connected already, the adapters reuse the emulator's current session. They do not turn the service on or create a second login. Its activity text can describe an area, mission or score, depending on the set. Achievement counts measure unlocks for the account. They do not establish the current save's completion. No game saves are uploaded by this companion. The browser uses only examples.
 
@@ -144,3 +194,19 @@ These two tests use simulated display buffers and a temporary file as emulated R
 The launcher and companion library were cross-compiled for ARM64. A separate QEMU user-mode run launched Star Orchard with the actual DraStic executable and the patched SuperDrastic library. In a disposable directory, the counters changed from 0 caught and 12 left to 1 caught and 11 left, and simulated right input changed basket position from 128 to 170. A second run connected the native host UI to the ARM64 library through both shared files. A virtual 1024 × 768 panel received nine frames. In Alpha 1.3.10 the guest display adapter also simulated touch-down on the icon, dragged away, then released. Star-Orchard-live.png is the resulting virtual lower panel. A2DE.png, C2SE.png and Progress.png are native renders with synthetic test data. The sample frame rate reflects desktop emulation. No emulator executable, user ROM, save file or firmware image is distributed here.
 
 Before daily use, check both screens, stylus alignment, opening and closing the menu, swapping screens, frame pacing with shaders, lid sleep and resume, and state reloads on an RG DS Plus with disposable saves. Confirm supported Pokémon readers against known party and battle data separately.
+
+### Comparing the library after Test 13
+
+Open the offline coverage checker locally and choose your games folder. The Test 13 column shows the shipped support. The development column adds 24 games with manual opening guides. A matched guide cannot identify the current chapter unless the game also has a compatible reader. Run `node tools/folio/test-coverage.mjs` with Node 18 or newer to compare the checker against all built-in starter routes.
+
+Explorers of Sky uses the existing revision-zero readers for C2SE and C2SP. The added directions cover ten encounter locations and seven approach areas. The game reports the place and floor. The guide never infers the contents of your bag or whether you won the fight.
+
+### Testing actual SuperDrastic exits
+
+On a Linux QEMU host with the normal boot test dependencies plus `gcc-aarch64-linux-gnu` and `libc6-dev-arm64-cross`, run `FOLIO_PAD_TESTS=all tools/qemu-boot.sh banana-rgds-plus.img.gz`. The extra tests use a virtual gamepad in disposable copies of the powered-off setup card. They do not use a host input device. Use select, resume or menu in place of all for just one extra path.
+
+- **select** holds Start and Select with Quick Resume off.
+- **resume** holds F and Start with Quick Resume on and requires a committed nonempty resume file.
+- **menu** opens the F menu and chooses Quit with Quick Resume off.
+
+Each path requires status zero and the return of the launcher. The original forced termination test still runs separately and can produce an unexpected-session warning. That warning alone does not diagnose an ordinary exit.

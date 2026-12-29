@@ -84,6 +84,18 @@ int main(int argc, char** argv) try {
             require(goal.size()==4 && goal[0]==string(area)+" / Floor 2" &&
                     goal[2]!="Watch your Belly as you explore.",area);
         }
+        for (auto arena : {"Beach Cave Pit","Mt. Bristle Peak","Steam Cave Peak","Amp Clearing",
+                           "Underground Lake","Crystal Lake","Sealed Ruin Pit","Brine Cave Pit",
+                           "Old Ruins","Temporal Pinnacle"}) {
+            auto step=offline::directions(code,{{arena,"Floor 1"}});
+            require(step.size()==4 && step[0]==string(arena)+" / Floor 1" &&
+                    step[3].find("stairs")==string::npos,arena);
+        }
+        for (auto area : {"Northern Desert","Quicksand Cave","Quicksand Pit","Brine Cave",
+                         "Lower Brine Cave","Hidden Land","Hidden Highland"}) {
+            auto step=offline::directions(code,{{area,"Floor 3"}});
+            require(step.size()==4 && step[1]!="Check the team before moving.",area);
+        }
         require(offline::directions(code,{{"Play time","0 h 13 min"}}).empty(),"missing location");
     }
     auto one=offline::directions("A2DE",{{"World","1-1"}});

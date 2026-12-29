@@ -18,18 +18,18 @@ table{width:100%;border-collapse:collapse;font-size:15px;text-align:left}td,th{p
 <header><strong>FOLIO DS</strong><span>Alpha 1.5 · Guide coverage</span></header>
 <section>
 <h1>Offline guide coverage</h1>
-<p>Choose the DS games folder on TF2 or select individual games. This page reads cartridge headers locally. It makes no network requests and never changes the card.</p>
+<p>Choose the DS games folder on TF2 or select individual games. Compare Test 13 with the next version in development. Manual guides have no automatic progress tracking. This page reads cartridge headers locally. It makes no network requests and never changes the card.</p>
 <input type="file" id="folder" webkitdirectory multiple hidden>
 <input type="file" id="files" accept=".nds,.dsi,.zip" multiple hidden>
 <button id="pick">Choose folder</button><button id="some">Choose games</button><button id="save" disabled>Save CSV</button>
 <p id="status" role="status">Ready for .nds, .dsi and single-game .zip files.</p>
-<table hidden id="results"><thead><tr><th>Code</th><th>Rev.</th><th>Copies</th><th>Built-in support</th></tr></thead><tbody id="rows"></tbody></table>
+<table hidden id="results"><thead><tr><th>Code</th><th>Rev.</th><th>Copies</th><th>Test 13</th><th>In development</th></tr></thead><tbody id="rows"></tbody></table>
 </section>
-<footer>The CSV contains only game codes, revisions, copy counts and reader categories. Codes can identify your games. Missing readers appear first. Matches reflect the stock build, exclude custom packs and cannot verify gameplay or identify modified ROMs.</footer>
+<footer>The CSV contains only game codes, revisions, copy counts and reader categories. Codes can identify your games. Missing readers appear first. The results use the header and exclude custom packs. They cannot confirm gameplay or detect modified games.</footer>
 </main>
 <script>
 "use strict";
-function category(code,rev){
+function category(code,rev,development=true){
   if (/^(ADA|APA|CPU|IPK|IPG|IRB|IRA|IRE|IRD)[ESO]$/.test(code)) return "Pokemon reader";
   if(rev===0 && /^YKW[EPJK]$/.test(code)) return code==="YKWJ"?"Kirby guide (experimental)":"Kirby guide (inferred layout)";
   if(rev===0 && ["C2SE","C2SP","A2DE"].includes(code)) return "Location tips (experimental)";
@@ -38,6 +38,7 @@ function category(code,rev){
   if(code==="FORC" && rev===1) return "Star Orchard guide";
   if(/^YKW[EPJK]$/.test(code)) return "Manual Kirby guide only";
   if(/^(YGX|BGT|YKG|YLG|ARM|ASC|AST|YFE|ASM|A2D|C2S|AZE|BKI|ADM|YQU|AGY|A5F|A8T|BWB|CLJ|AKW|AYW|ASP)[EP]$/.test(code)) return "Manual opening guide";
+  if(development && /^(ATR|AZW|YLZ|AOS|AWR|AMH|ATK|AMQ|A3Y|AWL|BSL|A2G|YG3|AGC|C32|YLT|C3J|AWI|ACV|ACB|YR9|ARG|AKY|YDQ)[EP]$/.test(code)) return "Manual opening guide";
   return "Needs a reader";
 }
 async function bytes(file,pos,len){
@@ -98,7 +99,7 @@ async function scan(list){
     try{
       if(/\.7z$/i.test(file.name)) throw Error();
       const [code,rev]=await identify(file),key=code+"-"+rev;
-      if(!groups.has(key)) groups.set(key,[code,rev,0,category(code,rev)]);
+      if(!groups.has(key)) groups.set(key,[code,rev,0,category(code,rev,false),category(code,rev)]);
       groups.get(key)[2]++;
     }catch{skipped++;}
   }
@@ -107,8 +108,9 @@ async function scan(list){
     const tr=el("rows").insertRow();
     for(const value of row) tr.insertCell().textContent=value;
   }
+  const newGuides=report.filter(r=>r[3]!==r[4]).length;
   const gaps=report.filter(r=>r[3]==="Needs a reader"||r[3].startsWith("Manual")).length;
-  el("status").textContent=report.length+" distinct releases · "+gaps+" without a live reader · "+skipped+" skipped."+(skipped?" Check for unreadable headers, multi-game ZIPs or unsupported archives such as .7z.":"");
+  el("status").textContent=report.length+" distinct releases · "+gaps+" without a live reader · "+newGuides+" new manual guides · "+skipped+" skipped."+(skipped?" Check for unreadable headers, multi-game ZIPs or unsupported archives such as .7z.":"");
   el("results").hidden=el("save").disabled=!report.length;
   el("pick").disabled=el("some").disabled=false;
 }
@@ -118,7 +120,7 @@ for(const [button,input] of [["pick","folder"],["some","files"]]){
 }
 el("save").onclick=()=>{
   const a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob(["code,revision,copies,coverage\r\n",...report.map(r=>r.join(",")+"\r\n")],{type:"text/csv"}));
+  a.href=URL.createObjectURL(new Blob(["code,revision,copies,test13,development\r\n",...report.map(r=>r.join(",")+"\r\n")],{type:"text/csv"}));
   a.download="FolioDS-coverage.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };
 </script>

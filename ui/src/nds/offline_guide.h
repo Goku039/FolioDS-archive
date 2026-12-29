@@ -104,6 +104,37 @@ inline std::vector<std::string> directions(const std::string& code,const status:
     }
     if ((code=="C2SE" || code=="C2SP") && location.second.rfind("Floor ",0)==0) {
         auto place=location.first;
+        // A boss arena is not a staircase floor. Describe the encounter,
+        // never assume a win, a particular inventory or a story flag.
+        auto here=place+" / "+location.second;
+        if (place=="Beach Cave Pit")
+            return {here,"Face Koffing and Zubat with your partner.","Focus both attacks on one foe.","Recover the Relic Fragment after the fight."};
+        if (place=="Mt. Bristle Peak")
+            return {here,"Move into range of Drowzee.","Keep your partner close and use your strongest moves.","Defeat Drowzee to rescue Azurill."};
+        if (place=="Steam Cave Peak")
+            return {here,"Keep both explorers within reach of Groudon.","Use Water or Grass moves if available.","Watch both HP bars until the battle ends."};
+        if (place=="Amp Clearing")
+            return {here,"Use a room-wide move or a crowd-control item.","Avoid Electric attacks against this group.","Concentrate on one foe at a time."};
+        if (place=="Underground Lake")
+            return {here,"Prepare for the fight with Mesprit.","Use Dark, Bug or Ghost attacks if available.","Heal when needed and finish the battle."};
+        if (place=="Crystal Lake")
+            return {here,"Close in on Grovyle together.","Try Fire, Ice or Flying moves.","The story can continue even if you lose here."};
+        if (place=="Sealed Ruin Pit")
+            return {here,"Strike Spiritomb from a distance if possible.","Avoid Normal and Fighting attacks.","Use a Sleep Seed if you need time to heal."};
+        if (place=="Brine Cave Pit")
+            return {here,"Face Kabutops and the two Omastar.","Try Grass attacks against their Rock and Water types.","Finish one opponent before switching targets."};
+        if (place=="Old Ruins")
+            return {here,"Prepare for Dusknoir and the Sableye.","Disable the group with a stun or sleep item.","Use attacks that can hit Ghost types."};
+        if (place=="Temporal Pinnacle")
+            return {here,"Prepare for Dialga's Roar of Time.","Use a Sleep Seed if you have one.","Try Fighting or Ground moves while Dialga rests."};
+        if (place=="Northern Desert")
+            return {here,"Keep food for the long trek.","Watch HP during sandstorms.","Find the stairs toward the quicksand pools."};
+        if (place=="Quicksand Cave" || place=="Quicksand Pit")
+            return {here,"Watch for Ground types and sandstorms.","Keep healing items for Mesprit.","Take the stairs toward Underground Lake."};
+        if (place=="Brine Cave" || place=="Lower Brine Cave")
+            return {here,"Use ranged moves across water.","Keep Grass moves ready for the pit.","Follow the stairs toward the coast."};
+        if (place=="Hidden Land" || place=="Hidden Highland")
+            return {here,"Stay near Grovyle and your partner.","Keep a crowd-control item for the ruins.","Use the stairs to advance toward the Old Ruins."};
         std::string tip="Watch your Belly as you explore.";
         std::string goal="Find the stairs to the next floor.";
         if (place=="Apple Woods") tip="Look for Perfect Apples for the guild.";
@@ -112,12 +143,8 @@ inline std::vector<std::string> directions(const std::string& code,const status:
         if (place=="Beach Cave") tip="Track the thieves to Beach Cave Pit.";
         if (place=="Waterfall Cave") tip="Search the last chamber for a large gem.";
         if (place=="Steam Cave" || place=="Upper Steam Cave") tip="Save healing items for the peak.";
-        if (place=="Crystal Crossing") tip="Prepare to rescue Azelf at Crystal Lake.";
+        if (place=="Crystal Crossing") tip="Prepare to face Grovyle at Crystal Lake.";
         if (place=="Temporal Tower" || place=="Temporal Spire") tip="Keep Reviver Seeds for the summit.";
-        if (place=="Beach Cave Pit" || place=="Mt. Bristle Peak" || place=="Temporal Pinnacle") {
-            tip="Keep your partner out of enemy range.";
-            goal="Use a Sleep Seed to gain a turn.";
-        }
         return {place+" / "+location.second,"Check the team before moving.",tip,goal};
     }
     return {};
