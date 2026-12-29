@@ -1,0 +1,160 @@
+# codes AYWE AYWP
+# Generated from tools/folio/routes by walks.py
+# live AYWE-0 AYWE-1 AYWP-0 AYWP-1
+# source https://github.com/libretro/libretro-database/tree/12c21cf79f1e/cht/Nintendo%20-%20Nintendo%20DS
+# source https://www.mariowiki.com/Yoshi%27s_Island_DS
+# source https://www.mariowiki.com/Hector_the_Reflector
+-|Island route / 5 worlds|Eat enemies for eggs. Shoot clouds and touch rings for checkpoints.|Clear 1-1 to 5-8. A tick means a recorded clear at any score.|After the main route, try Secret and earn 800 per world for Extra.
+# source https://www.mariowiki.com/Ba-dum_BUM!
+# progress S0|-|-|0
+S0|1-1 / Ba-dum BUM!|Shoot the winged cloud to build stairs.|Climb up and use the pipe route.|Clear the flying enemies and hit the last cloud for stars.
+# source https://www.mariowiki.com/Hit_the_M_Blocks!
+# progress S1|-|-|1
+S1|1-2 / Hit the M Blocks!|Keep Mario on for the M Blocks.|Ride the small spinning platforms onto the big wheel.|Shoot the cloud at the top for a flower before exiting right.
+# source https://www.mariowiki.com/Mario%27s_Fleet_Feet
+# progress S2|-|-|2
+S2|1-3 / Mario's Fleet Feet|Run with Mario to get beyond the big Tap-Tap.|Open a path through dirt and pass both plants.|Return with Peach after 1-5 for the coin above the breeze.
+# source https://www.mariowiki.com/Castle_of_the_Big_Burt_Bros.
+# progress S3|-|-|3
+S3|1-4 / Castle of the Big Burt Bros.|Stock eggs before entering the boss room.|Dodge both brothers and hit each with eggs between bounces.|Refill at the Egg Plant until both deflate.
+# source https://www.mariowiki.com/Catch_the_Breeze!
+# progress S4|-|-|4
+S4|1-5 / Catch the Breeze!|Pick Peach at the Stork Stop.|Open the parasol in the rising air and steer towards the next gust.|Ride the diagonal wind to the donut platforms for her coin.
+# source https://www.mariowiki.com/Glide_Guys_Take_to_the_Skies
+# progress S5|-|-|5
+S5|1-6 / Glide Guys Take to the Skies|Use Peach to catch the first gust.|Steer around the Glide Guys as you transfer between winds.|Finish with Peach. Return with DK for the vine full of coins.
+# source https://www.mariowiki.com/Baby_Mario_and_Baby_Peach:_Dynamic_Duo
+# progress S6|-|-|6
+S6|1-7 / Baby Mario and Baby Peach: Dynamic Duo|Use Mario to reveal the M Blocks.|Take Peach for the wind. Clear soft rock and drop through the pipe.|Swap again underground and ride the wind out.
+# source https://www.mariowiki.com/Gilbert_the_Gooey%27s_Castle
+# progress S7|-|-|7
+S7|1-8 / Gilbert the Gooey's Castle|Use the bridges above the lava and time the swinging hazards.|Bring eggs through the Gooey Goons to Gilbert.|Swallow or shoot all twenty spheres off the boss.
+# source https://www.mariowiki.com/Welcome_to_Yoshi_Tower!
+# progress S8|-|-|8
+S8|1-Secret / Welcome to Yoshi Tower!|Keep climbing ahead of the lava.|Cross the numbered platforms without waiting on them.|Take the door by the spikes and Scorchits to the outside.
+# source https://www.mariowiki.com/Return_of_the_Moving_Chomp_Rock!
+# progress S9|-|-|9
+S9|1-Extra / Return of the Moving Chomp Rock!|Keep rolling the Chomp Rock to clear a path.|Take the door to the Middle Ring and find the next rock.|Pass the Stork Stop and flutter across the spikes.
+# source https://www.mariowiki.com/Baby_DK,_the_Jungle_King!
+# progress S10|-|-|10
+S10|2-1 / Baby DK, the Jungle King!|Carry DK after Peach is taken.|Use his dash to clear obstructions and grab the vines.|Swing from the last vine towards the exit to rescue Peach.
+# source https://www.mariowiki.com/Underground_Mysteries
+# progress S11|-|-|11
+S11|2-2 / Underground Mysteries|Enter the cave by pipe and take DK for the dash.|Past the ring, swap for Mario blocks, Peach winds or DK obstacles.|Take the pipe outside and dodge the Windbag and stilt walkers.
+# source https://www.mariowiki.com/Windblown_Wilderness
+# progress S12|-|-|12
+S12|2-3 / Windblown Wilderness|Carry Peach over the western terrain.|Ride the winds to the high platforms. Watch for the second ring.|Pass the kangaroo section and glide on the last gusts.
+# source https://www.mariowiki.com/Hector_the_Reflector%27s_Haunted_House
+# progress S13|-|-|13
+S13|2-4 / Hector the Reflector's Haunted House|Get the key in the ghost room and ride the arrow wheel to the lock.|Climb past the invisible ghosts. Study the lower reflection.|Aim eggs above Hector's reflection. Land six hits.
+# source https://www.mariowiki.com/Boing!_(level)
+# progress S14|-|-|14
+S14|2-5 / Boing!|Stock eggs at the start and use the Bouncies to gain height.|Check the Stork Stop near the ring before moving on.|Chain the last bounces into the gusts with Peach.
+# source https://www.mariowiki.com/Donuts_and_Eggs
+# progress S15|-|-|15
+S15|2-6 / Donuts and Eggs|Cross the rotating platforms onto the donut lifts.|Remove Shy Guys before stepping onto a sinking lift.|Hop without stopping until you reach the moving platforms.
+# source https://www.mariowiki.com/Yoshi_on_Stilts
+# progress S16|-|-|16
+S16|2-7 / Yoshi on Stilts|Reach the stilts and jump onto them from above.|Cross the hazardous floor on stilts and take the pipe.|Back in the jungle, clear each pond with a short flutter.
+# source https://www.mariowiki.com/Big_Bungee_Piranha%27s_Lair
+# progress S17|-|-|17
+S17|2-8 / Big Bungee Piranha's Lair|Avoid the fake flowers and bring eggs to the boss.|Stand by a Chomp Rock and dodge so the plant bites it.|Hit the exposed tongue with an egg. Repeat after it recovers.
+# source https://www.mariowiki.com/Yikes!_Boiling_Hot!
+# progress S18|-|-|18
+S18|2-Secret / Yikes! Boiling Hot!|Move along the cave platforms above lava.|Keep Mario for the M Blocks. Climb faster than the rising Blargg.|Dash past the Fangs and jump for the exit.
+# source https://www.mariowiki.com/Moving_Statues,_Standing_Statues
+# progress S19|-|-|19
+S19|2-Extra / Moving Statues, Standing Statues|Wait for a statue platform to line up before stepping on.|Jump off before it carries you into the pit.|Keep off the water as you cross the last group of Boss Bass.
+# source https://www.mariowiki.com/Up_the_Creek
+# progress S20|-|-|20
+S20|3-1 / Up the Creek|Watch the surface for Lunge Fish as you follow the creek.|Enter the scrolling section with room above you.|Climb the waterfall ahead of the screen and dodge the enemies.
+# source https://www.mariowiki.com/The_Goonie_Coast_Isn%27t_Clear!
+# progress S21|-|-|21
+S21|3-2 / The Goonie Coast Isn't Clear!|Cross the ships and avoid lingering in the gaps.|Hit the cloud to raise rocks and flutter back onto land.|Duck the flying Goonies and pass the cannon as the screen moves.
+# source https://www.mariowiki.com/Island_of_Peril
+# progress S22|-|-|22
+S22|3-3 / Island of Peril|Cross the trees above the Pirate Guys.|Shoot the cloud at the bridge guarded by Boss Bass.|Return through the pipe at night and head through the ship.
+# source https://www.mariowiki.com/Bessie_Bass%27s_Battleship
+# progress S23|-|-|23
+S23|3-4 / Bessie Bass's Battleship|Work through the ship with eggs in reserve.|Use the Stork Stop before the boss door and watch the water.|Hit Bessie with eggs at the top of each leap.
+# source https://www.mariowiki.com/Heeeeeeere%27s_Wario!
+# progress S24|-|-|24
+S24|3-5 / Heeeeeeere's Wario!|Take Wario and use his magnet to draw metal objects closer.|Climb to the upper box and pull it out of the way.|Break the remaining walls with eggs.
+# source https://www.mariowiki.com/Use_the_Magnet_to_Get_Rich_Quick!
+# progress S25|-|-|25
+S25|3-6 / Use the Magnet to Get Rich Quick!|Use the magnet to reposition metal platforms.|Cross into the water section and get onto the flat ferries.|Jump the Para-Koopas without dropping into reach of Boss Bass.
+# source https://www.mariowiki.com/Tap-Tap%27s_Sunken_Cave
+# progress S26|-|-|26
+S26|3-7 / Tap-Tap's Sunken Cave|Stay ahead of the Tap-Tap in the flooded cave.|Keep a safe landing in sight above the lava river.|Flutter off the end of the path to solid ground.
+# source https://www.mariowiki.com/Castle_of_Priscilla_the_Peckish
+# progress S27|-|-|27
+S27|3-8 / Castle of Priscilla the Peckish|Duck below high spikes and flutter over low ones.|Line up above the pits with eggs ready for Priscilla.|Shoot when she leaps clear of the pit.
+# source https://www.mariowiki.com/A_Light_in_the_Dark
+# progress S28|-|-|28
+S28|3-Secret / A Light in the Dark|Go up the stairs and keep track of edges as the light fades.|Use the ring in the fourth area before tackling the spikes.|Wait for Crabbles to move away from your landing.
+# source https://www.mariowiki.com/Number_Ball_Special
+# progress S29|-|-|29
+S29|3-Extra / Number Ball Special|Locate the numbered balls before leaving each section.|Shoot each ball into its matching slot. Look near enemies for the last.|Take the new pipe after filling every slot.
+# source https://www.mariowiki.com/Rock_%27n%27_Fall
+# progress S30|-|-|30
+S30|4-1 / Rock 'n' Fall|Look for gaps between falling rocks before climbing.|In the scrolling shaft, jump onto the rocks that form new footholds.|Move sideways under a gap before the next rock drops.
+# source https://www.mariowiki.com/High-Speed_Cart_Race
+# progress S31|-|-|31
+S31|4-2 / High-Speed Cart Race|Ride the first cart and jump hazards instead of fighting on the track.|Time the high jump for the character coin.|Watch both lower carts for Tap-Taps and Shy Guys.
+# source https://www.mariowiki.com/In_the_Clouds
+# progress S32|-|-|32
+S32|4-3 / In the Clouds|Use the faces on the clouds for higher jumps.|Ride the moving platforms past the Cloud Drops.|Pass both Stork Stops and avoid the falling Nipper Spores.
+# source https://www.mariowiki.com/Six-Face_Sal%27s_Fort
+# progress S33|-|-|33
+S33|4-4 / Six-Face Sal's Fort|Stay on the moving platform until the door lines up.|Use the Stork Stop by the boss door. Save eggs for Sal.|Wait for the pink face to turn your way and hit it.
+# source https://www.mariowiki.com/Friend_or_Foe%3F_(Yoshi%27s_Island_DS)
+# progress S34|-|-|34
+S34|4-5 / Friend or Foe?|Melt the ice with Bowser and defeat the plants under the platform.|Take the pipe into the cave and clear the Nippers.|Return to the snow and look for the exit.
+# source https://www.mariowiki.com/Slip_Slidin%27_Away_(Yoshi%27s_Island_DS)
+# progress S35|-|-|35
+S35|4-6 / Slip Slidin' Away|Brake before the slippery edges and leave room to jump.|Clear the plants before committing to the next slope.|Jump the last gaps between the Gusty and the Item Balloon.
+# source https://www.mariowiki.com/Teeth-Chattering_Chill_Zone
+# progress S36|-|-|36
+S36|4-7 / Teeth-Chattering Chill Zone|Take the icy section slowly until you reach the falling Bouncies.|Slip through between drops and prepare for the skis.|Jump just before each rock or gap on the downhill run.
+# source https://www.mariowiki.com/Castle_of_Big_Guy_the_Stilted
+# progress S37|-|-|37
+S37|4-8 / Castle of Big Guy the Stilted|Use the platforms to cross the lava to the boss.|Knock the stilted giant off its platform.|Get above its exposed head and ground pound it.
+# source https://www.mariowiki.com/Hurry_and_Throw!
+# progress S38|-|-|38
+S38|4-Secret / Hurry and Throw!|Enter the moving castle and find the three numbered balls.|Aim each at the matching target while keeping pace with the screen.|Flutter between Fire Bars at the top.
+# source https://www.mariowiki.com/Let_There_Be_Light!
+# progress S39|-|-|39
+S39|4-Extra / Let There Be Light!|Light torches before jumping into the dark.|Climb towards the ring and work past the Zeus Guys.|Avoid the spikes and enter the nearby pipe.
+# source https://www.mariowiki.com/Rompin%27,_Stompin%27_Chomps
+# progress S40|-|-|40
+S40|5-1 / Rompin', Stompin' Chomps|Check overhead for falling Chomps before crossing open ground.|Keep moving after the Stork Stop when the Shark Chomp appears.|Outrun it until it breaks down and cross the last hazards.
+# source https://www.mariowiki.com/Goonie_Heights
+# progress S41|-|-|41
+S41|5-2 / Goonie Heights|Jump onto a Goonie to cross long gaps.|Keep your ride alive over the spikes and Spear Guys.|Look for the final flower there before riding out.
+# source https://www.mariowiki.com/Spear_Guys%27_Village_Found!
+# progress S42|-|-|42
+S42|5-3 / Spear Guys' Village Found!|Enter the village and clear Spear Guys from the path.|Avoid the bush where the Bandit waits with a Shy Guy.|If swapped, recover your baby before heading to the exit.
+# source https://www.mariowiki.com/The_Fort_of_Moltz_the_Very_Goonie
+# progress S43|-|-|43
+S43|5-4 / The Fort of Moltz the Very Goonie|Reach Moltz and wait until his head is directly below you.|Ground pound the head. A miss can drop you out of the arena.|Line up again for two more hits.
+# source https://www.mariowiki.com/The_Cave_That_Never_Ends
+# progress S44|-|-|44
+S44|5-5 / The Cave That Never Ends|Flip the ON/OFF switches to cross the spikes.|Jump off each sinking platform before it touches lava.|Use the ring before the maces. Dodge the Chomps by the Stork Stop.
+# source https://www.mariowiki.com/Find_the_Number_Ball!
+# progress S45|-|-|45
+S45|5-6 / Find the Number Ball!|Take the pipe down and refill eggs at the ring by the door.|Match the balls to slots. Hit the switch to stop the lava for the last.|Fill all four slots to reveal the exit door.
+# source https://www.mariowiki.com/Superhard_Acrobatics!
+# progress S46|-|-|46
+S46|5-7 / Superhard Acrobatics!|Start on the clouds and wait for a safe transfer between platforms.|Take the next ring and watch the moving platforms ahead.|Jump past the last Fire Bars as they swing away.
+# source https://www.mariowiki.com/At_Last,_Bowser%27s_Castle!
+# progress S47|-|-|47
+S47|5-8 / At Last, Bowser's Castle!|Pass the skeleton birds, take the rocket and avoid the planets.|Choose one path. With DK, swing between vines past the Fire Bars.|Take the ring and boss door. See the final battle page for both forms.
+-|Castle / Other paths|Mario runs from the Tap-Tap. Peach glides and shoots bridge clouds.|With Wario pull metal boxes onto switches. Bowser melts ice.|All five routes converge. Take just one to reach the boss door.
+-|Castle / Final battle|Fight Baby Bowser, then Bowser. Save room to dodge between throws.|After Kamek intervenes, wait for the balloon to supply giant eggs.|Throw all four together at Giant Bowser. Land six volleys.
+# source https://www.mariowiki.com/Yoshi%27s_Island_Easter_Eggs
+# progress S48|-|-|48
+S48|5-Secret / Yoshi's Island Easter Eggs|Steal a cloud for the spikes. Bounce across the long pit.|Time jumps to the switch in the block room. Read each new task.|Clear the plants by the spikes to raise a block and take the last key.
+# source https://www.mariowiki.com/Quit_it_Already,_Tap-Tap!
+# progress S49|-|-|49
+S49|5-Extra / Quit it Already, Tap-Tap!|Stay ahead of the first two giant Tap-Taps.|Use the Mole Tank section and reach the carts.|Switch carts to escape the third pursuer and ride into the last area.
+Index|Stage score review|Check the world totals. Aim for 100 per stage.|Keep 30 stars, find all 20 red coins and collect five flowers.|Find every character coin in a world for harder minigames.

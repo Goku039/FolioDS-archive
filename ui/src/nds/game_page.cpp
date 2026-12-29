@@ -185,6 +185,9 @@ namespace
 			return signals.milestones() ? "Suggested route" : fallback;
 		}
 		const char* statusLabel() const {
+			if (puzzleIndex && puzzleIndex->kind==puzzles::Kind::Zones) return "Scores";
+			if (puzzleIndex && puzzleIndex->kind==puzzles::Kind::Scores) return "Stages";
+			if (puzzleIndex && puzzleIndex->kind==puzzles::Kind::Stars) return "File 1";
 			if (puzzleIndex && puzzleIndex->kind==puzzles::Kind::Medals) return "Medals";
 			if (puzzleIndex) return puzzleIndex->kind==puzzles::Kind::Career?"Career":"Puzzles";
 			if (signals.milestones()) return "Story";
@@ -320,6 +323,16 @@ namespace
 							rows.emplace_back("Events won",std::to_string(snap.cleared)+" / 69");
 						else if (puzzleIndex->kind==puzzles::Kind::Medals)
 							rows.emplace_back("Medals",std::to_string(snap.cleared)+" / 185");
+						else if (puzzleIndex->kind==puzzles::Kind::Zones) {
+							rows.emplace_back("Sonic scores",std::to_string(snap.cleared)+" / 21");
+							rows.emplace_back("Blaze scores",std::to_string(snap.found)+" / 21");
+						}
+						else if (puzzleIndex->kind==puzzles::Kind::Scores)
+							rows.emplace_back("Clears",std::to_string(snap.cleared)+" / 50");
+						else if (puzzleIndex->kind==puzzles::Kind::Stars) {
+							rows.emplace_back("File 1 stars",std::to_string(snap.cleared)+" / 96");
+							rows.emplace_back("Six-star sets",std::to_string(snap.found)+" / 16");
+						}
 						else rows.emplace_back("Solved / open set",std::to_string(snap.cleared)+" / "+std::to_string(snap.found));
 					} else if (!snap.key.empty()) {
 						rows={{"Index","Experimental"},{"Found",std::to_string(snap.found)},

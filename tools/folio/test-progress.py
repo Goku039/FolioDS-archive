@@ -326,6 +326,19 @@ with tempfile.TemporaryDirectory() as tmp:
     # Replay the same checks with the new retail code layouts on synthetic
     # frames. Independently specify both the heading and the first step.
     for code, revision, base, edits, labels in (
+        *((c,0,address,[(0,1,1),(4,0,1)],[
+            ("Leaf Storm / Act 2","Take the second route through Leaf Storm."),
+            ("Egg Hammer","Choose the boss of Zone 1.")])
+            for c,address in (("ASCE",0x2c4690),("ASCP",0x2c4690),("ASCJ",0x2c46b0))),
+        *((c,r,address,[(0,1,1),(1,0,1)],[
+            ("1-2 / Hit the M Blocks!","Keep Mario on for the M Blocks."),
+            ("1-3 / Mario's Fleet Feet","Run with Mario to get beyond the big Tap-Tap.")])
+            for c,r,address in (("AYWE",0,0xeca84),("AYWE",1,0xecd14),
+                                ("AYWP",0,0xecb64),("AYWP",1,0xece14))),
+        *((c,0,0xa800c,[(0,1,31)],[
+            ("File 1 / Collect stars","Open Mission and pick an athlete with empty stars."),
+            ("File 1 / Rival ready","Find an athlete with five stars but no emblem.")])
+            for c in ("AY9E","AY9P")),
         ("ASNP",0,0xc8cd0,[(100,10,10),(0,0,1)],[
             ("Puzzle 1 / 5 x 5","Start at row 2, column 3, counting the grey rim."),
             ("Puzzle 2 / 5 x 7","Start at row 2, column 4, counting the grey rim.")]),

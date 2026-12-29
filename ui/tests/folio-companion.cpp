@@ -558,11 +558,14 @@ int main(int argc,char** argv)
 			memory[0x3ffe1e]=0; poll(); assert(draw("")==ember);
 			write32(base,0); poll(); assert(draw("")==idle);
 		}
-		for (std::string id:{"ANWP","ASNP","TADE","TADP","AMHP"}) {
+		for (std::string id:{"ANWP","ASNP","TADE","TADP","AMHP","AYWE","AYWP","AY9E","AY9P","ASCE","ASCP","ASCJ"}) {
 			memcpy(hdr+12,id.data(),4);
 			memcpy(memory.data()+0x3ffe0c,id.data(),4);
-			hdr[30]=memory[0x3ffe1e]=(id=="AMHP");
-			unsigned base=id=="AMHP"?0xe845c:id=="ASNP"?0xc8cd0:id=="ANWP"?0xf7645:id=="TADE"?0x2fcbc4:0x2fc224;
+			bool zones=id.substr(0,3)=="ASC";
+			bool scores=id=="AYWE" || id=="AYWP";
+			bool stars=id=="AY9E" || id=="AY9P";
+			hdr[30]=memory[0x3ffe1e]=(id=="AMHP" || scores);
+			unsigned base=zones?(id=="ASCJ"?0x2c46b0:0x2c4690):scores?(id=="AYWE"?0xecd14:0xece14):stars?0xa800c:id=="AMHP"?0xe845c:id=="ASNP"?0xc8cd0:id=="ANWP"?0xf7645:id=="TADE"?0x2fcbc4:0x2fc224;
 			std::fill_n(memory.begin()+base,172,0);
 			p=makeGamePage(ov,link,fixture+"/Game.nds","Guide",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
 			p->opened(); tap(240,435);
@@ -578,6 +581,8 @@ int main(int argc,char** argv)
 			poll(); auto first=draw(stem+"-first"); assert(first!=idle);
 			if (id=="AMHP") memory[base+1]=46;
 			else if (id=="ASNP") memory[base]=1;
+			else if (zones) memory[base+4]=1;
+			else if (scores) memory[base+1]=1;
 			else if (id=="ANWP") memory[base+1]=memory[base+2]=1;
 			else memory[base]=31;
 			poll(); auto next=draw(stem+"-next"); assert(next!=first && next!=idle);

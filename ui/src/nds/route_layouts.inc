@@ -1,0 +1,10 @@
+// Generated from tools/folio/routes/readers.txt by walks.py
+    {"AYWE",0x020eca84,50,1,0,Kind::Scores,0},
+    {"AYWE",0x020ecd14,50,1,0,Kind::Scores,1},
+    {"AYWP",0x020ecb64,50,1,0,Kind::Scores,0},
+    {"AYWP",0x020ece14,50,1,0,Kind::Scores,1},
+    {"AY9E",0x020a800c,16,1,0,Kind::Stars,0},
+    {"AY9P",0x020a800c,16,1,0,Kind::Stars,0},
+    {"ASCE",0x022c4690,172,1,0,Kind::Zones,0},
+    {"ASCP",0x022c4690,172,1,0,Kind::Zones,0},
+    {"ASCJ",0x022c46b0,172,1,0,Kind::Zones,0},

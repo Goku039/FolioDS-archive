@@ -207,6 +207,79 @@ int main(int argc, char** argv) try {
             }
             continue;
         }
+        if (code=="ASCE" || code=="ASCP" || code=="ASCJ") {
+            auto l=puzzles::find(code,0);
+            require(l && l->table==(code=="ASCJ"?0x022c46b0u:0x022c4690u) && !puzzles::find(code,1),code);
+            status::Block v(172);
+            require(puzzles::zones(v).key.empty(),"no scores");
+            v[88]=1;
+            require(puzzles::zones(v).key=="Blaze","only Blaze");
+            for (unsigned i=0;i<21;i++) v[4*i]=1;
+            require(puzzles::zones(v).key=="Index","all Sonic scores");
+            for (unsigned i=0;i<21;i++) {
+                v[4*i]=0;
+                auto snap=puzzles::zones(v);
+                require(snap.key=="Z"+to_string(i) && book.index.count(snap.key) &&
+                        snap.cleared==20 && snap.found==1,"Sonic gap");
+                v[4*i]=1;
+            }
+            v[171]=1;
+            require(puzzles::zones(v).key.empty(),"impossible Blaze score");
+            continue;
+        }
+        if (code=="AYWE" || code=="AYWP") {
+            require(!puzzles::find(code,2) && book.stages.size()==50,code);
+            for (int rev:{0,1}) {
+                auto l=puzzles::find(code,rev);
+                unsigned base=code=="AYWE" ? (rev?0x020ecd14:0x020eca84) : (rev?0x020ece14:0x020ecb64);
+                require(l && l->table==base && walk::supports(entry,rev),code);
+            }
+            status::Block v(50,101);
+            require(puzzles::scores(v).key=="Index","all scores");
+            for (unsigned i=1;i<50;i++) {
+                v[i]=0;
+                auto snap=puzzles::scores(v);
+                auto k="S"+to_string(i);
+                require(snap.key==k && snap.cleared==49 && book.index.count(k),code+k);
+                book.observe(k,snap.solved);
+                progress::Road road;
+                book.road(road);
+                require(!road.stops.at(book.selected).done && road.stops.at(book.index.at("S0")).done,k);
+                v[i]=102;
+                require(puzzles::scores(v).key.empty(),"bad score");
+                v[i]=101;
+            }
+            v[8]=v[10]=0;
+            require(puzzles::scores(v).key=="S10","main before secret");
+            v.assign(50,1); v[9]=0;
+            require(puzzles::scores(v).key=="Index","extra locked");
+            v.assign(50,0);
+            require(puzzles::scores(v).key.empty(),"blank");
+            v[0]=1;
+            require(puzzles::scores(v).key=="S1","zero score clear");
+            continue;
+        }
+        if (code=="AY9E" || code=="AY9P") {
+            auto l=puzzles::find(code,0);
+            require(l && l->table==0x020a800c && !puzzles::find(code,1),code);
+            status::Block v(16);
+            require(puzzles::stars(v).key.empty(),"no stars");
+            for (auto key:{"Base","Final","End"}) require(book.index.count(key),code);
+            for (unsigned i=0;i<16;i++) {
+                v[i]=16;
+                auto a=puzzles::stars(v);
+                require(a.key=="Base" && a.cleared==1+6*i,"nonsequential missions");
+                v[i]=31;
+                require(puzzles::stars(v).key=="Final","eligible final");
+                v[i]=32;
+                require(puzzles::stars(v).key.empty(),"impossible final");
+                v[i]=64;
+                require(puzzles::stars(v).key.empty(),"unknown bit");
+                v[i]=63;
+            }
+            require(puzzles::stars(v).key=="End" && puzzles::stars(v).cleared==96,"all missions");
+            continue;
+        }
         if (auto layout=puzzles::find(code,0)) {
             const unsigned total=code=="YLTE"?153:code.substr(0,3)=="C3J"?168:170;
             require(!puzzles::find(code,1) && layout->count==total && book.index.size()==total+1,code);

@@ -33,6 +33,7 @@ run cc -O2 -Wall -Wextra -Iui/src tools/folio/test-progress-producer.c ui/src/bc
 run c++ -std=c++17 -Wall -Wextra -Iui/src tools/folio/test-route-reader.cpp -o "$work/replay"
 run python3 tools/folio/test-progress.py "$work/capture" "$work/producer" "$work/guide-catalog" "$work/replay"
 run python3 tools/folio/test-replays.py
+run python3 tools/folio/test-route-compiler.py
 run node tools/folio/test-coverage.mjs
 adapter=buildroot/package/superdrastic
 run cc -Iui/src -I"$adapter" -pthread tools/folio/test-superdrastic-companion.c \

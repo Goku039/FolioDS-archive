@@ -70,3 +70,49 @@ The Metroid reader follows [MphRead](https://github.com/NoneGiven/MphRead/tree/2
 The other proposed layouts use [DS database metadata](https://github.com/libretro/libretro-database/tree/12c21cf79f1e/cht/Nintendo%20-%20Nintendo%20DS) for individual wins, puzzle availability and medal sets. The Kirby capacity pattern matches both regional tables against 43 stage descriptions. That correspondence does not establish which individual bit is the rainbow medal. An empty event or medal array has no reliable loaded-game marker, so it leaves the player on manual pages. Polarium directions count the grey border and were checked by simulating each stroke on a published grid. The comparison does not verify the retail edition's board layout.
 
 For retail validation capture a new file, partial play, an out-of-order win, a reload of an older file and a title/menu scene for each supported version. For Metroid also test multiplayer and repeat visits. For Kirby check changes after leaving a stage. For Polarium cross a ten-board boundary. In Most Wanted check an event and its rival separately. Keep the independent labels and samples private.
+
+## Compile a batch from structured sources
+
+The following command regenerates all reviewed routes, the read-only layout table, the
+native catalogue and the offline coverage checker. Run from the repository root.
+The optional database argument names a local copy of the [DS metadata
+directory](https://github.com/libretro/libretro-database/tree/12c21cf79f1e/cht/Nintendo%20-%20Nintendo%20DS).
+Use the pinned version to check all field locations and labelled endpoints.
+
+    python3 tools/folio/walks.py --write --database "/local/Nintendo - Nintendo DS" \
+        --batches /private/nds.dat /private/new-inventory
+
+Without arguments, walks.py checks generated output against the committed route
+facts and layout list offline. No database, game or network connection is needed
+on the handheld. Local source checks exercise the compiler, native reader and
+synthetic replay fixtures. Keep those separate from labelled gameplay evidence.
+
+The audit checks every database file for supported structures and reports every
+inventory code. Punctuation and language differences are ignored during name
+search. The label count is a triage aid. Some labels refer to player levels,
+scores or inventory. A title match cannot activate a reader. A zero count says
+nothing about data outside the patterns searched. Only approved code and
+revision bindings in tools/folio/routes/readers.txt can turn on tracking.
+Those lines contain reader kind, code-revision, table base in hexadecimal and
+exact database filename without the extension. No database instructions are run.
+
+Use a .route file per shared set of facts. Start with a # codes line followed by
+one or more # source links. Each page has a heading and three steps. Use page for
+manual pages, stage for an ordered level, zone for two acts and a boss, missions
+for six athlete objectives, and circuit for an event sequence. Use phase and end
+for separately evidenced milestones. See the three committed examples for field
+order. The compiler validates counts and emits page keys and completion markers.
+New data layouts need a reviewed reader, negative tests and independent evidence
+before they can be considered verified. Keep prose original and cite the sources.
+
+| English editions | Offline route | Experimental suggestion |
+| --- | --- | --- |
+| AYWE, AYWP rev 0 and 1 | 40 normal levels and 10 optional levels, including final castle routes | First unmarked main level, then Secret, then Extra with the requisite world score. Scores 1 to 101 are interpreted as 0 to 100 points. |
+| AY9E, AY9P rev 0 | 96 mission objectives, 16 circuits and their event order | File 1 only. The two star patterns overlap for 16 bytes. Count star bits and suggest base missions or a rival. Never infer which character, active file or circuit was selected. |
+| ASCE, ASCP, ASCJ rev 0 | Sonic's seven zones and bosses, with manual Blaze, emerald and endgame tips | First missing Sonic score, plus separate totals for both characters. A score does not establish story completion. The Japanese release explicitly lists English in the inventory. |
+
+For Yoshi compare zero-point clears, partial scores, perfect scores and locked
+optional stages against the map. For Mario & Sonic compare files separately,
+especially out-of-order missions and final stars. For Sonic Rush compare the two
+stories and repeated acts. Check menus, cold starts, idle sessions and reloads in
+both emulators. Blank or rejected samples leave the route available for browsing.

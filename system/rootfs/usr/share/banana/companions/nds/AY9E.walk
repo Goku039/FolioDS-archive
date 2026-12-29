@@ -1,0 +1,58 @@
+# codes AY9E AY9P
+# Generated from tools/folio/routes by walks.py
+# live AY9E-0 AY9P-0
+# source https://github.com/libretro/libretro-database/tree/12c21cf79f1e/cht/Nintendo%20-%20Nintendo%20DS
+# source https://www.mariowiki.com/Mario_%26_Sonic_at_the_Olympic_Games_(Nintendo_DS)
+-|Missions and circuits|Select Mission. Each athlete has five starting tasks and one final.|Choose an athlete below. Circuit routes follow the mission list.|Only file 1 star totals are tracked. Browse other files manually.
+Base|File 1 / Collect stars|Open Mission and pick an athlete with empty stars.|Read their two pages below. Each task earns one star.|Five on one athlete opens their rival match.
+Final|File 1 / Rival ready|Find an athlete with five stars but no emblem.|Select their final challenge. See their second page for the rival.|Win the match to earn the sixth star and emblem.
+End|File 1 / All stars|Check your collection for all sixteen character emblems.|Open Circuit mode for the other route. Start with Mercury.|Circuit trophies are separate from mission stars.
+-|Mario / 1-3|Long Jump: Land three jumps totalling over 20 m|Vault: Score between 7 and 8|Skeet: Break every red clay and no others
+-|Mario / 4-5 and final|Dream Long Jump: Land on a small island|Dream Boxing: Counter five times|100m: Beat Sonic in top form
+-|Luigi / 1-3|100m Freestyle: Finish third|Triple Jump: Stay between 13 and 15 m|Archery: Shoot black, red, then blue
+-|Luigi / 4-5 and final|Singles: Score five points with spin|Dream Basketball: Get 15+ points in ten consecutive shots|Dream Race: Beat Shadow in top form
+-|Peach / 1-3|Vault: Stick a perfect landing|Long Jump: Stay between 6 and 7 m|10m Platform: Chain at least ten commands
+-|Peach / 4-5 and final|Individual epee: Win without conceding|Dream Shooting: Hit ten targets in a row|Dream Table Tennis: Beat Amy in top form
+-|Daisy / 1-3|400m Hurdles: Leave every hurdle standing|Trampoline: Get seven GOOD marks|Triple Jump: Get GREAT on all three jumps
+-|Daisy / 4-5 and final|Dream Table Tennis: Return three special shots in a row|Dream Shooting: Shoot only flower balloons|100m Freestyle: Beat Blaze in top form
+-|Yoshi / 1-3|10m Platform: Enter feet first at 170 to 180 degrees|Singles: Concede at most three points and win|Trampoline: Input 32 or more commands
+-|Yoshi / 4-5 and final|Dream Basketball: Sink five in a row|Dream Canoe: Grab 20 coins within a minute|400m Hurdles: Beat Tails in top form
+-|Wario / 1-3|100m: Lunge at the line to finish second|100m Freestyle: Recover with three notes five times|Skeet: Hit a pair in one shot twice
+-|Wario / 4-5 and final|Dream Long Jump: Fly through ten rings|Dream Race: Take every item box|Pursuit: Beat Knuckles in top form
+-|Waluigi / 1-3|400m Hurdles: Win despite starting three seconds late|Skeet: Break every blue clay and no others|Vault: Score a perfect ten
+-|Waluigi / 4-5 and final|Triple Jump: Total at least 48 m over three tries|Dream Canoe: Dodge attacks for 30 seconds|Dream Fencing: Beat Dr. Eggman in top form
+-|Bowser / 1-3|Individual epee: Parry five times and win|Hammer Throw: Total 220 m or more over three throws|400m: Win from a one-second delay
+-|Bowser / 4-5 and final|Archery: Shoot three tens in a row|Dream Table Tennis: Take 20+ points from one rally|Dream Fencing: Beat Vector in top form
+-|Sonic / 1-3|100m: Dash at the start and win|Triple Jump: Jump 15 m or more at 50 degrees or higher|400m Hurdles: Make seven sprint jumps
+-|Sonic / 4-5 and final|Dream Boxing: Sway successfully nine times|Dream Fencing: Win with three ring-outs|400m: Beat Mario in top form
+-|Tails / 1-3|Skeet: Hit every shot|Vault: Get all four commands right|Trampoline: Get eight GOOD marks
+-|Tails / 4-5 and final|Archery: Hit a ten against strong wind|Dream Race: Finish without taking damage|Dream Canoe: Beat Yoshi in top form
+-|Knuckles / 1-3|Hammer Throw: Increase distance over three throws|400m: Finish second|10m Platform: Score GREAT or PERFECT in every part
+-|Knuckles / 4-5 and final|Singles: Win with five successful smashes|Dream Basketball: Make a combo in the first 30 seconds|Dream Boxing: Beat Wario in top form
+-|Amy / 1-3|Javelin Throw: Stay between 70 and 85 m|Trampoline: Keep every rating at GOOD|Individual epee: Fall behind and then win
+-|Amy / 4-5 and final|Long Jump: Get a GREAT jump|Dream Long Jump: Hit three rivals ahead using items|Dream Boxing: Beat Peach in top form
+-|Blaze / 1-3|Singles: Keep a rally going for ten hits|Javelin Throw: Improve on each of three throws|10m Platform: Chain 20 commands
+-|Blaze / 4-5 and final|100m: Finish within half a second of Peach|Dream Shooting: Erase a 200-point deficit and win|Singles: Beat Daisy in top form
+-|Shadow / 1-3|100m: Keep Sonic behind you|Javelin Throw: Total at least 220 m in three throws|Pursuit: Pick up all the stamina
+-|Shadow / 4-5 and final|Dream Fencing: Win on a special attack|Dream Race: Use items on every opponent|Dream Shooting: Beat Luigi in top form
+-|Vector / 1-3|100m Freestyle: Finish second within 50 seconds|Hammer Throw: Earn a GREAT throw|Trampoline: Get eight GOOD marks
+-|Vector / 4-5 and final|Individual epee: Win from five points behind|Dream Canoe: Use items on every opponent|Dream Table Tennis: Beat Bowser in top form
+-|Dr. Eggman / 1-3|Long Jump: Jump 6 m or more at 50 degrees or higher|400m: Win with a full stamina gauge|Hammer Throw: Yell at the prompt on three straight throws
+-|Dr. Eggman / 4-5 and final|Javelin Throw: Get a GREAT throw|Dream Basketball: Make one basket|Pursuit: Beat Waluigi in top form
+-|Circuit / Scoring|Win for 10 points. The other places give 8, 6 and 4.|Use Circuit Chance once on your best event to double its points.|Lead on total points. Complete all four opening circuits for Moonlight.
+-|Mercury Circuit|Start with 100m.|Next: Long Jump.|Finish with Hammer Throw. Check the standings.
+-|Venus Circuit|Start with 100m Freestyle.|Next: Skeet.|Finish with Singles. Check the standings.
+-|Jupiter Circuit|Start with Pursuit.|Next: Individual epee.|Finish with 400m. Check the standings.
+-|Saturn Circuit|Start with Trampoline.|Next: Archery.|Finish with Javelin Throw. Check the standings.
+-|Moonlight Circuit|Start with 400m Hurdles.|Next: Triple Jump.|Finish with Dream Table Tennis. Check the standings.
+-|Stardust Circuit|Start with 100m.|Next: Long Jump, then Hammer Throw.|Finish with Vault. Check the standings.
+-|Planet Circuit|Start with 100m Freestyle.|Next: Skeet, then Singles.|Finish with Dream Basketball. Check the standings.
+-|Comet Circuit|Start with Pursuit.|Next: Individual epee, then 400m.|Finish with Dream Race. Check the standings.
+-|Satellite Circuit|Start with Trampoline.|Next: Archery, then Javelin Throw.|Finish with 10m Platform. Check the standings.
+-|Sunlight Circuit|Start with 400m Hurdles.|Next: Triple Jump, then Dream Table Tennis.|Finish with Dream Fencing. Check the standings.
+-|Meteorite Circuit|Start with 100m.|Next: Long Jump, then Hammer Throw, then Vault.|Finish with Dream Canoe. Check the standings.
+-|Supernova Circuit|Start with 100m Freestyle.|Next: Skeet, then Singles, then Dream Basketball.|Finish with Dream Boxing. Check the standings.
+-|Cosmos Circuit|Start with Pursuit.|Next: Individual epee, then 400m, then Dream Race.|Finish with Dream Shooting. Check the standings.
+-|Galaxy Circuit|Start with Trampoline.|Next: Archery, then Javelin Throw, then 10m Platform.|Finish with Dream Long Jump. Check the standings.
+-|Universal Circuit|Start with 400m Hurdles.|Next: Triple Jump, then Archery, then Dream Table Tennis.|Finish with Dream Fencing. Check the standings.
+-|Big Bang Circuit|Start with Dream Boxing.|Next: Dream Canoe, then Dream Basketball, then Dream Long Jump.|Finish with Dream Race. Check the standings.

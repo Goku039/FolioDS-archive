@@ -5,14 +5,16 @@
 #include "walkthrough.h"
 
 namespace banana::nds::puzzles {
-enum class Kind { Layton, Polarium, Career, Medals };
+enum class Kind { Layton, Polarium, Career, Medals, Scores, Stars, Zones };
 struct Layout {
     const char *code;
     unsigned table, count, stride, guard;
     Kind kind=Kind::Layton;
+    int revision=0;
 };
-// English revision 0 only. See FOLIO-ENGLISH-BATCHES.md for evidence.
+// Unspecified revisions default to zero. See FOLIO-ENGLISH-BATCHES.md for evidence.
 inline constexpr Layout layouts[] = {
+#include "route_layouts.inc"
     {"TADE",0x022fcbc4,43,4,0,Kind::Medals},
     {"TADP",0x022fc224,43,4,0,Kind::Medals},
     {"ASNP",0x020c8cd0,100,1,0x020c8d34,Kind::Polarium},
@@ -24,13 +26,14 @@ inline constexpr Layout layouts[] = {
     {"BLFP",0x020e4970,170,2,0x020e4934}
 };
 inline const Layout* find(const std::string& code, int revision) {
-    if (!revision) for (auto& l:layouts) if (code==l.code) return &l;
+    for (auto& l:layouts) if (code==l.code && revision==l.revision) return &l;
     return nullptr;
 }
 inline status::Plan plan(const Layout& l) {
-    if (l.kind==Kind::Career || l.kind==Kind::Medals) return {{0x023ffe0c,19},{l.table,l.count*l.stride}};
     if (l.kind==Kind::Polarium) return {{0x023ffe0c,19},{l.table,100},{l.guard,1}};
-    return {{0x023ffe0c,19},{l.table,l.count*l.stride},{l.guard,l.count==168?2u:4u}};
+    status::Plan ranges={{0x023ffe0c,19},{l.table,l.count*l.stride}};
+    if (l.kind==Kind::Layton) ranges.push_back({l.guard,l.count==168?2u:4u});
+    return ranges;
 }
 struct Snapshot {
     std::string key, suggestion;
@@ -106,9 +109,85 @@ inline Snapshot medals(const status::Block& v) {
     return s;
 }
 
+// Five worlds. Each group stores eight ordinary levels, Secret and Extra.
+// A score byte of 1 represents a zero-point clear, 101 a perfect one.
+inline Snapshot scores(const status::Block& v) {
+    if (v.size()!=50 || !v[0]) return {};
+    Snapshot s;
+    s.solved.resize(7);
+    unsigned total[5]={};
+    for (unsigned i=0;i<50;i++) {
+        if (v[i]>101) return {};
+        if (!v[i]) continue;
+        s.solved[i/8]|=1u<<(i%8);
+        ++s.cleared;
+        total[i/10]+=v[i]-1;
+    }
+    // Visit ordinary stages in world order, then secrets, then eligible extras.
+    for (unsigned pass=0;pass<3 && s.key.empty();pass++) {
+        for (unsigned i=0;i<50;i++) {
+            unsigned group=i%10<8 ? 0 : i%10-7;
+            if (v[i] || group!=pass || (group==2 && total[i/10]<800)) continue;
+            s.key="S"+std::to_string(i);
+            break;
+        }
+    }
+    if (s.key.empty()) {
+        s.key="Index";
+        s.suggestion=s.cleared==50?"All stages marked":"Raise world scores";
+    } else s.suggestion="Next unmarked stage";
+    return s;
+}
+
+// Both source patterns overlap on the 16 bytes for file 1. The character
+// ordering is unknown, so only report totals and eligible mission types.
+inline Snapshot stars(const status::Block& v) {
+    if (v.size()!=16) return {};
+    Snapshot s;
+    unsigned ready=0;
+    for (unsigned mask:v) {
+        if (mask>31 && mask!=63) return {};
+        if (mask==31) ++ready;
+        if (mask==63) ++s.found;
+        while (mask) { ++s.cleared; mask&=mask-1; }
+    }
+    if (!s.cleared) return {};
+    s.key=s.found==16?"End":ready?"Final":"Base";
+    s.suggestion=s.found==16?"All stars marked":ready?"Rival mission available":"Build a five-star set";
+    return s;
+}
+
+// The two 21-score tables have different story orders. Never map a
+// Blaze score to Sonic's route or treat a score as proof of the ending.
+inline Snapshot zones(const status::Block& v) {
+    if (v.size()!=172) return {};
+    Snapshot s;
+    s.solved.resize(3);
+    for (unsigned i=0;i<21;i++) {
+        for (unsigned offset:{0u,88u}) {
+            unsigned score=0;
+            for (unsigned b=0;b<4;b++) score|=unsigned(v[offset+4*i+b])<<(8*b);
+            if (score>999999) return {};
+            if (offset) s.found+=score!=0;
+            else if (score) {
+                ++s.cleared;
+                s.solved[i/8]|=1u<<(i%8);
+            } else if (s.key.empty()) s.key="Z"+std::to_string(i);
+        }
+    }
+    if (!s.cleared && !s.found) return {};
+    if (!s.cleared) { s.key="Blaze"; s.suggestion="Blaze scores only"; }
+    else if (s.key.empty()) { s.key="Index"; s.suggestion="Check the Final Zone"; }
+    else s.suggestion="First missing Sonic score";
+    return s;
+}
+
 inline Snapshot read(const Layout& l, const std::string& reply) {
-    auto data=status::readSample(plan(l),l.code,0,reply);
+    auto data=status::readSample(plan(l),l.code,l.revision,reply);
     if (data.empty()) return {};
+    if (l.kind==Kind::Zones) return zones(data[1]);
+    if (l.kind==Kind::Stars) return stars(data[1]);
+    if (l.kind==Kind::Scores) return scores(data[1]);
     if (l.kind==Kind::Medals) return medals(data[1]);
     if (l.kind==Kind::Career) return career(data[1]);
     if (l.kind==Kind::Polarium) return polarium(data[1],data[2][0]);

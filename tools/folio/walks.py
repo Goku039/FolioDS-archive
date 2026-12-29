@@ -2,6 +2,9 @@
 import argparse
 import json
 import re
+import subprocess
+import sys
+import route_compiler
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
@@ -97,7 +100,15 @@ def milestones(path, live, write):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--write', action='store_true')
+    parser.add_argument('--database',type=Path,help='Check stage and star evidence in a local DS metadata directory')
+    parser.add_argument('--batches',nargs=2,metavar=('DAT','OUTPUT'),type=Path,
+                        help='Check English bindings and audit the whole database in a new folder')
     args = parser.parse_args()
+    if args.batches:
+        dat,folder = args.batches
+        require(args.database and not folder.exists(),'supply --database and a new output directory')
+        route_compiler.check_editions(dat)
+    owners = route_compiler.build(packs,header.with_name('route_layouts.inc'),args.write,args.database)
     rows, html, total, signals = [], {}, 0, 0
     for path in sorted([*packs.glob('*.walk'), packs/'ASMP-0.steps']):
         codes, live, pages, keys = parse(path)
@@ -129,6 +140,9 @@ inline constexpr Entry catalog[] = {
         header.write_text(body)
         checker.write_text(after)
     require(header.read_text() == body and checker.read_text() == after, 'run walks.py --write')
+    if args.batches:
+        subprocess.run([sys.executable,root/'tools/folio/english-batches.py',dat,folder],check=True)
+        route_compiler.audit(folder/'english.csv',args.database,folder/'sources.csv',owners)
     print(f'PASS {total} pages, {signals} location keys, {len(rows)} release codes')
 
 

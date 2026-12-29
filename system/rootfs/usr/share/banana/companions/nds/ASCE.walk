@@ -1,0 +1,53 @@
+# codes ASCE ASCP ASCJ
+# Generated from tools/folio/routes by walks.py
+# live ASCE-0 ASCP-0 ASCJ-0
+# source https://github.com/libretro/libretro-database/tree/12c21cf79f1e/cht/Nintendo%20-%20Nintendo%20DS
+# source https://tasvideos.org/9688S
+# source https://en.wikipedia.org/wiki/Sonic_Rush
+-|Sonic / Score route|Start with Sonic. Collect rings and use tricks to build tension.|Follow the first missing Sonic score. A tick means a recorded score.|Playing Blaze? Use the zone names. Her story order is different.
+# progress Z0|-|-|0
+Z0|Leaf Storm / Act 1|Enter Leaf Storm as Sonic.|Keep rings in reserve. Take springs to the upper paths.|Clear the goal and select Act 2.
+# progress Z1|-|-|1
+Z1|Leaf Storm / Act 2|Take the second route through Leaf Storm.|Use air tricks after launches to refill your gauge.|Prepare for Egg Hammer.
+# progress Z2|-|-|2
+Z2|Egg Hammer|Choose the boss of Zone 1.|Avoid the wheel and wait for the hammer to land.|Jump into the exposed target and back away before the next swing.
+# progress Z3|-|-|3
+Z3|Water Palace / Act 1|Enter Water Palace as Sonic.|Stay high when possible. Take air bubbles before long dives.|Clear the goal and select Act 2.
+# progress Z4|-|-|4
+Z4|Water Palace / Act 2|Take the second route through Water Palace.|Keep speed across the surface and save tension for the exits.|Prepare for Egg Turtle.
+# progress Z5|-|-|5
+Z5|Egg Turtle|Choose the boss of Zone 2.|Bait a slam and jump at the exposed head.|When the water drains, dodge the bite and strike before it withdraws.
+# progress Z6|-|-|6
+Z6|Mirage Road / Act 1|Enter Mirage Road as Sonic.|Build speed before sand slopes. Watch for closed enemy rooms.|Clear the goal and select Act 2.
+# progress Z7|-|-|7
+Z7|Mirage Road / Act 2|Take the second route through Mirage Road.|Spin dash into each fight. Defeat the group before moving on.|Prepare for Egg Scarab.
+# progress Z8|-|-|8
+Z8|Egg Scarab|Choose the boss of Zone 3.|Keep clear of the moving ball and look for a gap to the cockpit.|Attack in the pause and get away before the next charge.
+# progress Z9|-|-|9
+Z9|Night Carnival / Act 1|Enter Night Carnival as Sonic.|Use the launchers and check the other screen before dropping.|Clear the goal and select Act 2.
+# progress Z10|-|-|10
+Z10|Night Carnival / Act 2|Take the second route through Night Carnival.|Line up with the next bumper before spending your boost.|Prepare for Egg Ball.
+# progress Z11|-|-|11
+Z11|Egg Ball|Choose the boss of Zone 4.|Move around the arena to dodge the rolling attack.|Jump at the exposed pilot when the ball stops attacking.
+# progress Z12|-|-|12
+Z12|Huge Crisis / Act 1|Enter Huge Crisis as Sonic.|Cross the fleet. Keep running past incoming fire.|Clear the goal and select Act 2.
+# progress Z13|-|-|13
+Z13|Huge Crisis / Act 2|Take the second route through Huge Crisis.|Save some boost for the deck and collect rings after each hit.|Prepare for Egg Hammer 2.
+# progress Z14|-|-|14
+Z14|Egg Hammer 2|Choose the boss of Zone 5.|Watch for a second swing before moving in on the hammer.|Use the recovery window to strike and move clear of the wheel.
+# progress Z15|-|-|15
+Z15|Altitude Limit / Act 1|Enter Altitude Limit as Sonic.|Guide the parachute towards solid platforms. Avoid the edges.|Clear the goal and select Act 2.
+# progress Z16|-|-|16
+Z16|Altitude Limit / Act 2|Take the second route through Altitude Limit.|Keep height on the next parachute ride and land before boosting.|Prepare for Egg Eagle.
+# progress Z17|-|-|17
+Z17|Egg Eagle|Choose the boss of Zone 6.|Keep moving while the machine attacks from above.|Save a ring and jump at the target when it swoops within reach.
+# progress Z18|-|-|18
+Z18|Dead Line / Act 1|Enter Dead Line as Sonic.|Check both screens before gravity changes. Follow the springs.|Clear the goal and select Act 2.
+# progress Z19|-|-|19
+Z19|Dead Line / Act 2|Take the second route through Dead Line.|Control your speed through the inverted section and reach the goal.|Prepare for Blaze.
+# progress Z20|-|-|20
+Z20|Blaze|Choose the boss of Zone 7.|Wait out her fire attacks and strike in the gap.|Keep rings for the next exchange and finish the duel.
+Index|Final Zone / Egg King|Check the map for Unknown. Bring a ring into the fight.|Avoid the hands. Use a grounded arm to reach the vulnerable head.|Clear both stories and check both sets of emeralds for the last zone.
+Blaze|Blaze / Other route|Pick Blaze and follow her own map. Use hover to extend jumps.|Clear two acts and a boss in each zone. Collect all seven Sol Emeralds.|Beat Sonic in the rival fight and finish the Final Zone.
+-|Special stages / Sonic|Build tension with tricks before grabbing a special generator handle.|Boost while attached. Steer with the stylus and meet both ring targets.|Check all seven Chaos Emeralds. Revisit zones with missing gems.
+-|Extra Zone / Exception|Finish both stories and collect both sets of seven emeralds.|Enter Exception. Protect your ring supply during both characters' turns.|Watch the projectile paths and counter when the target opens up.
