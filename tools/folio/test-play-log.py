@@ -39,6 +39,12 @@ with tempfile.TemporaryDirectory(prefix="folio-play-") as folder:
             (root/child.name).symlink_to(child)
     env=dict(os.environ, BANANA_BOARD="rgds-plus", BANANA_FAKE_NOW="1767225600", TZ="UTC",
              BANANA_DS_ROOT=folder, BANANA_ROOT=folder, BANANA_RUN=folder, BANANA_WIFI="/bin/false")
+    # Public audit themes normally draw the paper with solid shapes. Exercise
+    # the same cold texture load as Classic, without needing the private pack.
+    paper=layout["components"]["paper"]["children"]
+    if not any(node.get("src") for node in paper):
+        Image.new("RGB",(64,48),"#d1d6db").save(root/"fixture-paper.png")
+        paper.append(dict(src="fixture-paper.png",x=0,y=0,w=640,h=480,fit="fill"))
     # Probe the view model independently of fonts, glyphs and translations.
     checks = ["play.size==6 && play.total=='1h 4m'", "play.title=='A' && play.time=='7s'",
               "play.title=='B' && play.plays=='9'", "play.title=='F' && play.time=='0s'",
@@ -74,6 +80,10 @@ with tempfile.TemporaryDirectory(prefix="folio-play-") as folder:
         return result.stdout
     def shot(name):
         return (root/f"v-{name}-bot.png").read_bytes()
+    def first_frame(first,settled):
+        for side in ("top","bot"):
+            expected=(root/f"v-{settled}-{side}.png").read_bytes()
+            assert (root/f"v-{first}-{side}.png").read_bytes()==expected,(w,first,side)
     def check(name,i):
         with Image.open(root/f"v-{name}-top.png") as im:
             assert im.convert("RGB").getpixel((int((12*i+4)*w/640),5))==(0,255,0),(w,name,checks[i])
@@ -91,12 +101,13 @@ with tempfile.TemporaryDirectory(prefix="folio-play-") as folder:
     stats.write_text(original)
     (data/"favorites.txt").write_text("nds/B.nds\n")
     for w in [640,1024]:
-        out=run(enter+"shot alpha;press down;shot game;press r;shot last;press l;frame;touch 1 135 170;shot tap;"
+        out=run(enter+"snap firstTime;shot alpha;press down;shot game;press r;shot last;press l;frame;touch 1 135 170;shot tap;"
                 "press a;shot time;touch 1 530 450;shot count;press a;shot recent;press a;shot wrap;"
                 "touch 1 70 450;shot back;press b;shot main;press a;shot button;touch 1 606 450;shot end")
         for i,name in enumerate(["alpha","alpha","game","last","time","count","recent"]):
             check(name,i)
-        assert shot("immediate")==shot("extra"), "First frame differs on Home page two"
+        first_frame("immediate","extra")
+        first_frame("firstTime","alpha")
         assert shot("alpha")==shot("wrap") and shot("game")==shot("tap"),out
         assert shot("extra")==shot("back")==shot("button")!=shot("first"),out
         assert shot("main")==shot("end")!=shot("extra"),out
@@ -104,7 +115,6 @@ with tempfile.TemporaryDirectory(prefix="folio-play-") as folder:
         assert stats.read_text()==original
     more="touch 1 600 450;frame;"
     tracker=more+"touch 1 180 230;frame;"
-    calendar=more+"touch 1 420 230;frame;"
     pins=more+"touch 1 300 350;frame;"
     def library(out,index):
         assert "view 2" not in out and re.search(r"view 1 sys \d+ game "+str(index)+r"\b",out),out
@@ -123,20 +133,24 @@ with tempfile.TemporaryDirectory(prefix="folio-play-") as folder:
         check("marked",11)
         library(out,0)
         assert choices.read_text()=="M3\tA.nds\n"
-        run(tracker+"shot saved;touch 1 460 24;shot pageTwo;touch 1 370 24;frame;"
+        run(more+"touch 1 180 230;snap firstTracker;shot saved;touch 1 460 24;shot pageTwo;touch 1 370 24;frame;"
             "touch 1 550 450;shot undo;press b;shot moreBack")
         check("pageTwo",3)
+        first_frame("firstTracker","saved")
         check("saved",9)
         check("undo",25)
         assert choices.read_text()==""
-        out=run(calendar+"shot newest;press l;shot older;press left;shot oldest;"
+        out=run(more+"touch 1 420 230;snap firstCalendar;shot newest;press l;shot older;press left;shot oldest;"
                 "press r;frame;touch 1 180 170;frame;press a")
+        first_frame("firstCalendar","newest")
         for name,i in [("newest",12),("newest",26),("older",13),("oldest",14)]:
             check(name,i)
         library(out,2)
         assert days.read_text()==history
-        run(more+"press down;press down;press a;shot pins;press a;shot picker;"
+        run(more+"press down;press down;press a;snap firstPins;shot pins;press a;snap firstPicker;shot picker;"
             "press down;press b;shot cancel;press x;frame;touch 1 150 240;frame;touch 1 555 450;shot pin")
+        first_frame("firstPins","pins")
+        first_frame("firstPicker","picker")
         check("pins",15)
         check("picker",16)
         check("cancel",15)

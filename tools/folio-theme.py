@@ -113,9 +113,10 @@ def play_log(theme):
     """Reuse Classic's exact Home geometry, targets, and favourite-colour corners."""
     home = theme["screens"]["home"]
     deck = home["bottom"]
-    # Both panels stay in the Home cache. Sliding the unused background
-    # offscreen avoids a blank frame waiting for the second texture on tap.
+    # Keep both Home panels and the shared list wallpaper in the cache.
+    # Otherwise the first list opens with a flat fill until its grid loads.
     deck[0] = dict(x=0, y=0, w=640, h=480, children=[
+        dict(use="paper", x=-640, y=0, w=640, h=480),
         dict(deck[0], x="=play.more?-640:0"),
         dict(deck[0], x="=play.more?0:640", src=theme["icons"]["classic-home-extra"])])
     theme["input"]["home"]["b"] = "deck:back"
