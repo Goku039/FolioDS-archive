@@ -1266,13 +1266,24 @@ namespace banana::nds
 			y += 36 + th;
 			return y;
 		}
+		void roadMark(float lx, float y, bool done, bool next, bool more)
+		{
+			if (more) fill(lx + 5, y + 14, 2, 22, done ? p.accent : p.line);
+			if (done) pixels(PX_CHECK, 7, lx - 1, y + 3, k(), [&](char) { return p.accent; });
+			else
+			{
+				fill(lx, y + 4, 12, 12, next ? p.accent : p.line);
+				if (!next) fill(lx + 2, y + 6, 8, 8, light ? p.screenBand : p.screenBg);
+			}
+		}
 		void gameGuide(const GameGuide& guide)
 		{
 			header(tr("Guide"), tr("What's next, and how to get ready"));
 			int id = scrollId(Page::GUIDE, 0);
-			if (guide.goal != lastGoal || guide.context != lastContext) {
+			if (guide.goal != lastGoal || guide.context != lastContext || guide.steps != lastSteps) {
 				scrolls[id].y = 0;
 				stopFling();
+				lastSteps = guide.steps;
 				lastGoal = guide.goal;
 				lastContext = guide.context;
 			}
@@ -1290,10 +1301,24 @@ namespace banana::nds
 				step.title = std::to_string(++i);
 				step.text = line;
 				step.q = goal.q;
-				y = guideRow(step, y, false);
+				y = guideRow(step, y, i==1 && guide.road.following());
+			}
+			const auto& road = guide.road;
+			if (!road.stops.empty()) {
+				y = heading(tr("The road"), 16, y+2, tr("Tap a stage to read its guide"));
+				for (int n=0; n<int(road.stops.size()); ++n, y+=32) {
+					if (y+32 <= clipY0 || y >= clipY1) continue;
+					const auto& stop = road.stops[n];
+					bool here = road.current == n, view = road.viewing == n;
+					roadMark(30, y+4, stop.done, here || view, n+1<int(road.stops.size()));
+					text(stop.title, view, 14, 52, y+6, stop.done ? p.muted : p.ink, true, 446);
+					if (here || view) text(here ? tr("In game") : tr("Reading"), true, 12, 518, y+8, p.accent, true, 100);
+					if (guide.browse) hit(16,y,608,32,[go=guide.browse,n]{ go(n); });
+				}
 			}
 			endScroll(id, y+6);
 		}
+		std::vector<std::string> lastSteps;
 		std::string lastGoal, lastContext;
 		void guide();
 		void dex();
@@ -2589,13 +2614,7 @@ namespace banana::nds
 			{
 				const Milestone& ms = g->milestones[i];
 				bool done = nextIdx >= 0 && (int)i < nextIdx, next = (int)i == nextIdx;
-				if (i + 1 < g->milestones.size()) fill(lx + 5, y + 14, 2, 22, done ? p.accent : p.line);
-				if (done) pixels(PX_CHECK, 7, lx - 1, y + 3, k(), [&](char) { return p.accent; });
-				else
-				{
-					fill(lx, y + 4, 12, 12, next ? p.accent : p.line);
-					if (!next) fill(lx + 2, y + 6, 8, 8, light ? p.screenBand : p.screenBg);
-				}
+				roadMark(lx, y, done, next, i + 1 < g->milestones.size());
 				text(ms.name, next, 13, lx + 22, y + 2, done ? p.muted : p.ink, true, 300);
 				if (goalWithPlace(ms) != ms.name) text(ms.place, false, 12, 360, y + 3, p.muted, true, 200);
 				if (ms.theme < NUM_TYPES) typeChip(ms.theme, 560, y);

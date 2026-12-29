@@ -11,9 +11,15 @@ Choose **Guide**. As in the Pokémon Companion, **Next** gives the objective and
 | New Super Mario Bros. | 83 | A2DE revision 0 follows all 80 courses, the map and title screen | A2DP, A2DJ, A2DK |
 | Super Mario 64 DS | 117 | ASMP revision 0 follows the seven selected missions for each of 15 courses plus 12 Bowser and character rescue areas | ASME, ASMJ, ASMK |
 | Pokémon Mystery Dungeon Explorers of Sky | 77 | C2SE and C2SP revision 0 follow dungeon IDs 1–69 from Beach Cave to Dark Crater Pit | C2SJ |
-| The Legend of Zelda Spirit Tracks | 36 | BKIE revision 0 and BKIP revisions 0 and 1 use 29 saved story milestones | Other revisions of these codes can browse |
+| The Legend of Zelda Spirit Tracks | 36 | BKIE revision 0 and BKIP revisions 0 and 1 use 31 saved story milestones | Other revisions of these codes can browse |
 
 These are main-route instructions with selected optional paths. They do not track every collectible, secret, side quest, dialogue choice or special episode. Re-entering a dungeon can show the original story advice again. A course, boss room or selected star never proves completion. English instructions may differ from localized labels. Live matching is experimental and has only been tested using synthetic data. Standard gameplay requires no internet, login, third-party activity data or guide downloads.
+
+### Following a route
+
+Scroll below **Along the way** to see **The road**. Tap a row to browse that objective. Where there is a live reader, **In game** marks the detected page and **Follow game** returns to it. Kirby, the longer guides and the two-page opening routes use the same road markers as the Pokémon Companion. Browsing an area or seeing a high course number never awards a check mark.
+
+The upstream [Pokémon logic](https://github.com/Bananalinux/BananaLinux/blob/main/ui/src/nds/logic.cpp) checks badges, party, event flags and trainer wins against authored milestones. Its [Guide page](https://github.com/Bananalinux/BananaLinux/blob/main/ui/src/nds/pages.cpp) filters finished steps and favors the player's current area. Other titles can now use their own event flags for step visibility and check marks. A level ID alone gives location only. Each reader still has to validate the release and interpret its own game data.
 
 ### Spirit Tracks checkpoint reader
 
@@ -21,9 +27,13 @@ The **Story** tab shows the slot and route from the in-memory checkpoint. Use th
 
 The [release tables](https://github.com/zeldaret/st/tree/6910ddc9adac34a44d04f5031fe2ecdc8d1efd85/config) provide the Game and SaveManager locations for usa, eur and eur1. The [Game layout](https://github.com/zeldaret/st/blob/6910ddc9adac34a44d04f5031fe2ecdc8d1efd85/include/Game/Game.hpp), [save data definitions and flags](https://github.com/zeldaret/st/tree/6910ddc9adac34a44d04f5031fe2ecdc8d1efd85/include/Save), [slot load](https://github.com/zeldaret/st/blob/6910ddc9adac34a44d04f5031fe2ecdc8d1efd85/src/001_SceneInit/Save/SaveManager_001.cpp) and [checkpoint copy](https://github.com/zeldaret/st/blob/6910ddc9adac34a44d04f5031fe2ecdc8d1efd85/src/017_CourseExec/Save/SaveManager_017.cpp) document this data. No US revision 1 layout was inferred. Actual in-game update timing and flag order still need to be compared against both emulators on hardware.
 
+Two additional flags select **Tower / Two travelers** after first Phantom possession and **Papuchia / Find Carben** after reading Carben's sign. 26 stages have step or completion rules. For example, obtaining the train cannon retires the Aboda instruction. Defeating the Snow Realm Rocktite leaves the sanctuary and duet instruction. Manual browsing shows all three directions. A rewind can restore earlier steps. Unavailable or mismatched data clears the live marks.
+
 ### Maintaining route data
 
 Each firmware .walk file starts with the exact cartridge codes, explicit reader revisions and source links. Rows contain a stable key, objective and three original instructions separated by vertical bars. A dash key allows browsing only. Grouped releases share prose only. The existing ASMP-0.steps file also supplies its own browsable pages. Only the corresponding firmware reader can select its pages automatically. Run `python3 tools/folio/walks.py --write` after changing a pack. The command updates both the native index and offline checker. Running without the flag checks those generated files. The image packager includes all the packs independently of which games are on any card.
+
+For a verified event reader, add a line like `# progress Snow map|31|98|10` to the bundled .walk file. The key names the page. The three decimal bit numbers in the reader's event block mark the first task, both initial tasks and the entire objective respectively. Use a dash for an unknown condition. Bits run from 0 to 1023, least significant bit first in each byte. The page key must exist and must have only one rule. The reader passes the corresponding bytes to `Book::observe` in the same sample as its location. Files cannot specify addresses or execute code. A rule alone never selects a live page. Add fixtures covering the correct and incorrect releases, a rewind and any relevant slot transitions.
 
 References for course and dungeon facts include [New Super Mario Bros. and its individual level pages](https://www.mariowiki.com/New_Super_Mario_Bros.), [Super Mario 64 DS missions](https://www.mariowiki.com/Super_Mario_64_DS), the [Sky dungeon list](https://www.serebii.net/dungeonsky/dungeon/), [dungeon identifiers](https://github.com/UsernameFodder/pmdsky-debug/blob/master/headers/types/common/enums.h), the [shared story](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Mystery_Dungeon:_Explorers_of_Time_and_Explorers_of_Darkness), [Spirit Tracks progression](https://zeldacentral.com/games/spirit-tracks/walkthrough/) and [boss tactics](https://zeldacentral.com/games/spirit-tracks/bosses/).
 

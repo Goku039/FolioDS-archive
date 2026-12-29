@@ -298,11 +298,12 @@ namespace
 				if (dropReply) dropReply=false;
 				else if (tracks.layout) {
 					auto mark=tracks.sample(reply);
+					changed |= book.flags!=tracks.flags;
 					ranges=tracks.plan();
 					status::Rows rows;
 					if (!mark.empty()) rows={{"Slot",std::to_string(tracks.slot+1)}};
 					int last=book.current;
-					book.observe(mark);
+					book.observe(mark,tracks.flags);
 					changed |= rows!=details || last!=book.current;
 					details=std::move(rows);
 				}
@@ -644,13 +645,20 @@ namespace
 						next=n==first[area+1]?"All chests in this area collected.":
 							std::string("Still missing here: ")+kirby::treasures[n];
 					}
+					guide.road.viewing=guideStep;
+					guide.road.current=reported;
+					for (const auto& stage:kirby::goals)
+						guide.road.stops.push_back({std::string(stage.mode)+" / "+stage.place});
+					guide.browse=[this](int n){ follow=false; guideStep=n; };
 					guide.goal=g.place;
 					guide.context=std::string(g.mode)+"    "+std::to_string(guideStep+1)+" / "+std::to_string(kirby::count);
 					guide.steps={next,done?"Return to the main route.":g.tip,done?"Take the exit to the next stage.":g.after};
 				} else if (reading()) {
 					const auto& row=book.pages[book.selected];
 					guide.goal=row[0];
-					guide.steps={row[1],row[2],row[3]};
+					auto skip=book.road(guide.road);
+					guide.browse=[this](int n){ book.move(n-book.selected); };
+					guide.steps.assign(row.begin()+1+skip,row.end());
 					position=std::to_string(book.selected+1)+" / "+std::to_string(book.pages.size());
 					guide.context=book.following() ? (tracks.layout?"Saved progress":code=="ASMP"?"Selected mission":"Current area") : "Browse manually";
 					if (book.following() && !details.empty() && details.front().second.rfind("Floor ",0)==0)
@@ -658,6 +666,9 @@ namespace
 					guide.context+="   /   "+position;
 				} else if (browsing()) {
 					const auto& step=route->pages[chapter];
+					guide.road.viewing=chapter;
+					for (const auto& page:route->pages) guide.road.stops.push_back({page.title});
+					guide.browse=[this](int n){ chapter=n; };
 					guide.goal=step.title;
 					guide.context="Opening guide   /   Browse manually";
 					guide.steps={step.first,step.second,step.third};

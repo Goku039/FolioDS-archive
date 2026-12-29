@@ -21,10 +21,10 @@ inline constexpr Milestone milestones[]={
     {0x00c,"Sand duet"},{0x102,"Tower summit"},{0x104,"Fire Temple clear"},
     {0x1a3,"Bow"},{0x0fa,"Three keys"},{0x00b,"Fire duet"},{0x012,"Fire map"},
     {0x0b8,"Ocean Temple clear"},{0x27b,"Whip"},{0x050,"Ocean Temple"},
-    {0x009,"Ocean duet"},{0x011,"Ocean map"},{0x0b7,"Snow Temple clear"},
+    {0x009,"Ocean duet"},{0x057,"Carben sign"},{0x011,"Ocean map"},{0x0b7,"Snow Temple clear"},
     {0x061,"Snow Temple"},{0x00a,"Snow duet"},{0x010,"Snow map"},
     {0x092,"Forest Temple clear"},{0x01e,"Forest Temple"},
-    {0x008,"Forest duet"},{0x00f,"Forest map"},{0x003,"Recruit sword"},
+    {0x008,"Forest duet"},{0x00f,"Forest map"},{0x091,"First possession"},{0x003,"Recruit sword"},
     {0x034,"Spirit Flute"},{0x018,"Engineer certificate"},{0x035,"First train"}
 };
 
@@ -35,7 +35,10 @@ inline std::string checkpoint(const Block& flags) {
         (has(0x012) && !has(0x011)) || (has(0x0b0) && !has(0x012)) ||
         (has(0x12d) && !has(0x0b0)) || (has(0x2bd) && !has(0x12d))) return {};
     for (auto mark:milestones)
-        if (has(mark.bit)) return mark.name;
+        if (has(mark.bit)) {
+            if ((mark.bit==0x091 && !has(0x003)) || (mark.bit==0x057 && !has(0x011))) return {};
+            return mark.name;
+        }
     return {};
 }
 
@@ -43,11 +46,12 @@ struct Reader {
     const Layout* layout=nullptr;
     unsigned slotAddress=0;
     int slot=-1;
+    Block flags;
     void select(const std::string& code,int rev) {
         *this={};
         for (auto& l:layouts) if (code==l.code && rev==l.rev) layout=&l;
     }
-    void reset() { slotAddress=0; slot=-1; }
+    void reset() { slotAddress=0; slot=-1; flags.clear(); }
     Plan plan() const {
         if (!layout) return {};
         Plan p={{0x023ffe0c,19},{layout->game+0x10,4},{layout->manager+0x206,2},
@@ -58,6 +62,7 @@ struct Reader {
         return p;
     }
     std::string sample(const std::string& reply) {
+        flags.clear();
         if (!layout) return {};
         auto v=readSample(plan(),layout->code,layout->rev,reply);
         if (v.empty()) { reset(); return {}; }
@@ -70,7 +75,9 @@ struct Reader {
         if (slotAddress!=base || index!=slot) {
             slotAddress=base; slot=index; return {};
         }
-        return checkpoint(v.at(4));
+        auto key=checkpoint(v.at(4));
+        if (!key.empty()) flags=std::move(v.at(4));
+        return key;
     }
 };
 }

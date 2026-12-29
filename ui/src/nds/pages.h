@@ -12,6 +12,7 @@
 // Layout in CSS px of a 640x480 screen, scaled to the panel (x1.6 on the RG DS Plus), as the rest of banana-ui.
 // Everything of the games (names, sprites, text) comes from RomData/Live, read from the player's own ROM and RAM.
 #include "model.h"
+#include "guide_progress.h"
 #include "../../rnds/RndsUI.h"
 #include <functional>
 #include <map>
@@ -48,6 +49,8 @@ namespace banana::nds
 		std::vector<std::string> steps, tabs;
 		int selected = 0;
 		bool navigation = false;
+		progress::Road road;
+		std::function<void(int)> browse;
 	};
 
 	class Pages

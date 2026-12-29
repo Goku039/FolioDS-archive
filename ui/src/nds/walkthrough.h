@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include "walk_index.h"
+#include "guide_progress.h"
 #include "offline_guide.h"
 #include <array>
 #include <map>
@@ -12,15 +13,31 @@ namespace banana::nds::walk {
 struct Book {
     std::vector<std::array<std::string,4>> pages;
     std::map<std::string,int> index;
+    progress::Stages stages;
+    std::vector<uint8_t> flags;
     int current=-1, selected=0;
     bool tracking=false, paused=false;
 
     // No expression evaluation. Keys only select a page after a separate,
     // version-specific reader has validated the entire sample.
-    void observe(const std::string& key) {
+    void observe(const std::string& key, const std::vector<uint8_t>& events={}) {
         auto it=index.find(key);
         current=tracking && it!=index.end() ? it->second : -1;
+        if (current>=0) flags=events;
+        else flags.clear();
         if (tracking && !paused) selected=current<0 ? 0 : current;
+    }
+    unsigned road(progress::Road& out) const {
+        out.viewing=selected;
+        out.current=current;
+        for (const auto& page:pages) out.stops.push_back({page[0]});
+        unsigned skip=0;
+        if (!flags.empty()) for (const auto& [key,n]:index) {
+            auto evidence=progress::observe(stages,key,flags);
+            out.stops[n].done=evidence.done;
+            if (n==selected && following()) skip=evidence.skip;
+        }
+        return skip;
     }
     void move(int delta) {
         if (pages.empty()) return;
@@ -52,6 +69,7 @@ inline Book parse(const std::string& bytes,bool tracking) {
     std::istringstream input(bytes);
     std::string line;
     while (std::getline(input,line)) {
+        if (line.rfind("# progress ",0)==0 && !progress::add(out.stages,line.substr(11))) return {};
         if (line.empty() || line.front()=='#') continue;
         if (out.pages.size()>=1024 || std::count(line.begin(),line.end(),'|')!=4 ||
             std::any_of(line.begin(),line.end(),[](unsigned char c){return c<32 || c>126;})) return {};
@@ -64,6 +82,8 @@ inline Book parse(const std::string& bytes,bool tracking) {
             if (!std::getline(row,field,'|') || field.find_first_not_of(' ')==std::string::npos ||
                 field.size()>80) return {};
     }
+    for (const auto& entry:out.stages)
+        if (!out.index.count(entry.first)) return {};
     out.tracking=tracking && !out.index.empty();
     return out;
 }

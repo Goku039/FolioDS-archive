@@ -461,6 +461,30 @@ int main(int argc,char** argv)
 			flags[1]=128; // Forest Rail Map
 			poll(); assert(draw("")==idle);
 			poll(); auto forest=draw(std::string(sample.code)+"-"+std::to_string(sample.rev)+"-Forest-"+std::to_string(w)); assert(forest!=idle);
+			// Entering the Lost Woods retires the first instruction on
+			// this same page. Rewinding must bring the instruction back.
+			flags[5]=64;
+			poll(); auto woods=draw("BKI-Woods-"+std::to_string(w)); assert(woods!=forest);
+			tap(520,365); draw(""); tap(90,365);
+			auto manual=draw(""); assert(manual!=woods);
+			flags[5]=0; poll(); assert(draw("")==manual);
+			flags[5]=64; poll(); assert(draw("")==manual);
+			tap(302,365); assert(draw("")==woods);
+			flags[5]=0; poll(); assert(draw("")==forest);
+			swipeGuide(); auto road=draw("BKI-Road-"+std::to_string(w)); assert(road!=forest);
+			// Tap the castle ceremony entry. Previous/Next must reach
+			// exactly the same page. Follow game returns to Forest map.
+			tap(185,208); auto jump=draw(""); assert(jump!=road && jump!=forest);
+			tap(90,365); assert(draw("")!=jump);
+			tap(520,365); assert(draw("")==jump);
+			tap(302,365); assert(draw("")==forest);
+			swipeGuide(); draw(""); swipeGuide();
+			draw("BKI-Current-"+std::to_string(w));
+			flags[2]=1; flags[3]=128; // Snow map and train cannon
+			poll(); auto cannon=draw(""); assert(cannon!=forest);
+			flags[12]=4; // Snow Realm Rocktite defeated
+			poll(); auto tunnel=draw("BKI-Tunnel-"+std::to_string(w)); assert(tunnel!=cannon);
+			flags[12]=0; flags[3]=0;
 			flags[2]=1; // Snow Rail Map
 			poll(); auto snow=draw(std::string(sample.code)+"-"+std::to_string(sample.rev)+"-Snow-"+std::to_string(w)); assert(snow!=forest && snow!=idle);
 			flags[2]=0; poll(); assert(draw("")==forest);

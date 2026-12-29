@@ -139,6 +139,45 @@ int main(int argc, char** argv) try {
                 require(spirit::checkpoint(flags)==i->name && book.index.count(i->name),i->name);
             }
             require(spirit::checkpoint(status::Block(128,255)).empty(),"bad flags");
+            auto set=[](unsigned bit) {
+                status::Block data(128);
+                data.at(bit/8) |= 1u<<(bit%8);
+                return data;
+            };
+            require(book.stages.size()==26,"stage rules");
+            for (const auto& [key,stage]:book.stages) {
+                require(book.index.count(key),key);
+                auto evidence=[&](const status::Block& data) { return progress::observe(book.stages,key,data); };
+                require(!evidence({}).skip && !evidence({}).done,"no save");
+                if (stage.first>=0) require(evidence(set(stage.first)).skip==1,key);
+                if (stage.second>=0) require(evidence(set(stage.second)).skip==2,key);
+                if (stage.complete>=0) require(evidence(set(stage.complete)).done,key);
+            }
+            require(spirit::checkpoint(set(0x091)).empty() && spirit::checkpoint(set(0x057)).empty(),"orphan event");
+            for (auto bad:{"abc|1|2|3","Forest map|-1|2|3","Forest map|1|2|1024",
+                           "Forest map|3|2|1|","Forest map|1|2","Forest map|x|2|3"})
+                require(walk::parse(bytes+"\n# progress "+bad+"\n",true).pages.empty(),"bad progress row");
+            auto tower=set(0x091);
+            tower[0]|=8;
+            require(spirit::checkpoint(tower)=="First possession","tower checkpoint");
+            auto ocean=set(0x057);
+            ocean[1]|=128; ocean[2]|=3;
+            require(spirit::checkpoint(ocean)=="Carben sign","sanctuary checkpoint");
+            auto lost=set(0x02e);
+            require(progress::observe(book.stages,"Forest map",lost).skip==1 &&
+                    !progress::observe(book.stages,"Snow map",lost).skip,"stage isolation");
+            auto remaining=[&]() {
+                progress::Road road;
+                return book.road(road);
+            };
+            book.observe("Forest map",lost);
+            require(remaining()==1,"step hidden");
+            book.move(0); require(remaining()==0,"manual shows all");
+            book.resume(); require(remaining()==1,"follow stage");
+            book.observe("",lost); require(book.flags.empty() && remaining()==0,"stale flags");
+            auto manual=walk::parse(bytes,false);
+            manual.observe("Forest map",lost);
+            require(manual.flags.empty() && manual.current==-1,"unverified revision");
             continue;
         }
         require(!status::plan(code,0).empty() ||
