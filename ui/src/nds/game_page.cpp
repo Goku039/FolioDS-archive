@@ -180,11 +180,13 @@ namespace
 		bool swiping = false;
 		bool savedInventory() const { return signals && (code=="AZEE" || code=="AZEP"); }
 		const char* signalLabel(const char* fallback) const {
+			if (code=="AMHP" && revision==1) return "Current room";
 			if (savedInventory()) return "Saved inventory";
 			return signals.milestones() ? "Suggested route" : fallback;
 		}
 		const char* statusLabel() const {
-			if (puzzleIndex) return "Puzzles";
+			if (puzzleIndex && puzzleIndex->kind==puzzles::Kind::Medals) return "Medals";
+			if (puzzleIndex) return puzzleIndex->kind==puzzles::Kind::Career?"Career":"Puzzles";
 			if (signals.milestones()) return "Story";
 			if (signals) return code.substr(0,3)=="AMC" ? "Race" : "Status";
 			if (tracks.layout) return "Story";
@@ -312,7 +314,14 @@ namespace
 				else if (puzzleIndex) {
 					auto snap=puzzles::read(*puzzleIndex,reply);
 					status::Rows rows;
-					if (!snap.key.empty()) {
+					if (!snap.suggestion.empty()) {
+						rows={{"Index","Experimental"},{"Suggestion",snap.suggestion}};
+						if (puzzleIndex->kind==puzzles::Kind::Career)
+							rows.emplace_back("Events won",std::to_string(snap.cleared)+" / 69");
+						else if (puzzleIndex->kind==puzzles::Kind::Medals)
+							rows.emplace_back("Medals",std::to_string(snap.cleared)+" / 185");
+						else rows.emplace_back("Solved / open set",std::to_string(snap.cleared)+" / "+std::to_string(snap.found));
+					} else if (!snap.key.empty()) {
 						rows={{"Index","Experimental"},{"Found",std::to_string(snap.found)},
 						      {"Solved",std::to_string(snap.cleared)},
 						      {"First open",snap.key=="Index"?"None":snap.key.substr(1)}};
@@ -709,6 +718,8 @@ namespace
 					position=std::to_string(book.selected+1)+" / "+std::to_string(book.pages.size());
 					guide.suggestion=puzzleIndex!=nullptr;
 					if (!book.following()) guide.context="Browse manually";
+					else if (puzzleIndex && puzzleIndex->kind!=puzzles::Kind::Layton && details.size()>=2)
+						guide.context=details[1].second;
 					else if (puzzleIndex) {
 						auto index=book.index.find("Index");
 						guide.context=index!=book.index.end() && index->second==book.selected?"Puzzle index":"First open puzzle";

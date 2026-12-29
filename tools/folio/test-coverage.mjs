@@ -22,7 +22,7 @@ const files=[...codes,'ZZZZ','ARGE'].map(code=>{
 await context.scan(files);
 assert.equal(rows.length,codes.length+1);
 assert.equal(rows.filter(r=>r[3]==='Manual opening guide').length,46);
-assert.equal(rows.filter(r=>r[4]==='Manual opening guide').length,codes.length-22);
+assert.equal(rows.filter(r=>r[4]==='Manual opening guide').length,codes.length-24);
 assert.deepEqual(rows.find(r=>r[0]==='ARGE'),['ARGE',3,2,'Needs a reader','Manual opening guide']);
 assert.deepEqual(rows.find(r=>r[0]==='ZZZZ'),['ZZZZ',3,1,'Needs a reader','Needs a reader']);
 assert.equal(context.category('C2SE',0,false),'Location tips (experimental)');
@@ -54,3 +54,11 @@ for (const code of ['YLTE','C3JE','C3JP','BLFE','BLFP']) {
   assert.match(context.category(code,1),/^Manual walkthrough/);
 }
 for (const code of ['A5FE','A5FP','YLTP']) assert.match(context.category(code,0),/^Manual walkthrough/);
+
+for(const code of ["TADE","TADP","ANWP","ASNP"]){
+  assert.match(context.category(code,0),/experimental/);
+  assert.match(context.category(code,1),/^Manual walkthrough/);
+}
+assert.match(context.category("AMHP",1),/^Room tracking/);
+for(const code of ["AMHE","AMHP"]) assert.match(context.category(code,0),/^Manual walkthrough/);
+for(const code of ["YMYE","YMYP","CS3E","CS3P"]) assert.match(context.category(code,0),/^Manual walkthrough/);

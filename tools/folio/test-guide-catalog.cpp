@@ -141,7 +141,72 @@ int main(int argc, char** argv) try {
             require(!fs::exists(dir/(name+".tsv")) && checkedTracks.insert(name).second
                     && route::parse(readFile(path,65536),code,rev,book),name+" missing or invalid reader");
         }
+        if (code=="AMHP") {
+            auto reader=route::parse(readFile(dir/"AMHP-1.track",65536),code,1,book);
+            require(reader && book.index.size()==66 && !walk::supports(entry,0),code);
+            for (unsigned i=0;i<256;++i) {
+                require(reader.match({2,i})==(i>=27 && i<=92?"R"+to_string(i):""),"room map");
+                require(reader.match({3,i}).empty(),"multiplayer");
+            }
+        }
         if (!walk::supports(entry,0)) continue;
+        if (code=="ANWP" || code=="ASNP" || code=="TADE" || code=="TADP") {
+            auto layout=puzzles::find(code,0);
+            require(layout && !puzzles::find(code,1),code);
+            auto check=[&](const puzzles::Snapshot& snap, string key) {
+                require(snap.key==key && book.index.count(key),code+" "+key);
+                book.observe(snap.key,snap.solved);
+                require(book.following() && book.selected==book.index.at(key),key);
+            };
+            if (code=="ANWP") {
+                status::Block data(105);
+                require(puzzles::career(data).key.empty(),"no results");
+                for (unsigned c=0;c<15;++c) for (unsigned j=0;j<(c<5?3u:c<12?6u:4u);++j) data[7*c+j]=1;
+                check(puzzles::career(data),"Index");
+                for (unsigned i=0;i<105;i++) if (data[i]) {
+                    data[i]=0;
+                    auto snap=puzzles::career(data);
+                    check(snap,"C"+to_string(1+i/7));
+                    require(snap.cleared==68 && snap.suggestion=="First unchecked event: "+to_string(1+i%7),"event");
+                    data[i]=2; require(puzzles::career(data).key.empty(),"bad event"); data[i]=1;
+                }
+            } else if (code=="ASNP") {
+                status::Block data(100,1);
+                check(puzzles::polarium(data,100),"Index");
+                for (unsigned i=1;i<=100;i++) {
+                    data[i-1]=0;
+                    auto snap=puzzles::polarium(data,100);
+                    check(snap,i<=32 || (i>=51 && i<=60)?"P"+to_string(i):"Method");
+                    require(snap.cleared==99 && snap.suggestion=="First open puzzle: "+to_string(i),"open");
+                    data[i-1]=1;
+                }
+                require(puzzles::polarium(data,10).key.empty(),"locked");
+                data.assign(100,0);
+                require(puzzles::polarium(data,0).key.empty() && puzzles::polarium(data,11).key.empty(),"count");
+                check(puzzles::polarium(data,10),"P1");
+            } else {
+                status::Block data(172);
+                require(puzzles::medals(data).key.empty(),"blank");
+                for (int i=0;i<43;++i)
+                    data[i*4]=book.pages.at(book.index.at("M"+to_string(i+1)))[1].find("of 5.")!=string::npos?31:7;
+                check(puzzles::medals(data),"Index");
+                for (int i=0;i<43;++i) {
+                    auto v=data[i*4];
+                    for (int bit=1;bit<=v;bit*=2) {
+                        data[i*4]=v^bit;
+                        auto snap=puzzles::medals(data);
+                        auto key="M"+to_string(i+1);
+                        check(snap,key);
+                        progress::Road road;
+                        book.road(road);
+                        require(snap.cleared==184 && !road.stops.at(book.index.at(key)).done,"missing medal");
+                    }
+                    data[i*4]=v;
+                }
+                data[4]=8; require(puzzles::medals(data).key.empty(),"extra medal");
+            }
+            continue;
+        }
         if (auto layout=puzzles::find(code,0)) {
             const unsigned total=code=="YLTE"?153:code.substr(0,3)=="C3J"?168:170;
             require(!puzzles::find(code,1) && layout->count==total && book.index.size()==total+1,code);

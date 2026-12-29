@@ -5,12 +5,18 @@
 #include "walkthrough.h"
 
 namespace banana::nds::puzzles {
+enum class Kind { Layton, Polarium, Career, Medals };
 struct Layout {
     const char *code;
     unsigned table, count, stride, guard;
+    Kind kind=Kind::Layton;
 };
 // English revision 0 only. See FOLIO-ENGLISH-BATCHES.md for evidence.
 inline constexpr Layout layouts[] = {
+    {"TADE",0x022fcbc4,43,4,0,Kind::Medals},
+    {"TADP",0x022fc224,43,4,0,Kind::Medals},
+    {"ASNP",0x020c8cd0,100,1,0x020c8d34,Kind::Polarium},
+    {"ANWP",0x020f7645,15,7,0,Kind::Career},
     {"YLTE",0x021e67fc,153,1,0x021e6914},
     {"C3JE",0x020fe764,168,2,0x020fe726},
     {"C3JP",0x020fe764,168,2,0x020fe726},
@@ -22,16 +28,90 @@ inline const Layout* find(const std::string& code, int revision) {
     return nullptr;
 }
 inline status::Plan plan(const Layout& l) {
+    if (l.kind==Kind::Career || l.kind==Kind::Medals) return {{0x023ffe0c,19},{l.table,l.count*l.stride}};
+    if (l.kind==Kind::Polarium) return {{0x023ffe0c,19},{l.table,100},{l.guard,1}};
     return {{0x023ffe0c,19},{l.table,l.count*l.stride},{l.guard,l.count==168?2u:4u}};
 }
 struct Snapshot {
-    std::string key;
+    std::string key, suggestion;
     status::Block solved;
     unsigned found=0, cleared=0;
 };
+// Each chapter has its own set of events. Ignore unused bytes and the
+// separate rival flags. A full set of event wins does not imply an ending.
+inline Snapshot career(const status::Block& v) {
+    Snapshot s;
+    s.solved.resize(2);
+    for (unsigned ch=0;ch<15;++ch) {
+        unsigned count=ch<5?3:ch<12?6:4, first=0;
+        for (unsigned i=0;i<count;++i) {
+            unsigned won=v[7*ch+i];
+            if (won>1) return {};
+            if (won) ++s.cleared;
+            else if (!first) first=i+1;
+        }
+        if (!first) s.solved[ch/8]|=1u<<(ch%8);
+        else if (s.key.empty()) {
+            s.key="C"+std::to_string(ch+1);
+            s.suggestion="First unchecked event: "+std::to_string(first);
+        }
+    }
+    if (!s.cleared) return {};
+    if (s.key.empty()) { s.key="Index"; s.suggestion="All 69 events marked"; }
+    return s;
+}
+
+inline Snapshot polarium(const status::Block& v, unsigned available) {
+    if (!available || available>100 || available%10) return {};
+    Snapshot s;
+    s.solved.resize(13);
+    s.found=available;
+    for (unsigned i=0;i<100;++i) {
+        if (v[i]>1 || (v[i] && i>=available)) return {};
+        if (v[i]) {
+            ++s.cleared;
+            s.solved[i/8]|=1u<<(i%8);
+        } else if (i<available && s.key.empty()) {
+            unsigned n=i+1;
+            // Never select an answer from a different board.
+            s.key=(n<=32 || (n>=51 && n<=60))?"P"+std::to_string(n):"Method";
+            s.suggestion="First open puzzle: "+std::to_string(n);
+        }
+    }
+    if (s.key.empty()) { s.key="Index"; s.suggestion="Open set cleared"; }
+    return s;
+}
+
+// Kirby Mass Attack. Both regions have the same 43 medal capacities.
+// Use the low bits as an unordered set. The high bits do not identify
+// which rainbow medal the player has or whether a stage has been cleared.
+inline Snapshot medals(const status::Block& v) {
+    constexpr char capacities[]="5335555535535535555333353555555355335553355";
+    static_assert(sizeof capacities==44);
+    Snapshot s;
+    s.solved.resize(6);
+    for (int i=0;i<43;++i) {
+        unsigned mask=(1u<<(capacities[i]-'0'))-1;
+        unsigned flags=v[4*i]&31u;
+        if ((flags&~mask) || v[4*i]>=160 || v[4*i+1] || v[4*i+2] || v[4*i+3]) return {};
+        if (flags==mask) s.solved[i/8]|=1u<<(i%8);
+        else if (s.key.empty()) {
+            s.key="M"+std::to_string(i+1);
+            s.suggestion="First incomplete medal set";
+        }
+        while (flags) { ++s.cleared; flags&=flags-1; }
+    }
+    if (!s.cleared) return {};
+    if (s.key.empty()) { s.key="Index"; s.suggestion="All 185 medals marked"; }
+    return s;
+}
+
 inline Snapshot read(const Layout& l, const std::string& reply) {
     auto data=status::readSample(plan(l),l.code,0,reply);
     if (data.empty()) return {};
+    if (l.kind==Kind::Medals) return medals(data[1]);
+    if (l.kind==Kind::Career) return career(data[1]);
+    if (l.kind==Kind::Polarium) return polarium(data[1],data[2][0]);
     Snapshot s;
     s.solved.resize((l.count+7)/8);
     const auto& guard=data[2];

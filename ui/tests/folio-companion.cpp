@@ -63,7 +63,7 @@ int main(int argc,char** argv)
 			auto pixels=ov.pixels();
 			std::vector<uint8_t> rgb(w*h*3);
 			for (int i=0;i<w*h;i++) for (int j=0;j<3;j++) rgb[i*3+j]=(pixels[i]>>(16-j*8))&255;
-			if(!name.empty() && (w==1024 || name.rfind("BKI",0)==0 || name.rfind("Kart-",0)==0 || name.rfind("Quest-",0)==0 || name.rfind("Puzzles-",0)==0 || name.rfind("Inventory-",0)==0)) assert(stbi_write_png((d+"/"+name+".png").c_str(),w,h,3,rgb.data(),w*3));
+			if(!name.empty() && (w==1024 || name.rfind("BKI",0)==0 || name.rfind("Kart-",0)==0 || name.rfind("Quest-",0)==0 || name.rfind("Milestone-",0)==0 || name.rfind("Puzzles-",0)==0 || name.rfind("Inventory-",0)==0)) assert(stbi_write_png((d+"/"+name+".png").c_str(),w,h,3,rgb.data(),w*3));
 			return rgb;
 		};
 		auto tap=[&](int x,int y){
@@ -557,6 +557,34 @@ int main(int argc,char** argv)
 			memory[0x3ffe1e]=1; poll(); assert(draw("")==idle);
 			memory[0x3ffe1e]=0; poll(); assert(draw("")==ember);
 			write32(base,0); poll(); assert(draw("")==idle);
+		}
+		for (std::string id:{"ANWP","ASNP","TADE","TADP","AMHP"}) {
+			memcpy(hdr+12,id.data(),4);
+			memcpy(memory.data()+0x3ffe0c,id.data(),4);
+			hdr[30]=memory[0x3ffe1e]=(id=="AMHP");
+			unsigned base=id=="AMHP"?0xe845c:id=="ASNP"?0xc8cd0:id=="ANWP"?0xf7645:id=="TADE"?0x2fcbc4:0x2fc224;
+			std::fill_n(memory.begin()+base,172,0);
+			p=makeGamePage(ov,link,fixture+"/Game.nds","Guide",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
+			p->opened(); tap(240,435);
+			auto poll=[&](){
+				now+=300; p->tick(now); assert(link.waiting());
+				bcomp_service(&producer,now); p->tick(now+1);
+			};
+			auto stem="Milestone-"+id+"-"+std::to_string(w);
+			poll(); auto idle=draw("");
+			if (id=="AMHP") { memory[base]=2; memory[base+1]=45; }
+			else if (id=="ASNP") memory[base+100]=10;
+			else memory[base]=1;
+			poll(); auto first=draw(stem+"-first"); assert(first!=idle);
+			if (id=="AMHP") memory[base+1]=46;
+			else if (id=="ASNP") memory[base]=1;
+			else if (id=="ANWP") memory[base+1]=memory[base+2]=1;
+			else memory[base]=31;
+			poll(); auto next=draw(stem+"-next"); assert(next!=first && next!=idle);
+			tap(520,350); auto browse=draw(""); assert(browse!=next);
+			memory[0x3ffe1e]=2; poll(); assert(draw("")==browse);
+			tap(302,365); assert(draw("")==idle);
+			memory[0x3ffe1e]=hdr[30]; poll(); assert(draw("")==next);
 		}
 		// Independent, synthetic index bytes through the real emulator link protocol.
 		for (std::string id:{"C3JE","C3JP","YLTE","BLFE","BLFP"}) {

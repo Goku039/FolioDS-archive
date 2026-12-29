@@ -1,0 +1,145 @@
+# codes TADE TADP
+# live TADE-0 TADP-0
+# source https://wikirby.com/wiki/Kirby_Mass_Attack
+# source https://github.com/libretro/libretro-database/tree/12c21cf79f1e/cht/Nintendo%20-%20Nintendo%20DS
+-|Reach Necro Nebula|Eat fruit to grow your team. Revisit earlier stages with more Kirbys.|Take one rainbow medal from each of the 43 regular stages.|Ticks mean all medals. A suggested stage may already have its rainbow.
+# source https://wikirby.com/wiki/Green_Grounds_-_Stage_1
+# progress M1|-|-|0
+M1|Green Grounds / Stage 1|Team minimum 1. Rainbow medal 3 of 5.|Learn to guide with the heart and flick at Beanbons.|Return with five Kirbys and pull the turnip on the ceiling.
+# source https://wikirby.com/wiki/Green_Grounds_-_Stage_2
+# progress M2|-|-|1
+M2|Green Grounds / Stage 2|Team minimum 2. Rainbow medal 1 of 3.|Pass the Oohroo and repeat the Melody Switch sequence.|Drop the purple vine while it is short to smash the metal block.
+# source https://wikirby.com/wiki/Green_Grounds_-_Stage_3
+# progress M3|-|-|2
+M3|Green Grounds / Stage 3|Team minimum 5. Rainbow medal 3 of 3.|Cross the webs and look out for the Spideroos.|Wrestle the medal away from the Spideroo past the webs.
+# source https://wikirby.com/wiki/Green_Grounds_-_Stage_4
+# progress M4|-|-|3
+M4|Green Grounds / Stage 4|Team minimum 3. Rainbow medal 3 of 5.|Search the inside of the tree before taking the cannon.|Skip the cannon. Pull the far right of four ceiling weeds.
+# source https://wikirby.com/wiki/Green_Grounds_-_Stage_5
+# progress M5|-|-|4
+M5|Green Grounds / Stage 5|Team minimum 5. Rainbow medal 5 of 5.|Bring the full team past the Heave-Ho Block and Schnoz.|Put all ten Kirbys on the weight marked 10.
+# source https://wikirby.com/wiki/Green_Grounds_-_Stage_6
+# progress M6|-|-|5
+M6|Green Grounds / Stage 6|Team minimum 5. Rainbow medal 5 of 5.|Spin the flowers and watch for burrowing enemies.|Attack the Warwiggle with bombs inside until it drops the medal.
+# source https://wikirby.com/wiki/Green_Grounds_-_Stage_7
+# progress M7|-|-|6
+M7|Green Grounds / Stage 7|Team minimum 5. Rainbow medal 3 of 5.|Climb through the Soarars and keep the group together.|Aim above the flock at the Soarar carrying the medal.
+# source https://wikirby.com/wiki/Green_Grounds_-_Stage_8
+# progress M8|-|-|7
+M8|Green Grounds / Stage 8|Team minimum 7. Rainbow medal 1 of 5.|Keep moving through the trees to avoid being squashed.|At the fork, go down and right. Search the following room.
+# source https://wikirby.com/wiki/Green_Grounds_-_Stage_9
+# progress M9|-|-|8
+M9|Green Grounds / Stage 9|Team minimum 5. Rainbow medal 1 of 3.|Find Jumbo Candy before you tackle the block pile.|Break into the metal blocks while the candy lasts.
+# source https://wikirby.com/wiki/Green_Grounds_-_Stage_10
+# progress M10|-|-|9
+M10|Green Grounds / Stage 10|Team minimum 9. Rainbow medal 1 of 5.|Take extra Kirbys underwater to extend the air supply.|Use the candy on the metal barrier before the effect ends.
+# source https://wikirby.com/wiki/Green_Grounds_-_Boss_Stage
+-|Whispy Woods|Bring ten. Dodge fruit and attack the trunk between drops.|Break the moving segments. Avoid the spikes and springy faces.|Send everyone at the exposed trunk. Repeat as the canopy changes.
+# source https://wikirby.com/wiki/Sandy_Canyon_-_Stage_1
+# progress M11|-|-|10
+M11|Sandy Canyon / Stage 1|Team minimum 1. Rainbow medal 2 of 5.|Build up a group again in the desert. Watch the Stactus.|Slip past the Kyuin to reach the medal without being sucked up.
+# source https://wikirby.com/wiki/Sandy_Canyon_-_Stage_2
+# progress M12|-|-|11
+M12|Sandy Canyon / Stage 2|Team minimum 1. Rainbow medal 1 of 3.|Lead a Flickerfloof back toward the blocked passage.|Grow the pole plants so they break through the barrier.
+# source https://wikirby.com/wiki/Sandy_Canyon_-_Stage_3
+# progress M13|-|-|12
+M13|Sandy Canyon / Stage 3|Team minimum 5. Rainbow medal 3 of 5.|Play the Melody Switch sequence to enter the ruins.|Time the launch to meet the winged medal on its circular path.
+# source https://wikirby.com/wiki/Sandy_Canyon_-_Stage_4
+# progress M14|-|-|13
+M14|Sandy Canyon / Stage 4|Team minimum 4. Rainbow medal 2 of 5.|Lead a Clanksprout toward the low roof.|Have it break the overhead barricade. Climb through.
+# source https://wikirby.com/wiki/Sandy_Canyon_-_Stage_5
+# progress M15|-|-|14
+M15|Sandy Canyon / Stage 5|Team minimum 5. Rainbow medal 1 of 3.|Find the key before riding the lift.|Use it on the chest on top of the Star Blocks during the ride.
+# source https://wikirby.com/wiki/Sandy_Canyon_-_Stage_6
+# progress M16|-|-|15
+M16|Sandy Canyon / Stage 6|Team minimum 6. Rainbow medal 1 of 5.|Bomb the way into the ruins and look for the gear.|Go through the door and pop the right bubble on the conveyor.
+# source https://wikirby.com/wiki/Sandy_Canyon_-_Stage_7
+# progress M17|-|-|16
+M17|Sandy Canyon / Stage 7|Team minimum 5. Rainbow medal 4 of 5.|Approach the breakable blocks before the sand blows in.|Come around again if the storm interrupts the demolition.
+# source https://wikirby.com/wiki/Sandy_Canyon_-_Stage_8
+# progress M18|-|-|17
+M18|Sandy Canyon / Stage 8|Team minimum 7. Rainbow medal 4 of 5.|Work past the explosive enemies and locate the chain.|Raise the right wall. Break the Star Blocks inside it.
+# source https://wikirby.com/wiki/Sandy_Canyon_-_Stage_9
+# progress M19|-|-|18
+M19|Sandy Canyon / Stage 9|Team minimum 7. Rainbow medal 4 of 5.|Time the crushing blocks and take both left doors.|Stay left on the lift. Look near the bottom of its path.
+# source https://wikirby.com/wiki/Sandy_Canyon_-_Stage_10
+# progress M20|-|-|19
+M20|Sandy Canyon / Stage 10|Team minimum 8. Rainbow medal 2 of 3.|Keep the group ahead of the huge crushing block.|After medal one, hit the blast block high among the Star Blocks.
+# source https://wikirby.com/wiki/Sandy_Canyon_-_Stage_11
+# progress M21|-|-|20
+M21|Sandy Canyon / Stage 11|Team minimum 6. Rainbow medal 1 of 3.|Free the caged chicks. Carry them safely past the Gegs.|Find the key along the Geg flight path and open the chest ahead.
+# source https://wikirby.com/wiki/Sandy_Canyon_-_Boss_Stage
+-|Lady Ivy|Enter with ten and watch where Ivy comes up through the vines.|Run to the end over her head. Your weight tips the seesaw onto her.|Clear the tendril if it jams the platform. Land five seesaw hits.
+# source https://wikirby.com/wiki/Dedede_Resort_-_Stage_1
+# progress M22|-|-|21
+M22|Dedede Resort / Stage 1|Team minimum 1. Rainbow medal 1 of 3.|Enter the Dedede building and watch the falling bubbles.|Track the medal as it swaps places with a bomb on the way down.
+# source https://wikirby.com/wiki/Dedede_Resort_-_Stage_2
+# progress M23|-|-|22
+M23|Dedede Resort / Stage 2|Team minimum 5. Rainbow medal 2 of 3.|Aim the Kirby balls at the prize slots.|Land directly on the lower middle target.
+# source https://wikirby.com/wiki/Dedede_Resort_-_Stage_3
+# progress M24|-|-|23
+M24|Dedede Resort / Stage 3|Team minimum 2. Rainbow medal 4 of 5.|Enter the surf course and time jumps off the ramps.|Launch from the fourth ramp to collect the medal in the air.
+# source https://wikirby.com/wiki/Dedede_Resort_-_Stage_4
+# progress M25|-|-|24
+M25|Dedede Resort / Stage 4|Team minimum 1. Rainbow medal 3 of 3.|Track the fruit cards before making a choice.|Hit the fourth fruit card. Catch the lone Soarar after the flock.
+# source https://wikirby.com/wiki/Dedede_Resort_-_Stage_5
+# progress M26|-|-|25
+M26|Dedede Resort / Stage 5|Team minimum 8. Rainbow medal 5 of 5.|Take the high route and look for the blocked passage.|Defeat the Tortletummy blocking the upper path.
+# source https://wikirby.com/wiki/Dedede_Resort_-_Stage_6
+# progress M27|-|-|26
+M27|Dedede Resort / Stage 6|Team minimum 8. Rainbow medal 1 of 5.|Move past the Waddle Dees. Watch for floor ambushes.|Dodge the Roguemole and break the Star Blocks overhead.
+# source https://wikirby.com/wiki/Dedede_Resort_-_Stage_7
+# progress M28|-|-|27
+M28|Dedede Resort / Stage 7|Team minimum 8. Rainbow medal 1 of 5.|Follow the route to the bridge. Leave the Blish alive.|Line up its shot under the medal so it pushes the medal up.
+# source https://wikirby.com/wiki/Dedede_Resort_-_Stage_8
+# progress M29|-|-|28
+M29|Dedede Resort / Stage 8|Team minimum 5. Rainbow medal 2 of 5.|Build up speed rolling the ball on the ice.|Break the upper metal blocks and follow that passage.
+# source https://wikirby.com/wiki/Dedede_Resort_-_Stage_9
+# progress M30|-|-|29
+M30|Dedede Resort / Stage 9|Team minimum 6. Rainbow medal 1 of 5.|Stay ahead of Freezy Rex on the first chase.|Break the ice block in the floor during that chase.
+# source https://wikirby.com/wiki/Dedede_Resort_-_Stage_10
+# progress M31|-|-|30
+M31|Dedede Resort / Stage 10|Team minimum 5. Rainbow medal 5 of 5.|Explore the Dedede attractions for a picture of his castle.|Pull down the castle picture to reveal the hidden medal.
+# source https://wikirby.com/wiki/Dedede_Resort_-_Stage_11
+# progress M32|-|-|31
+M32|Dedede Resort / Stage 11|Team minimum 7. Rainbow medal 1 of 3.|Count the teetering trees as you pass them.|At tree three go left. Watch for the rolling spiked nut.
+# source https://wikirby.com/wiki/Dedede_Resort_-_Boss_Stage
+-|King Dedede|Avoid bombs from the balloon and clear the Waddle Dees.|Move out of the way of his stomp. Attack while he is on the ground.|Once the balloon fails, bait a jump, dodge the landing and pile on.
+# source https://wikirby.com/wiki/Volcano_Valley_-_Stage_1
+# progress M33|-|-|32
+M33|Volcano Valley / Stage 1|Team minimum 1. Rainbow medal 1 of 5.|Time the changing lava to recover the key.|Carry it forward to the locked chest farther along the path.
+# source https://wikirby.com/wiki/Volcano_Valley_-_Stage_2
+# progress M34|-|-|33
+M34|Volcano Valley / Stage 2|Team minimum 3. Rainbow medal 4 of 5.|Avoid crossing fire while approaching the metal case.|Deal with the Bombpellers and operate all four switches.
+# source https://wikirby.com/wiki/Volcano_Valley_-_Stage_3
+# progress M35|-|-|34
+M35|Volcano Valley / Stage 3|Team minimum 1. Rainbow medal 1 of 3.|Break or dodge falling rocks on the way to the lift.|Wait by the metal blocks. Let falling debris smash them first.
+# source https://wikirby.com/wiki/Volcano_Valley_-_Stage_4
+# progress M36|-|-|35
+M36|Volcano Valley / Stage 4|Team minimum 6. Rainbow medal 1 of 3.|Search the Star Blocks for a key. Keep the team together.|Defeat the Skull Gang and use the key on the chest.
+# source https://wikirby.com/wiki/Volcano_Valley_-_Stage_5
+# progress M37|-|-|36
+M37|Volcano Valley / Stage 5|Team minimum 7. Rainbow medal 5 of 5.|Carry the key all the way to the last door.|Unlock that door and defeat Skullseer inside.
+# source https://wikirby.com/wiki/Volcano_Valley_-_Stage_6
+# progress M38|-|-|37
+M38|Volcano Valley / Stage 6|Team minimum 4. Rainbow medal 4 of 5.|Guide the group past the sleeping enemies.|Lure a Gravy into smashing the metal floor block.
+# source https://wikirby.com/wiki/Volcano_Valley_-_Stage_7
+# progress M39|-|-|38
+M39|Volcano Valley / Stage 7|Team minimum 5. Rainbow medal 2 of 5.|Use lightning flashes to spot ambushes in the forest.|Expose the weak spots on the second Big Blucko and defeat it.
+# source https://wikirby.com/wiki/Volcano_Valley_-_Stage_8
+# progress M40|-|-|39
+M40|Volcano Valley / Stage 8|Team minimum 9. Rainbow medal 3 of 3.|Take the cannons high into the clouds.|Chase the Big Floofs. Hit the one carrying the medal.
+# source https://wikirby.com/wiki/Volcano_Valley_-_Stage_9
+# progress M41|-|-|40
+M41|Volcano Valley / Stage 9|Team minimum 10. Rainbow medal 1 of 3.|Clear the Zombons from the graveyard.|Push aside the tombstone marked with a skull.
+# source https://wikirby.com/wiki/Volcano_Valley_-_Stage_10
+# progress M42|-|-|41
+M42|Volcano Valley / Stage 10|Team minimum 9. Rainbow medal 3 of 5.|Launch the ship. Watch for incoming comets.|Shoot the comet carrying the medal during the flight.
+# source https://wikirby.com/wiki/Volcano_Valley_-_Stage_11
+# progress M43|-|-|42
+M43|Volcano Valley / Stage 11|Team minimum 10. Rainbow medal 2 of 5.|Steer the group in zero gravity. Look for the elevator.|Repeat the Melody Switch pattern on the elevator in order.
+# source https://wikirby.com/wiki/Volcano_Valley_-_Boss_Stage
+-|Skullord|Bring ten and intercept falling rocks to protect the floors.|Use the cannons to reach Skullord. Aim before the timer runs out.|Repeat the defence and cannon phases through the third round.
+# source https://wikirby.com/wiki/Necro_Nebula_-_Boss_Stage
+Index|Necro Nebula / Necrodeus|Check the 43 rainbow medals and enter with ten Kirbys.|Break both glass hand shields. Attack before the guards repair them.|Strike the palms briefly and retreat before they clap together.
+-|Necrodeus / Final pull|In zero gravity, destroy the floating cannons before they fire.|Dodge the blast. Aim inside the mouth and attack the exposed eye.|Grab the eye again during the frenzy and win the tug of war.

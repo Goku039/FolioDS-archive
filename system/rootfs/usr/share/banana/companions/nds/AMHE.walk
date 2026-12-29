@@ -1,0 +1,73 @@
+# codes AMHE AMHP
+# live AMHP-1
+# source https://metroid.retropixel.net/games/mphunters/walkthrough/
+# source https://metroid.retropixel.net/games/mphunters/items5.php
+# source https://metroid.retropixel.net/games/mphunters/bosses.php
+# source https://github.com/NoneGiven/MphRead/tree/26cd8a6fe93dc5e525d1a1bb304fe96001111e55/src/MphRead
+-|Main route / Eight Octoliths|Archives, Alinos, Vesper and Arcterra. Find three artifacts per portal.|Return to Archives, Alinos, Arcterra and Vesper for the second sets.|Return to Alinos to fire the cannon. Room guidance covers repeat visits.
+R45|Celestial Gateway|Save in the gunship. Scan the door control and enter the archives.|Head to the Helm Room for the Data Shrine route.|On your second visit take the Battlehammer to Data Shrine 02.
+R46|Helm Room|Use the Scan Visor on the panels to learn about the installation.|Use the exit leading to the Meditation Room.|On escape, retrace the route to Celestial Gateway.
+R47|Meditation Room|Scan the chart on the wall. Cross the opening beside it.|Use Morph Ball form for the narrow passage. Avoid the small enemies.|Enter Data Shrine 01.
+R48|Data Shrine 01|Scan the shield in the middle. Clear the waves of Psycho Bits.|Collect the Shield Key and take the Cartograph artifact.|Head for Fan Room Alpha.
+R49|Fan Room Alpha|Use the fan to gain height and leave by the upper door.|Cross to Data Shrine 02.|Remember this shaft for the escape to your ship.
+R50|Data Shrine 02|First visit, take the passage to Fan Room Beta.|Return with the Battlehammer. Open the green barrier.|Reach the high tunnel in ball form and collect the Volt Driver.
+R51|Fan Room Beta|Use the airflow to switch levels.|Enter Data Shrine 03 and prepare to fight Kanden.|On a return trip, follow the path toward Synergy Core.
+R52|Data Shrine 03|Keep moving when Kanden fires. Track him in alternate form.|Win the duel, then collect the Attameter artifact.|Move to Synergy Core for the last piece.
+R53|Synergy Core|Look for the sealed side room. Acquire the Binary Subscripture.|Check that the three artifacts are lit. Approach the portal.|If it stays shut, revisit Data Shrines 01 and 03.
+R54|Archives / Stronghold Void A|Take the portal once you have the three archive artifacts.|Cross the hallway and enter the defence chamber.|After the fight, return through the portal and race to your ship.
+R55|Biodefense Chamber 01|Cretaphid 1. Strafe around the column and shoot the blue nodes.|Fire at the exposed core after each set. Repeat until it breaks.|Pick up the Octolith. Run back to your gunship and fly to Alinos.
+R27|Alinos Gateway|Save on landing. Start in Echo Hall for the first Alinos artifacts.|Return later with the Judicator and head to High Ground.|After eight Octoliths come back to use the Alimbic Cannon.
+R28|Echo Hall|Roll through the tunnels to the far end and seek the Shield Key.|Collect the Cartograph artifact, then go to High Ground.|If leaving Alinos, return through the tunnel toward the ship.
+R29|High Ground|Follow Spire toward Elder Passage. Watch for his fire from above.|After the Attameter, return here for the Binary Subscripture.|For your second Alinos run, look for the route to Magma Drop.
+R31|Elder Passage|Stay off the lava. Aim at Spire whenever he leaves his rock form.|After the encounter recover the Attameter artifact.|Return to High Ground and complete the portal set.
+R34|Alinos / Stronghold Void A|Check Echo Hall, Elder Passage and High Ground for missing pieces.|Follow the hall to the first Alinos guardian.|On the way back, keep moving through the portal.
+R35|Biodefense Chamber 02|Slench 1. Break the wall attachments so the eye detaches.|Dodge the shots and hit the eye with missiles or charged shots.|Take the Octolith. Defeat Weavel on the way out. Fly to Vesper.
+R65|VDO Gateway|Save here. Cross to the Bioweaponry Lab.|First visit, go to Weapons Complex and look for a Shield Key.|Return with the Imperialist for the Stasis Bunker route.
+R66|Bioweaponry Lab|Clear the enemies on the way to Weapons Complex.|Look above the lower level for the onward path.|On escape, take the exit to VDO Gateway.
+R68|Weapons Complex|Take the Attameter from the large room. Go to Cortex CPU.|With the Battlehammer, revisit the complex and fight Sylux.|Recover the Cartograph and check Compression Chamber for the third.
+R67|Cortex CPU|Use your scanner to find and activate the switch.|Go to the raised green weapon and collect the Battlehammer.|Use its arcing shots on green shields. Visit Compression Chamber.
+R69|Compression Chamber|Find the stronghold entrance. Equip the Battlehammer.|Open the green barrier to reach the Binary Subscripture.|Collect the two Weapons Complex artifacts before taking the portal.
+R70|Vesper / Stronghold Void A|Use the first Vesper portal with the complete set.|Recover health and enter the chamber.|After the boss, head back to Bioweaponry Lab and VDO Gateway.
+R71|Biodefense Chamber 03|Cretaphid 2. Clear blue targets while weaving between projectiles.|Aim high when the head opens. Repeat on the next rotation.|Grab the Octolith, escape to your ship and select Arcterra.
+R77|Arcterra Gateway|Save. Head through the Ice Hive to Sic Transit.|After your first Octolith here, return to Celestial Archives.|On a later visit bring the Magmaul to reach Fault Line.
+R78|Ice Hive|First visit, explore Sic Transit before climbing for the Judicator.|Reach the purple orb. Use the Judicator to open purple barriers.|Take the Cartograph and head to Frost Labyrinth.
+R79|Sic Transit|Keep moving during the fight with Noxus. Watch for sniper fire.|Collect the Attameter and go back to the Ice Hive.|On your second trip use the Magmaul to move toward Fault Line.
+R80|Frost Labyrinth|Equip the Judicator. Pass the purple barrier.|Roll through the icy passages to the Binary Subscripture.|Take all three artifacts back to the first stronghold portal.
+R81|Arcterra / Stronghold Void A|Check Sic Transit, Ice Hive and Frost Labyrinth for the full set.|Follow the passage to the defence chamber.|On escape, make for Arcterra Gateway.
+R82|Biodefense Chamber 04|Slench 2. Use the Judicator on its support points.|Once it floats free, aim for the centre. Keep moving past fireballs.|Take Octolith four. Escape and revisit the Celestial Archives.
+R56|Tetra Vista|Get the Volt Driver in Data Shrine 02 before crossing this area.|Use yellow doors and scan the controls for the platforms.|Move toward New Arrival Registration and Transfer Lock.
+R57|New Arrival Registration|Trace the route to the Docking Bay through Transfer Lock.|Return for the Binary Subscripture after the two vault objectives.|Take the second portal when all three symbols are lit.
+R58|Transfer Lock|Check the transfer points and note where each one lands.|Aim for the Docking Bay. Clear the vaults before leaving this wing.|If a yellow shield bars the way, use the Volt Driver.
+R62|Docking Bay|Use the Volt Driver to reach the Cartograph artifact.|Explore the Incubation Vaults from here.|Collect the Attameter in 01 and the Shock Coil in 02.
+R59|Incubation Vault 01|Use the transfer route from the Docking Bay.|Recover the Attameter from this vault.|Check Vault 02 for the Shock Coil before heading back.
+R60|Incubation Vault 02|Find the blue weapon in this vault. Collect the Shock Coil.|Hold its beam on nearby enemies and use it to open blue doors.|Return to New Arrival Registration for the last artifact.
+R61|Incubation Vault 03|Check your vault number after transferring.|If you need the Shock Coil, take the path back to Vault 02.|The artifact in this group of vaults is in 01.
+R63|Archives / Stronghold Void B|Enter from the second archive portal with all three new artifacts.|Equip the Battlehammer before entering the next room.|Return to the portal quickly once the escape begins.
+R64|Biodefense Chamber 05|Slench 3. Use the Battlehammer to sever the attachments.|Dodge sideways when the eye charges. Fire into the exposed centre.|Take the fifth Octolith and escape. Next, return to Alinos.
+R30|Magma Drop|Take the lower route from High Ground in Morph Ball form.|Control your descent and aim for the safe ledges.|Continue through Combat Hall toward Alimbic Gardens.
+R33|Combat Hall|Clear the enemies and look for the way to Alimbic Gardens.|Use the Judicator on purple barriers.|Remember the branch to the cannon for after the eighth Octolith.
+R36|Alimbic Gardens|Watch the platforms over lava. Time the crossings between attacks.|Use the Judicator on the coloured shields.|Head across Thermal Vast to Alinos Perch.
+R37|Thermal Vast|Watch one cycle of the moving platforms before stepping out.|Keep the next landing point in view as you jump.|Move to Alinos Perch.
+R39|Alinos Perch|Scan before jumping down and look for the Council Chamber route.|Equip the Judicator for the Fire Spawn.|Return to this junction after finding the Magmaul.
+R40|Council Chamber|Fire the Judicator when the Fire Spawn surfaces.|Collect the Magmaul. Look for the Attameter in this chamber.|Use orange doors to reach the Crash Site and Processor Core.
+R42|Crash Site|Open the orange barrier with the Magmaul.|Search the wreckage for the Cartograph artifact.|Return toward the Processor Core and the second portal.
+R41|Processor Core|Locate the portal. If a symbol is missing, check the nearby doors.|The last piece on this route is inside Piston Cave.|With the full set, take the portal to Stronghold Void B.
+R38|Piston Cave|Use Morph Ball to time the gaps between moving pistons.|Keep moving through the gaps to reach the Binary Subscripture.|Backtrack to Processor Core for the second Alinos portal.
+R43|Alinos / Stronghold Void B|Check Council Chamber, Crash Site and Piston Cave for the set.|Take the passage to Cretaphid 3.|Return to the portal and head toward Echo Hall after the fight.
+R44|Biodefense Chamber 06|Cretaphid 3. Circle the tower, aiming only at vulnerable nodes.|Use the gaps between volleys to damage the core.|Take Octolith six. Escape and return to Arcterra with the Magmaul.
+R86|Fault Line|Open the orange barrier. Defeat the Arctic Spawn for the Imperialist.|Shoot the red switch with the Imperialist. Ride the platform.|Collect the Attameter. Check Sanctorus and Subterranean next.
+R85|Sanctorus|Open the red shield using the Imperialist.|Use the long sight lines to pick off distant threats.|Collect the Binary Subscripture and return to the main route.
+R83|Drip Moat|Use the Imperialist to clear the red barrier.|Watch for the War Wasps as you approach the next room.|Go to Subterranean for the Cartograph.
+R84|Subterranean|Climb using the jump pad and check the upper ledges.|Find the Cartograph artifact and collect it.|Return to the stronghold portal at Fault Line.
+R87|Arcterra / Stronghold Void B|Take the portal after checking the three new Arcterra artifacts.|Cross to the last Cretaphid chamber.|On escape, shoot red switches from a distance to save time.
+R88|Biodefense Chamber 07|Cretaphid 4. Keep clear of the moving base as you circle.|Destroy each blue node and punish the exposed core.|Take Octolith seven. Return to Vesper with the Imperialist.
+R72|Ascension|Follow the upper route out of Weapons Complex.|Use the Imperialist on red barriers to access Stasis Bunker.|You need two artifacts from the bunker and one from Fuel Stack.
+R74|Stasis Bunker|Look for the Cartograph. Fight the Guardians that appear.|Take the Attameter too before leaving the bunker.|After checking Fuel Stack, head for the second portal.
+R73|Fuel Stack|Start the timed climb. Keep moving and scan the shutoff switch.|Use the cooling platforms to reach the Binary Subscripture.|Go back to the portal. Check Stasis Bunker if pieces are missing.
+R75|Vesper / Stronghold Void B|Check for both bunker artifacts and the one from Fuel Stack.|Equip the Magmaul and enter the final Vesper chamber.|Leave through this portal after picking up the eighth Octolith.
+R76|Biodefense Chamber 08|Slench 4. Fire Magmaul shots at the supports.|Jump clear of the roll. Shoot the eye when exposed.|Escape to the ship. Fly to Alinos and find Cannon Control.
+R32|Alimbic Cannon Control Room|Bring all eight Octoliths here. Recover any stolen by hunters first.|Activate the cannon control to open the way to the Oubliette.|Return to the gunship and fly to the new destination.
+R89|Oubliette / Arrival|Save in the gunship before advancing.|Examine the inscriptions for the order of the coloured seals.|Go through to the chamber overlooking Gorea.
+R90|Oubliette / Approach|Collect the lore scans if desired. Take the path to the prison.|For the full ending, shoot the seals during the first battle.|Start with yellow, green and orange in that order.
+R91|Gorea / Six seals|Shoot seals in order. Yellow Volt Driver, green Battlehammer.|Orange Magmaul, blue Shock Coil, purple Judicator, red Imperialist.|Wait for confirmation. Destroy both shoulders, then hit the sphere.
+R92|Gorea / Last battle|Descend to the bottom of the room. Pick up the Omega Cannon.|Track Gorea after each teleport. Lead your shot at close range.|Keep firing the Omega Cannon until Gorea falls. Watch the ending.

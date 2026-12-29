@@ -323,6 +323,42 @@ with tempfile.TemporaryDirectory() as tmp:
         assert result["status"]==("replay_pass" if valid else "invalid")
         if valid:
             assert result["source"]=="native puzzle index"
+    # Replay the same checks with the new retail code layouts on synthetic
+    # frames. Independently specify both the heading and the first step.
+    for code, revision, base, edits, labels in (
+        ("ASNP",0,0xc8cd0,[(100,10,10),(0,0,1)],[
+            ("Puzzle 1 / 5 x 5","Start at row 2, column 3, counting the grey rim."),
+            ("Puzzle 2 / 5 x 7","Start at row 2, column 4, counting the grey rim.")]),
+        ("ANWP",0,0xf7645,[(0,1,1),(1,0,1),(2,0,1)],[
+            ("Chapter 1 / Taz","Start with the three numbered events. Learn the route before pushing."),
+            ("Chapter 2 / Ender","Clear events 1 to 3. Watch where the leading car brakes.")]),
+        ("AMHP",1,0xe845c,[(0,2,2),(1,45,46)],[
+            ("Celestial Gateway","Save in the gunship. Scan the door control and enter the archives."),
+            ("Helm Room","Use the Scan Visor on the panels to learn about the installation.")]),
+        *((c,0,address,[(0,1,31)],[
+            ("Green Grounds / Stage 1","Team minimum 1. Rainbow medal 3 of 5."),
+            ("Green Grounds / Stage 2","Team minimum 2. Rainbow medal 1 of 3.")])
+            for c,address in (("TADE",0x2fcbc4),("TADP",0x2fc224)))
+    ):
+        with tempfile.TemporaryDirectory(dir=root) as scratch:
+            path = fixture(Path(scratch),code,"state",[0,1])
+            data = json.loads(path.read_text())
+            data.update(revision=revision,pages={str(i):r[0] for i,r in enumerate(labels)})
+            for group in ("train","check"):
+                for rows in data[group].values():
+                    for label,name in rows:
+                        with (path.parent/name).open("r+b") as ram:
+                            ram.seek(0x3ffe1e)
+                            ram.write(bytes([revision]))
+                            if label is not None:
+                                for offset,a,b in edits:
+                                    ram.seek(base+offset)
+                                    ram.write(bytes([a if label=="0" else b]))
+            path.write_text(json.dumps(data))
+            path.with_suffix(".steps.json").write_text(json.dumps(
+                {str(i):{"next":r[1]} for i,r in enumerate(labels)}))
+            subprocess.run([sys.executable,lab,"--profiles","system/rootfs/usr/share/banana/companions/nds",
+                            "--replay-route",reader,path],check=True,timeout=60)
     faults = ["alias", "moved", "menu", "revision", "duplicate", "incomplete", "same", "short"]
     files = [fixture(root, f"T00{i}", "counter", [0, 3], fault) for i, fault in enumerate(faults)]
     rows = run(root, files + [files[0]], 1)

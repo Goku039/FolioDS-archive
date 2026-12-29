@@ -51,3 +51,22 @@ For revision 0 of YLTE, C3JE, C3JP, BLFE and BLFP the Companion can suggest the 
 - For the second game, see [PuzzleData in madhatter](https://github.com/bullbin/madhatter/blob/main/hat_io/asset_sav.py) and [widebrim's puzzle handler](https://github.com/bullbin/widebrim/blob/main/widebrim/gamemodes/puzzle.py). The proposed low two bits distinguish unseen, found and solved. For the third and fourth games the stride is two bytes. The ordering and interpretation of these fields still need independent gameplay confirmation on every edition.
 - Blank, conflicting or unrecognised observations leave the guide browsable. The third game must agree with both counters. Hint coin bounds elsewhere are only a plausibility check. Never infer chapter completion from puzzle count.
 - The catalogue test exercises all 829 regional puzzle positions. The Companion test uses synthetic memory replies for touch, following an open puzzle, manual browsing, rewinding and revision changes. For these five revisions the batch runner replays the native puzzle reader directly, rejects competing tracks and checks the suggested heading and first visible line. Before treating detection as verified, replay real samples including nonconsecutive discoveries, failed attempts, hint use, a solve, reload and a different file. Check the displayed puzzle number and solved markers against the in-game index.
+
+## Room, event and collection guides
+
+These are bundled read-only guides. A live declaration enables an experimental suggestion for the exact edition. Other revisions can use the manual pages. No gameplay download is needed. The sources in the guide headers document the route or the proposed field layout. A database label is a research lead. It cannot verify the normal behaviour of a running game.
+
+| Cartridge | Automatic guidance | Manual coverage |
+| --- | --- | --- |
+| AMHP revision 1 | Single-player rooms 27–92. No inference of first visit or boss completion. | AMHE and AMHP share a route through the eight Octoliths and final battles. |
+| TADE and TADP revision 0 | First stage with missing medals. A tick requires every low medal bit in that stage. | All 43 stages, rainbow medal locations, four island bosses and Necrodeus. |
+| ANWP revision 0 | First unchecked event across 15 groups of 3, 6 or 4 events. Ignore unused slots. | Chapter checklist and rival order. A rival win is a separate result. |
+| ASNP revision 0 | First incomplete board in the open set. Reject impossible set sizes and flags outside it. | Board paths for 1–32 and 51–60. All other boards get a solving method. |
+| CS3E and CS3P | Manual | Grand Prix order for all six cups. No mission detection. |
+| YMYE and YMYP | Manual | Main four Ages and the Atrus ending. No Rime or alternate ending guide. |
+
+The Metroid reader follows [MphRead](https://github.com/NoneGiven/MphRead/tree/26cd8a6fe93dc5e525d1a1bb304fe96001111e55/src/MphRead). See Memory.cs for amhp1, MemoryClasses.cs for GameMode and RoomId, Formats/Formats.cs for SinglePlayer and Metadata/Rooms.cs for the room index. This mapping uses only AMHP revision 1. The US release remains manual.
+
+The other proposed layouts use [DS database metadata](https://github.com/libretro/libretro-database/tree/12c21cf79f1e/cht/Nintendo%20-%20Nintendo%20DS) for individual wins, puzzle availability and medal sets. The Kirby capacity pattern matches both regional tables against 43 stage descriptions. That correspondence does not establish which individual bit is the rainbow medal. An empty event or medal array has no reliable loaded-game marker, so it leaves the player on manual pages. Polarium directions count the grey border and were checked by simulating each stroke on a published grid. The comparison does not verify the retail edition's board layout.
+
+For retail validation capture a new file, partial play, an out-of-order win, a reload of an older file and a title/menu scene for each supported version. For Metroid also test multiplayer and repeat visits. For Kirby check changes after leaving a stage. For Polarium cross a ten-board boundary. In Most Wanted check an event and its rival separately. Keep the independent labels and samples private.

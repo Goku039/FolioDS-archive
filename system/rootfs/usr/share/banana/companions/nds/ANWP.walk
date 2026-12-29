@@ -1,0 +1,36 @@
+# codes ANWP
+# live ANWP-0
+# source https://github.com/libretro/libretro-database/tree/12c21cf79f1e/cht/Nintendo%20-%20Nintendo%20DS
+# Career checklist. Event bytes do not prove that a rival is defeated.
+-|Career / Reading the checklist|Follow the event number in the Guide. Check Career for open races.|A tick covers the numbered events only. Check the rival separately.|If a suggested race is locked, finish available races first.
+# progress C1|-|-|0
+C1|Chapter 1 / Taz|Start with the three numbered events. Learn the route before pushing.|Brake while straight. Release the brake and steer through the turn.|When the rival challenge opens, beat Taz to move up from rank 15.
+# progress C2|-|-|1
+C2|Chapter 2 / Ender|Clear events 1 to 3. Watch where the leading car brakes.|Leave a gap before a bend so you can carry speed past its exit.|Finish the challenge against Ender at rank 14.
+# progress C3|-|-|2
+C3|Chapter 3 / Nick F.|Work through all three events. Take the outside lane into hairpins.|Turn in late so the car points down the next straight sooner.|Check the Blacklist for Nick F. at rank 13.
+# progress C4|-|-|3
+C4|Chapter 4 / Big Lou|Complete the three event markers. Expect tighter gaps at speed.|When overtaking, finish the pass before the road narrows.|Take on Big Lou for rank 12.
+# progress C5|-|-|4
+C5|Chapter 5 / Zoe|Check each of the three event results. Replay any unfinished race.|Keep the inside lane clear of walls and aim for a clean exit.|Defeat Zoe for rank 11. The next set has six events.
+# progress C6|-|-|5
+C6|Chapter 6 / Sol|Scan all six event slots. Start with the first available unfinished one.|For linked bends, line up the second turn as you exit the first.|Beat Sol for a place in the top ten.
+# progress C7|-|-|6
+C7|Chapter 7 / Izzy|Check the six races and select an available gap in the list.|Plan a passing lane before catching the car ahead.|Challenge Izzy for rank 9.
+# progress C8|-|-|7
+C8|Chapter 8 / BBB|Finish the six events. On repeat attempts, use landmarks to brake.|If you hit the far wall, brake one landmark earlier next lap.|Take the rank 8 challenge against BBB.
+# progress C9|-|-|8
+C9|Chapter 9 / Earl|Find the first missing result among the six numbered events.|Leave a safety margin on blind bends. Accelerate as the road opens.|Beat Earl to claim rank 7.
+# progress C10|-|-|9
+C10|Chapter 10 / Sassy|Work through the six races. Note the corner that costs you most time.|Try a slower entry and a straighter exit on your next attempt.|Defeat Sassy for rank 6.
+# progress C11|-|-|10
+C11|Chapter 11 / Webster|Finish any of the six events still unchecked in Career.|If a rival blocks the inside, stay wide and cross behind on exit.|Race Webster for rank 5.
+# progress C12|-|-|11
+C12|Chapter 12 / Orca|Check all six results before leaving this group.|Avoid scraping barriers. A longer clean turn can preserve more speed.|Beat Orca for rank 4. Four events per chapter remain.
+# progress C13|-|-|12
+C13|Chapter 13 / Terry|Clear the four event slots. Learn where the road narrows.|On a narrow stretch, follow until you see a safe opening.|Take on Terry for rank 3.
+# progress C14|-|-|13
+C14|Chapter 14 / Murff|Finish the four events. Keep the car stable before the hard turns.|If you lose a lead near the finish, practise that last section first.|Win the rank 2 challenge against Murff.
+# progress C15|-|-|14
+C15|Chapter 15 / Razor|Check the final four event results. Finish any remaining race.|Use the cleanest line you learned and avoid last-second contact.|Challenge Razor for the top spot and check the final result.
+Index|Career / Check the Blacklist|All 69 tracked event marks are set.|Open the Blacklist and check for unfinished rival challenges.|Confirm the result against Razor in the game.
