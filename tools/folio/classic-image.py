@@ -65,13 +65,18 @@ import re
 packs=src/'usr/share/banana/companions/nds'
 for path in sorted(packs.iterdir()):
     assert path.is_file() and not path.is_symlink(), path
-    assert re.fullmatch(r'(?:[A-Z0-9]{4}-[0-9]{1,3}\.(?:txt|steps|tsv)|[A-Z0-9]{4}\.walk|(?:YKW|AMC)\.txt)',path.name), path
+    assert re.fullmatch(r'(?:[A-Z0-9]{4}-[0-9]{1,3}\.(?:txt|steps|tsv|track)|[A-Z0-9]{4}\.walk|(?:YKW|AMC)\.txt)',path.name), path
     if '-' in path.stem:
         rev=path.stem.split('-')[1]
         assert int(rev)<=255 and rev==str(int(rev)), path
     if path.suffix=='.steps':
         assert path.with_suffix('.tsv').is_file(), path
-    limit={'.txt':131072,'.tsv':4096,'.steps':65536,'.walk':262144}[path.suffix]
+    if path.suffix=='.track':
+        assert not path.with_suffix('.tsv').exists(), path
+        assert path.read_text('ascii').splitlines()[0].split()==['game',*path.stem.split('-')], path
+        assert sum(any(row.startswith('# live ') and path.stem in row.split()[2:]
+                       for row in walk.read_text('ascii').splitlines()) for walk in packs.glob('*.walk'))==1, path
+    limit={'.txt':131072,'.tsv':4096,'.steps':65536,'.track':65536,'.walk':262144}[path.suffix]
     assert 0<path.stat().st_size<=limit, path
     mods[path.relative_to(src).as_posix()]=path.read_bytes()
 for name in ['usr/share/banana/letter-lab-Copyright.txt','etc/init.d/rcS','usr/bin/banana-ui-session',

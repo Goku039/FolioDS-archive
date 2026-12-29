@@ -31,4 +31,9 @@ assert.match(context.category('A2DE',1),/^Manual walkthrough/);
 assert.match(context.category('A2DP',0),/^Manual walkthrough/);
 assert.match(context.category('BKIP',1),/^Checkpoint tracking/);
 assert.match(context.category('BKIE',1),/^Manual walkthrough/);
+for (const code of ['AMCE','AMCP']) {
+  assert.match(context.category(code,0),/^Race and mission tracking/);
+  assert.match(context.category(code,1),/^Manual walkthrough/);
+}
+for (const code of ['AMCJ','AMCK']) assert.match(context.category(code,0),/^Manual walkthrough/);
 console.log('PASS offline comparison for',codes.length,'regional codes, duplicates and unknown titles');

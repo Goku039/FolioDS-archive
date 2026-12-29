@@ -1305,7 +1305,7 @@ namespace banana::nds
 			}
 			const auto& road = guide.road;
 			if (!road.stops.empty()) {
-				y = heading(tr("The road"), 16, y+2, tr("Tap a stage to read its guide"));
+				y = heading(tr("The road"), 16, y+8, tr("Tap a stage to read its guide"));
 				for (int n=0; n<int(road.stops.size()); ++n, y+=32) {
 					if (y+32 <= clipY0 || y >= clipY1) continue;
 					const auto& stop = road.stops[n];

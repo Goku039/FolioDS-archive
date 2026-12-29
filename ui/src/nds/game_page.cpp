@@ -7,6 +7,7 @@
 #include "offline_guide.h"
 #include "starter_guide.h"
 #include "walkthrough.h"
+#include "route_reader.h"
 #include "spirit_tracks.h"
 #include "../textfile.h"
 #include <algorithm>
@@ -168,6 +169,7 @@ namespace
 		int chapter=0;
 		walk::Book book;
 		spirit::Reader tracks;
+		banana::nds::route::Reader signals;
 		bool reading() const {
 			return !book.pages.empty() && (guided ? tab==3 : tab==1 && lines.empty());
 		}
@@ -175,6 +177,7 @@ namespace
 		std::unique_ptr<Pages> reader;
 		bool swiping = false;
 		const char* statusLabel() const {
+			if (signals) return code.substr(0,3)=="AMC" ? "Race" : "Status";
 			if (tracks.layout) return "Story";
 			if (!guided) return "Status";
 			if (code=="ASMP") return "Stars";
@@ -190,6 +193,7 @@ namespace
 		bool guideNavigation() const { return ultra || reading() || browsing() || (!guided && !lines.empty()); }
 		void clearLive()
 		{
+			if (signals) { signals.reset(); ranges=signals.plan(); }
 			if (tracks.layout) { tracks.reset(); ranges=tracks.plan(); }
 			book.observe({});
 			details.clear(); adventure={}; objective.clear(); reported=-1;
@@ -285,7 +289,7 @@ namespace
 			// still match both the full cartridge code and revision.
 			for (const auto& root : {cardRoot,builtins})
 				if (tryGuide(root + pack) || (ultra && tryGuide(root + "/companions/nds/YKW.txt")) ||
-					((code=="AMCE" || code=="AMCP" || code=="AMCJ" || code=="AMCK") &&
+					((guided || book.pages.empty()) && (code=="AMCE" || code=="AMCP" || code=="AMCJ" || code=="AMCK") &&
 					 tryGuide(root + "/companions/nds/AMC.txt"))) return;
 		}
 		void readFields(double now)
@@ -296,6 +300,13 @@ namespace
 				std::string reply = link.receive();
 				if (reply.empty() && link.waiting()) return;
 				if (dropReply) dropReply=false;
+				else if (signals) {
+					int last=book.current;
+					auto prior=book.flags;
+					signals.sample(reply,book);
+					ranges=signals.plan();
+					changed |= last!=book.current || prior!=book.flags;
+				}
 				else if (tracks.layout) {
 					auto mark=tracks.sample(reply);
 					changed |= book.flags!=tracks.flags;
@@ -456,6 +467,14 @@ namespace
 					else if (!guided) book=walk::missions(offline::parse(readLocal(file,65537),3),false);
 				}
 				else book=walk::parse(readLocal(file,262145),tracking);
+				if (!guided && fields.empty() && walk::supports(entry,revision) && !book.pages.empty()) {
+					auto path=firmware+"/companions/nds/"+code+"-"+std::to_string(revision)+".track";
+					signals=banana::nds::route::parse(readLocal(path,65537),code,revision,book);
+					if (signals) {
+						ranges=signals.plan();
+						guided=book.tracking=true;
+					}
+				}
 				break;
 			}
 			if (code=="ASMP" && !revision) title="Super Mario 64 DS";
@@ -660,7 +679,7 @@ namespace
 					guide.browse=[this](int n){ book.move(n-book.selected); };
 					guide.steps.assign(row.begin()+1+skip,row.end());
 					position=std::to_string(book.selected+1)+" / "+std::to_string(book.pages.size());
-					guide.context=book.following() ? (tracks.layout?"Saved progress":code=="ASMP"?"Selected mission":"Current area") : "Browse manually";
+					guide.context=book.following() ? (signals?"Current event":tracks.layout?"Saved progress":code=="ASMP"?"Selected mission":"Current area") : "Browse manually";
 					if (book.following() && !details.empty() && details.front().second.rfind("Floor ",0)==0)
 						guide.context+="   "+details.front().second;
 					guide.context+="   /   "+position;
@@ -760,6 +779,13 @@ namespace
 					rect(35,234,570,2,0xc5c9d0);
 					text(reported<0?"Stage unavailable":kirby::goals[reported].mode,38,248,564,23,ink,true);
 					if (!adventure.ability.empty()) row(304,"Ability",adventure.ability);
+				}
+				else if (live && signals) {
+					rect(20,79,600,53,0xe0ebf4);
+					row(90,"Game card",code);
+					text(book.current<0?"No live match":"Following offline",30,160,580,23,ink,true);
+					text(book.current<0?"Browse the Guide or resume play.":book.pages[book.current][0],
+						30,204,580,24,0x305980,true);
 				}
 				else if (live && tracks.layout && book.current>=0) {
 					rect(20,79,600,53,0xe0ebf4);

@@ -8,6 +8,7 @@ Choose **Guide**. As in the Pokémon Companion, **Next** gives the objective and
 
 | Guide | Pages | Automatic selection in source | Other codes with the same English text |
 | --- | ---: | --- | --- |
+| Mario Kart DS | 100 | AMCE and AMCP revision 0 follow the current course or mission, experimentally | AMCJ, AMCK |
 | New Super Mario Bros. | 83 | A2DE revision 0 follows all 80 courses, the map and title screen | A2DP, A2DJ, A2DK |
 | Super Mario 64 DS | 117 | ASMP revision 0 follows the seven selected missions for each of 15 courses plus 12 Bowser and character rescue areas | ASME, ASMJ, ASMK |
 | Pokémon Mystery Dungeon Explorers of Sky | 77 | C2SE and C2SP revision 0 follow dungeon IDs 1–69 from Beach Cave to Dark Crater Pit | C2SJ |
@@ -90,7 +91,7 @@ The launcher reads the four-byte game code and revision from the DS header when 
 | Nine supported mainline Pokémon releases | Existing specialized party, guide, map and battle pages | Existing BananaDS readers. SuperDrastic retail verification pending |
 | Kirby Super Star Ultra, YKWE, YKWP, YKWJ and YKWK revision 0 | See above | Experimental, regional assumptions documented above |
 | Super Mario 64 DS, European ASMP revision 0 | Stars, Guide, Notes and Sketch. Three-step directions for 105 selected missions in the 15 main courses and 12 additional Bowser and character rescue areas | Experimental. ARM64 synthetic memory fixtures at both screen sizes |
-| Mario Kart DS, AMCE, AMCP, AMCJ and AMCK | Grand Prix cup order, practice and mission directions in Guide | English text only. Trophy and race progress are not read |
+| Mario Kart DS, AMCE, AMCP, AMCJ and AMCK | Grand Prix cup order, practice and mission directions in Guide | Test 13 has a manual guide. See the development reader below |
 | New Super Mario Bros., US A2DE revision 0 | Course tips, stage or map, lives, coins, score and power-up in supported scenes | Experimental. Synthetic data at both screen sizes |
 | Explorers of Sky, North American C2SE and European C2SP revision 0 | Active roster names and levels, play time, dungeon and floor tips when available | Experimental. Synthetic data at both screen sizes |
 | Other recognized RetroAchievements titles | Unlocked achievement count and any current activity text supplied by the set | Both adapters compiled for ARM64. Simulated progress tested, no live account tested |
@@ -154,7 +155,11 @@ Only the generic Status fallback can show an existing RetroAchievements session.
 
 ### Mario Kart DS
 
-The Guide matches four [documented cartridge codes](https://github.com/DS-Homebrew/nds-bootstrap/blob/388fda5b0214089dc821b2712929111c9a3e7d78/retail/preLoadSettings/Title%20list.txt) offline. The same English walkthrough is bundled for these releases as AMC.txt. Any game-specific local guide still takes priority. No game memory addresses are assumed for this walkthrough.
+The Guide matches four [documented cartridge codes](https://github.com/DS-Homebrew/nds-bootstrap/blob/388fda5b0214089dc821b2712929111c9a3e7d78/retail/preLoadSettings/Title%20list.txt) offline. The original AMC.txt has short cup notes. The development Guide has a shared English walkthrough for 32 courses and 63 missions including bosses. Five manual pages cover progression, practice and mission unlocks. Objectives and time limits were checked against the [course and mission tables](https://www.mariowiki.com/Mario_Kart_DS).
+
+The [US and European symbol maps](https://github.com/RonyxDumb/mkds/tree/4837cbcc00cb30b9efc6c3ba003478f00b2124e9/config) locate gSceneNumbers and gRaceSetup. See [scene handling](https://github.com/RonyxDumb/mkds/blob/4837cbcc00cb30b9efc6c3ba003478f00b2124e9/src/Main/Scene/run_scenes.c), [race fields](https://github.com/RonyxDumb/mkds/blob/4837cbcc00cb30b9efc6c3ba003478f00b2124e9/include/Main/Race/race_setup_block.h) and an [independent European reference](https://github.com/XorTroll/mkds-re/tree/4124540cfc0526f4febed62fe3227518f0f64f47/re-export). Only the active race scene with normal race kind qualifies. GP, Time Trials and VS use the internal course ID. Mission mode uses one-based row and column with column nine for a boss. Opening scenes, demos, replays, award scenes and unsupported modes clear the live match.
+
+The Race tab identifies the event. The Guide follows it until the player browses away. Trophy ownership, collected coins, time remaining, ranks and mission completion are unknown. Revision-zero layouts are experimental and have synthetic coverage only. Check them with independent gameplay observations before relying on them.
 
 ### Super Mario 64 DS
 

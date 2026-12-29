@@ -264,26 +264,126 @@ def verify_pages(path, profiles, catalog, cases):
         return dict(game=game, samples=len(rows), status="pages_pass" if not run.returncode else "pages_failed")
 
 
+def build_track(result, pages, stages, walk, known):
+    game = result["game"]
+    code, rev = game.split("-")
+    if known:
+        matches = [m for m in result.get("existing_counter_matches", []) if m["field"] == known]
+        require(len(matches) == 1, "existing counter does not match")
+        spec = matches[0]
+        mask = (1 << (8*spec["width"]))-1
+        values = {k:int(k) for k in pages}
+    else:
+        require(result["status"] == "review", "no unique surviving field")
+        spec = result["candidate"]
+        mask = spec["mask"]
+        values = {str(k):int(v.split(":")[2]) for k,v in spec["predicates"].items()}
+    require(values.keys() == pages.keys(), "unexpected labels")
+    lines = [f"game {code} {rev}",
+             f'field {spec.get("address") or spec["pointer"]} {spec.get("offset",-1)} {spec["width"]} {mask}']
+    headings = {}
+    for line in walk.splitlines():
+        if line and not line.startswith("#"):
+            key, title, *_ = line.split("|")
+            require(title not in headings, "ambiguous heading")
+            headings[title] = key
+    for label, value in values.items():
+        require(pages[label] in headings, "missing page")
+        lines.append(f"page {headings[pages[label]]} {value}")
+        for bit in stages[label].get("events", []):
+            require(type(bit) is int and 0 <= bit < 1024, "invalid event")
+            lines.append(f"event {bit} 0 {value}")
+    return "\n".join(lines)+"\n"
+
+
+def replay_route(path, args):
+    # Independent labels specify both the heading and the next visible step.
+    # Send raw snapshots only to the local test executable via an anonymous pipe.
+    with ExitStack() as stack:
+        game, _, _, train, check, _, pages = load(path, stack)
+        code, rev = game.split("-")
+        require(type(pages) is dict and set(pages) == {str(k) for k,_ in train}
+                and all(type(v) is str and v.isprintable() for v in pages.values()), "expected headings")
+        stages = json.loads(path.with_suffix(".steps.json").read_text(encoding="utf-8"))
+        require(type(stages) is dict and stages.keys() == pages.keys(), "expected steps")
+        for stage in stages.values():
+            require(type(stage) is dict and {"next"} <= stage.keys() <= {"next","done","events"}
+                    and type(stage["next"]) is str and stage["next"].isprintable()
+                    and type(stage.get("done", False)) is bool and type(stage.get("events", [])) is list,
+                    "invalid expectations")
+        walks = []
+        for candidate in args.profiles.glob("*.walk"):
+            require(candidate.stat().st_size <= 262144, "walk size")
+            text = candidate.read_text("ascii")
+            if (any(line.startswith("# live ") and game in line.split()[2:] for line in text.splitlines())
+                    and any(line.startswith("# codes ") and code in line.split()[2:] for line in text.splitlines())):
+                walks.append(candidate)
+        require(len(walks) == 1, "missing or conflicting walk release")
+        walk = walks[0]
+        tmp = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        name = game+".track"
+        track = args.profiles / name
+        source = "existing route"
+        if args.draft:
+            result = analyze(path, args.profiles)
+            content = build_track(result, pages, stages, walk.read_text("ascii"), args.known_field)
+            track = tmp / name
+            track.write_text(content, encoding="ascii")
+            source = "existing counter" if args.known_field else "discovery"
+        require(track.stat().st_size <= 65536, "profile size")
+        with subprocess.Popen([args.replay_route.resolve(), code, rev, walk, track],
+                              stdin=subprocess.PIPE, stdout=subprocess.DEVNULL) as proc:
+            try:
+                with proc.stdin as stream:
+                    for key, ram in train+check:
+                        expected = "-"
+                        if key is not None:
+                            stage = stages[str(key)]
+                            expected = f'{pages[str(key)]}\t{stage["next"]}\t{int(stage.get("done",False))}'
+                        stream.write((expected+"\n").encode("ascii"))
+                        stream.write(ram)
+                require(proc.wait(timeout=30) == 0, "native replay mismatch")
+            except BrokenPipeError:
+                raise ValueError("native replay rejected profile or sample") from None
+        if args.draft:
+            args.draft.mkdir(mode=0o700, parents=True, exist_ok=True)
+            with (args.draft / name).open("x",encoding="ascii") as out:
+                out.write(content)
+        return dict(game=game, source=source, samples=len(train)+len(check), holdout=len(check),
+                    negatives=sum(k is None for k,_ in check), status="replay_pass")
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("manifests", nargs="+", type=Path)
     cli.add_argument("--profiles", type=Path, help="cross-check existing .tsv counters independently")
     cli.add_argument("--verify-pages", type=Path, metavar="CATALOG_TEST", help="run the native guide test instead of discovery")
     cli.add_argument("--cases", type=Path, default=Path("tools/folio/guide-cases.tsv"))
+    cli.add_argument("--replay-route", type=Path, metavar="READER", help="check the Guide heading, next step and completion")
+    cli.add_argument("--draft", type=Path, help="emit new review files only after native replay")
+    cli.add_argument("--known-field", help="explicitly test a pre-existing named counter instead of inferring a field")
     args = cli.parse_args()
+    if args.replay_route and (args.verify_pages or not args.profiles):
+        cli.error("--replay-route needs --profiles and is separate from --verify-pages")
+    if args.draft and (not args.replay_route or args.draft.resolve().is_relative_to(args.profiles.resolve())):
+        cli.error("--draft needs --replay-route and a separate review folder")
+    if args.known_field and not args.draft:
+        cli.error("--known-field needs --draft")
     if args.verify_pages and not args.profiles:
         cli.error("--verify-pages needs --profiles")
     failed = False
     for index, path in enumerate(args.manifests, 1):
         try:
-            if args.verify_pages:
+            if args.replay_route:
+                result = replay_route(path, args)
+            elif args.verify_pages:
                 result = verify_pages(path, args.profiles, args.verify_pages, args.cases)
             else:
                 result = analyze(path, args.profiles)
         except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
             result = dict(status="invalid", reason=str(error) if type(error) is ValueError else type(error).__name__)
         print(json.dumps(dict(index=index, **result), sort_keys=True), flush=True)
-        failed |= result["status"] not in ("review", "pages_pass")
+        failed |= result["status"] not in ("review", "pages_pass", "replay_pass")
     return int(failed)
 
 

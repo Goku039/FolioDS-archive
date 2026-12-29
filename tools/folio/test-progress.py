@@ -9,7 +9,7 @@ import tempfile
 from progress_session import capture
 
 lab = Path(__file__).with_name("progress-lab.py")
-binary, producer, catalog = map(Path, sys.argv[1:])
+binary, producer, catalog, reader = map(Path, sys.argv[1:])
 
 
 @contextmanager
@@ -152,6 +152,74 @@ with tempfile.TemporaryDirectory() as tmp:
     good, bad = run(root, [moving, outside], 1)
     assert good["candidate"]["pointer"] == "02000040" and good["candidate"]["offset"] == 17
     assert bad["status"] == "no_match"
+    # Batch draft, then read back with the exact same native reader.
+    def expect(path, labels):
+        data = json.loads(path.read_text())
+        code = data["code"]
+        (root/(code+".walk")).write_text(
+            f"# codes {code}\n# live {code}-2\n# progress start|2|-|7\n"
+            "start|Start|Open the door|Go inside|Look up\n" +
+            ("end|End|Exit|Save|Return\n" if len(labels) == 3 else ""))
+        data["pages"] = {str(k):"End" if i == 2 else "Start" for i,k in enumerate(labels)}
+        path.write_text(json.dumps(data))
+        steps = {str(k):dict(next=["Open the door","Go inside","Exit"][i],
+                             events=[[],[2,7],[]][i], done=i==1) for i,k in enumerate(labels)}
+        path.with_suffix(".steps.json").write_text(json.dumps(steps))
+
+    def exercise(paths, ok, *options):
+        proc = subprocess.run([sys.executable, lab, "--profiles", root, "--replay-route", reader,
+                               *options, *paths], capture_output=True, text=True, timeout=60)
+        assert proc.returncode == int(not ok), proc.stdout + proc.stderr
+        assert all(json.loads(r)["status"] == ("replay_pass" if ok else "invalid")
+                   for r in proc.stdout.splitlines()), proc.stdout
+
+    with tempfile.TemporaryDirectory() as output:
+        batch = [files[0], files[1], moving]
+        for path, labels in zip(batch, [[0,2,321],[0,1],[3,12]]):
+            expect(path, labels)
+        exercise(batch, True, "--draft", output)
+        exercise(batch, False, "--draft", output)  # no overwrite
+        for file in Path(output).glob("*.track"):
+            (root/file.name).write_bytes(file.read_bytes())
+        exercise(batch, True)
+        wrong = moving.with_suffix(".steps.json")
+        wrong.write_text(wrong.read_text().replace("Go inside","Open the door"))
+        exercise([moving], False)
+        ambiguous = fixture(root, "TWIN", "counter", [0,3], "alias")
+        expect(ambiguous, [0,3])
+        exercise([ambiguous], False, "--draft", output)
+        assert not (Path(output)/"TWIN-2.track").exists()
+        (root/"TWIN-2.tsv").write_text("0200007b 1 99 Stars\n")
+        exercise([ambiguous], True, "--draft", output, "--known-field", "Stars")
+    # Two releases share prose but use different pointers. The held-out
+    # negative is a non-playing scene with a stale, otherwise valid course.
+    for code, anchor in (("AMCE",0x1759a0), ("AMCP",0x1759c0)):
+        path = fixture(root, code, "state", [0,1])
+        data = json.loads(path.read_text())
+        data.update(revision=0, pages={"0":"Mushroom / Figure-8 Circuit", "1":"4-Boss / King Boo (5:00)"})
+        for group in ("train","check"):
+            for rows in data[group].values():
+                for label, name in rows:
+                    with (path.parent/name).open("r+b") as ram:
+                        ram.seek(0x3ffe1e)
+                        ram.write(bytes([0]))
+                        ram.seek(0x1653ba)
+                        ram.write(bytes([1 if label is None else 2]))
+                        ram.seek(anchor)
+                        ram.write((0x02200000).to_bytes(4,"little"))
+                        ram.seek(0x200000)
+                        ram.write(bytes([20]))
+                        if label == "1":
+                            ram.seek(0x200008)
+                            ram.write(bytes([4]))
+                            ram.seek(0x200054)
+                            ram.write(bytes([4,9]))
+        path.write_text(json.dumps(data))
+        path.with_suffix(".steps.json").write_text(json.dumps({
+            "0":{"next":"Start wide and drift into the first long curve."},
+            "1":{"next":"Collect coins in groups around the arena."}}))
+        subprocess.run([sys.executable,lab,"--profiles","system/rootfs/usr/share/banana/companions/nds",
+                        "--replay-route",reader,path],check=True,timeout=60)
     faults = ["alias", "moved", "menu", "revision", "duplicate", "incomplete", "same", "short"]
     files = [fixture(root, f"T00{i}", "counter", [0, 3], fault) for i, fault in enumerate(faults)]
     rows = run(root, files + [files[0]], 1)

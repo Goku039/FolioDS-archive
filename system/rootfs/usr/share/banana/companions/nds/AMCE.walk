@@ -1,0 +1,105 @@
+# codes AMCE AMCP AMCJ AMCK
+# live AMCE-0 AMCP-0
+# source https://www.mariowiki.com/Mario_Kart_DS
+# source https://github.com/RonyxDumb/mkds/tree/4837cbcc00cb30b9efc6c3ba003478f00b2124e9
+# source https://github.com/XorTroll/mkds-re/tree/4124540cfc0526f4febed62fe3227518f0f64f47
+-|Mario Kart DS|Pick Grand Prix and start in 50cc.|Win on points across four races per cup.|For missions, open the route list and jump to 1-1.
+-|Nitro cups|Get gold in Mushroom and Flower in one class.|Win Star to open Special. Finish Special too.|Repeat in the next class. Check trophies in the game.
+-|Retro cups|Win Shell and Banana in the same class.|Win Leaf, then race Lightning.|Take all eight golds in 150cc to open Mirror.
+-|Mini-Turbo practice|Hold R as you turn to start a drift.|Rock the D-pad left and right until sparks turn orange.|Release R as you straighten. Repeat on the next bend.
+C20|Mushroom / Figure-8 Circuit|Start wide and drift into the first long curve.|Release your boost as the road straightens.|Take the last bend close to the inner edge.
+C22|Mushroom / Yoshi Falls|Follow the dry boardwalk to learn the bends.|Cut the shallow water with a boost when lined up.|Steer away from the drop before the final sprint.
+C31|Mushroom / Cheep Cheep Beach|Stay in the middle on the wooden pier.|Use firm sand and avoid the deep blue water.|Watch for crabs before turning into the trees.
+C18|Mushroom / Luigi's Mansion|Aim straight at the mansion entrance.|Turn early on the stairs and dodge the walking trees.|Use a Mushroom to keep speed through the mud.
+C27|Flower / Desert Hills|Take the inside of the first dunes.|Leave room as you pass each Pokey.|Turn away from the fireballs and boost onto the straight.
+C28|Flower / Delfino Square|Enter the narrow streets on a straight line.|Follow the paved turns or boost through the muddy alley.|Center the kart before the drawbridge.
+C33|Flower / Waluigi Pinball|Line up the first drift as you leave the launcher.|Watch where the balls cross the racing line.|Wait for a flipper to swing away before passing.
+C24|Flower / Shroom Ridge|Check the road ahead before cutting a bend.|Give traffic room on the blind turns.|Use a boost when the lane ahead is clear.
+C30|Star / DK Pass|Take the uphill bends away from the drop.|Watch the snowballs before crossing their path.|Line up the downhill run between snowmen.
+C17|Star / Tick-Tock Clock|Cross the clock face behind a passing hand.|Time the pendulums from the approach.|Use the gear turning toward the finish.
+C25|Star / Mario Circuit|Avoid the Goombas as you approach the first bends.|Pass the plants outside their reach.|Link short drifts through the tight turns.
+C19|Star / Airship Fortress|Thread between the incoming Bullet Bills.|Pass the hatches as the Wrenches duck.|After the cannon, hold a drift down the spiral.
+C34|Special / Wario Stadium|Square up to each boost ramp before takeoff.|Watch the rotating fire before jumping.|Stay off the mud and boost out of the final bend.
+C26|Special / Peach Gardens|Follow the path around the flower beds.|Use the map to pick a gap between Chain Chomps.|Ease off before the hedge turns and avoid the moles.
+C32|Special / Bowser Castle|Go under the Thwomps just after they rise.|Enter the rotating bridge near the center.|Correct for the rotation with small taps.
+C29|Special / Rainbow Road|Straighten before touching each boost pad.|Take the exposed bends a little slower.|Save your Mushroom for a straight with room to land.
+C10|Shell / SNES Mario Circuit 1|Start a short drift into the first turn.|Stay on the asphalt around the tight hairpin.|Cut the dirt only if you have a boost.
+C11|Shell / N64 Moo Moo Farm|Use the first bend to build a boost.|Keep clear of mole holes along the edge.|Straighten under the bridge before the final curve.
+C13|Shell / GBA Peach Circuit|Drift early into the opening sweep.|Leave the grass alone unless you have a Mushroom.|Release your last drift toward the finish line.
+C14|Shell / GCN Luigi Circuit|Leave room for traffic coming toward you.|Stay beyond the Chain Chomp's reach.|Ride the banked boost pads back toward the straight.
+C35|Banana / SNES Donut Plains 1|Line up with the bridge from the bend.|Cross the planks without drifting off the edge.|Use a boost to cut grass on the last turn.
+C16|Banana / N64 Frappe Snowland|Start turns early on the slippery surface.|Aim for open snow between the snowmen.|Straighten before crossing the bridge.
+C12|Banana / GBA Bowser Castle 2|Take the first corners on the bricks.|Watch the Thwomps and wait for a clear path.|Aim down the middle before the jumps over lava.
+C9|Banana / GCN Baby Park|Set up wide for the first hairpin.|Drift close to the divider and boost on exit.|Repeat at the other end. Watch for stray shells.
+C15|Leaf / SNES Koopa Beach 2|Follow the strip of sand around the water.|Cross pale shallows and avoid dark pools.|Save a Mushroom for the slow stretch near the line.
+C36|Leaf / N64 Choco Mountain|Enter the tunnel on a stable line.|Look uphill for falling rocks on the ledge.|Straighten over the humps and drift into the finish.
+C37|Leaf / GBA Luigi Circuit|Begin the first drift on dry road.|Thread between puddles in the winding section.|Release a boost to straighten out of the last turn.
+C38|Leaf / GCN Mushroom Bridge|Check for cars before entering each tunnel.|Pick a clear lane on the way to the bridge.|Keep to the roadway and boost past traffic.
+C39|Lightning / SNES Choco Island 2|Use short turns around the dirt banks.|Avoid the plants at the road edge.|Boost across the mud while pointing at the exit.
+C23|Lightning / N64 Banshee Boardwalk|Stay central along the open boardwalk.|Slow down before the sharp turn in the building.|Look past the bats to line up the exit.
+C40|Lightning / GBA Sky Garden|Drift inside the first curve without touching grass.|Approach the ramp head-on to stay over the path.|Use the main road if you lack a shortcut boost.
+C1|Lightning / GCN Yoshi Circuit|Link the small turns along the coastline.|Take a wide entry into the tight switchbacks.|Keep away from the plants and boost out of the tail.
+-|Mission Mode|Finish eight missions in each level to reach its boss.|Beat the boss to open the next level through level 6.|Get at least one star in every event in levels 1-6 to open 7.
+M1-1|1-1 / 5 gates (0:35)|Aim at gate 1 on Figure-8 Circuit.|Turn toward the next number as you cross each gate.|Pass 5 without skipping a number.
+M1-2|1-2 / 15 coins (0:30)|Follow the coin line on Peach Circuit.|Ease off before bends to keep the row centered.|Check for a gap if the counter stops short of 15.
+M1-3|1-3 / 10 boxes (0:45)|Point at the first box at Yoshi Falls.|Cut your speed before changing lines on wet ground.|Break the tenth box before time runs out.
+M1-4|1-4 / 5 Cheep Cheeps (0:40)|Pick up a Star at the beach.|Activate it as you approach a group of fish.|Run into five while invincible. Refresh the Star as needed.
+M1-5|1-5 / 6 gates (0:30)|Find the first number on the DS arena.|Turn tightly as you leave each gate.|Cross gates 2 through 6 in order.
+M1-6|1-6 / Escape in reverse (0:45)|Hold B to back out of the mansion.|Tap the D-pad to line up with each opening.|Keep reversing until you clear the exit.
+M1-7|1-7 / 20 coins (0:35)|Follow the coin trail around Moo Moo Farm.|Use small turns so you stay on the row.|Double back quickly if you miss one.
+M1-8|1-8 / 4 turbos (0:45)|Start drifting into turn one on Mario Circuit 1.|Alternate directions until orange sparks, then release R.|Get four boosts before crossing the lap line.
+M1-9|1-Boss / Big Bully (3:00)|Take a Mushroom and face the Bully from the center.|Boost into him with the edge behind him.|Brake after impact. Repeat until he falls.
+M2-1|2-1 / 10 crates (0:55)|Aim at the first wooden crate in Delfino Square.|Drive through its center and steer toward the next.|Check the side of the street for the last crates.
+M2-2|2-2 / 10 coins (0:30)|Reverse first for the coin behind Yoshi.|Accelerate forward along the remaining line.|Collect the other nine before the clock runs down.
+M2-3|2-3 / 5 gates (0:45)|Start with gate 1 on Donut Plains.|Straighten as you approach the bridge.|Pass every number through 5 in sequence.
+M2-4|2-4 / 5 boxes (0:35)|Pick a direct line to the first box at the mansion.|Brake as you change direction in tight spaces.|Break every box, including any you clipped past.
+M2-5|2-5 / 20 coins (0:30)|Follow the row on Cheep Cheep Beach.|Use a light touch near the waterline.|Collect the last coins before leaving the row.
+M2-6|2-6 / 5 Pokeys (0:55)|Take a Bob-omb and point toward a Pokey.|Throw from a safe distance as it crosses your line.|Restock and repeat until five fall.
+M2-7|2-7 / 10 gates (0:55)|Start with the first number on Luigi Circuit.|Watch the next number as you turn back on the straight.|Keep the order through gate 10.
+M2-8|2-8 / 6 turbos (0:55)|Begin a drift before each hairpin at Baby Park.|Charge to orange and release as you straighten.|Make two boosts each lap for three laps.
+M2-9|2-Boss / Eyerok (5:00)|Collect Green Shells and watch for an open eye.|Face the palm and fire when it turns toward you.|Dodge the fist and land three eye hits.
+M3-1|3-1 / 5 boxes (0:50)|Line up early for the first Pinball box.|Slow down if the bends push you past a box.|Break all five before time expires.
+M3-2|3-2 / 5 gates in reverse (0:50)|Back up through gate 1 at Delfino Square.|Make small steering corrections while reversing.|Keep backing through gates 2 to 5 in order.
+M3-3|3-3 / 15 coins (0:25)|Find the coin line on Luigi Circuit.|Pass behind the Chain Chomp after a lunge.|Follow the line to the last coin.
+M3-4|3-4 / Beat Yoshi|Get a fast start on Yoshi Falls.|Drift the tight curves and avoid the deep water.|Hold the inside on the last bend to finish ahead.
+M3-5|3-5 / 8 gates (0:45)|Line up with gate 1 at Pipe Plaza.|Check the map before committing to a ramp.|Follow the numbers through gate 8.
+M3-6|3-6 / 5 mole hits (1:05)|Take Green Shells at Moo Moo Farm.|Line up with a hole and fire as a mole rises.|Refill and repeat until five hits register.
+M3-7|3-7 / 10 turbos (1:10)|Begin boosting on the early bends of Shroom Ridge.|Use a second short drift on longer curves.|Reach ten boosts before you finish the lap.
+M3-8|3-8 / 20 coins (1:05)|Sweep one section of Twilight House at a time.|Turn inward before the unguarded edges.|Check the adjoining platforms for missed coins.
+M3-9|3-Boss / Goomboss|Take the inside of the Baby Park bends.|Dodge the Goombas he leaves on your line.|Boost out of both hairpins to stay ahead as he speeds up.
+M4-1|4-1 / Beat DK|Start cleanly on DK Pass.|Stay clear of snowballs and keep speed uphill.|Drift out of the downhill bends to beat DK to the line.
+M4-2|4-2 / 20 crabs (2:00)|Collect shells or bombs at Palm Shore.|Shoot along the beach or bomb a cluster of crabs.|Circle back for items until you score 20 hits.
+M4-3|4-3 / Beat the red car|Accelerate early on Shroom Ridge.|Pass on the inside when the lane is open.|Keep clear of traffic to finish first.
+M4-4|4-4 / 7 gates (0:45)|Find the first number on Desert Hills.|Adjust your line before each dune hides the next gate.|Pass through gate 7 after the first six.
+M4-5|4-5 / 15 coins (0:30)|Follow the row at Bowser Castle 2.|Wait for each Thwomp to lift before crossing.|Take all 15 coins without getting crushed.
+M4-6|4-6 / 10 real boxes (1:10)|Check the question marks on Choco Mountain.|Dodge boxes with an upside-down mark.|Break ten real boxes without hitting a fake.
+M4-7|4-7 / 10 gates (0:45)|Start on the gate line at Waluigi Pinball.|Look through the current gate to set up the next.|Steer through all ten before time expires.
+M4-8|4-8 / 9 turbos (1:00)|Choose a dry line on Luigi Circuit.|Charge a drift and release before each puddle.|Fit nine boosts into this lap.
+M4-9|4-Boss / King Boo (5:00)|Collect coins in groups around the arena.|If the coins vanish, drive through Boo to recover them.|Resume collecting until you hold 50.
+M5-1|5-1 / Outrun the Chomp|Start quickly in Peach Gardens.|Stay on the paths and take the inside of the hedge turns.|Exit the maze ahead and sprint to the line.
+M5-2|5-2 / Reverse for 15 (0:30)|Back onto the coin row in Frappe Snowland.|Tap the steering to weave between snowmen.|Collect 15 in reverse without touching a snowman.
+M5-3|5-3 / 5 boxes (0:35)|Line up with the first box on Koopa Beach 2.|Avoid deep water between boxes.|Break the fifth before time runs out.
+M5-4|5-4 / 10 gates (1:05)|Enter gate 1 at Bowser Castle 2.|Line up before each jump so you land near the next gate.|Pass the numbers in order through 10.
+M5-5|5-5 / Wrong-way lap (0:55)|Follow Mushroom Bridge in the opposite direction.|Look ahead for oncoming obstacles before changing lanes.|Cross the line to finish the reverse lap.
+M5-6|5-6 / 18 coins (0:45)|Follow the first row around Tart Top.|Turn toward the next cluster before reaching the edge.|Check the other side for the balance of 18.
+M5-7|5-7 / 8 gates (0:45)|Start through gate 1 on DK Pass.|Look for the next number before cresting each hill.|Finish the sequence through gate 8.
+M5-8|5-8 / Beat Mario|Get ahead early on Mario Circuit.|Dodge Goombas and keep the plants out of reach.|Chain drift boosts to beat Mario to the finish.
+M5-9|5-Boss / Big Bob-omb (5:00)|Collect a Bob-omb and approach from the side.|Throw toward the boss, then turn away from the blast.|Repeat for three direct hits.
+M6-1|6-1 / Spinning bridge (0:30)|Line up the rear of the kart with the bridge.|Hold B and steer against the rotation in small taps.|Back across without falling.
+M6-2|6-2 / 15 Rocky Wrenches (0:55)|Take a Star at Airship Fortress.|Activate it near the hatches and hit exposed Wrenches.|Get another Star and keep going until you hit 15.
+M6-3|6-3 / 30 coins (0:45)|Stay centered on the first row at Choco Island 2.|Ease off the accelerator for tight changes of direction.|Scoop up each group until you reach 30.
+M6-4|6-4 / 10 boxes (2:00)|Sweep one level of Block Fort at a time.|Use ramps to reach boxes above or below you.|Check the map for missed boxes until ten are broken.
+M6-5|6-5 / 8 gates (0:50)|Find gate 1 at Sky Garden.|Align with the next gate before jumping a gap.|Stay on the path through gate 8.
+M6-6|6-6 / 14 turbos (1:00)|Start drifting from the first bends of Yoshi Circuit.|Split long bends into two orange-spark boosts.|Finish fourteen before the end of the lap.
+M6-7|6-7 / 40 coins (1:30)|Follow the coin trail onto the clock.|Cross behind the moving hand to keep your line.|Collect the remaining rows to reach 40.
+M6-8|6-8 / Beat Peach|Accelerate early on Peach Gardens.|Choose short routes through the hedges.|Avoid the Chain Chomps and finish before Peach.
+M6-9|6-Boss / Chief Chilly (5:00)|Collect a Mushroom and get between Chilly and the center.|Boost into him toward open water and stop short.|Reposition after each return. Knock him off three times.
+M7-1|7-1 / 6 turbos (1:00)|Pick wide, safe bends on Rainbow Road.|Charge to orange and release toward the middle.|Complete six boosts before the lap ends.
+M7-2|7-2 / Beat Bowser|Take the early turns tightly in Bowser Castle.|Hold the middle of the rotating bridge.|Boost out of the last bends to finish ahead.
+M7-3|7-3 / 2 timed laps (1:30)|Watch the clock hands and cross just behind one.|Aim for a first lap under 45 seconds.|Take the faster gear to complete lap two in time.
+M7-4|7-4 / 30 Goombas (2:00)|Pick up Green Shells on Mario Circuit.|Aim along a line of Goombas and fire down it.|Keep refilling until all 30 are gone.
+M7-5|7-5 / 20 coins (0:55)|Follow the first coin row through Wario Stadium.|Line up the next row before riding a jump.|Catch the final coins before time runs out.
+M7-6|7-6 / 8 gates (0:11)|Accelerate immediately on the DS arena.|Steer toward the next number before clearing each gate.|Keep a tight line. You have only eleven seconds.
+M7-7|7-7 / 12 in reverse (0:50)|Back toward the coins on Airship Fortress.|Stop before an active burner and wait for the flame to fade.|Reverse through all twelve without getting burned.
+M7-8|7-8 / 10 real boxes (1:05)|Look for upright question marks on Banshee Boardwalk.|Steer around bananas and fake boxes.|Break ten real boxes without touching a fake.
+M7-9|7-Boss / Wiggler|Take the inside through the Mushroom Bridge bends.|Leave room to dodge traffic in the tunnels.|Save speed for the last straight to finish ahead.

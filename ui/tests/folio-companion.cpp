@@ -62,7 +62,7 @@ int main(int argc,char** argv)
 			auto pixels=ov.pixels();
 			std::vector<uint8_t> rgb(w*h*3);
 			for (int i=0;i<w*h;i++) for (int j=0;j<3;j++) rgb[i*3+j]=(pixels[i]>>(16-j*8))&255;
-			if(!name.empty() && (w==1024 || name.rfind("BKI",0)==0)) assert(stbi_write_png((d+"/"+name+".png").c_str(),w,h,3,rgb.data(),w*3));
+			if(!name.empty() && (w==1024 || name.rfind("BKI",0)==0 || name.rfind("Kart-",0)==0)) assert(stbi_write_png((d+"/"+name+".png").c_str(),w,h,3,rgb.data(),w*3));
 			return rgb;
 		};
 		auto tap=[&](int x,int y){
@@ -366,11 +366,12 @@ int main(int argc,char** argv)
 		for (const std::string id : {"AMCE","AMCP","AMCJ","AMCK","AMCX"}) {
 			memcpy(hdr+12,id.data(),4);
 			p=makeGamePage(ov,link,fixture+"/Racer.nds","Mario Kart DS",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
-			p->opened(); tap(395,435);
+			bool follows=id=="AMCE" || id=="AMCP";
+			p->opened(); tap(follows?240:395,435);
 			auto intro=draw(id=="AMCE"?"Kart-Guide":"");
 			tap(530,348);
 			assert((draw("")!=intro)==(id!="AMCX"));
-			tap(90,348); assert(draw("")==intro);
+			tap(90,348); if (follows) tap(300,360); assert(draw("")==intro);
 		}
 		for (const std::string id : {"A2DE","C2SE","C2SP"})
 		{
@@ -497,6 +498,38 @@ int main(int argc,char** argv)
 			}
 			write32(addr,0x02200000); poll(); poll(); assert(draw("")==forest);
 			memory[0x3ffe1e]=2; poll(); assert(draw("")==idle);
+		}
+		for (const std::string id : {"AMCE","AMCP"}) {
+			memcpy(hdr+12,id.data(),4);
+			memcpy(memory.data()+0x3ffe0c,id.data(),4);
+			hdr[30]=memory[0x3ffe1e]=0;
+			const unsigned ptr=id=="AMCE"?0x1759a0:0x1759c0;
+			write32(0x1759a0,0); write32(0x1759c0,0);
+			write32(ptr,0x02200000); write32(0x200000,20);
+			write32(0x200008,0); write32(0x20000c,0);
+			memory[0x1653ba]=2; memory[0x1653bb]=0;
+			p=makeGamePage(ov,link,fixture+"/Racer.nds","Mario Kart DS",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
+			p->opened(); tap(240,435);
+			auto poll=[&](){
+				now+=300; p->tick(now); assert(link.waiting());
+				bcomp_service(&producer,now); p->tick(now+1);
+			};
+			auto idle=draw("");
+			poll(); assert(draw("")==idle);
+			poll(); auto race=draw("Kart-Course-"+std::to_string(w)); assert(race!=idle);
+			write32(0x200008,4); memory[0x200054]=4; memory[0x200055]=9;
+			poll(); auto boss=draw("Kart-Boss-"+std::to_string(w)); assert(boss!=idle && boss!=race);
+			tap(90,360); auto held=draw(""); assert(held!=boss);
+			memory[0x200055]=7; poll(); assert(draw("")==held);
+			tap(300,360); auto gates=draw("Kart-Gates-"+std::to_string(w));
+			assert(gates!=held && gates!=boss && gates!=idle);
+			memory[0x1653ba]=1; poll(); assert(draw("")==idle);
+			memory[0x1653ba]=2; poll(); assert(draw("")==gates);
+			memory[0x3ffe1e]=1; poll(); assert(draw("")==idle);
+			memory[0x3ffe1e]=0; poll(); poll(); assert(draw("")==gates);
+			write32(ptr,0x023ffffc); poll(); assert(draw("")==idle);
+			write32(ptr,0x02200000); poll(); poll(); assert(draw("")==gates);
+			write32(ptr,0x02200100); poll(); assert(draw("")==idle);
 		}
 		bcomp_detach(&producer);
 	}

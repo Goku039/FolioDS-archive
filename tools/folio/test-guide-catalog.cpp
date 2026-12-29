@@ -2,6 +2,7 @@
 #include "nds/offline_guide.h"
 #include "nds/starter_guide.h"
 #include "nds/walkthrough.h"
+#include "nds/route_reader.h"
 #include "nds/spirit_tracks.h"
 #include <filesystem>
 #include <fstream>
@@ -109,6 +110,7 @@ int main(int argc, char** argv) try {
     fs::path dir=argc>1?argv[1]:"system/rootfs/usr/share/banana/companions/nds";
     for (auto bad:{"key|goal|a|b", "a|goal|a|b|", "a|goal|x|y|z\na|dupe|x|y|z"})
         require(walk::parse(bad,true).pages.empty(),"invalid walkthrough");
+    set<string> checkedTracks;
     for (auto entry:walk::catalog) {
         string code=entry.code;
         auto bytes=readFile(dir/entry.file,262144);
@@ -124,6 +126,19 @@ int main(int argc, char** argv) try {
             book.observe("");
             require(!book.following() && pinned==book.selected,"manual hold");
             book.resume(); require(!book.following() && book.selected==0,"clear");
+        }
+        for (int rev=0;rev<=255;rev++) {
+            if (!walk::supports(entry,rev)) continue;
+            auto name=code+"-"+to_string(rev);
+            auto path=dir/(name+".track");
+            bool custom=code=="BKIP" || code=="BKIE" || !status::plan(code,rev).empty()
+                || fs::exists(dir/(name+".steps"));
+            if (custom) {
+                require(!fs::exists(path),name+" competing track");
+                continue;
+            }
+            require(!fs::exists(dir/(name+".tsv")) && checkedTracks.insert(name).second
+                    && route::parse(readFile(path,65536),code,rev,book),name+" missing or invalid reader");
         }
         if (!walk::supports(entry,0)) continue;
         if (code=="BKIP" || code=="BKIE") {
@@ -180,7 +195,27 @@ int main(int argc, char** argv) try {
             require(manual.flags.empty() && manual.current==-1,"unverified revision");
             continue;
         }
-        require(!status::plan(code,0).empty() ||
+        if (code=="AMCE" || code=="AMCP") {
+            auto data=readFile(dir/(code+"-0.track"),65536);
+            auto reader=route::parse(data,code,0,book);
+            require(reader && book.pages.size()==100 && book.index.size()==95,code);
+            require(!route::parse(data,code,1,book) && !route::parse(data,"AMCJ",0,book),"region / revision");
+            require(!route::parse(data+"page C20 1 * * * * 5 extra\n",code,0,book),"trailing data");
+            for (unsigned course:{20,22,31,18,27,28,33,24,30,17,25,19,34,26,32,29,
+                                 10,11,13,14,35,16,12,9,15,36,37,38,39,23,40,1})
+                for (unsigned mode:{0,1,3})
+                    require(reader.match({2,mode,course,0,0,0})=="C"+to_string(course),"race");
+            for (unsigned r=1;r<=7;r++) for (unsigned c=1;c<=9;c++)
+                require(reader.match({2,4,20,r,c,0})=="M"+to_string(r)+"-"+to_string(c),"mission");
+            for (unsigned kind=1;kind<=6;++kind)
+                require(reader.match({2,0,20,1,1,kind}).empty(),"non-playing scene");
+            require(reader.match({1,0,20,0,0,0}).empty() && reader.match({2,4,20,1,0,0}).empty() &&
+                    reader.match({2,2,20,1,1,0}).empty() && reader.match({2,0,255,1,1,0}).empty(),"stale setup");
+            auto conflict=route::parse(data+"page C22 2 0 20 * * 0\n",code,0,book);
+            require(conflict && conflict.match({2,0,20,1,1,0}).empty(),"conflict");
+            continue;
+        }
+        require(checkedTracks.count(code+"-0") || !status::plan(code,0).empty() ||
             fs::exists(dir/(code+"-"+to_string(0)+".steps")),code+" missing reader");
         if (code=="A2DE") {
             set<string> reached;
@@ -210,6 +245,8 @@ int main(int argc, char** argv) try {
     size_t checks=0, rules=0, cases=0;
     for (auto& entry:fs::directory_iterator(dir)) {
         auto path=entry.path();
+        if (path.extension()==".track")
+            require(checkedTracks.count(path.stem().string()),"orphaned track");
         if (path.extension()!=".tsv") continue;
         string name=path.stem().string();
         unsigned rev;

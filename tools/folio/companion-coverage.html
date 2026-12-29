@@ -29,11 +29,11 @@ table{width:100%;border-collapse:collapse;font-size:15px;text-align:left}td,th{p
 </main>
 <script>
 "use strict";
-const walks={"A2DE":[[0],83],"A2DP":[[],83],"A2DJ":[[],83],"A2DK":[[],83],"ASMP":[[0],117],"ASME":[[],117],"ASMJ":[[],117],"ASMK":[[],117],"BKIE":[[0],36],"BKIP":[[0,1],36],"C2SE":[[0],77],"C2SP":[[0],77],"C2SJ":[[],77]};
+const walks={"A2DE":[[0],83],"A2DP":[[],83],"A2DJ":[[],83],"A2DK":[[],83],"AMCE":[[0],100],"AMCP":[[0],100],"AMCJ":[[],100],"AMCK":[[],100],"ASMP":[[0],117],"ASME":[[],117],"ASMJ":[[],117],"ASMK":[[],117],"BKIE":[[0],36],"BKIP":[[0,1],36],"C2SE":[[0],77],"C2SP":[[0],77],"C2SJ":[[],77]};
 function category(code,rev,development=true){
   if(development && Object.hasOwn(walks,code)){
     const [version,pages]=walks[code];
-    return (version.includes(rev)?(code==="BKIP"||code==="BKIE"?"Checkpoint tracking (experimental)":code==="ASMP"?"Mission tracking (experimental)":"Area tracking (experimental)"):"Manual walkthrough")+" / "+pages+" pages";
+    return (version.includes(rev)?(code==="BKIP"||code==="BKIE"?"Checkpoint tracking (experimental)":/^AMC[EP]$/.test(code)?"Race and mission tracking (experimental)":code==="ASMP"?"Mission tracking (experimental)":"Area tracking (experimental)"):"Manual walkthrough")+" / "+pages+" pages";
   }
   if (/^(ADA|APA|CPU|IPK|IPG|IRB|IRA|IRE|IRD)[ESO]$/.test(code)) return "Pokemon reader";
   if(rev===0 && /^YKW[EPJK]$/.test(code)) return code==="YKWJ"?"Kirby guide (experimental)":"Kirby guide (inferred layout)";
