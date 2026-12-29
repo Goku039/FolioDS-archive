@@ -22,17 +22,22 @@ def swatch(path, colour):
     subprocess.run(['convert', '-size', '160x172', 'xc:#'+colour, 'PNG24:'+str(path)], check=True)
 
 
+def launcher(root, width, commands):
+    cmd = [binary, '--headless', root/'v-', '--size', f'{width}x{width*3//4}',
+           '--assets', ui/'assets/rnds', '--banana', ui/'assets/banana',
+           '--systems', repo/'system/rootfs/etc/banana/systems.conf', '--roms', root/'roms',
+           '--data', root/'data', '--theme', root/'test.json', '--script', commands]
+    env = dict(os.environ, BANANA_BOARD='rgds-plus', BANANA_RUN=str(root),
+               BANANA_ROOT=str(root), BANANA_DS_ROOT=str(root), BANANA_WIFI='/bin/false',
+               BANANA_FAKE_NOW='1767225600')
+    return cmd,env
+
+
 def run(root, width, script):
     # A missing frame must fail even when the previous run used the same name.
     for old in root.glob('v-*.png'):
         old.unlink()
-    cmd = [binary, '--headless', root/'v-', '--size', f'{width}x{width*3//4}',
-           '--assets', ui/'assets/rnds', '--banana', ui/'assets/banana',
-           '--systems', repo/'system/rootfs/etc/banana/systems.conf', '--roms', root/'roms',
-           '--data', root/'data', '--theme', root/'test.json', '--script', ';'.join(script)]
-    env = dict(os.environ, BANANA_BOARD='rgds-plus', BANANA_RUN=str(root),
-               BANANA_ROOT=str(root), BANANA_DS_ROOT=str(root), BANANA_WIFI='/bin/false',
-               BANANA_FAKE_NOW='1767225600')
+    cmd,env=launcher(root,width,';'.join(script))
     rss = []
     with (root/'run.log').open('w+') as log:
         with subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT) as proc:
@@ -135,6 +140,162 @@ def soak(root,width):
           f'peak RSS {max(rss):.1f} MiB, late growth {growth:.1f} MiB')
 
 
+def extended(root, width, batches):
+    from PIL import Image
+    # Tap inside the two 50x90 arrow hit boxes of the Classic library.
+    rng = random.Random(seed+width)
+    for batch in range(batches):
+        script=['home 0','shot ref','lib nds 0','wait 750','shot shelf']
+        expected=[]
+        positions=[]
+        pos=0
+        for i in range(50):
+            for j in range(24):
+                step=rng.choice([-1,1])
+                if j%6==5:
+                    x=rng.randrange(10,60)+(570 if step==1 else 0)
+                    script.extend([f'touch 1 {x} {rng.randrange(193,283)}','frame'])
+                else:
+                    script.append('press right' if step==1 else 'press left')
+                pos=(pos+step)%count
+                if j%6!=5:
+                    expected.append(pos)
+                if rng.randrange(4)==0:
+                    script.append('wait '+str(rng.choice([1,9,17,40,70])))
+            positions.append(pos)
+            script+=['wait 160', f'shot card{i}','press b',f'snap home{i}','wait 400',f'lib nds {pos}','wait 700','frame']
+        text,_=run(root,width,script)
+        actual=[int(x) for x in re.findall(r'press (?:left|right): used, view 1 sys \d+ game (\d+)',text)]
+        assert actual==expected,(width,batch,len(actual),[(i,a,b) for i,(a,b) in enumerate(zip(actual,expected)) if a!=b][:4],text[-400:])
+        assert len(re.findall(r'touch \d+ \d+: used',text))==200, text[-600:]
+        assert text.count('press b: used, view 0 ')==50
+        for side in ('top','bot'):
+            ref=(root/f'v-ref-{side}.png').read_bytes()
+            assert ref!=(root/f'v-shelf-{side}.png').read_bytes()
+            for i in range(50):
+                assert (root/f'v-home{i}-{side}.png').read_bytes()==ref,('Home',width,batch,i,side)
+        for i,index in enumerate(positions):
+            with Image.open(root/f'v-card{i}-top.png') as im:
+                rgb=bytes(im.convert('RGB').getpixel((width//2,width*3//8))).hex()
+                assert rgb==colours[index],('cart',width,batch,i,index,rgb)
+            assert (root/f'v-card{i}-bot.png').read_bytes()==(root/'v-shelf-bot.png').read_bytes()
+        # Exercise real per-game preference writes in the synthetic profile.
+        conf=root/'data/nds-per-game.conf'
+        if conf.exists():
+            conf.unlink()
+        script=['lib nds 0','wait 750','shot shelf']
+        for i in range(20):
+            script+=['press x','wait 1','wait 440',f'shot opened{i}']
+            if i%2==0:
+                script+=['press right','wait 1','wait 230','press a']
+            else:
+                script+=['press b']
+            script+=['wait 1','wait 420',f'shot back{i}',f'lib nds {(i+1)//2}','wait 700']
+        text,_=run(root,width,script)
+        assert text.count('press x: game page for ')==20,text[-600:]
+        settings=conf.read_text().splitlines()
+        for i in range(10):
+            assert f'Card{i:02}.nds = bananads' in settings,settings
+        for i in range(20):
+            for side in ('top','bot'):
+                opened=(root/f'v-opened{i}-{side}.png').read_bytes()
+                back=(root/f'v-back{i}-{side}.png').read_bytes()
+                assert opened!=back,('lid',width,i,side)
+                if side=='bot':
+                    assert back==(root/'v-shelf-bot.png').read_bytes()
+            with Image.open(root/f'v-back{i}-top.png') as im:
+                assert bytes(im.convert('RGB').getpixel((width//2,width*3//8))).hex()==colours[i//2]
+        conf.unlink()
+        script=['home 0','shot ref']
+        for i in range(10):
+            script+=['press start',f'shot settings{i}','press b',f'snap back{i}']
+        text,_=run(root,width,script)
+        assert text.count('press start: settings open')==text.count('press b: settings closed')==10,text[-500:]
+        for side in ('top','bot'):
+            ref=(root/f'v-ref-{side}.png').read_bytes()
+            for i in range(10):
+                assert (root/f'v-settings{i}-{side}.png').read_bytes()!=ref
+                assert (root/f'v-back{i}-{side}.png').read_bytes()==ref
+        if (batch+1)%5==0:
+            print('Progress',width,batch+1,'of',batches,flush=True)
+    print('PASS',width,batches*1000,'random buttons,',batches*200,'taps,',batches*50,
+          'Home returns and carts,',batches*20,'lids,',batches*10,'switches and Settings cycles',flush=True)
+
+
+def artwork_failures(root,width):
+    path=root/'roms/nds/media/cart/Card01.png'
+    original=path.read_bytes()
+    try:
+        for payload in (None,b'',b'not an image',original[:20]):
+            if payload is None:
+                path.unlink()
+            else:
+                path.write_bytes(payload)
+            text,_=run(root,width,['lib nds 0','wait 750','shot ref','press right','wait 500',
+                                   'shot bad','press left','wait 500','shot recovered'])
+            assert 'game 1' in text and 'game 0' in text
+            ref=(root/'v-ref-top.png').read_bytes()
+            assert (root/'v-bad-top.png').read_bytes()!=ref
+            for side in ('top','bot'):
+                assert (root/f'v-ref-{side}.png').read_bytes()==(root/f'v-recovered-{side}.png').read_bytes()
+    finally:
+        path.write_bytes(original)
+    print('PASS missing, empty, invalid and truncated artwork recovery',width,flush=True)
+
+
+def timed_soak(root,width,seconds):
+    # One process for the full wall-clock duration. Feed work through a pipe,
+    # sampling resident memory and checking completed frame timings throughout.
+    import select
+    cmd,env=launcher(root,width,'-')
+    rss=[]
+    start=time.monotonic()
+    samples=[]
+    with subprocess.Popen(cmd,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT) as proc:
+        try:
+            def send(command):
+                proc.stdin.write(command.encode())
+                proc.stdin.flush()
+            send('lib nds 0;wait 750;shot warm;bench 600 2 right;')
+            pending=b''
+            finishing=False
+            while True:
+                ready,_,_=select.select([proc.stdout],[],[],60)
+                assert ready, 'launcher stopped responding'
+                data=os.read(proc.stdout.fileno(),65536)
+                if not data:
+                    break
+                lines=(pending+data).split(b'\n')
+                pending=lines.pop()
+                for line in lines:
+                    match=re.search(rb'bench: 600 frames, .*?average, ([\d.]+) ms p95',line)
+                    if not match:
+                        continue
+                    samples.append(float(match[1]))
+                    elapsed=time.monotonic()-start
+                    status=Path(f'/proc/{proc.pid}/status').read_text()
+                    rss.append(int(re.search(r'VmRSS:\s+(\d+)',status)[1])/1024)
+                    assert rss[-1]<256 and samples[-1]<50,(elapsed,rss[-1],samples[-1])
+                    if len(samples)%500==0:
+                        print('Soak',int(elapsed),'s, RSS',round(rss[-1],1),'MiB',flush=True)
+                    if elapsed>=seconds and len(samples)>=12:
+                        send('shot final;')
+                        proc.stdin.close()
+                        finishing=True
+                    else:
+                        send('bench 600 2 '+('left;' if len(samples)%2 else 'right;'))
+            assert finishing and proc.wait(timeout=5)==0
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+        assert time.monotonic()-start>=seconds and (root/'v-final-top.png').is_file()
+        assert len(samples)>=seconds//10
+        q=len(rss)//4
+        assert q>=3 and median(rss[-q:])-median(rss[q:2*q])<24
+        print('PASS',seconds,'seconds,',600*len(samples),'frames, peak RSS',round(max(rss),2),'MiB',flush=True)
+
+
 print('FOLIO_STRESS_SEED',seed,flush=True)
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
@@ -153,8 +314,19 @@ with tempfile.TemporaryDirectory() as tmp:
                  input=dict(library=dict(left='prev', right='next', b='back')),
                  screens=dict(library=dict(top=[card],bottom=panel('#784321')),
                               home=dict(top=panel('#5678ab'),bottom=panel('#2345cd'))))
+    mode=sys.argv[2] if len(sys.argv)>2 else 'normal'
+    assert mode in ('normal','extended','soak','smoke')
+    if mode in ('extended','smoke'):
+        for x,key in [(10,'left'),(580,'right')]:
+            theme['screens']['library']['bottom'].append(dict(x=x,y=193,w=50,h=90,onTap=key))
     (root/'test.json').write_text(json.dumps(theme))
     for w in (640,1024):
-        exercise(root,w)
-        motion(root,w)
-        soak(root,w)
+        if mode=='normal':
+            exercise(root,w)
+            motion(root,w)
+            soak(root,w)
+        if mode in ('extended','smoke'):
+            artwork_failures(root,w)
+            extended(root,w,50 if mode=='extended' else 1)
+    if mode in ('soak','smoke'):
+        timed_soak(root,1024,7200 if mode=='soak' else 3)

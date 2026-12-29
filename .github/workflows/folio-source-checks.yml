@@ -3,6 +3,11 @@ on:
   push:
     branches: [folio/ds-first-run]
   workflow_dispatch:
+    inputs:
+      extended:
+        description: Run extended launcher stress and a two-hour rendering check
+        type: boolean
+        default: false
   workflow_call:
 permissions:
   contents: read
@@ -45,3 +50,25 @@ jobs:
           name: folio-native-audit
           path: audit/
           if-no-files-found: error
+
+  endurance:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.extended == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 165
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [extended, soak]
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Build native test launcher
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick g++ make pkg-config libasound2-dev libdrm-dev libfreetype-dev libssl-dev zlib1g-dev python3-pil
+          make -s -C ui -j4 CXXFLAGS=-O1 host
+      - name: Exercise RG DS Plus launcher
+        env:
+          FOLIO_STRESS_SEED: ${{ github.run_id }}
+        run: /usr/bin/python3 -u tools/folio/test-stress.py ui/banana-ui "${{ matrix.mode }}"

@@ -37,7 +37,7 @@ function category(code,rev){
   if(code==="ASMP" && rev===0) return "Selected star routes (experimental)";
   if(code==="FORC" && rev===1) return "Star Orchard guide";
   if(/^YKW[EPJK]$/.test(code)) return "Manual Kirby guide only";
-  if(/^(YGX|BGT|YKG|YLG|ARM|ASC|AST|YFE|ASM|A2D|C2S)[EP]$/.test(code)) return "Manual opening guide";
+  if(/^(YGX|BGT|YKG|YLG|ARM|ASC|AST|YFE|ASM|A2D|C2S|AZE|BKI|ADM|YQU|AGY|A5F|A8T|BWB|CLJ|AKW|AYW|ASP)[EP]$/.test(code)) return "Manual opening guide";
   return "Needs a reader";
 }
 async function bytes(file,pos,len){

@@ -85,6 +85,10 @@ inline std::vector<std::string> directions(const std::string& code,const status:
             return {"World map","Move to an open course.","Press A to enter.","Find its exit to open the next path."};
         if (location.first!="World") return {};
         auto place=location.second;
+        if (place=="1-1") return {"Course 1-1","Move right and hit the question blocks.",
+            "Use the Mega Mushroom to break obstacles.","Follow the path to the goal pole."};
+        if (place=="1-2") return {"Course 1-2","Find the last tilting platform.",
+            "Raise the right end and run above the ceiling.","Use the hidden pipe for the red exit."};
         std::string tip="Check above pipes for Star Coins.";
         std::string goal="Reach the flagpole to finish.";
         if (place=="2-Castle" || place=="5-Castle") {
@@ -106,6 +110,10 @@ inline std::vector<std::string> directions(const std::string& code,const status:
         if (place=="Drenched Bluff") tip="Search for Spoink's lost pearl.";
         if (place=="Mt. Bristle") tip="Climb toward Azurill at the peak.";
         if (place=="Beach Cave") tip="Track the thieves to Beach Cave Pit.";
+        if (place=="Waterfall Cave") tip="Search the last chamber for a large gem.";
+        if (place=="Steam Cave" || place=="Upper Steam Cave") tip="Save healing items for the peak.";
+        if (place=="Crystal Crossing") tip="Prepare to rescue Azelf at Crystal Lake.";
+        if (place=="Temporal Tower" || place=="Temporal Spire") tip="Keep Reviver Seeds for the summit.";
         if (place=="Beach Cave Pit" || place=="Mt. Bristle Peak" || place=="Temporal Pinnacle") {
             tip="Keep your partner out of enemy range.";
             goal="Use a Sleep Seed to gain a turn.";

@@ -26,8 +26,8 @@ with old.open('rb') as f:
     f.seek(1024+128+32)
     assert struct.unpack('<QQ',f.read(16)) == (163840,688127)
 version = (repo/'VERSION').read_text().strip()
-stage = 'Alpha 1.5 Test 12a'
-stem = 'FolioDS-Alpha1.5-Test12a-RG-DS-Plus'
+stage = 'Alpha 1.5 Test 13'
+stem = 'FolioDS-Alpha1.5-Test13-RG-DS-Plus'
 dst.mkdir(exist_ok=True)
 payload = work/'payload'
 meta = work/'meta'
@@ -74,7 +74,7 @@ for path in sorted(packs.iterdir()):
     limit={'.txt':131072,'.tsv':4096,'.steps':65536}[path.suffix]
     assert 0<path.stat().st_size<=limit, path
     mods[path.relative_to(src).as_posix()]=path.read_bytes()
-for name in ['etc/init.d/rcS','usr/bin/banana-ui-session',
+for name in ['usr/share/banana/letter-lab-Copyright.txt','etc/init.d/rcS','usr/bin/banana-ui-session',
              *['usr/share/banana/slot-sfx/'+f for f in ('ds_insert.pcm','ds_eject.pcm','COPYING','NOTICE')],
              *['usr/libexec/banana/'+h for h in helpers]]:
     mods[name] = (src/name).read_bytes()

@@ -71,6 +71,7 @@
 #include <mutex>
 #include <poll.h>
 #include <sstream>
+#include <iostream>
 #include <sys/eventfd.h>
 #include <sys/file.h>
 #include <sys/resource.h>
@@ -1382,7 +1383,9 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 			looking == 2 ? "Its games join the list in a moment" : "The game list is updated in a moment");
 	};
 	int lastLaunch = -1;	// (the headless "gameend": the game the last launch started)
-	while (std::getline(ss, cmd, ';'))
+	// Allow long, timed headless tests to stream commands without an unbounded argument.
+	std::istream& commands = o.script == "-" ? std::cin : ss;
+	while (std::getline(commands, cmd, ';'))
 	{
 		std::stringstream cs(cmd);
 		std::string op;

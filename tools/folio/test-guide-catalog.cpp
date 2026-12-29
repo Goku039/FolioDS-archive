@@ -78,6 +78,20 @@ static size_t checkReachable(const Pack& pack, const string& name)
 }
 
 int main(int argc, char** argv) try {
+    for (auto code : {"C2SE","C2SP"}) {
+        for (auto area : {"Waterfall Cave","Steam Cave","Upper Steam Cave","Crystal Crossing","Temporal Tower","Temporal Spire"}) {
+            auto goal=offline::directions(code,{{area,"Floor 2"}});
+            require(goal.size()==4 && goal[0]==string(area)+" / Floor 2" &&
+                    goal[2]!="Watch your Belly as you explore.",area);
+        }
+        require(offline::directions(code,{{"Play time","0 h 13 min"}}).empty(),"missing location");
+    }
+    auto one=offline::directions("A2DE",{{"World","1-1"}});
+    auto two=offline::directions("A2DE",{{"World","1-2"}});
+    require(one.size()==4 && two.size()==4 && one[2].find("Mega Mushroom")!=string::npos &&
+            two[3].find("hidden pipe")!=string::npos,"world 1 directions");
+    require(offline::directions("A2DP",{{"World","1-2"}}).empty(),"wrong region");
+    require(offline::directions("A2DE",{}).empty(),"missing snapshot");
     fs::path dir=argc>1?argv[1]:"system/rootfs/usr/share/banana/companions/nds";
     map<string,Pack> packs;
     size_t checks=0, rules=0, cases=0;
