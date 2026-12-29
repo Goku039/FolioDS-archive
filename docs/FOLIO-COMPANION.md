@@ -1,5 +1,7 @@
 # Folio DS game companion
 
+For developer-only memory discovery and replay tests, see [Offline progress lab](FOLIO-PROGRESS-LAB.md).
+
 ## Longer guides after Test 13
 
 Choose **Guide**. As in the Pokémon Companion, **Next** gives the objective and **Along the way** shows the steps. **Previous** and **Next** browse without following changes. Tap **Follow game** to return to the detected page. A manual page is always labeled. If a sample is missing, invalid or from a different revision, the guide stops reporting a live objective. Notes and Sketch remain available. Existing two-page introductions remain as a fallback when no long guide loads.

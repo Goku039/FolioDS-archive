@@ -28,6 +28,9 @@ run "$work/alarm"
 run c++ -std=c++17 -Wall -Wextra -Iui/src tools/folio/test-guide-catalog.cpp -o "$work/guide-catalog"
 run "$work/guide-catalog"
 run python3 tools/folio/walks.py
+run cc -O2 -Wall -Wextra -Iui/src tools/folio/progress-capture.c ui/src/bcomp.c ui/src/bovl.c -o "$work/capture"
+run cc -O2 -Wall -Wextra -Iui/src tools/folio/test-progress-producer.c ui/src/bcomp.c -o "$work/producer"
+run python3 tools/folio/test-progress.py "$work/capture" "$work/producer" "$work/guide-catalog"
 run node tools/folio/test-coverage.mjs
 adapter=buildroot/package/superdrastic
 run cc -Iui/src -I"$adapter" -pthread tools/folio/test-superdrastic-companion.c \

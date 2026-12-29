@@ -1,0 +1,160 @@
+"""No game, saves, network, or external Python dependencies."""
+from contextlib import contextmanager
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from progress_session import capture
+
+lab = Path(__file__).with_name("progress-lab.py")
+binary, producer, catalog = map(Path, sys.argv[1:])
+
+
+@contextmanager
+def guest(recorder, changed=False):
+    with subprocess.Popen([producer, recorder.env["BANANA_COMPANION"], "x" if changed else "ok"],
+                          stdout=subprocess.PIPE) as proc:
+        try:
+            assert proc.stdout.read(1) == b"!"
+            yield
+        finally:
+            proc.terminate()
+            proc.wait()
+
+
+def protocol(root):
+    with capture(binary, root/"guest") as rec, guest(rec):
+        rec.sample(lambda: 12)
+        assert rec.rows == [[12, "guest/000000.ram"]]
+        raw = (root / rec.rows[0][1]).read_bytes()
+        assert len(raw) == 4194304 and raw[0] == 29 and raw[-1] == 42
+        assert all(raw[i] == (i // 7919) % 256 for i in range(1, len(raw), 7919))
+        try:
+            rec.sample(iter([1, 2]).__next__)
+            raise AssertionError("transition accepted")
+        except RuntimeError:
+            assert len(rec.rows) == 1
+    with capture(binary, root/"changed") as rec, guest(rec, True):
+        try:
+            rec.sample(lambda: 0)
+            raise AssertionError("changed header accepted")
+        except RuntimeError:
+            assert not rec.rows and not list((root/"changed").glob("*.ram"))
+
+
+def fixture(root, code, mode, values, fault="", width=1):
+    folder = root/code
+    folder.mkdir()
+    train, check = [], []
+    stages = list(range(len(values)))
+    for i, stage in enumerate(stages*2 + stages[::-1] + [0, None]):
+        held = i >= 2*len(values)
+        value = values[stage] if stage is not None else (0 if mode == "flag" else 77)
+        label = value if mode == "counter" else str(stage)
+        ram = bytearray(4194304)
+        ram[0x3ffe0c:0x3ffe10] = code.encode()
+        ram[0x3ffe1e] = 3 if held and fault == "revision" else 2
+        ram[530] = i  # frame-like noise
+        if mode == "flag":
+            ram[123] = (value << 6) | (i % 2)
+        else:
+            if stage is None and fault == "menu":
+                value = values[0]
+            raw = value.to_bytes(width, "little")
+            ram[123:123+width] = raw
+            # A tempting duplicate that breaks only on the holdout.
+            if not held or fault == "alias":
+                ram[900:900+width] = raw
+            if fault in ("pointer", "outside"):
+                pos = 5000 + 64*i
+                ptr = 0x02400000 if held and fault == "outside" else 0x02000000+pos
+                ram[64:68] = ptr.to_bytes(4, "little")
+                ram[123:123+width] = bytes(width)
+                ram[pos+17:pos+17+width] = raw
+            if held and fault == "moved":
+                ram[123:123+width] = bytes(width)
+        name = f"{i}.ram"
+        (folder/name).write_bytes(ram)
+        if stage is None and mode == "flag":
+            continue  # no third value on a single bit
+        (check if held else train).append([label if stage is not None else None, name])
+    if fault == "duplicate":
+        check[0][1] = train[0][1]
+    if fault == "incomplete":
+        check.pop(0)
+    meta = dict(mode=mode, code=code, revision=2, train={"play":train}, check={"reload":check})
+    if fault == "same":
+        meta["check"] = meta["train"]
+    if fault == "short":
+        (folder/"0.ram").write_bytes(b"")
+    if fault in ("pointer", "outside"):
+        meta["pointer_window"] = 32
+    path = folder / "samples.json"
+    path.write_text(json.dumps(meta))
+    return path
+
+
+def replay(root):
+    path = fixture(root, "FORC", "counter", [0, 6, 11, 12])
+    data = json.loads(path.read_text())
+    data["revision"] = 1
+    data["pages"] = {"0":"First six stars", "6":"Faster stars", "11":"One star left", "12":"Orchard full"}
+    for group in ("train", "check"):
+        for rows in data[group].values():
+            for label, name in rows:
+                with (path.parent / name).open("r+b") as ram:
+                    ram.seek(0x3ffe1e)
+                    ram.write(b"\x01")
+                    ram.seek(0x20000)
+                    ram.write(bytes([label or 0,0,0,0,12-label if label is not None else 0,0,0,0,128]))
+    for expected in ("pages_pass", "pages_failed"):
+        path.write_text(json.dumps(data))
+        result = subprocess.run([sys.executable, lab, "--verify-pages", catalog, "--profiles",
+                                 "system/rootfs/usr/share/banana/companions/nds", path],
+                                text=True, capture_output=True, timeout=60)
+        assert result.returncode == int(expected == "pages_failed"), result.stdout + result.stderr
+        assert json.loads(result.stdout)["status"] == expected
+        data["pages"]["11"] = "Orchard full"
+
+
+def run(root, files, expected):
+    res = subprocess.run([sys.executable, lab, "--profiles", root, *files],
+                         capture_output=True, text=True, timeout=60)
+    assert res.returncode == expected, res.stderr
+    rows = [json.loads(row) for row in res.stdout.splitlines()]
+    assert len(rows) == len(files)
+    return rows
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    protocol(root)
+    replay(root)
+    (root/"CNTR-2.tsv").write_text("0200007b 2 500 Stars\n02000384 2 500 Copy\n")
+    files = [fixture(root, "CNTR", "counter", [0, 2, 321], width=2),
+             fixture(root, "FLAG", "flag", [0, 1]),
+             fixture(root, "ENUM", "state", [101, 17, 254]),
+             fixture(root, "WIDE", "counter", [0, 1, 100000], width=4),
+             fixture(root, "PAIR", "state", [0, 1, 256], width=2)]
+    rows = run(root, files, 0)
+    assert rows == run(root, files, 0)
+    for row, width in zip(rows, [2,1,1,4,2]):
+        assert row["status"] == "review" and row["candidate"]["address"] == "0200007b", row
+        assert row["candidate"]["width"] == width
+    assert rows[0]["fitted"] == 2 and rows[0]["surviving"] == 1
+    assert rows[0]["existing_counter_matches"] == [dict(address="0200007b", width=2, field="Stars")]
+    assert rows[1]["candidate"]["predicates"] == {"0":"0:64:0:0","1":"0:64:64:64"}
+    assert rows[2]["candidate"]["predicates"]["1"] == "0:255:17:17"
+    moving = fixture(root, "MOVE", "counter", [3, 12], "pointer")
+    outside = fixture(root, "EDGE", "counter", [3, 12], "outside")
+    good, bad = run(root, [moving, outside], 1)
+    assert good["candidate"]["pointer"] == "02000040" and good["candidate"]["offset"] == 17
+    assert bad["status"] == "no_match"
+    faults = ["alias", "moved", "menu", "revision", "duplicate", "incomplete", "same", "short"]
+    files = [fixture(root, f"T00{i}", "counter", [0, 3], fault) for i, fault in enumerate(faults)]
+    rows = run(root, files + [files[0]], 1)
+    assert [r["status"] for r in rows] == ["ambiguous", "no_match", "no_match"] + ["invalid"]*5 + ["ambiguous"], rows
+    assert all("candidate" not in r for r in rows)
+    print("PASS DS capture, state transitions, independent validation, 6 field cases and 9 rejection cases")
