@@ -18,7 +18,12 @@ from package import pack, digest
 if not __debug__:
     raise RuntimeError("Image checks require assertions")
 repo = Path(__file__).resolve().parents[2]
-base, work, dst, key = (Path(x).resolve() for x in sys.argv[1:])
+private = len(sys.argv)==7 and sys.argv[5]=='--private-books'
+if len(sys.argv)!=5 and not private:
+    raise ValueError('expected base work dst key [--private-books directory]')
+base, work, dst, key = (Path(x).resolve() for x in sys.argv[1:5])
+if private and (dst.exists() or (work/'payload').exists()):
+    raise ValueError('private image requires fresh output and payload directories')
 old = base/'alpha.img'
 assert digest(old).hexdigest() == '24ea5867de74174db2e09f5f255486393483ae0348e6a6f9ac07746ebb9f6bcd'
 start, stop = 163840*512, 688128*512
@@ -28,7 +33,11 @@ with old.open('rb') as f:
 version = (repo/'VERSION').read_text().strip()
 stage = 'Alpha 1.5 Test 13'
 stem = 'FolioDS-Alpha1.5-Test13-RG-DS-Plus'
-dst.mkdir(exist_ok=True)
+if private:
+    import os
+    os.umask(0o077)
+    stem += '-Private'
+dst.mkdir(exist_ok=not private)
 payload = work/'payload'
 meta = work/'meta'
 for d in (payload, meta, work/'boot/a', work/'boot/extlinux'):
@@ -79,6 +88,9 @@ for path in sorted(packs.iterdir()):
     limit={'.txt':131072,'.tsv':4096,'.steps':65536,'.track':65536,'.walk':262144}[path.suffix]
     assert 0<path.stat().st_size<=limit, path
     mods[path.relative_to(src).as_posix()]=path.read_bytes()
+if private:
+    from personal_books import private_files
+    mods.update(private_files(Path(sys.argv[6]).resolve()))
 for name in ['usr/share/banana/letter-lab-Copyright.txt','etc/init.d/rcS','usr/bin/banana-ui-session',
              *['usr/share/banana/slot-sfx/'+f for f in ('ds_insert.pcm','ds_eject.pcm','COPYING','NOTICE')],
              *['usr/libexec/banana/'+h for h in helpers]]:
@@ -212,4 +224,5 @@ checker=checker.replace('219949779',str(img.stat().st_size)).replace('be73d9ae18
 assert checksum in checker and str(img.stat().st_size) in checker
 (dst/'Check-Folio.html').write_text(checker)
 print('Verified compressed image',checksum,flush=True)
-print(pack(payload,key,dst))
+if not private:
+    print(pack(payload,key,dst))

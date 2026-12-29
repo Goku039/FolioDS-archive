@@ -4,6 +4,7 @@
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "../third_party/stb_image_write.h"
 #include "nds/game_page.h"
+#include "nds/personal_book.h"
 #include "theme.h"
 #include "nds/model.h"
 #include "nds/title_status.h"
@@ -269,6 +270,29 @@ int main(int argc,char** argv)
 			tap(90,435); assert(draw("")==before);
 			tap(395,435); assert(draw("")==general);
 			tap(530,30); assert(p->wantsClose());
+		}
+		// Local, read-only long guides never drive the live progress reader.
+		{
+			auto localCard=fixture+"/books-only";
+			auto dir=localCard+"/companions/nds/books";
+			std::filesystem::create_directories(dir);
+			const std::string book="FOLIO1 ABCD 2\nOpening|Find the gate.\nFinale|Ring the bell.\n";
+			std::ofstream(dir+"/ABCD.book")<<book;
+			assert(!walk::PersonalBook::parse(book,"ABCE"));
+			assert(!walk::PersonalBook::parse(book.substr(0,book.size()-2),"ABCD"));
+			assert(!walk::PersonalBook::parse(book+"Extra|No.\n","ABCD"));
+			assert(!walk::PersonalBook::parse("FOLIO1 ABCD 1\n# live\n","ABCD"));
+			assert(!walk::PersonalBook::parse("FOLIO1 ABCD 1\nA|"+std::string(181,'x')+"\n","ABCD"));
+			memcpy(hdr+12,"ABCD",4);
+			for (auto engine : {"SuperDrastic","BananaDS"}) {
+				bcomp_set_info(&producer,"nds","test",engine);
+				p=makeGamePage(ov,link,fixture+"/Book.nds","Book",localCard,"assets/rnds",hdr);
+				p->opened(); tap(395,435); auto first=draw("");
+				tap(520,350); auto last=draw(""); assert(first!=last);
+				tap(520,350); assert(last==draw(""));
+				tap(90,350); assert(first==draw(""));
+				tap(530,30); assert(p->wantsClose());
+			}
 		}
 		// No notes, RAM sample or network. Both emulators must show the
 		// same browsable route for a matching code even on a renamed file.
@@ -558,7 +582,7 @@ int main(int argc,char** argv)
 			memory[0x3ffe1e]=0; poll(); assert(draw("")==ember);
 			write32(base,0); poll(); assert(draw("")==idle);
 		}
-		for (std::string id:{"YQUJ","YVIE","YVIP","B6FE"}) {
+		for (std::string id:{"YQUJ","YVIE","YVIP","B6FE","AKUE","YCSP","AZKP"}) {
 			memcpy(hdr+12,id.data(),4);
 			hdr[30]=0;
 			p=makeGamePage(ov,link,fixture+"/Game.nds","Guide",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");

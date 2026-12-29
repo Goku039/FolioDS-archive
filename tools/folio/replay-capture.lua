@@ -1,9 +1,15 @@
 -- Host QA only. Configure a fresh private folder, then load after starting
 -- the exact BK2 in read-only playback. Never share the resulting captures.
 local out = "REPLACE_WITH_ABSOLUTE_DIRECTORY/"
-local start, stride, limit = 600, 600, 32
+local schedule = nil
+if not schedule then
+    schedule = {}
+    for n=1,32 do schedule[n]=600*n end
+end
+local start = schedule[1]
 assert(not out:find("REPLACE_WITH") and out:sub(-1)=="/")
-assert(start>0 and stride>=3 and limit>=1 and limit<=64)
+assert(start>=3 and #schedule>=1 and #schedule<=64)
+for n=2,#schedule do assert(schedule[n]>=schedule[n-1]+3) end
 local domain = "Main RAM"
 local size = 4194304
 local function fresh(path)
@@ -37,8 +43,7 @@ local function picture(path)
     fresh(path)
     client.screenshot(path)
 end
-for n=0,limit-1 do
-    local frame=start+n*stride
+for _,frame in ipairs(schedule) do
     if frame+1>=length then break end
     local prefix=out..string.format("%09d",frame)
     advance(frame-1)

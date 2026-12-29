@@ -118,24 +118,69 @@ def validate_capture(folder, row, movie, frames, revision):
                 picture.load()
 
 
+def local_games(folder, rows):
+    """Match private local cartridges to input movies without trusting filenames."""
+    wanted = {(r['Code'],r['SHA1']) for r in rows if eligible(r)}
+    if not folder.is_dir():
+        raise ValueError('missing game directory')
+    found = {}
+    for base, _, names in os.walk(folder,followlinks=False):
+        for name in sorted(names):
+            path = Path(base)/name
+            if (path.suffix.lower()!='.nds' or path.is_symlink() or not path.is_file()
+                    or not 32<=path.stat().st_size<=536870912):
+                continue
+            with path.open('rb') as src:
+                header = src.read(32)
+                code = header[12:16].decode('ascii','replace')
+                if not any(c==code for c,_ in wanted):
+                    continue
+                digest = sha1(header)
+                for block in iter(lambda:src.read(1024**2),b''):
+                    digest.update(block)
+            key = (code,digest.hexdigest().upper())
+            if key in wanted:
+                found.setdefault(key,str(path.resolve()))
+    return found
+
+
+def capture_frames(row, config, count):
+    # Movie frame numbers only. A video timestamp may include edits or intro frames.
+    total = int(row['Frames'])
+    if type(count)!=int or not 1<=count<=64:
+        raise ValueError('invalid capture count')
+    frames = config.get('frames',{}).get(row['Submission'])
+    if frames is None:
+        step = (total-2)//count
+        frames = [step*i for i in range(1,count+1)]
+    if (not isinstance(frames,list) or not 1<=len(frames)<=64
+            or any(type(f)!=int or not 3<=f<total-1 for f in frames)
+            or any(b-a<3 for a,b in zip(frames,frames[1:]))):
+        raise ValueError('invalid capture schedule')
+    return frames
+
+
+def script_for(folder, frames):
+    template = (HERE/'replay-capture.lua').read_text()
+    code = template.replace('"REPLACE_WITH_ABSOLUTE_DIRECTORY/"',json.dumps(str(folder)+'/'),1)
+    return code.replace('local schedule = nil','local schedule = {'+','.join(map(str,frames))+'}',1)
+
+
 def playback(row, movie, config, root, count):
     # The executable paths come only from a trusted local config.
-    if not 1<=count<=64:
-        raise ValueError('invalid capture count')
-    if row['Code'] not in config['games']:
+    frames = capture_frames(row,config,count)
+    local_game = config.get('matches',{}).get((row['Code'],row['SHA1'])) or config.get('games',{}).get(row['Code'])
+    if not local_game:
         return 'needs local game'
     if row['Emulator'] not in config['players']:
         return 'needs pinned player'
-    game = Path(config['games'][row['Code']]).resolve(strict=True)
+    game = Path(local_game).resolve(strict=True)
     player = Path(config['players'][row['Emulator']]).resolve(strict=True)
     if not game.is_file() or game.suffix.lower()!='.nds' or game.stat().st_size>536870912:
         raise ValueError('invalid local game')
     root.mkdir(mode=0o700,parents=True,exist_ok=True)
-    if shutil.disk_usage(root).free < game.stat().st_size+count*8*1024**2+128*1024**2:
+    if shutil.disk_usage(root).free < game.stat().st_size+len(frames)*12*1024**2+128*1024**2:
         raise ValueError('insufficient scratch space')
-    stride = (int(row['Frames'])-2)//count
-    if stride<3:
-        raise ValueError('short recording')
     folder = root.resolve()/row['Submission']
     folder.mkdir(mode=0o700)
     with tempfile.TemporaryDirectory(dir=folder) as scratch:
@@ -150,11 +195,9 @@ def playback(row, movie, config, root, count):
                 digest.update(chunk)
         if len(header)!=32 or header[12:16]!=row['Code'].encode() or digest.hexdigest().upper()!=row['SHA1']:
             raise ValueError('local game mismatch')
-        script = (HERE/'replay-capture.lua').read_text()
         if not str(folder).isascii():
             raise ValueError('use an ASCII scratch path')
-        script = script.replace('"REPLACE_WITH_ABSOLUTE_DIRECTORY/"',json.dumps(str(folder)+'/'),1)
-        script = script.replace('= 600, 600, 32',f'= {stride}, {stride}, {count}',1)
+        script = script_for(folder,frames)
         lua = tmp/'collect.lua'
         lua.write_text(script+'\nclient.exit()\n')
         local = tmp/movie.name
@@ -162,7 +205,7 @@ def playback(row, movie, config, root, count):
         subprocess.run([str(player),'--config='+str(tmp/'config.ini'),'--movie='+str(local),
                         '--lua='+str(lua),str(rom)],cwd=tmp,check=True,timeout=21600,
                        env=dict(os.environ,HOME=scratch,XDG_CONFIG_HOME=scratch,XDG_DATA_HOME=scratch))
-        validate_capture(folder,row,local,range(stride,stride*(count+1),stride),header[30:31])
+        validate_capture(folder,row,local,frames,header[30:31])
     return 'captured, requires review'
 
 
@@ -171,6 +214,7 @@ def main():
     for arg in ('references','replays','cache','report'):
         cli.add_argument(arg,type=Path)
     cli.add_argument('--fetch',action='store_true')
+    cli.add_argument('--library',type=Path,help='local .nds tree for exact edition discovery')
     cli.add_argument('--play',type=Path,help='trusted local games and dedicated emulator paths')
     cli.add_argument('--out',type=Path)
     cli.add_argument('--count',type=int,default=32)
@@ -179,7 +223,11 @@ def main():
         cli.error('--play and --out must be used together')
     config = json.loads(args.play.read_text()) if args.play else None
     rows = plan(args.references,args.replays)
-    with args.report.open('w',newline='',encoding='utf8') as file:
+    if args.library:
+        if config is None:
+            cli.error('--library requires --play and --out')
+        config['matches'] = local_games(args.library,rows)
+    with args.report.open('x',newline='',encoding='utf8') as file:
         w = csv.writer(file)
         w.writerow(['Code','Submission','Emulator','Frames','Result','URL'])
         for r,movie in acquire(rows,args.cache,args.fetch):

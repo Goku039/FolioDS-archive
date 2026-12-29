@@ -275,3 +275,46 @@ Playback integration needs validation on each real player version. Inspect
 the screens for desync and label independently before import-replay.py.
 A speedrun may skip required sections. Even complete BizHawk runs cannot
 replace separate BananaDS and SuperDrastic replays for verify_releases.py.
+
+## Local reference books
+
+Use only text you are authorised to store and reflow on your own device.
+Keep private books outside the repository and all shared images. Local
+books use the Guide tab only when there is no matched route, starter,
+live guide or adjacent note. The reader never interprets a book as code or
+as evidence of player progress. It checks the cartridge code and page
+count. It accepts up to 32,768 pages and 8 MiB per book. Input is UTF-8 text.
+The compiler normalises typography and whitespace for the DS font. Diagrams
+and tables that depend on spacing need separate review.
+
+    python3 tools/folio/personal_books.py manifest.json new-private-library
+
+The manifest is a JSON list. Each entry has a file path in `file`, its
+SHA-256 in `sha256` and an array of independently matched cartridge IDs in
+`codes`. Use a fresh output path. The compiler checks that the normalised
+text on the pages reconstructs the entire normalised source. That test
+cannot determine whether the author finished the route.
+
+The private RG DS Plus image helper accepts optional trailing arguments
+`--private-books new-private-library` after the usual four arguments.
+Use a fresh output and payload. It validates records.json and stages only
+listed books in usr/share/banana/companions/nds/books, adds a Private suffix
+and skips update packaging. Keep the whole staging area private. Regular
+images and CI have no access to those books.
+
+## Capture exact replay frames
+
+    python3 tools/folio/capture_batch.py references.csv inputs.csv movies new-report.csv --library local-games --play local.json --out new-session
+
+The local library option scans .nds files without following directory links.
+The code and full SHA-1 must agree with an eligible recording. No filenames
+are sent. Paths in the optional games map still work. The players map must
+point to trusted installations of the exact replay versions. The optional
+frames map uses submission IDs as strings. For example,
+`"frames": {"123": [600, 624, 8500]}` schedules three RAM captures paired
+with screenshots at the frame before and after each. Use 1 to 64 ordered
+integer frame numbers at least three apart, starting at frame three or later.
+Without specific frames, sampling is evenly spaced. These numbers refer to
+the input recording. Align any public video independently before selecting
+frames. Reject edits, desyncs and unsupported releases. Keep all capture
+files private and verify the visual labels with another independent run.

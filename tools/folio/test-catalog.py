@@ -3,11 +3,14 @@ from hashlib import sha1
 from io import BytesIO
 from pathlib import Path
 import tempfile
+import json
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
 import capture_batch as cb
+import personal_books as books
+from hashlib import sha256
 import faq_catalog as faq
 import video_references as video
 from wiki_routes import ds_text
@@ -99,6 +102,40 @@ class TestCatalog(unittest.TestCase):
         picked = list(video.frames('ds',dict(metadata=dict(identifier='ds'),files=files)))
         self.assertEqual([h for _,h in picked],['1','5','9'])
 
+    def test_private_staging(self):
+        folder = self.root/'companions/nds/books'
+        folder.mkdir(parents=True)
+        data = books.encode('TEST',[('Intro','Follow the bridge.')])
+        path = folder/'TEST.book'
+        path.write_bytes(data)
+        row = dict(code='TEST',file=path.name,sha256=sha256(data).hexdigest(),pages=1)
+        index = self.root/'records.json'
+        index.write_text(json.dumps([row]))
+        self.assertEqual(books.private_files(self.root),{'usr/share/banana/companions/nds/books/TEST.book':data})
+        for bad in [dict(file='../TEST.book'),dict(pages=2),dict(code='TESP'),dict(sha256='0'*64)]:
+            index.write_text(json.dumps([dict(row,**bad)]))
+            with self.assertRaises(ValueError):
+                books.private_files(self.root)
+        index.write_text(json.dumps([row,row]))
+        with self.assertRaises(ValueError):
+            books.private_files(self.root)
+
+    def test_private_text(self):
+        src = self.root/'guide.txt'
+        src.write_text('Chapter 1\n'+'A route with | and a switch. '*12000+'\nEnding and credits.')
+        rec = dict(codes=['TEST','TESP'],file=str(src),sha256=sha256(src.read_bytes()).hexdigest())
+        out = self.root/'private'
+        books.compile_books([rec],out)
+        for code in rec['codes']:
+            header,*pages = (out/'companions/nds/books'/(code+'.book')).read_text().splitlines()
+            self.assertGreater(len(pages),1024)
+            self.assertEqual(header,f'FOLIO1 {code} {len(pages)}')
+            self.assertEqual(' '.join(p.split('|',1)[1] for p in pages),books.clean(src.read_text()))
+        for bad in [dict(sha256='0'*64),dict(codes=['../x']),dict(codes=['TEST','TEST'])]:
+            with self.assertRaises((ValueError,FileExistsError)):
+                books.compile_books([dict(rec,**bad)],self.root/'reject')
+            self.assertFalse((self.root/'reject').exists())
+
     def test_recording(self):
         game = self.root/'local.nds'
         game.write_bytes(bytes(12)+b'TEST'+bytes(16))
@@ -122,6 +159,16 @@ class TestCatalog(unittest.TestCase):
                        dict(Flags='modified'),dict(Status='Rejected'),dict(SyncListed='no')]:
             with self.assertRaises(ValueError):
                 cb.obtain(dict(row,**change),self.root,False)
+        (self.root/'other.NDS').write_bytes(game.read_bytes()+b'different')
+        (self.root/'link.nds').symlink_to(game)
+        matches = cb.local_games(self.root,[row])
+        self.assertEqual(matches,{('TEST',row['SHA1']):str(game)})
+        self.assertEqual(cb.capture_frames(row,{},2),[3,6])
+        for bad in [[],[2],[True],[7],[5,3],[3,4],[3,3],['3']]:
+            with self.assertRaises(ValueError):
+                cb.capture_frames(row,{'frames':{'3':bad}},2)
+        exact = cb.capture_frames(row,{'frames':{'3':[4]}},2)
+        self.assertIn('local schedule = {4}',cb.script_for(self.root,exact))
         cfg = dict(games={'TEST':str(game)},players={row['Emulator']:str(game)})
         with patch.object(cb.subprocess,'run') as launch:
             with self.assertRaises(ValueError):

@@ -7,6 +7,7 @@
 #include "offline_guide.h"
 #include "starter_guide.h"
 #include "walkthrough.h"
+#include "personal_book.h"
 #include "route_reader.h"
 #include "puzzle_index.h"
 #include "spirit_tracks.h"
@@ -169,6 +170,7 @@ namespace
 		const starter::Route* route=nullptr;
 		int chapter=0;
 		walk::Book book;
+		walk::PersonalBook personal;
 		spirit::Reader tracks;
 		const puzzles::Layout* puzzleIndex=nullptr;
 		banana::nds::route::Reader signals;
@@ -206,7 +208,7 @@ namespace
 		{
 			return route && (guided ? tab==3 && objective.empty() : tab==1 && lines.empty());
 		}
-		bool guideNavigation() const { return ultra || reading() || browsing() || (!guided && !lines.empty()); }
+		bool guideNavigation() const { return ultra || personal || reading() || browsing() || (!guided && !lines.empty()); }
 		void clearLive()
 		{
 			if (signals) { signals.reset(); ranges=signals.plan(); }
@@ -307,6 +309,13 @@ namespace
 				if (tryGuide(root + pack) || (ultra && tryGuide(root + "/companions/nds/YKW.txt")) ||
 					((guided || book.pages.empty()) && (code=="AMCE" || code=="AMCP" || code=="AMCJ" || code=="AMCK") &&
 					 tryGuide(root + "/companions/nds/AMC.txt"))) return;
+			if (!guided && !ultra && book.pages.empty() && !route && code.size()==4) {
+				auto path="/companions/nds/books/"+code+".book";
+				for (const auto& root : {cardRoot,builtins}) {
+					personal=walk::PersonalBook::parse(readLocal(root+path,walk::PersonalBook::limit+1),code);
+					if (personal) break;
+				}
+			}
 		}
 		void readFields(double now)
 		{
@@ -617,6 +626,7 @@ namespace
 					follow=true;
 					if (reported>=0) guideStep=reported;
 				}
+				else if (personal) personal.move(at==4?-1:1);
 				else if (reading()) book.move(at==4?-1:1);
 				else if (browsing()) chapter=at==4?0:1;
 				else if (tab==3 && ultra)
@@ -724,6 +734,15 @@ namespace
 					guide.goal=g.place;
 					guide.context=std::string(g.mode)+"    "+std::to_string(guideStep+1)+" / "+std::to_string(kirby::count);
 					guide.steps={next,done?"Return to the main route.":g.tip,done?"Take the exit to the next stage.":g.after};
+				} else if (personal) {
+					guide.goal=personal.titles[personal.page];
+					position=std::to_string(personal.page+1)+" / "+std::to_string(personal.body.size());
+					guide.context="Local guide   /   "+position;
+					guide.steps={personal.body[personal.page]};
+					personal.road(guide.road);
+					guide.browse=[this](int i) {
+						if (i>=0 && i<int(personal.jumps.size())) personal.page=personal.jumps[i];
+					};
 				} else if (reading()) {
 					const auto& row=book.pages[book.selected];
 					guide.goal=row[0];
