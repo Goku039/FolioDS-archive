@@ -1,0 +1,36 @@
+# codes YR9E YR9P
+# live YR9E-0
+# milestones YR9E-0 021516d0 1,2 02100790 021003e4 4
+# source https://github.com/LagoLunatic/DSVEdit/blob/d252b04237a1d40c1168f2d487685b6ea08fd73f/docs/OoE%20RAM%20Map.txt
+# source https://www.castlevaniacrypt.com/ooe-bosses/
+# source https://www.castlevaniacrypt.com/ooe-maps/
+# progress B1|-|-|1
+B1|Monastery / Arthroverta|Finish Barlowe's glyph lesson. Use Magnes to cross the monastery.|Stay mobile while the boss rolls. Attack when it hangs still.|Leave for Wygol Village and free the villagers you find in crystals.
+# progress B2|-|-|2
+B2|Minera Prison / Giant Skeleton|Cross Ruvas Forest and the surface of Kalidus Channel to reach Minera.|Use the magnetic anchors to get over the skeleton when it advances.|Win, then search the prison for captives and follow Albus's trail.
+# progress B3|-|-|3
+B3|Lighthouse / Brachyura|Climb ahead of the crab. Hit its exposed claw and avoid the bubbles.|Let its attacks break the ceilings. Climb again as each floor opens.|At the top, drop the elevator on it. Get Serpent Scale for diving.
+-|Kalidus Channel / Underwater|Return to the channel with Serpent Scale and swim below the surface.|Check side rooms for imprisoned villagers and look for the sunken ship.|Exit toward Tymeo Mountains, then search Misty Forest Road.
+# progress B4|-|-|4
+B4|Skeleton Cave / Maneater|Follow the forest route into Skeleton Cave and look for the save room.|Use striking weapons against bones and dodge the scattered skulls.|Rescue George and obtain the double jump. Revisit high mountain paths.
+# progress B5|-|-|5
+B5|Somnus Reef / Rusalka|Reach the reef via the mountain ridge. Explore underwater side passages.|When Rusalka calls down water, shelter under a rock ledge.|Win, finish checking for captives and continue to Giant's Dwelling.
+# progress B6|-|-|6
+B6|Giant's Dwelling / Goliath|Cross the large rooms. Use double jumps to search the upper paths.|Move behind Goliath after his heavy punches. Stay clear of grabs.|Press on to Tristis Pass and check the waterfall and hidden rooms.
+# progress B7|-|-|7
+B7|Oblivion Ridge / Gravedorcus|Continue through Tristis Pass to the ridge.|Use the raised ground when the creature dives. Dodge the rushing fin.|After the battle, follow the story through Argila Swamp and Mystery Manor.
+-|Before Albus / Rescue check|Open the villager list. Free all 13 before finishing Mystery Manor.|Revisit Minera, both water areas, the mountains and Tristis Pass.|Break suspicious walls and absorb each prison glyph. Save before Albus.
+# progress B8|-|-|8
+B8|Mystery Manor / Albus|Check the villager list before the fight. Missing anyone risks a bad ending.|Duck the shots and move behind Albus when he jumps.|Defeat him and follow the full rescue scene back to Ecclesia.
+# progress B9|-|-|9
+B9|Ecclesia / Barlowe|Return to Barlowe after saving every villager.|Move when he teleports and duck or jump past his rushing punches.|Defeat him and travel to Dracula's Castle from the world map.
+# progress B10|-|-|10
+B10|Library / Wallman|Explore the castle entrance and take the path into the Library.|Hold Up as Wallman uses his glyph. Absorb it before the spell finishes.|Equip Paries and pass through the marked walls to explore further.
+# progress B11|-|-|11
+B11|Underground Labyrinth / Blackmore|Follow the lower castle paths and save near the labyrinth boss.|Watch the shadow's claws. Stay close and use light or fire glyphs.|Beat Blackmore and search the lower castle for the route to the Barracks.
+# progress B13|-|-|13
+B13|Mechanical Tower / Death|From the Barracks, climb the machinery with Magnes.|Avoid the small scythes and move between the rings of projectiles.|Take the first piece of Cerberus and check the routes to the other two.
+# progress B12|-|-|12
+B12|Arms Depot / Eligor|Break the leg armor. Get behind Eligor and use the tail to climb on.|Strike the eye while riding his back. Avoid the arrows and sword.|Collect the Cerberus piece and find the remaining one in the castle.
+-|Castle / Cerberus|Check the Library, Mechanical Tower and Arms Depot for the three glyphs.|Equip Dextro Custos, Sinestro Custos and Arma Custos at the statue.|Use the glyphs to open the way to the Final Approach.
+finish|Final Approach / Dracula|Save and prepare all three Dominus glyphs together on a spare set.|Fight with normal glyphs until Dracula starts his final attack.|Switch to the Dominus set and use its Glyph Union to end the battle.

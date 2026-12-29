@@ -36,6 +36,7 @@ struct Reader {
             if (targets[i]) out.push_back({targets[i],fields[i].width});
         return out;
     }
+    bool milestones() const { return !events.empty() && !cases.empty() && cases.back().key=="finish"; }
     void reset() { targets.clear(); }
 
     std::string match(const std::vector<unsigned>& values) const {

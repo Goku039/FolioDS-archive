@@ -182,6 +182,43 @@ with tempfile.TemporaryDirectory() as tmp:
         for file in Path(output).glob("*.track"):
             (root/file.name).write_bytes(file.read_bytes())
         exercise(batch, True)
+        # Replay two releases together. Leave uncertain languages out of the run.
+        planner = lab.with_name("english-batches.py")
+        sessions = root/"inputs"
+        sessions.mkdir()
+        dat = root/"example.dat"
+        def record(name, code, region, lang=""):
+            return (f'game (\n name "{name}"\n region "{region}"\n language "{lang}"\n'
+                    f' serial "{code}"\n)\n')
+        dat.write_text(record("A (USA)", "CNTR","USA","English")+
+                       record("Unverified (USA)", "UNKN","USA")+
+                       record("Promo (USA) (Promo)", "ADVT","USA","English")+
+                       record("B (Europe) (En,Fr)","MOVE","Europe","English / French")+
+                       record("C (USA) (Es)","TEST","USA","Spanish")+
+                       record("D (Europe)","HOLD","Europe")+
+                       record("E (France)","ONLY","France","French")+
+                       record("F (USA) (Video)","FILM","USA"))
+        original = moving.read_text()
+        for path in (batch[0],moving):
+            dest = sessions/(path.parent.name+"-2")
+            dest.mkdir()
+            for file in path.parent.iterdir():
+                (dest/file.name).hardlink_to(file)
+        def planned(name, ok):
+            # Drafts must be outside profiles. In this case the two
+            # approved profiles were copied in above, so both are replays.
+            output = sessions/name
+            proc = subprocess.run([sys.executable,planner,dat,output,"--batch","1","--sessions",
+                                   sessions,"--profiles",root,"--reader",reader],
+                                  text=True,capture_output=True,timeout=60)
+            assert proc.returncode==int(not ok),proc.stderr
+            summary=json.loads(proc.stdout)
+            assert summary["codes"]==2 and summary["review"]==2
+            return (output/"evidence.csv").read_text()
+        assert planned("valid",True).count("replay passed")==2
+        (sessions/"MOVE-2"/"samples.json").write_text("{}")
+        assert "MOVE,2,blocked" in planned("invalid",False)
+        moving.write_text(original)
         wrong = moving.with_suffix(".steps.json")
         wrong.write_text(wrong.read_text().replace("Go inside","Open the door"))
         exercise([moving], False)

@@ -10,6 +10,7 @@
 #include "nds/kirby.h"
 #include "nds/offline_guide.h"
 #include "nds/starter_guide.h"
+#include "nds/walk_index.h"
 #include <cassert>
 #include <fstream>
 #include <filesystem>
@@ -62,7 +63,7 @@ int main(int argc,char** argv)
 			auto pixels=ov.pixels();
 			std::vector<uint8_t> rgb(w*h*3);
 			for (int i=0;i<w*h;i++) for (int j=0;j<3;j++) rgb[i*3+j]=(pixels[i]>>(16-j*8))&255;
-			if(!name.empty() && (w==1024 || name.rfind("BKI",0)==0 || name.rfind("Kart-",0)==0)) assert(stbi_write_png((d+"/"+name+".png").c_str(),w,h,3,rgb.data(),w*3));
+			if(!name.empty() && (w==1024 || name.rfind("BKI",0)==0 || name.rfind("Kart-",0)==0 || name.rfind("Quest-",0)==0)) assert(stbi_write_png((d+"/"+name+".png").c_str(),w,h,3,rgb.data(),w*3));
 			return rgb;
 		};
 		auto tap=[&](int x,int y){
@@ -283,7 +284,9 @@ int main(int argc,char** argv)
 					bcomp_set_info(&producer,"nds","test",engine);
 					p=makeGamePage(ov,link,fixture+"/Any.zip","Game",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
 					p->opened();
-					bool live=!status::plan(id,0).empty() || std::string(id)=="ASMP" || std::string(id)=="BKIP" || std::string(id)=="BKIE";
+					bool live=!status::plan(id,0).empty();
+					for (const auto& entry:walk::catalog)
+						if (std::string(id)==entry.code && walk::supports(entry,0)) live=true;
 					tap(live?240:395,435);
 					auto start=draw(std::string(id)=="ASCE"?"Sonic-Guide":std::string(id)=="ARGE"?"Ranger-Guide":"");
 					// The header and tab names depend on the region's live reader.
@@ -530,6 +533,39 @@ int main(int argc,char** argv)
 			write32(ptr,0x023ffffc); poll(); assert(draw("")==idle);
 			write32(ptr,0x02200000); poll(); poll(); assert(draw("")==gates);
 			write32(ptr,0x02200100); poll(); assert(draw("")==idle);
+		}
+		struct BossTest { const char* code; unsigned scene,mode,flags; };
+		for (auto t:{BossTest{"ACVE",0xc07e8,0xf7256,0xf7038},
+		             BossTest{"ACBE",0xf6284,0x111f51,0x1119dc},
+		             BossTest{"YR9E",0x1516d0,0x100790,0x1003e4}}) {
+			memcpy(hdr+12,t.code,4);
+			memcpy(memory.data()+0x3ffe0c,t.code,4);
+			hdr[30]=memory[0x3ffe1e]=0;
+			memory[t.scene]=2; memory[t.mode]=0; write32(t.flags,0);
+			p=makeGamePage(ov,link,fixture+"/Game.nds","Castle",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
+			p->opened(); tap(240,435);
+			auto poll=[&](){
+				now+=300; p->tick(now); assert(link.waiting());
+				bcomp_service(&producer,now); p->tick(now+1);
+			};
+			const auto prefix=std::string("Quest-")+t.code+"-"+std::to_string(w);
+			auto idle=draw("");
+			poll(); auto first=draw(prefix+"-start"); assert(first!=idle);
+			write32(t.flags,2); poll(); auto second=draw(prefix+"-next");
+			assert(second!=first && second!=idle);
+			write32(t.flags,0); poll(); assert(draw("")==first);
+			memory[t.mode]=1; poll(); assert(draw("")==idle);
+			memory[t.mode]=0; memory[t.scene]=0; poll(); assert(draw("")==idle);
+			memory[t.scene]=2; memory[0x3ffe1e]=1; poll(); assert(draw("")==idle);
+			memory[0x3ffe1e]=0; poll(); assert(draw("")==first);
+		}
+		for (std::string id:{"YFTE","YFTP","YFYE","YFYP"}) {
+			memcpy(hdr+12,id.data(),4);
+			p=makeGamePage(ov,link,fixture+"/Game.nds","Explorers",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
+			p->opened(); tap(395,435);
+			auto first=draw("Quest-"+id+"-"+std::to_string(w));
+			tap(520,350); assert(draw("")!=first);
+			tap(90,350); assert(draw("")==first);
 		}
 		bcomp_detach(&producer);
 	}

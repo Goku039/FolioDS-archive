@@ -195,6 +195,44 @@ int main(int argc, char** argv) try {
             require(manual.flags.empty() && manual.current==-1,"unverified revision");
             continue;
         }
+        if (code=="ACVE" || code=="ACBE" || code=="YR9E") {
+            auto reader=route::parse(readFile(dir/(code+"-0.track"),65536),code,0,book);
+            require(reader.milestones() && !walk::supports(entry,1),"milestone reader");
+            // Independent order from the reference boss tables. Skip The
+            // Creature because a common enemy can set the same flag in PoR.
+            vector<unsigned> order;
+            if (code=="ACVE") order={1,2,3,4,5,6,8,7,9,10,12,11,13,15};
+            if (code=="ACBE") order={1,2,4,7,5,6,13,16,14,8,10,11,15};
+            if (code=="YR9E") order={1,2,3,4,5,6,7,8,9,10,11,13,12};
+            require(reader.fields.size()==order.size()+2,"guard and boss fields");
+            for (unsigned pattern=0;pattern<(1u<<order.size());++pattern) {
+                vector<unsigned> values={2,0};
+                string expected="finish";
+                for (size_t i=0;i<order.size();++i) {
+                    auto bit=order[i];
+                    bool done=pattern & (1u<<i);
+                    if (!done && expected=="finish") expected="B"+to_string(bit);
+                    values.push_back(done ? 1u<<bit : 0);
+                    require(reader.fields[i+2].mask==(1u<<bit),"wrong mask");
+                }
+                require(reader.match(values)==expected,"out-of-order victory");
+                values[0]=1;
+                require(reader.match(values)==(code=="YR9E"?expected:""),"loading or field scene");
+                values[0]=2; values[1]=1;
+                require(reader.match(values).empty(),"alternate mode");
+            }
+            for (unsigned bit:order) {
+                auto key="B"+to_string(bit);
+                status::Block flags(128);
+                flags[bit/8]=1u<<(bit%8);
+                book.observe(key,flags);
+                progress::Road road;
+                book.road(road);
+                for (const auto& stop:book.index)
+                    require(road.stops[stop.second].done==(stop.first==key),"independent boss marker");
+            }
+            continue;
+        }
         if (code=="AMCE" || code=="AMCP") {
             auto data=readFile(dir/(code+"-0.track"),65536);
             auto reader=route::parse(data,code,0,book);

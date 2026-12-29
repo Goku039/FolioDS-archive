@@ -22,7 +22,7 @@ const files=[...codes,'ZZZZ','ARGE'].map(code=>{
 await context.scan(files);
 assert.equal(rows.length,codes.length+1);
 assert.equal(rows.filter(r=>r[3]==='Manual opening guide').length,46);
-assert.equal(rows.filter(r=>r[4]==='Manual opening guide').length,codes.length-8);
+assert.equal(rows.filter(r=>r[4]==='Manual opening guide').length,codes.length-14);
 assert.deepEqual(rows.find(r=>r[0]==='ARGE'),['ARGE',3,2,'Needs a reader','Manual opening guide']);
 assert.deepEqual(rows.find(r=>r[0]==='ZZZZ'),['ZZZZ',3,1,'Needs a reader','Needs a reader']);
 assert.equal(context.category('C2SE',0,false),'Location tips (experimental)');
@@ -36,4 +36,10 @@ for (const code of ['AMCE','AMCP']) {
   assert.match(context.category(code,1),/^Manual walkthrough/);
 }
 for (const code of ['AMCJ','AMCK']) assert.match(context.category(code,0),/^Manual walkthrough/);
+for (const code of ['ACVE','ACBE','YR9E']) {
+  assert.match(context.category(code,0),/^Boss progress/);
+  assert.match(context.category(code,1),/^Manual walkthrough/);
+  assert.match(context.category(code.slice(0,3)+'P',0),/^Manual walkthrough/);
+}
+for (const code of ['YFTE','YFTP','YFYE','YFYP']) assert.match(context.category(code,0),/Manual walkthrough.*77 pages/);
 console.log('PASS offline comparison for',codes.length,'regional codes, duplicates and unknown titles');

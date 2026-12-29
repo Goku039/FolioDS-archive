@@ -11,6 +11,10 @@ inline constexpr Entry catalog[] = {
     {"A2DP","A2DE.walk",",,"},
     {"A2DJ","A2DE.walk",",,"},
     {"A2DK","A2DE.walk",",,"},
+    {"ACBE","ACBE.walk",",0,"},
+    {"ACBP","ACBE.walk",",,"},
+    {"ACVE","ACVE.walk",",0,"},
+    {"ACVP","ACVE.walk",",,"},
     {"AMCE","AMCE.walk",",0,"},
     {"AMCP","AMCE.walk",",0,"},
     {"AMCJ","AMCE.walk",",,"},
@@ -24,5 +28,11 @@ inline constexpr Entry catalog[] = {
     {"C2SE","C2SE.walk",",0,"},
     {"C2SP","C2SE.walk",",0,"},
     {"C2SJ","C2SE.walk",",,"},
+    {"YFTE","C2SE.walk",",,"},
+    {"YFTP","C2SE.walk",",,"},
+    {"YFYE","C2SE.walk",",,"},
+    {"YFYP","C2SE.walk",",,"},
+    {"YR9E","YR9E.walk",",0,"},
+    {"YR9P","YR9E.walk",",,"},
 };
 }

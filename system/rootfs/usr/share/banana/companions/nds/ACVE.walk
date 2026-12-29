@@ -1,0 +1,38 @@
+# codes ACVE ACVP
+# live ACVE-0
+# milestones ACVE-0 020c07e8 2 020f7256 020f7038 2
+# source https://github.com/LagoLunatic/DSVEdit/blob/d252b04237a1d40c1168f2d487685b6ea08fd73f/docs/DoS%20RAM%20Map.txt
+# source https://www.castlevaniacrypt.com/dos-bosses/
+# source https://www.castlevaniacrypt.com/dos-maps/
+# progress B1|-|-|1
+B1|Lost Village / Flying Armor|Finish the tutorial and learn the first Magic Seal.|Practice the seal before entering the boss door. Dodge the swords.|Seal Flying Armor and equip its soul to glide across the gap.
+# progress B2|-|-|2
+B2|Wizardry Lab / Balore|Follow the village route into the lab and locate a save room.|Stay clear of the fist. Jump the beam and strike the eye.|Seal Balore and touch the marked ice blocks to break them.
+-|Garden of Madness / Paths|Use the new ability to get through the ice and reach the garden.|Find the second Magic Seal and open the warp for a quick return.|Explore the Dark Chapel for the double jump.
+# progress B3|-|-|3
+B3|Dark Chapel / Dmitrii|Keep a weak bullet soul ready as you enter the chapel.|Let Dmitrii copy an attack you can dodge easily.|Fight with your weapon and move past him to the next boss.
+# progress B4|-|-|4
+B4|Dark Chapel / Malphas|Take the chapel passages beyond Dmitrii.|Avoid the feather volleys. Strike between dives and seal the boss.|Use the double jump to revisit high ledges in the garden.
+# progress B5|-|-|5
+B5|Garden of Madness / Dario|Return to the high exits and take the route to Dario.|Step out of each fire pillar before attacking.|After the fight, search the upper paths leading to the guest house.
+# progress B6|-|-|6
+B6|Demon Guest House / Puppet Master|Explore the guest house and pick up Magic Seal 3 before the fight.|Break the dolls before they enter the iron maidens. Strike the face.|Throw the puppet through low openings to swap places with it.
+-|Guest house / Prepare for later|Use Puppet Master to explore the small openings and puzzle rooms.|Keep the souls of an Axe Armor, a Killer Clown and a Ukoback.|You will need all three to pass the barriers on the mirror route.
+# progress B8|-|-|8
+B8|Subterranean Hell / Rahab|Take a low passage from the chapel into the underground waterway.|Fight from the platforms, jumping over Rahab as it surfaces.|Use Rahab to walk underwater. Look for Magic Seal 4 in this area.
+# progress B7|-|-|7
+B7|Condemned Tower / Gergoth|Go up the tower with Magic Seal 4 and save near the top.|Hit the legs, avoid the beam and keep fighting after the fall.|Climb back up for the Tower Key. Open the way into the clock tower.
+# progress B9|-|-|9
+B9|Cursed Clock Tower / Zephyr|Time your jumps over the gears and use the platforms to climb.|Avoid his knives and move away before he freezes time.|Use Zephyr to stop time at the waterfall in Subterranean Hell.
+# progress B10|-|-|10
+B10|Silenced Ruins / Bat Company|Pass the frozen waterfall and continue into the ruins.|Watch the swarm change shape. Strike when the bats group together.|Use bat form to reach the high passages and find Magic Seal 5.
+# progress B12|-|-|12
+B12|Demon Guest House / Paranoia|Return with bat form. Match the three soul attacks to the barriers.|Hit Paranoia when exposed. Watch the beam bounce between mirrors.|Take the mirror soul to the Pinnacle. Save before meeting Dario.
+# progress B11|-|-|11
+B11|Pinnacle / Aguni|During the Dario rematch, use Paranoia by the large mirror.|Defeat Aguni inside the mirror to avoid ending the run early.|Take the key and equip Mina's Talisman before entering the center.
+-|Garden / Protect Soma|Check that Mina's Talisman is still equipped.|Enter the sealed center of the garden and watch Celia's scene.|Return to the lower Condemned Tower and descend into the mine.
+# progress B13|-|-|13
+B13|Mine of Judgment / Death|Follow the new passage below the tower. Save before the boss.|Hit Death between swings and leave room to dodge the small scythes.|Seal Death and enter the Abyss.
+# progress B15|-|-|15
+B15|Abyss / Abaddon|Explore the branches of the Abyss and open a return warp.|Follow the baton to anticipate where the swarm will travel.|Beat Abaddon. Restock healing items and save for the last fight.
+finish|Abyss / Menace|Pass the last save room and attack the vulnerable parts in phase one.|Climb the platforms when Menace stands. Target the exposed faces.|Clear flying enemies when crowded and finish the remaining weak points.

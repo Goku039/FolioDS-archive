@@ -1,0 +1,36 @@
+# codes ACBE ACBP
+# live ACBE-0
+# milestones ACBE-0 020f6284 2 02111f51 021119dc 4
+# source https://github.com/LagoLunatic/DSVEdit/blob/d252b04237a1d40c1168f2d487685b6ea08fd73f/docs/PoR%20RAM%20Map.txt
+# source https://www.castlevaniacrypt.com/por-bosses/
+# source https://www.castlevaniacrypt.com/por-maps/
+# progress B1|-|-|1
+B1|City of Haze / Dullahan|Meet Wind, learn to call your partner and enter the first portrait.|Work together at the switches. Save before the knight's chamber.|Dodge the head and attack the body. Collect the portrait reward.
+# progress B2|-|-|2
+B2|Entrance / Behemoth|Return to the castle and use the new movement skills on high ledges.|Stay clear of the charge. Jump past the beast as it turns.|Beat Behemoth to open the descent to the Buried Chamber.
+# progress B4|-|-|4
+B4|Great Stairway / Keremet|Use the castle stairs and follow the path to the large cauldron.|Move the pot into reach. Strike it until Keremet emerges.|Attack the monster above the rim and repeat. Explore the new paths.
+# progress B7|-|-|7
+B7|Sandy Grave / Astarte|Enter the desert portrait. Mind the traps on the way into the pyramid.|Use Charlotte against Astarte and dismiss Jonathan during her charm.|Finish the portrait and search the pyramid for the Strength Glove.
+# progress B5|-|-|5
+B5|Nation of Fools / Legion|Take the circus portrait. Use the map to follow its circular layout.|Break a section of the outer shell. Dodge the beams from the core.|Destroy the core, then leave the portrait and return to the castle.
+# progress B6|-|-|6
+B6|Forest of Doom / Dagon|Search the forest for the Toad Morph spell and explore the waterway.|Use the platforms when the water rises and attack Dagon's head.|Finish the portrait. Keep Toad Morph for the return to Sandy Grave.
+-|Sandy Grave / Sanctuary|Return to the pyramid with Toad Morph. Find the low tunnel.|Change into a toad, crawl through and collect Sanctuary.|Give Charlotte the spell. You will need a full cast to save the sisters.
+# progress B13|-|-|13
+B13|Tower of Death / Stella|Use the Strength Glove and both heroes to move the heavy obstacle.|Dodge Stella's sword waves and attack after her swings.|Pick up the locket after the fight. Bring it to Wind.
+# progress B16|-|-|16
+B16|Tower of Death / Death|Explore the tower machinery. Use both heroes to operate the switches.|Switch between physical attacks and spells as Death changes defenses.|Defeat Death. Save before entering the Master's Keep.
+# progress B14|-|-|14
+B14|Master's Keep / Save the sisters|Equip Sanctuary on Charlotte before entering the sisters' room.|Start a full cast with both sisters close. Guard Charlotte with Jonathan.|Cure both sisters instead of killing them to continue the story.
+-|Optional / Vampire Killer|Speak to the cured sisters and save before the trial.|Face Whip's Memory with Jonathan and dodge the whip's long reach.|Win to unlock the whip. Watch your HP if using its special attack.
+# progress B8|-|-|8
+B8|13th Street / Werewolf|Enter the city portrait in the second set and climb through the streets.|Jump the charges and watch for thrown objects.|Defeat Werewolf and return to the other paintings in the castle.
+# progress B10|-|-|10
+B10|Forgotten City / Mummy Man|Follow the second desert painting into the ruins.|Avoid the wrapping bandages. Strike between waves with fire attacks.|Clear this portrait and check which of the final four remain.
+# progress B11|-|-|11
+B11|Burnt Paradise / Medusa|Take the fiery circus portrait. Watch for spikes and turns in gravity.|Turn away from the petrifying gaze and attack after it passes.|Defeat Medusa and make sure Dark Academy is also clear.
+-|Dark Academy / The Creature|Explore the school portrait and save near the boss room.|Keep clear of the electric attacks. Close in when it stops firing.|Finish all four late portraits to lift the barrier in the studio.
+# progress B15|-|-|15
+B15|Studio / Brauner|Check the four portraits, including Dark Academy, before entering.|Erase the blood trails by attacking them. Dodge the painted monsters.|Beat Brauner and take the new path to the throne room.
+finish|Throne Room / The final battle|Save first. Fight Dracula and Death together. Avoid their combined moves.|Strike Dracula's head or Death when exposed. Watch for the change of form.|Keep the heroes clear of the wings and focus attacks on the final form.
