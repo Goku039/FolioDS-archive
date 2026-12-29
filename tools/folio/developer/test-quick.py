@@ -89,11 +89,84 @@ class FastChecks(unittest.TestCase):
 
     def test_guest_failure(self):
         import guest
+        for n in (0,1):
+            probe=guest.devices.replace('[ -b ', '[ -f ').replace('/dev/', './')
+            for dev in ('mmcblk0','mmcblk1',f'mmcblk{n}p4'):
+                (self.root/dev).touch()
+            def run():
+                return subprocess.run(['sh','-ec','mount() { echo "$@"; }\n'+probe],
+                                      cwd=self.root,text=True,capture_output=True,timeout=2)
+            self.assertEqual(run().stdout.splitlines(),[
+                f'-t exfat ./mmcblk{n}p4 /data', f'-t vfat -o ro ./mmcblk{1-n} /run/fixtures'])
+            (self.root/f'mmcblk{1-n}p4').touch()
+            self.assertNotEqual(run().returncode,0)
+            (self.root/f'mmcblk{1-n}p4').unlink()
+            (self.root/f'mmcblk{n}p4').unlink()
         self.assertIn('test -s',guest.check)
         self.assertIn('frames shown',guest.check)
         self.assertIn('folio_color = 2',guest.seed)
         with self.assertRaises(SystemExit):
             guest.main('drastic','root=PARTLABEL=banana-root-b')
+
+
+    def test_previous_full_run(self):
+        import candidate
+        sha='1'*40
+        run=dict(id=25,head_sha=sha,event='push',head_repository=dict(full_name=candidate.project),
+                 path='.github/workflows/ci.yml',status='completed',conclusion='success')
+        step=dict(name='Exercise RG DS Plus launcher',conclusion='success',
+                  started_at='2026-01-01T00:00:00Z',completed_at='2026-01-01T02:00:00Z')
+        jobs=[dict(name=name,head_sha=sha,run_id=25,conclusion='success',steps=[step])
+              for name in sorted(candidate.required)]
+        verdict=candidate.verdict
+        self.assertEqual(verdict(run,jobs,sha),'verified')
+        self.assertEqual(verdict(run,jobs,'2'*40),'unrelated')
+        self.assertEqual(verdict(dict(run,status='in_progress'),jobs,sha),'pending')
+        self.assertEqual(verdict(dict(run,conclusion='failure'),jobs,sha),'failed')
+        for i,job in enumerate(jobs):
+            for change in [dict(conclusion='skipped'),dict(head_sha='0'*40),dict(run_id=24)]:
+                other=jobs.copy()
+                other[i]=dict(job,**change)
+                self.assertNotEqual(verdict(run,other,sha),'verified')
+        step['completed_at']='2026-01-01T01:59:59Z'
+        self.assertEqual(verdict(run,jobs,sha),'incomplete')
+
+    def test_child_isolation(self):
+        # Use a fake VM to verify concurrency, independent scratch and failure
+        # propagation even when the other emulator succeeds.
+        folder=self.root/'developer'
+        folder.mkdir()
+        tool=folder/'parallel-vm.sh'
+        tool.write_bytes((quick.here/'parallel-vm.sh').read_bytes())
+        card=self.root/'test.img.gz'
+        card.write_bytes(b'synthetic')
+        fixture=self.root/'qemu-snapshot.sh'
+        fixture.write_text("""#!/bin/sh
+set -eu
+mkdir "$4"
+if [ "$1" = create ]; then mkdir "$3"; echo ready >"$3/done"; exit 0; fi
+test -s "$3/done"
+echo "$1" >"$4/probe.log"
+other=drastic
+[ "$1" != drastic ] || other=bananads
+for i in 1 2 3 4 5 6 7 8 9 10; do
+    if [ -e "$4/../$other/probe.log" ]; then
+        [ "$1" != "$BROKEN" ] || exit 1
+        exit 0
+    fi
+    sleep .1
+done
+exit 1
+""")
+        fixture.chmod(0o700)
+        for broken in ('none','drastic','bananads'):
+            out=self.root/broken
+            p=subprocess.run(['bash',tool,card,out,self.root/'setup'],
+                             capture_output=True,env=dict(os.environ,BROKEN=broken),timeout=8)
+            self.assertEqual(p.returncode==0,broken=='none',p.stderr)
+            self.assertEqual(b'PASS development' in p.stdout,broken=='none')
+            for branch in ('drastic','bananads'):
+                self.assertEqual((out/branch/'probe.log').read_text().strip(),branch)
 
 
 if __name__=='__main__':

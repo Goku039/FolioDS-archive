@@ -70,3 +70,32 @@ Plain SSH works with the built-in server. Add --rsync to push only if both ends 
 Use a dedicated clean checkout and an empty path on a separate volume with space for a full Buildroot tree. Keep the toolchain and environment stable. Run `python3 tools/folio/developer/incremental.py /path/to/cache REVIEWED_FULL_COMMIT` to inspect the plan. Append `--execute` to run it on demand. It accepts the exact reviewed local HEAD, uses a lock and records the resulting compressed image digest. A cold build invokes make rgds-plus. UI source changes rebuild banana-ui from fresh sources and regenerate the image while retaining the kernel, toolchain, downloads and compiler cache. Changes elsewhere, an interrupted build or an altered image require a fresh directory. Preserve earlier images separately before reusing a build tree. This produces a development Buildroot image, separate from private Classic packaging.
 
 No public self-hosted runner, listening service, automatic checkout or release upload is installed. Keep untrusted pull requests on isolated hosted runners. A full candidate still needs clean CI and hardware checks.
+
+## Timed development checks
+
+For a private UI iteration, run the following in a clean checkout. All five arguments are local directories. Keep the evidence directory new on every invocation.
+
+```sh
+python3 tools/folio/developer/quick.py "$kit" "$base" "$reference" "$cache" "$out"
+```
+
+- The owner-controlled kit includes a reviewed commit in parent, immutable/bin with the prebuilt ARM helpers and emulator libraries, immutable/themes with all six installed themes, and immutable.sha256 with every file in both directories listed relative to the kit. Check these against the approved foundation before using them. Its executable build wrapper takes host or arm64 and configures dev-build.py with FOLIO_DEV_CACHE set to the kit's cache directory and the corresponding host or cross toolchain. The wrapper must inherit FOLIO_DEVELOPER for ARM. A change to the foundation, the assets or the build configuration requires a new review. The tool never updates the approved kit.
+- The base directory holds the pinned private alpha.img required by classic-image.py. The reference is a previously reviewed visual.py capture. Do not point it at a new candidate's screens. The parent of out must already exist. Use a private, trusted cache outside the checkout. The cache holds development images, hashes and powered-off setup layers. Budget room for both 2 GiB virtual cards and packaging scratch. Old images remain in their original directories.
+- The tool runs incremental native and ARM builds concurrently. The native tests compare both screens, exercise evictions, stress navigation and check artwork recovery. The ARM path builds the unsigned Developer Mode image using the existing precompiled base, validates the compressed and raw image, then exercises both emulator VMs. A successful development.json explicitly records release as false. The elapsed time depends on build and VM resources.
+- A cache hit requires matching firmware inputs, tool and dependency fingerprints, and rechecked image digests. The setup layer is specific to the image bytes and VM harness. A new image always goes through cold setup. A warm run still exercises both emulators, visual comparison and stress tests. No previous pass is copied into the report. These local hashes catch stale or damaged files. Use trusted storage as anyone who can rewrite the inputs and hashes could replace them together.
+
+For VM tests alone, use `tools/folio/developer/parallel-vm.sh IMAGE NEW_RESULTS [SETUP_DIRECTORY]`. This uses QEMU, mtools, an SSH client and the dependencies listed above. The first invocation performs setup on a disposable image. Separate writable children get synthetic games and temporary keys via an offline guest. Each boots independently and checks its own exit and shutdown. SuperDrastic requires the virtual-panel runner message and a live emulator, then a controlled TERM. This does not simulate a normal exit shortcut. BananaDS must display frames, exit through F + Start and leave a nonempty resume file. The children are discarded. Keep the logs and screenshots local.
+
+## Candidate preparation and retests
+
+Push a reviewed commit to a branch under `folio/candidate/` to start the full GitHub workflow immediately. Reserve these branches for actual candidates because they consume the full build and endurance time. Ordinary developer pushes continue to run source tests without building firmware. The normal manual image option remains available. Each full run builds a clean Plus image alongside the other checks, runs the real two-hour soak, and requires the complete cold boot suite including update, restart, save integrity and rollback on one continuous card.
+
+Run `python3 tools/folio/developer/candidate.py` from a clean checkout to look up the saved full GitHub results for that exact commit. It requires a matching repository and workflow, successful jobs including the candidate gate, and a soak step of at least 7,200 seconds. It never mixes separate runs. Add `--start` on the developer or a candidate branch to request a missing full run using authenticated gh after the remote commit matches. It refuses to dispatch over pending or failed checks. Verify the exact run head if the branch moves. This only covers GitHub's image. Private packaging, private boot tests and hardware confirmation are separate.
+
+For a boot-script correction on the same branch, dispatch ci.yml with the earlier run number from the URL in retest, leaving image disabled. This command uses the numeric Actions run ID in RUN_ID.
+
+```sh
+gh workflow run ci.yml --ref "$branch" -f retest="$RUN_ID"
+```
+
+Only images produced with the new digest manifest are eligible. The prior image job must have succeeded and its run must have finished. The verifier checks the originating repository, workflow, branch, SHA ancestry, digest and Plus board. Changes outside the four boot harness files require a fresh build. An expired artifact fails. A boot-only pass is diagnostic and cannot satisfy the candidate gate. Full verification still requires a clean run for the reviewed revision.

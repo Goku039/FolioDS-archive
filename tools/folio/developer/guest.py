@@ -33,6 +33,28 @@ sha256sum "states/nds/BananaDS Test.resume.mst"
 '''
 
 
+# SDHCI enumeration order varies under load. Only the disposable system
+# image has a partition table. The second drive is a bare FAT filesystem.
+devices = r"""
+for attempt in $(seq 1 20); do
+    set -- /dev/mmcblk*p4
+    [ "$#" = 1 ] || exit 1
+    if [ -b "$1" ] && [ -b /dev/mmcblk0 ] && [ -b /dev/mmcblk1 ]; then
+        break
+    fi
+    sleep 1
+done
+[ -b "$1" ] || { echo 'Missing data partition'; exit 1; }
+case "$1" in
+    /dev/mmcblk0p4) fixtures=/dev/mmcblk1 ;;
+    /dev/mmcblk1p4) fixtures=/dev/mmcblk0 ;;
+    *) exit 1 ;;
+esac
+mount -t exfat "$1" /data
+mount -t vfat -o ro "$fixtures" /run/fixtures
+"""
+
+
 def exchange(proc, text, marker):
     if text:
         proc.stdin.write((text+'\n').encode())
@@ -46,6 +68,8 @@ def exchange(proc, text, marker):
         if not buf:
             break
         data = (data+buf)[-4096:]
+        if b'FOLIO_FIXTURE_FAILED' in data:
+            raise RuntimeError('Guest assertion failed: '+repr(data[-1200:]))
         if marker in data:
             print(data.decode(errors='replace')[-240:], flush=True)
             return
@@ -67,24 +91,24 @@ def main(mode, root):
     try:
         exchange(proc,'',b'# ')
         exchange(proc,'stty -echo',b'# ')
-        commands = '''set -e
+        commands = '''set -ex
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin
 mount -t proc proc /proc
 mount -t sysfs sys /sys
 mount -t tmpfs tmpfs /run
 mkdir /run/fixtures
-mount -t exfat /dev/mmcblk0p4 /data
-mount -t vfat -o ro /dev/mmcblk1 /run/fixtures
+'''+devices+'''
 cd /data
 '''+action+'''
 cd /
 sync
 umount /data
 umount /run/fixtures
+set +x
 echo FOLIO_FIXTURE_OK'''
         # Interactive ash can continue after a failing command. Run a separate
         # non-interactive shell so no marker is emitted if any assertion fails.
-        exchange(proc,'sh -c '+shlex.quote(commands),b'FOLIO_FIXTURE_OK')
+        exchange(proc,'sh -c '+shlex.quote(commands)+' || echo FOLIO_FIXTURE_FAILED',b'FOLIO_FIXTURE_OK')
         proc.stdin.write(b'poweroff -f\n')
         proc.stdin.flush()
         if proc.wait(timeout=30):

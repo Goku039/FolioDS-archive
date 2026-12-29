@@ -122,11 +122,12 @@ jobs:
 
   require-extended:
     if: always() && inputs.extended
-    needs: [source, endurance]
+    needs: [source, sanitizer, endurance]
     runs-on: ubuntu-24.04
     steps:
       - name: Reject incomplete long runs
         env:
           SOURCE: ${{ needs.source.result }}
+          SANITIZER: ${{ needs.sanitizer.result }}
           ENDURANCE: ${{ needs.endurance.result }}
-        run: test "$SOURCE" = success && test "$ENDURANCE" = success
+        run: test "$SOURCE" = success && test "$SANITIZER" = success && test "$ENDURANCE" = success

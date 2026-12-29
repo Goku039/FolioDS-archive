@@ -132,7 +132,11 @@ shutdown_from_settings() {  # Start (the groups) > Y (Power: Sleep, Restart, Shu
 }
 # whatever happens, the card is unmounted and the VM stopped on the way out
 cleanup() {
-    [ -n "$QEMU" ] && { kill $QEMU 2>/dev/null || true; }
+    if [ -n "$QEMU" ]; then
+        kill "$QEMU" 2>/dev/null || true
+        wait "$QEMU" 2>/dev/null || true
+        QEMU=
+    fi
     if [ $UDISKS = 1 ]; then
         [ -n "$LOOP" ] && { udisksctl unmount --no-user-interaction -b "$LOOP" >/dev/null 2>&1; udisksctl loop-delete --no-user-interaction -b "$LOOP" >/dev/null 2>&1 || true; }
     else
