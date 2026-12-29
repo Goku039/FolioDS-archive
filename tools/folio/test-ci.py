@@ -1,4 +1,5 @@
 """Check Folio's GitHub job graph and exercise the actual candidate shell gates offline."""
+from itertools import product
 import json
 import os
 from pathlib import Path
@@ -41,7 +42,19 @@ assert jobs['endurance']['strategy']['matrix']['mode'] == ['extended', 'soak']
 assert jobs['endurance']['if'] == 'inputs.extended'
 assert any('test-stress.py ui/banana-ui smoke' in s.get('run','') for s in jobs['source']['steps'])
 long_gate = jobs['require-extended']
-assert set(long_gate['needs']) == {'source', 'endurance'}
+assert set(long_gate['needs']) == {'source', 'sanitizer', 'endurance'}
+assert long_gate['steps'][0]['env'] == {
+    name.upper(): '${{ needs.' + name + '.result }}' for name in long_gate['needs']
+}
+for triggered in (ci['image']['if'], ci['boot']['if'], ci['candidate']['if'],
+                  ci['folio-regression']['with']['extended']):
+    assert "github.event_name == 'push' && startsWith(github.ref, 'refs/heads/folio/candidate/')" in triggered
+assert 'inputs.retest' not in ci['candidate']['if']
+assert 'inputs.retest' in ci['boot']['if'] and "needs.image.result == 'success'" in ci['boot']['if']
+assert any('ci-image.py write' in s.get('run','') for s in ci['image']['steps'])
+boot_steps = [s.get('run','') for s in ci['boot']['steps']]
+verify = next(i for i,s in enumerate(boot_steps) if 'ci-image.py verify' in s and 'ci-image.py retest' in s)
+assert verify < next(i for i,s in enumerate(boot_steps) if 'qemu-boot.sh' in s)
 assert long_gate['if'] == 'always() && inputs.extended'
 gate = ci['candidate']
 required = {'checks', 'sync', 'studio', 'platform', 'folio-regression', 'image', 'boot'}
@@ -59,8 +72,8 @@ for job in required:
     check({k: v for k, v in good.items() if k != job}, False)
     for outcome in ('skipped', 'cancelled', 'failure'):
         check({**good, job: outcome}, False)
-for source_result in ('success', 'skipped', 'cancelled', 'failure'):
-    for endurance in ('success', 'skipped', 'cancelled', 'failure'):
-        exercise(long_gate['steps'][0]['run'], dict(SOURCE=source_result, ENDURANCE=endurance),
-                 source_result == endurance == 'success')
-print('PASS Plus job graph, local and CI targets, 29 candidate and 16 endurance outcomes')
+outcomes = ('success', 'skipped', 'cancelled', 'failure')
+for results in product(outcomes, repeat=3):
+    env = dict(zip(('SOURCE', 'SANITIZER', 'ENDURANCE'), results))
+    exercise(long_gate['steps'][0]['run'], env, all(r == 'success' for r in results))
+print('PASS Plus job graph, local and CI targets, 29 candidate and 64 endurance outcomes')
