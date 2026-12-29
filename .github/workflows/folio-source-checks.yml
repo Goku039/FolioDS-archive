@@ -62,7 +62,9 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           /usr/bin/python3 tools/folio/developer/test-tools.py
-          for f in tools/folio/developer/folio-dev tools/folio/developer/*.sh tools/folio/{setup-vm,qemu-snapshot}.sh; do sh -n "$f"; done
+          /usr/bin/python3 tools/folio/developer/test-quick.py
+          bash -n tools/folio/developer/parallel-vm.sh
+          for f in tools/folio/developer/folio-dev tools/folio/developer/check-visual.sh tools/folio/developer/profile.sh tools/folio/{setup-vm,emulator-vm,qemu-snapshot}.sh; do sh -n "$f"; done
       - name: Check out reviewed visual baseline separately
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:

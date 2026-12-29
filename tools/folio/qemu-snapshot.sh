@@ -1,14 +1,14 @@
 #!/bin/sh
 # A powered-off setup snapshot with no host mounts and no persistent SSH credentials.
-# create|test <Plus image.gz> <snapshot dir> <new scratch dir>
+# create|test|drastic|bananads <Plus image.gz> <snapshot dir> <new scratch dir>
 set -e
 umask 077
-[ "$#" = 4 ] || { echo "Usage: $0 create|test IMAGE SNAPSHOT NEW_WORKDIR" >&2; exit 2; }
+[ "$#" = 4 ] || { echo "Usage: $0 create|test|drastic|bananads IMAGE SNAPSHOT NEW_WORKDIR" >&2; exit 2; }
 mode=$1
 IMG=$(realpath "$2")
 case "$mode" in
     create) mkdir "$3" ;;
-    test) test -d "$3" ;;
+    test|drastic|bananads) test -d "$3" ;;
     *) exit 2 ;;
 esac
 snapshot=$(realpath "$3")
@@ -18,7 +18,7 @@ case "$OUT" in *[!a-zA-Z0-9_./-]*) echo "Use a simple scratch path" >&2; exit 2;
 HERE=$(cd "$(dirname "$0")/../.." && pwd)
 digest=$(sha256sum "$IMG" | cut -d' ' -f1)
 [ "${#digest}" = 64 ]
-if [ "$mode" = test ]; then
+if [ "$mode" != create ]; then
     [ "$digest" = "$(cat "$snapshot/image.sha256")" ] || { echo 'Different source image' >&2; exit 1; }
     (cd "$snapshot" && sha256sum -c setup.sha256)
 fi
@@ -52,12 +52,30 @@ else
     chmod 400 setup.qcow2
     qemu-img create -q -f qcow2 -F qcow2 -b setup.qcow2 session.qcow2
     child=session.qcow2
-    boot restored
-    wait_for "Folio: session ready" 60 "restored menu"
-    grep -q "rcS: data partition ready" serial.log
-    ! grep -q 'banana-ui: first-time setup' serial.log || { echo 'Unexpected first run' >&2; exit 1; }
-    shot restored
-    shutdown_folio restored
+    if [ "$mode" = test ]; then
+        boot restored
+        wait_for "Folio: session ready" 60 "restored menu"
+        grep -q "rcS: data partition ready" serial.log
+        ! grep -q 'banana-ui: first-time setup' serial.log || { echo 'Unexpected first run' >&2; exit 1; }
+        shot restored
+        shutdown_folio restored
+    else
+        . "$HERE/tools/folio/emulator-vm.sh"
+        ssh-keygen -q -t ed25519 -N '' -f ssh-key
+        truncate -s 64M fixtures
+        mformat -i fixtures -F ::
+        mcopy -i fixtures ssh-key.pub ::key.pub
+        mcopy -i fixtures "$HERE/tools/test-roms/ds2dtest.nds" ::test.nds
+        python3 "$HERE/tools/folio/developer/guest.py" "$mode" "$ROOT"
+        if [ "$mode" = drastic ]; then
+            superdrastic_vm
+        else
+            bananads_vm
+            python3 "$HERE/tools/folio/developer/guest.py" check "$ROOT"
+        fi
+        ! grep -q 'banana-ui: first-time setup' serial.log || exit 1
+        grep -q 'rcS: data partition ready' serial.log
+    fi
     [ "$fail" = 0 ]
     qemu-img check session.qcow2
     sha256sum -c "$snapshot/setup.sha256"
