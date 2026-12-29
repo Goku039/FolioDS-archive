@@ -1,5 +1,30 @@
 # Folio DS game companion
 
+## Longer guides after Test 13
+
+Choose **Guide**. As in the Pokémon Companion, **Next** gives the objective and **Along the way** shows the steps. **Previous** and **Next** browse without following changes. Tap **Follow game** to return to the detected page. A manual page is always labeled. If a sample is missing, invalid or from a different revision, the guide stops reporting a live objective. Notes and Sketch remain available. Existing two-page introductions remain as a fallback when no long guide loads.
+
+| Guide | Pages | Automatic selection in source | Other codes with the same English text |
+| --- | ---: | --- | --- |
+| New Super Mario Bros. | 83 | A2DE revision 0 follows all 80 courses, the map and title screen | A2DP, A2DJ, A2DK |
+| Super Mario 64 DS | 117 | ASMP revision 0 follows the seven selected missions for each of 15 courses plus 12 Bowser and character rescue areas | ASME, ASMJ, ASMK |
+| Pokémon Mystery Dungeon Explorers of Sky | 77 | C2SE and C2SP revision 0 follow dungeon IDs 1–69 from Beach Cave to Dark Crater Pit | C2SJ |
+| The Legend of Zelda Spirit Tracks | 36 | BKIE revision 0 and BKIP revisions 0 and 1 use 29 saved story milestones | Other revisions of these codes can browse |
+
+These are main-route instructions with selected optional paths. They do not track every collectible, secret, side quest, dialogue choice or special episode. Re-entering a dungeon can show the original story advice again. A course, boss room or selected star never proves completion. English instructions may differ from localized labels. Live matching is experimental and has only been tested using synthetic data. Standard gameplay requires no internet, login, third-party activity data or guide downloads.
+
+### Spirit Tracks checkpoint reader
+
+The **Story** tab shows the slot and route from the in-memory checkpoint. Use the game's save feature to refresh progress. The game may retain the last snapshot until it saves or reloads. Neither emulator adapter opens a save file for the guide. The reader sends read-only CompLink requests for the cartridge header, selected slot, manager state and the location of the game's checkpoint. The next request includes the same fields and the 128 flag bytes inside the previous valid slot. A changed address or slot discards the previous result even if its flags are plausible. The guest address must be aligned and the complete slot must fit within the 4 MiB DS main memory. No native pointer is used. The same release and slot checks run after a rewind.
+
+The [release tables](https://github.com/zeldaret/st/tree/6910ddc9adac34a44d04f5031fe2ecdc8d1efd85/config) provide the Game and SaveManager locations for usa, eur and eur1. The [Game layout](https://github.com/zeldaret/st/blob/6910ddc9adac34a44d04f5031fe2ecdc8d1efd85/include/Game/Game.hpp), [save data definitions and flags](https://github.com/zeldaret/st/tree/6910ddc9adac34a44d04f5031fe2ecdc8d1efd85/include/Save), [slot load](https://github.com/zeldaret/st/blob/6910ddc9adac34a44d04f5031fe2ecdc8d1efd85/src/001_SceneInit/Save/SaveManager_001.cpp) and [checkpoint copy](https://github.com/zeldaret/st/blob/6910ddc9adac34a44d04f5031fe2ecdc8d1efd85/src/017_CourseExec/Save/SaveManager_017.cpp) document this data. No US revision 1 layout was inferred. Actual in-game update timing and flag order still need to be compared against both emulators on hardware.
+
+### Maintaining route data
+
+Each firmware .walk file starts with the exact cartridge codes, explicit reader revisions and source links. Rows contain a stable key, objective and three original instructions separated by vertical bars. A dash key allows browsing only. Grouped releases share prose only. The existing ASMP-0.steps file also supplies its own browsable pages. Only the corresponding firmware reader can select its pages automatically. Run `python3 tools/folio/walks.py --write` after changing a pack. The command updates both the native index and offline checker. Running without the flag checks those generated files. The image packager includes all the packs independently of which games are on any card.
+
+References for course and dungeon facts include [New Super Mario Bros. and its individual level pages](https://www.mariowiki.com/New_Super_Mario_Bros.), [Super Mario 64 DS missions](https://www.mariowiki.com/Super_Mario_64_DS), the [Sky dungeon list](https://www.serebii.net/dungeonsky/dungeon/), [dungeon identifiers](https://github.com/UsernameFodder/pmdsky-debug/blob/master/headers/types/common/enums.h), the [shared story](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Mystery_Dungeon:_Explorers_of_Time_and_Explorers_of_Darkness), [Spirit Tracks progression](https://zeldacentral.com/games/spirit-tracks/walkthrough/) and [boss tactics](https://zeldacentral.com/games/spirit-tracks/bosses/).
+
 ## Guide changes after Test 12a
 
 All games mode now uses the Pokémon Guide renderer for the header, Next panel, Along the way rows, scroll gestures, tabs and Back to game button. Drag inside the guide to read longer directions. Previous and Next change manual pages. Kirby retains its Follow game button, Powers and Chests.
@@ -52,7 +77,7 @@ The launcher reads the four-byte game code and revision from the DS header when 
 | --- | --- | --- |
 | Nine supported mainline Pokémon releases | Existing specialized party, guide, map and battle pages | Existing BananaDS readers. SuperDrastic retail verification pending |
 | Kirby Super Star Ultra, YKWE, YKWP, YKWJ and YKWK revision 0 | See above | Experimental, regional assumptions documented above |
-| Super Mario 64 DS, European ASMP revision 0 | Stars, Guide, Notes and Sketch. Three-step directions for 22 selected missions in the 15 main courses and 12 additional Bowser and character rescue areas | Experimental. ARM64 synthetic memory fixtures at both screen sizes |
+| Super Mario 64 DS, European ASMP revision 0 | Stars, Guide, Notes and Sketch. Three-step directions for 105 selected missions in the 15 main courses and 12 additional Bowser and character rescue areas | Experimental. ARM64 synthetic memory fixtures at both screen sizes |
 | Mario Kart DS, AMCE, AMCP, AMCJ and AMCK | Grand Prix cup order, practice and mission directions in Guide | English text only. Trophy and race progress are not read |
 | New Super Mario Bros., US A2DE revision 0 | Course tips, stage or map, lives, coins, score and power-up in supported scenes | Experimental. Synthetic data at both screen sizes |
 | Explorers of Sky, North American C2SE and European C2SP revision 0 | Active roster names and levels, play time, dungeon and floor tips when available | Experimental. Synthetic data at both screen sizes |
@@ -61,7 +86,7 @@ The launcher reads the four-byte game code and revision from the DS header when 
 | Other games | Game title, code, timing, history, save activity, offline tips and sketch pad | General fallback. No story, team or location inferred |
 | Star Orchard FORC revision 1 | Stars caught, stars remaining and basket position | SuperDrastic running the supplied homebrew in a disposable QEMU session |
 
-The first 23 games below shipped in Test 13. The next 24 are additions after Test 13. All 94 codes were checked against the Nintendo DS serial list in the 2026.11.14 libretro database. Matching uses the full cartridge code across revisions. These are two-page manual introductions, with three instructions per page. Only validated game readers can replace them with a live objective. Personal notes take precedence in the general Guide tab.
+The first 23 games below shipped in Test 13. The next 24 are additions after Test 13. All 94 codes were checked against the Nintendo DS serial list in the 2026.11.14 libretro database. Matching uses the full cartridge code across revisions. The fallback routes are two-page manual introductions, with three instructions per page. Only validated game readers can replace them with a live objective. Personal notes take precedence in the general Guide tab.
 
 | Cartridge codes | US title | European title |
 | --- | --- | --- |
@@ -125,7 +150,7 @@ The firmware pack uses the [European cartridge identifier](https://github.com/Go
 
 ### Adding coverage
 
-The same ui/src/nds/title_status.h readers work through both emulators. Each declares a bounded set of main RAM ranges, sampled together at most four times per second while the companion is visible. The game code and revision in the emulated header must agree with the selected reader. Invalid, missing and mismatched replies fall back. A code and revision cannot uniquely identify a modified ROM. The roster pointer is checked against the expected table and is never followed. Levels are roster snapshots, usually updated at floor entry. Names outside printable ASCII use a member number. Dungeons after the first 43 are identified by number. This version does not infer completed missions or parse save files.
+The same ui/src/nds/title_status.h area readers work through both emulators. Each declares a bounded set of main RAM ranges, sampled together at most four times per second while the companion is visible. The game code and revision in the emulated header must agree with the selected reader. Invalid, missing and mismatched replies fall back. A code and revision cannot uniquely identify a modified ROM. The roster pointer is checked against the expected table and is never followed. Levels are roster snapshots, usually updated at floor entry. Names outside printable ASCII use a member number. Dungeons after the first 69 are identified by number. This version does not infer completed missions or parse save files.
 
 Developers can open [the optional local coverage checker](../tools/folio/companion-coverage.html) in a current browser. Choose a DS library folder and save the CSV. It groups cartridge codes and revisions without paths, titles, ROM data or saves. Cartridge codes can still identify games. It checks for built-in readers, skips multi-game ZIPs and 7z archives, and cannot validate gameplay. Group related games by engine and prioritize the regional releases people play. Test each revision independently. Use an existing fixed counter profile for simple values. For structured data, add a plan, decoder and representative snapshots to ui/tests/folio-companion.cpp. Check transitions, loading a state and changing areas against the actual game before calling that reader verified. An installed counter profile takes precedence over the experimental reader. A matching CODE-REV.txt in the same folder as the profiles can provide a guide across filenames. A guide beside the game wins.
 
@@ -197,9 +222,9 @@ Before daily use, check both screens, stylus alignment, opening and closing the 
 
 ### Comparing the library after Test 13
 
-Open the offline coverage checker locally and choose your games folder. The Test 13 column shows the shipped support. The development column adds 24 games with manual opening guides. A matched guide cannot identify the current chapter unless the game also has a compatible reader. Run `node tools/folio/test-coverage.mjs` with Node 18 or newer to compare the checker against all built-in starter routes.
+Open the offline coverage checker locally and choose your games folder. The Test 13 column shows the shipped support. The development column includes 24 additional opening guides and the longer guides above. A matched guide cannot identify the current chapter unless the game also has a compatible reader. Run `node tools/folio/test-coverage.mjs` with Node 18 or newer to compare the checker against all built-in starter routes.
 
-Explorers of Sky uses the existing revision-zero readers for C2SE and C2SP. The added directions cover ten encounter locations and seven approach areas. The game reports the place and floor. The guide never infers the contents of your bag or whether you won the fight.
+Explorers of Sky uses the existing revision-zero readers for C2SE and C2SP. The longer guide covers 69 locations including the postgame quest. The game reports the place and floor. The guide never infers the contents of your bag or whether you won the fight.
 
 ### Testing actual SuperDrastic exits
 

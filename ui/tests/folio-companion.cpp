@@ -37,6 +37,7 @@ int main(int argc,char** argv)
 	for (int w : {640,1024})
 	{
 		const int h=w*3/4;
+		hdr[30]=0;
 		memcpy(hdr+12,"TST1",4);
 		std::string path=d+"/mem";
 		CompLink link;
@@ -61,7 +62,7 @@ int main(int argc,char** argv)
 			auto pixels=ov.pixels();
 			std::vector<uint8_t> rgb(w*h*3);
 			for (int i=0;i<w*h;i++) for (int j=0;j<3;j++) rgb[i*3+j]=(pixels[i]>>(16-j*8))&255;
-			if(w==1024 && !name.empty()) assert(stbi_write_png((d+"/"+name+".png").c_str(),w,h,3,rgb.data(),w*3));
+			if(!name.empty() && (w==1024 || name.rfind("BKI",0)==0)) assert(stbi_write_png((d+"/"+name+".png").c_str(),w,h,3,rgb.data(),w*3));
 			return rgb;
 		};
 		auto tap=[&](int x,int y){
@@ -282,7 +283,7 @@ int main(int argc,char** argv)
 					bcomp_set_info(&producer,"nds","test",engine);
 					p=makeGamePage(ov,link,fixture+"/Any.zip","Game",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
 					p->opened();
-					bool live=!status::plan(id,0).empty() || std::string(id)=="ASMP";
+					bool live=!status::plan(id,0).empty() || std::string(id)=="ASMP" || std::string(id)=="BKIP" || std::string(id)=="BKIE";
 					tap(live?240:395,435);
 					auto start=draw(std::string(id)=="ASCE"?"Sonic-Guide":std::string(id)=="ARGE"?"Ranger-Guide":"");
 					// The header and tab names depend on the region's live reader.
@@ -291,7 +292,12 @@ int main(int argc,char** argv)
 					if (firstPage.empty()) firstPage=body;
 					assert(firstPage==body);
 					tap(520,350); assert(draw("")!=start);
-					tap(90,350); assert(draw("")==start);
+					tap(90,350);
+					if (live) {
+						// Manual browsing pauses tracking even when no sample is ready.
+						assert(draw("")!=start); tap(302,365);
+					}
+					assert(draw("")==start);
 				}
 			}
 		}
@@ -332,6 +338,10 @@ int main(int argc,char** argv)
 		if (w==640) assert(stbi_write_png((d+"/ASMP-640.png").c_str(),w,h,3,summit.data(),w*3));
 		auto race=mission(6,2,"ASMP-Race");
 		assert(summit!=race && summit!=noMission && race!=noMission);
+		tap(520,350); auto manualStar=draw("");
+		assert(manualStar!=race && mission(28,7)==manualStar);
+		tap(310,365); auto lastStar=draw("ASMP-Roof");
+		assert(lastStar!=manualStar && lastStar!=race && lastStar!=noMission);
 		assert(mission(6,1)==summit && mission(6,0)==noMission && mission(6,8)==noMission);
 		assert(mission(42,1)==noMission && mission(255,1)==noMission);
 		for (int course:{6,7,8,10,12,13,14,16,18,19,21,22,24,27,28})
@@ -384,7 +394,7 @@ int main(int argc,char** argv)
 				memory[dungeon+0x748]=7; memory[dungeon+0x749]=4;
 				write32(eu?0x2abfd4:0x2ab694,7350);
 			}
-			p=makeGamePage(ov,link,d+"/Renamed.nds","Sample "+id,d,"assets/rnds",hdr);
+			p=makeGamePage(ov,link,d+"/Renamed.nds","Sample "+id,d,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
 			p->opened(); assert(p->tick(now) && link.waiting());
 			bcomp_service(&producer,4000);
 			auto reply=link.receive();
@@ -396,12 +406,28 @@ int main(int argc,char** argv)
 			now+=300; p->tick(now); bcomp_service(&producer,4001);
 			assert(p->tick(now+1)); auto valid=draw(id);
 			tap(240,435); auto route=draw(id+"-Guide"); assert(valid!=route);
-			if (id!="A2DE") {
+			if (id=="A2DE") {
+				auto course=[&](int world, int node) {
+					memory[0x85a14]=node; memory[0x85a18]=world-1;
+					now+=300; p->tick(now); bcomp_service(&producer,4002); p->tick(now+1);
+				};
+				tap(520,350); auto manual=draw("A2DE-Browse");
+				assert(manual!=route);
+				course(8,22); assert(draw("")==manual);
+				tap(300,365); auto last=draw("A2DE-Castle");
+				assert(last!=manual && last!=route);
+				course(2,4); assert(draw("")==route);
+				course(9,22); assert(draw("")!=last && draw("")!=route);
+				course(2,4); assert(draw("")==route);
+			} else {
 				// Exercise live area changes, including a rewind on both regional maps.
 				auto& dungeon=memory[(eu?0x1ba674:0x1b9d34)+0x748];
 				dungeon=16;
 				now+=300; p->tick(now); bcomp_service(&producer,4002);
 				assert(p->tick(now+1) && draw(id+"-Peak")!=route);
+				dungeon=69;
+				now+=300; p->tick(now); bcomp_service(&producer,4003);
+				assert(p->tick(now+1) && draw(id+"-Darkrai")!=route);
 				dungeon=7;
 				now+=300; p->tick(now); bcomp_service(&producer,4003);
 				assert(p->tick(now+1) && draw("")==route);
@@ -411,6 +437,42 @@ int main(int argc,char** argv)
 			assert(p->tick(now+301) && draw("")!=route);
 			memory[0x3ffe1e]=0;
 			now+=2000;
+		}
+		// Each pair is taken from the release symbol table, independently
+		// of the implementation. Use a disposable 4 MiB RAM image only.
+		struct TestSlot { const char* code; int rev; unsigned game,manager; };
+		for (auto sample : {TestSlot{"BKIE",0,0x49a0c,0xb6288},TestSlot{"BKIP",0,0x49a2c,0xb62a8},
+		                   TestSlot{"BKIP",1,0x49a2c,0xb62f0}})
+		{
+			memcpy(hdr+12,sample.code,4); memcpy(memory.data()+0x3ffe0c,sample.code,4);
+			hdr[30]=memory[0x3ffe1e]=sample.rev;
+			auto addr=sample.game+0x10;
+			write32(addr,0x02200000);
+			write32(sample.manager+0x206,0); write32(sample.manager+0x214,0);
+			auto flags=memory.data()+0x200040;
+			std::fill(flags,flags+128,0);
+			p=makeGamePage(ov,link,fixture+"/Any.nds","Spirit Tracks",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
+			p->opened(); tap(240,435);
+			auto poll=[&](){
+				now+=300; p->tick(now); assert(link.waiting());
+				bcomp_service(&producer,now); p->tick(now+1);
+			};
+			auto idle=draw("");
+			flags[1]=128; // Forest Rail Map
+			poll(); assert(draw("")==idle);
+			poll(); auto forest=draw(std::string(sample.code)+"-"+std::to_string(sample.rev)+"-Forest-"+std::to_string(w)); assert(forest!=idle);
+			flags[2]=1; // Snow Rail Map
+			poll(); auto snow=draw(std::string(sample.code)+"-"+std::to_string(sample.rev)+"-Snow-"+std::to_string(w)); assert(snow!=forest && snow!=idle);
+			flags[2]=0; poll(); assert(draw("")==forest);
+			memory[sample.manager+0x206]=1;
+			poll(); assert(draw("")==idle); poll(); assert(draw("")==forest);
+			write32(sample.manager+0x214,1); poll(); assert(draw("")==idle);
+			write32(sample.manager+0x214,0);
+			for (auto bad:{0u,0x02100001u,0x023ffffcu,0xffffffe0u}) {
+				write32(addr,bad); poll(); poll(); assert(draw("")==idle);
+			}
+			write32(addr,0x02200000); poll(); poll(); assert(draw("")==forest);
+			memory[0x3ffe1e]=2; poll(); assert(draw("")==idle);
 		}
 		bcomp_detach(&producer);
 	}

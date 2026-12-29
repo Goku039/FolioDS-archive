@@ -6,6 +6,8 @@
 #include "kirby.h"
 #include "offline_guide.h"
 #include "starter_guide.h"
+#include "walkthrough.h"
+#include "spirit_tracks.h"
 #include "../textfile.h"
 #include <algorithm>
 #include <cmath>
@@ -164,10 +166,16 @@ namespace
 		bool guided=false, dropReply=false;
 		const starter::Route* route=nullptr;
 		int chapter=0;
+		walk::Book book;
+		spirit::Reader tracks;
+		bool reading() const {
+			return !book.pages.empty() && (guided ? tab==3 : tab==1 && lines.empty());
+		}
 		std::string guideAssets;
 		std::unique_ptr<Pages> reader;
 		bool swiping = false;
 		const char* statusLabel() const {
+			if (tracks.layout) return "Story";
 			if (!guided) return "Status";
 			if (code=="ASMP") return "Stars";
 			if (code=="A2DE") return "World";
@@ -179,9 +187,11 @@ namespace
 		{
 			return route && (guided ? tab==3 && objective.empty() : tab==1 && lines.empty());
 		}
-		bool guideNavigation() const { return ultra || browsing() || (!guided && !lines.empty()); }
+		bool guideNavigation() const { return ultra || reading() || browsing() || (!guided && !lines.empty()); }
 		void clearLive()
 		{
+			if (tracks.layout) { tracks.reset(); ranges=tracks.plan(); }
+			book.observe({});
 			details.clear(); adventure={}; objective.clear(); reported=-1;
 			activity.clear(); achievements.clear();
 			for (auto& f:fields) f.value="--";
@@ -206,6 +216,7 @@ namespace
 				fields[i].value=value;
 			}
 			int index=offline::match(rules,values);
+			book.observe(index>=0 ? rules[index].text[0] : "");
 			if (index!=reported)
 			{
 				reported=index; changed=true; objective.clear();
@@ -285,6 +296,16 @@ namespace
 				std::string reply = link.receive();
 				if (reply.empty() && link.waiting()) return;
 				if (dropReply) dropReply=false;
+				else if (tracks.layout) {
+					auto mark=tracks.sample(reply);
+					ranges=tracks.plan();
+					status::Rows rows;
+					if (!mark.empty()) rows={{"Slot",std::to_string(tracks.slot+1)}};
+					int last=book.current;
+					book.observe(mark);
+					changed |= rows!=details || last!=book.current;
+					details=std::move(rows);
+				}
 				else if (!rules.empty()) updateRoute(reply);
 				else if (!ranges.empty())
 				{
@@ -299,7 +320,17 @@ namespace
 						if (next.powerIndex>=0 && next.powerIndex!=adventure.powerIndex) power=next.powerIndex;
 						adventure=next; followLocation(adventure.goal);
 					}
-					else objective=offline::directions(code,details);
+					else {
+						objective=offline::directions(code,details);
+						// Floor numbers change inside a dungeon. Match the stable name.
+						if (!book.pages.empty()) {
+							std::string key;
+							if (!details.empty() && details.front().second.rfind("Floor ",0)==0)
+								key=details.front().first;
+							else if (!objective.empty()) key=objective.front();
+							book.observe(key);
+						}
+					}
 				}
 				else
 				{
@@ -359,7 +390,7 @@ namespace
 				if (y>=346 && y<406 && guideNavigation()) {
 					if (x>=18 && x<164) return 4;
 					if (x>=476 && x<622) return 5;
-					if (ultra && x>=183 && x<457) return 7;
+					if ((ultra || (reading() && book.tracking)) && x>=183 && x<457) return 7;
 				}
 				return -1;
 			}
@@ -398,7 +429,10 @@ namespace
 			route = starter::lookup(code);
 			if (ultra) { title="Kirby Super Star Ultra"; tab=3; }
 			revision = header[30];
-			if (fields.empty()) ranges=status::plan(code,revision);
+			if (fields.empty()) {
+				tracks.select(code,revision);
+				ranges=tracks.layout ? tracks.plan() : status::plan(code,revision);
+			}
 			else if (!ultra && !pack.empty())
 			{
 				auto file=pack.substr(0,pack.size()-4)+".steps";
@@ -411,6 +445,18 @@ namespace
 				}
 			}
 			guided=!ultra && (!ranges.empty() || !rules.empty());
+			if (!ultra) for (const auto& entry:walk::catalog) {
+				if (code!=entry.code) continue;
+				bool tracking=guided && walk::supports(entry,revision) &&
+					(rules.empty() || profileRoot==firmware);
+				std::string file=firmware+"/companions/nds/"+entry.file;
+				if (file==firmware+"/companions/nds/ASMP-0.steps") {
+					if (tracking) book=walk::missions(rules,true);
+					else if (!guided) book=walk::missions(offline::parse(readLocal(file,65537),3),false);
+				}
+				else book=walk::parse(readLocal(file,262145),tracking);
+				break;
+			}
 			if (code=="ASMP" && !revision) title="Super Mario 64 DS";
 			if (code=="A2DE") title="New Super Mario Bros.";
 			if (code=="C2SE" || code=="C2SP") title="Explorers of Sky";
@@ -493,11 +539,13 @@ namespace
 					if (tab == 1 && !loaded) readGuide();
 				}
 				else if (at == 3) close = true;
+				else if (at == 7 && reading()) book.resume();
 				else if (at == 7)
 				{
 					follow=true;
 					if (reported>=0) guideStep=reported;
 				}
+				else if (reading()) book.move(at==4?-1:1);
 				else if (browsing()) chapter=at==4?0:1;
 				else if (tab==3 && ultra)
 				{
@@ -599,6 +647,15 @@ namespace
 					guide.goal=g.place;
 					guide.context=std::string(g.mode)+"    "+std::to_string(guideStep+1)+" / "+std::to_string(kirby::count);
 					guide.steps={next,done?"Return to the main route.":g.tip,done?"Take the exit to the next stage.":g.after};
+				} else if (reading()) {
+					const auto& row=book.pages[book.selected];
+					guide.goal=row[0];
+					guide.steps={row[1],row[2],row[3]};
+					position=std::to_string(book.selected+1)+" / "+std::to_string(book.pages.size());
+					guide.context=book.following() ? (tracks.layout?"Saved progress":code=="ASMP"?"Selected mission":"Current area") : "Browse manually";
+					if (book.following() && !details.empty() && details.front().second.rfind("Floor ",0)==0)
+						guide.context+="   "+details.front().second;
+					guide.context+="   /   "+position;
 				} else if (browsing()) {
 					const auto& step=route->pages[chapter];
 					guide.goal=step.title;
@@ -638,7 +695,9 @@ namespace
 				if (guide.navigation) {
 					button(18,346,146,60,"Previous"); button(476,346,146,60,"Next");
 					if (ultra) button(183,346,274,60,follow ? (reported>=0?(code=="YKWJ"?"Following offline":"Following (test)"):"Browse guide") : "Follow game",follow);
-					else text(position,165,346,310,23,blue,true,60);
+					else if (reading() && book.tracking)
+						button(183,346,274,60,book.paused?"Follow game":book.following()?"Following offline":"No live match",book.following());
+					else if (!reading()) text(position,165,346,310,23,blue,true,60);
 				}
 				return;
 			}
@@ -690,6 +749,13 @@ namespace
 					rect(35,234,570,2,0xc5c9d0);
 					text(reported<0?"Stage unavailable":kirby::goals[reported].mode,38,248,564,23,ink,true);
 					if (!adventure.ability.empty()) row(304,"Ability",adventure.ability);
+				}
+				else if (live && tracks.layout && book.current>=0) {
+					rect(20,79,600,53,0xe0ebf4);
+					row(90,"Save slot",std::to_string(tracks.slot+1));
+					text("Last saved milestone",30,160,580,23,ink,true);
+					text(book.pages[book.current][0],30,204,580,24,0x305980,true);
+					text("Save in the game to refresh the Guide.",30,290,580,21,ink,true);
 				}
 				else if (live && !details.empty())
 				{

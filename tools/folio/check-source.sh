@@ -27,6 +27,7 @@ run c++ -std=c++17 -O2 -Iui/src ui/tests/folio-alarm.cpp -o "$work/alarm"
 run "$work/alarm"
 run c++ -std=c++17 -Wall -Wextra -Iui/src tools/folio/test-guide-catalog.cpp -o "$work/guide-catalog"
 run "$work/guide-catalog"
+run python3 tools/folio/walks.py
 run node tools/folio/test-coverage.mjs
 adapter=buildroot/package/superdrastic
 run cc -Iui/src -I"$adapter" -pthread tools/folio/test-superdrastic-companion.c \

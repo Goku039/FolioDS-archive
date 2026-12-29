@@ -1,0 +1,87 @@
+# codes A2DE A2DP A2DJ A2DK
+# live A2DE-0
+# source https://www.mariowiki.com/New_Super_Mario_Bros.
+# source https://github.com/MammaMiaTeam/NSMB-Code-Reference/blob/f0d558928cc0ba879c0f7f822251788773e89254/include/nsmb/game/game.hpp
+Title screen|Start Mario Game|Choose Mario Game and a save file.|Pick the first open node on the world map.|For the short route, follow numbered levels and castles.
+World map|Pick the next course|Follow the lit path from your last flag.|Spend Star Coins at signs to open extra paths.|Mini victories at castles 2 and 5 open worlds 4 and 7.
+Course 1-1|1-1 / Go giant|Hit the early boxes for a mushroom.|Run right through pipes and bricks while giant.|Sprint and jump from the last stairs to the pole.
+Course 1-2|1-2 / Two exits|Ground pound the bricks to drop underground.|Stay below the ceiling for the regular pipe exit.|Or tilt the last lift up and run over the roof to the red exit.
+Course 1-3|1-3 / Take flight|Jump from the spinning blocks for extra height.|Steer through the coins as you drift down.|Bounce off a mushroom cap to cross the long gap.
+Course 1-Tower|1-Tower / Climb past the blocks|Step off the first lift when it lines up with a ledge.|Wait in gaps while the sliding walls close.|Jump on Junior three times. Avoid his spinning shell.
+Course 1-4|1-4 / Tiny detour|Grab the blue Mini Mushroom if you want the tiny pipe.|Run across water while tiny. Hold jump to float farther.|Keep a shell for the bricks or continue to the flag.
+Course 1-5|1-5 / Balance lifts|Cross the springy caps with long bounces.|Stand on one lift to raise its partner.|Jump across before the lower lift drops out of reach.
+Course 1-A|1-A / Shark patrol|Take the pipe into the water. Grab fire if you can.|Change depth when a shark lines up with you.|Swim past the bubbles to the exit pipe.
+Course 1-Castle|1-Castle / Drop the bridge|Let lava fireballs sink before crossing each gap.|Slip past the Dry Bones and enter the large doors.|Run under Bowser as he jumps. Hit the skull switch.
+Course 2-1|2-1 / Pokey patrol|Wait for the tall cacti to dip before jumping.|Shoot segments with fire or land beyond the spikes.|Use the last safe ledge for a running jump.
+Course 2-2|2-2 / Steal a cloud|Watch the sky for Lakitu's throws.|Bounce on him from high ground and mount his cloud.|Fly right. Land on solid ground before it vanishes.
+Course 2-3|2-3 / Sewer climb|Enter the pipe and drop through the breakable floor.|Follow the one-way gates to the water switch.|Ride the rising water and take the right route out.
+Course 2-4|2-4 / River crossing|Follow the surface path past the Goombas.|Use the switch to change the water level.|Cross past the plant pipes. Wall jump for extra height.
+Course 2-Tower|2-Tower / Above quicksand|Climb the moving walls while they are close together.|Enter the red pipe and go through the doors.|Stomp Junior on solid ground. Jump away from the sand.
+Course 2-5|2-5 / False blocks|Let the disguised blocks leap before you run under.|Wait for each Fire Snake to bounce clear.|Jump behind the boomerang thrower and head for the flag.
+Course 2-6|2-6 / Floating platforms|Ride the lift past the first plant pipes.|Move to its other end before a plant rises.|Take the pipe and cross the last three floating platforms.
+Course 2-A|2-A / Outrun the fish|Stay above the water to evade the jumping fish.|Chain spin jumps between blocks.|Bounce on a flying Koopa to reach the high route.
+Course 2-Castle|2-Castle / Mummipokey|Duck into gaps as the spiked balls roll by.|Watch for the boss to surface. Jump on its head.|Finish with a Mini ground pound for World 4, otherwise 3.
+Course 3-1|3-1 / Hungry fish|Swim through the first pipe and look for a Fire Flower.|Change depth as the big fish opens its mouth.|Let the school pass before swimming for the pipe.
+Course 3-2|3-2 / Moving mushrooms|Wait for a moving cap to line up with the next.|Raise the far lift by standing on its partner.|Bounce over the flying Koopa to reach the pole.
+Course 3-Tower|3-Tower / Climb the mesh|Grab the fence and punch Koopas on its far side.|Use the pipe cannon. Either upper door rejoins the route.|Time three jumps on Junior beyond the double doors.
+Course 3-3|3-3 / Blooper dive|Move forward in short bursts as the squid rise.|Drop below the group and trigger the switch.|Skip the red coins if the squid block the way out.
+Course 3-Ghost House|3-Ghost House / Timed doors|Trigger the question switch to make stairs appear.|Run up immediately and enter the revealed door.|If the door fades, return and hit its switch again.
+Course 3-A|3-A / Skim the surface|Stay above the Skeeters and watch what they drop.|Use the platforms to reach the switch.|Run over water as Mini Mario or jump from solid ground.
+Course 3-B|3-B / Pipe tops|Wait for plants to sink before landing on their pipes.|Jump after each fireball passes.|Wall jump between tall pipes to regain the upper path.
+Course 3-C|3-C / Bass chase|Keep moving right so the bass jumps behind you.|Leap from the edge instead of swimming the gaps.|Watch for smaller fish as you approach the exit.
+Course 3-Castle|3-Castle / Cheepskipper|Move when the skewers retract. Bait the Whomps.|Run across falling blocks to the boss door.|Stomp the large fish on three leaps over the bridge.
+Course 4-1|4-1 / Ride Dorrie|Reach the dinosaur without touching the purple water.|Ride its back past the hanging spiders.|Use its raised head to jump onto the next platform.
+Course 4-2|4-2 / Tilt the caps|Land near the middle of each tilting mushroom.|Lower one side to raise the edge you need.|Run uphill and jump past the flying Koopas.
+Course 4-3|4-3 / Eel escape|Swim past pipe mouths between eel lunges.|Keep ahead of the giant eel. Avoid dead ends.|Use the switch and swim for the pipe.
+Course 4-Tower|4-Tower / Rising lava|Ride the gray blocks to the first door.|Flip through the fence and climb ahead of the lava.|Stop Junior's shell and kick it back. Stomp when stunned.
+Course 4-4|4-4 / Tree climb|Jump over Wigglers to keep them calm.|Use the narrow trunks for repeated wall jumps.|Follow the upper branches toward the exit.
+Course 4-Ghost House|4-Ghost House / Balloon Boo|Look away briefly to shrink the giant ghost.|Face it to hold it still while you move past.|Trigger the blocks and wall jump toward the door.
+Course 4-5|4-5 / Bomb tunnels|Stomp a Bob-omb once and carry it to a brick barrier.|Release it and stand back before it flashes out.|Blast the buried pipe for a coin or head for the pole.
+Course 4-6|4-6 / Dorrie's return|Stay close to Dorrie above the poison.|Ride up on its head to reach the high switch.|Take the coin pipe or stay on course for the flag.
+Course 4-A|4-A / Swing across|Leap to a hanging vine and hold on.|Jump at the forward end of each swing.|Bounce off a flying Koopa for the high vine and pipe.
+Course 4-Castle|4-Castle / Mega Goomba|Bait the crushing blocks and dash past as they rise.|Jump between swings to reach the doors.|Raise the platforms with the switch and pound the boss.
+Course 5-1|5-1 / Snowball climb|Wait for the Snow Spike to throw before advancing.|Jump rolling snowballs early as they grow downhill.|Leave extra room for running jumps in deep snow.
+Course 5-2|5-2 / Icy cavern|Watch the spiked beetles crawl around each ledge.|Duck under swooping bats and brake before the pipes.|Use wall jumps to escape the narrow shafts.
+Course 5-Tower|5-Tower / Icy lift|Ride the platform up and dodge the Dry Bones.|Take the right path for a coin before the doors.|Brake early on the ice. Stomp Junior or use fire.
+Course 5-3|5-3 / Snow slide|Get a running start before the long icy slope.|Slide under low blocks and avoid the charging beasts.|Wall jump for the last coin just before the flag.
+Course 5-Ghost House|5-Ghost House / Break through|Stand by the blocks to draw a Broozer toward you.|Jump aside and let it punch a passage.|Use wall jumps to reach the higher doors.
+Course 5-4|5-4 / Rising caps|Use red caps to rise and yellow ones to descend.|Stay near the middle of the scrolling view.|Bounce on passing bullets to recover height.
+Course 5-A|5-A / Stretching mushrooms|Wait for the next cap to extend toward you.|Jump off before your own cap retracts.|After halfway, drop to a lower cap for a coin.
+Course 5-B|5-B / Ice and horns|Jump over the Snailicorns instead of sliding into them.|Trigger the P switch before racing past the blocks.|Use wall jumps near the end to explore the high route.
+Course 5-C|5-C / Broozer mine|Avoid the beetles while drawing a Broozer forward.|Let its punches open the brick walls.|Save the P switch until you are ready to cross.
+Course 5-Castle|5-Castle / Petey Piranha|Watch the plants and keep a Mini Mushroom in reserve.|Dodge Petey's dive. Stomp his belly when he slips.|Win with a Mini ground pound for World 7, otherwise 6.
+Course 6-1|6-1 / Cliff traverse|Watch the cannons before starting each narrow ledge.|Slide past a shot or jump when there is headroom.|Wall jump up the clefts to reach the high path.
+Course 6-2|6-2 / Rising tide|Wait for the water to lift you over ledges.|After the red pipe, jump between two coins for a vine.|Take the sky detour or cross on the next high tide.
+Course 6-Tower|6-Tower / Tilting arena|Watch the skewer cycle before starting the climb.|Cross the gaps as each spike retracts.|Stay near the pivot and jump on Junior from above.
+Course 6-3|6-3 / Jungle pipes|Hit the hanging block to make a platform.|Cross the pipes between plant attacks.|Use the pipe passages to get past the tallest walls.
+Course 6-4|6-4 / Fire bars|Jump above the first fire bar using the wall.|Move along the cliff immediately after the flames pass.|Use safe ledges to wait out the next rotation.
+Course 6-5|6-5 / Pursuit underwater|Enter the water and lead the green fish away.|Change depth and double back past the group.|Skip the red ring if the big fish block the exit.
+Course 6-Tower 2|6-Tower 2 / Shell return|Time the pipe cannons to climb past the Dry Bones.|Dodge the spike beetles near the upper doors.|Stomp Junior's shell, return it and jump on him.
+Course 6-6|6-6 / Chain Chomps|Pause outside each chain's reach until the lunge ends.|Spin up from the blocks to clear the next post.|Glide toward the upper path and avoid the last chains.
+Course 6-A|6-A / Tornado flight|Enter a whirlwind and jump out to gain height.|Steer over the sand and away from Lakitu's throws.|Chain the next lift into a long glide to safety.
+Course 6-B|6-B / Icy poles|Launch from the pipe on the far right.|Catch the moving poles and swing toward the next one.|Use the tilting caps to cross the last gaps.
+Course 6-Castle|6-Castle / Monty Tank|Cross the stone platforms while avoiding the Koopas.|Dodge cannon fire and wait for Monty to pop out.|Jump on him. Climb the added guns for later hits.
+Course 7-1|7-1 / Flame Chomps|Board the moving platform and watch for fireballs.|Back away from each Chomp before it explodes.|Switch to the upper lift for the jump to the flag.
+Course 7-Ghost House|7-Ghost House / Five doors|Hit the first brick and switch. Choose bottom right.|Find the hidden block by the hands and ride the lifts.|Hit P to make a floor. Go right to the normal exit.
+Course 7-2|7-2 / Rising lift|Take the pipe and stand on the rising platform.|Pass through the screen edge to dodge flying Koopas.|Ride between the brick walls to the upper pipe.
+Course 7-3|7-3 / Giant Wiggler|Take the pipe to the giant Wiggler.|Stay on its back and jump over hazards as it moves.|Leave it for the exit pipe before the ride ends.
+Course 7-Tower|7-Tower / Converging lifts|Follow the moving platforms up to the large doors.|Fight on the moving platform. Stop a thrown shell.|Kick shells back at Junior or attack with fire.
+Course 7-4|7-4 / Vertical spin|Use the first spin block to launch above the caps.|Steer onto the next block as you descend.|Keep climbing. Check the small high pipe as Mini Mario.
+Course 7-5|7-5 / Artillery|Wait for cannon bursts before crossing each gap.|Carry a stunned bomb to obstructing blocks.|Watch for giant shots from the large cannons.
+Course 7-6|7-6 / Flying Koopas|Move between mushroom caps below the flying Koopas.|Bounce on a Koopa for height near the brick structure.|Cross the last group of flyers to reach the flag.
+Course 7-7|7-7 / Falling steps|Keep moving diagonally with the scrolling view.|Jump off each doughnut block before it drops.|Transfer to the moving platforms and stay near the front.
+Course 7-A|7-A / Pipe maze|Enter the first pipe and check pipes leading upward.|Wait for plants to retreat before stepping across.|Avoid the tiny wrigglers as you climb to the top.
+Course 7-Castle|7-Castle / Lakithunder|Stay near the front of the winding block train.|Jump over spikes and let the crushers rise.|Avoid lightning. Stomp Lakithunder when he dives.
+Course 8-1|8-1 / Haunted path|Get a power-up from the block under the pumpkin.|Jump across the cannons between shots.|Keep moving as the crows dive behind you.
+Course 8-2|8-2 / Flood the cavern|Enter the pipe and find the question switch.|Hit it and swim up before the water recedes.|Reach the next ledge and repeat at the next switch.
+Course 8-Tower|8-Tower / Moving walls|Use the gaps in the walls to climb past Dry Bones.|Wall jump clear of the spiked beetles.|Time your jumps on Junior or bring a Fire Flower.
+Course 8-3|8-3 / The last eel|Take the pipe and grab fire between the bubbles.|Keep moving ahead of the giant eel.|Swim around the smaller eels toward the exit pipe.
+Course 8-4|8-4 / Spider mountain|Start moving as the first pair of spiders drops.|Let them land behind you instead of waiting below.|Bounce off a pursuing spider to clear a ledge.
+Course 8-Castle|8-Castle / Dry Bowser|Use the switches to change which platforms are solid.|Time the crossing over lava. Enter the boss room.|Dodge the bones and dash under a jump to hit the switch.
+Course 8-5|8-5 / Lava ledges|Wait on solid rock for the fireballs to sink.|Jump across the crumbling ledges without stopping.|Keep going to the pole. There is no checkpoint here.
+Course 8-6|8-6 / Escape the volcano|Walk through the screen edge to reach the other side.|Climb the nearest ledges ahead of the rising lava.|Use the wraparound again instead of jumping long gaps.
+Course 8-7|8-7 / Hammer patrol|Move beneath the hammer arcs between volleys.|Strike through the platform below a thrower.|Use the cliffs for cover before advancing again.
+Course 8-8|8-8 / Falling debris|Move out from under falling pieces of rock.|Keep away from bombs ignited by the impacts.|Wait for debris to break blocks in your path.
+Course 8-Tower 2|8-Tower 2 / Snake ride|Stay a few blocks back from the moving front edge.|Jump over spikes and rotating flames as the train turns.|Return a thrown shell to stun Junior before attacking.
+Course 8-Final Castle|8-Final Castle / Rescue Peach|Flip the rooms with switches. Take the upper doors.|After halfway choose bottom, top, then middle.|Stop Junior. Run under Bowser's jump and hit the switch.
+-|Final battle / The bridge|Dodge the blue fireballs as Junior throws shells.|Bounce the shells back and stomp Junior when stunned.|Wait for Bowser to leap high. Sprint right to the switch.

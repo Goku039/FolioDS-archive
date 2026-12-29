@@ -96,7 +96,14 @@ inline Rows explorers(const Sample& v, bool eu)
             "Quicksand Cave","Quicksand Pit","Underground Lake","Crystal Cave","Crystal Crossing","Crystal Lake","Chasm Cave",
             "Dark Hill","Sealed Ruin","Deep Sealed Ruin","Sealed Ruin Pit","Dusk Forest","Deep Dusk Forest","Treeshroud Forest",
             "Brine Cave","Lower Brine Cave","Brine Cave Pit","Hidden Land","Hidden Highland","Old Ruins","Temporal Tower",
-            "Temporal Spire","Temporal Pinnacle"};
+            "Temporal Spire","Temporal Pinnacle",
+            "Mystifying Forest","Mystifying Forest Clearing","Blizzard Island","Crevice Cave",
+            "Lower Crevice Cave","Crevice Cave Pit","Surrounded Sea","Miracle Sea",
+            "Deep Miracle Sea","Miracle Seabed","Ice Aegis Cave","Regice Chamber",
+            "Rock Aegis Cave","Regirock Chamber","Steel Aegis Cave","Registeel Chamber",
+            "Aegis Cave Pit","Regigigas Chamber","Mt. Travail","The Nightmare",
+            "Spacial Rift","Deep Spacial Rift","Spacial Rift Bottom","Dark Crater",
+            "Deep Dark Crater","Dark Crater Pit"};
         std::string place=id<sizeof(places)/sizeof(*places)?places[id]:"Dungeon "+std::to_string(id);
         rows.emplace_back(place,"Floor "+std::to_string(floor));
     }

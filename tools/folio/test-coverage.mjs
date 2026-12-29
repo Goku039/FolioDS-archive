@@ -22,9 +22,13 @@ const files=[...codes,'ZZZZ','ARGE'].map(code=>{
 await context.scan(files);
 assert.equal(rows.length,codes.length+1);
 assert.equal(rows.filter(r=>r[3]==='Manual opening guide').length,46);
-assert.equal(rows.filter(r=>r[4]==='Manual opening guide').length,codes.length);
+assert.equal(rows.filter(r=>r[4]==='Manual opening guide').length,codes.length-8);
 assert.deepEqual(rows.find(r=>r[0]==='ARGE'),['ARGE',3,2,'Needs a reader','Manual opening guide']);
 assert.deepEqual(rows.find(r=>r[0]==='ZZZZ'),['ZZZZ',3,1,'Needs a reader','Needs a reader']);
-assert.equal(context.category('C2SE',0),'Location tips (experimental)');
-assert.equal(context.category('A2DP',0),'Manual opening guide');
+assert.equal(context.category('C2SE',0,false),'Location tips (experimental)');
+assert.match(context.category('C2SE',0),/^Area tracking/);
+assert.match(context.category('A2DE',1),/^Manual walkthrough/);
+assert.match(context.category('A2DP',0),/^Manual walkthrough/);
+assert.match(context.category('BKIP',1),/^Checkpoint tracking/);
+assert.match(context.category('BKIE',1),/^Manual walkthrough/);
 console.log('PASS offline comparison for',codes.length,'regional codes, duplicates and unknown titles');

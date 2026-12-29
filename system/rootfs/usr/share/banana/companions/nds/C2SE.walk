@@ -1,0 +1,83 @@
+# codes C2SE C2SP C2SJ
+# live C2SE-0 C2SP-0
+# source https://www.serebii.net/dungeonsky/dungeon/
+# source https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Mystery_Dungeon:_Explorers_of_Time_and_Explorers_of_Darkness
+# source https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Mystery_Dungeon:_Explorers_of_Sky
+# source https://github.com/UsernameFodder/pmdsky-debug/blob/master/headers/types/common/enums.h
+Beach Cave|Beach Cave / Find the thieves|Follow your partner inside after the theft.|Explore rooms until you find the stairs on each floor.|Save a strong move for the pair waiting in the pit.
+Beach Cave Pit|Beach Cave Pit / Get the fragment|Approach Koffing and Zubat with your partner.|Focus attacks on one thief until it falls.|Recover the fragment and agree to form a team.
+-|Sign up at the guild|Stand on the grate at Wigglytuff's Guild.|Follow Chatot downstairs and name your team.|Rest and meet Chatot at the job board after assembly.
+Drenched Bluff|Drenched Bluff / Spoink's pearl|Accept the guild errand and travel to the bluff.|Take the stairs all the way to the bottom.|Collect the pearl there and report back to Spoink.
+-|Treasure Town / The brothers|Visit the shops on Bidoof's tour.|Meet Marill and Azurill at the Kecleon shop.|Recheck the updated outlaw board and set out for Mt. Bristle.
+Mt. Bristle|Mt. Bristle / Chase Drowzee|Bring healing berries for the climb.|Fight in passages so several foes cannot surround you.|Climb to the peak to reach Azurill.
+Mt. Bristle Peak|Mt. Bristle Peak / Rescue Azurill|Move within range of Drowzee with your partner.|Use strong moves before he can put you to sleep.|Defeat him and return the brothers to safety.
+-|Guild routine / Unlock jobs|Accept requests from the boards and select Take Job.|Travel to the listed dungeon and complete the request.|Do sentry duty when asked. Return to Chatot for assignments.
+Waterfall Cave|Waterfall Cave / The hidden entrance|Check the waterfall with your partner and go through it.|Follow the stairs to the chamber of gems.|Investigate the large gem. Report your discovery to Chatot.
+Apple Woods|Apple Woods / Guild dinner|Set out for Perfect Apples when Chatot sends you.|Follow the path down to the tree in the clearing.|After Team Skull intervenes, return to the guild.
+-|Expedition / Pack for the coast|Finish guild jobs until the expedition team is announced.|Store spare valuables and pack food for a long trip.|Meet the group and choose Craggy Coast at the fork.
+Craggy Coast|Craggy Coast / Stay with Bidoof|Keep Bidoof close and watch his health.|Use ranged attacks before water enemies reach him.|At the next fork take Mt. Horn to continue.
+Side Path|Side Path / Optional loop|Gather extra supplies along the detour.|Follow the stairs back out to the fork.|Take Craggy Coast for the expedition route.
+Mt. Horn|Mt. Horn / Reach base camp|Take the mountain route with Bidoof.|Recover between fights before bringing him upstairs.|Join the others at camp and listen to the lake briefing.
+Rock Path|Rock Path / Return to the fork|Use this short loop for extra supplies.|Head out at the last stairs.|Select Mt. Horn to reach the campsite.
+Foggy Forest|Foggy Forest / Clear the fog|Look for the strange red stone on the way in.|Cross the forest to the Groudon statue.|Use the stone at the statue to reveal the way forward.
+Forest Path|Forest Path / Optional loop|Pick up supplies without using your best moves.|Exit the loop to reach the route choice again.|Choose Foggy Forest for the lake expedition.
+Steam Cave|Steam Cave / Find the lake|Climb through the cave beneath the lake.|Conserve water and grass moves for the summit.|Use the midway statue before heading higher.
+Upper Steam Cave|Upper Steam Cave / Final ascent|Prepare healing items before leaving the statue.|Climb the remaining floors together.|Recover HP before taking the last stairs to the peak.
+Steam Cave Peak|Steam Cave Peak / Face Groudon|Keep the team together so both can attack.|Try Water, Grass or Ice moves and heal between hits.|Win the fight to meet the guardian of the lake.
+-|Treasure Town / Find a Water Float|Continue guild work until the brothers need your help.|Listen to the request and follow the lead to Amp Plains.|Stock up on healing items and moves for a group battle.
+Amp Plains|Amp Plains / Follow the clue|Search the plains for the missing Water Float.|Avoid relying on Electric moves against this group.|Stop at the statue before entering Far Amp Plains.
+Far Amp Plains|Far Amp Plains / Reach the clearing|Trade places to protect a weakened partner.|Keep a disabling move or seed for the pack ahead.|Heal both explorers before entering the clearing.
+Amp Clearing|Amp Clearing / The pack|Watch for Manectric and the surrounding Electrike.|Use a room attack or disable Manectric first.|Reduce their numbers one at a time to recover the float.
+Northern Desert|Northern Desert / The pools|Follow the guild's lead into the desert.|Carry food and watch for HP loss in sandstorms.|Inspect the quicksand at the far end. Return for the descent.
+Quicksand Cave|Quicksand Cave / Beneath the sand|Enter a quicksand pool with your partner.|Explore downward and conserve your best moves.|Use the statue before heading into the pit.
+Quicksand Pit|Quicksand Pit / Find the lake|Descend past the Ground types.|Save Dark, Bug or Ghost moves for the guardian.|Heal before moving onto the lake floor.
+Underground Lake|Underground Lake / Mesprit|Face Mesprit with your partner beside you.|Use Dark, Bug or Ghost moves if available.|Finish the battle and return to the guild after the scene.
+Crystal Cave|Crystal Cave / The three crystals|Follow the clue from the guild to the cave.|Descend to the three color-changing crystals.|Touch each until all three are blue to reveal the crossing.
+Crystal Crossing|Crystal Crossing / Race to the lake|Pack for Grovyle before entering the crossing.|Follow the stairs toward the lake.|Keep Fire, Ice or Flying moves ready for the last room.
+Crystal Lake|Crystal Lake / Confront Grovyle|Attack together and avoid giving him free turns.|Try Fire, Ice or Flying moves.|A loss here can still advance the story. Watch the scene.
+-|The town square / Departure|Return to guild jobs while the trap is prepared.|Attend the announcement in Treasure Town.|When imprisoned, follow the escape plan with Grovyle.
+Chasm Cave|Chasm Cave / Escape|Keep moving away from the pursuit.|Cross exposed paths quickly to avoid attacks from afar.|Use the exit and prepare to climb Dark Hill.
+Dark Hill|Dark Hill / Through the dark|Keep away from walls where ghosts can strike.|Lure enemies into the open before fighting.|Continue to the ruins after leaving the hill.
+Sealed Ruin|Sealed Ruin / Find Grovyle|Enter the ruins after the warning.|Keep your partner nearby in narrow passages.|Use the rest point before going deeper.
+Deep Sealed Ruin|Deep Sealed Ruin / Reach the pit|Follow the stairs deeper into the ruins.|Save strong attacks that can hit a Ghost type.|Heal before the encounter at the bottom.
+Sealed Ruin Pit|Sealed Ruin Pit / Spiritomb|Use ranged attacks while closing the distance.|Disable Spiritomb with a seed to buy healing time.|Free Grovyle and hear his explanation.
+Dusk Forest|Dusk Forest / Find Celebi|Stay with Grovyle and follow the forest route.|Protect the group as you look for the exit.|Meet Celebi and agree to travel to the passage.
+Deep Dusk Forest|Deep Dusk Forest / Passage of Time|Keep Celebi and Grovyle with you.|Use the stairs to reach the passage.|After returning, follow your partner to the bluff.
+Treeshroud Forest|Treeshroud Forest / Check time|Head into the forest with Grovyle.|Reach the place where the Time Gear belongs.|After the discovery, return to the guild to seek help.
+-|Find the Hidden Land|Tell the guild what happened and seek Torkoal.|Visit the hot spring via Waterfall Cave as directed.|Show the fragment and prepare for the Brine Cave trip.
+Brine Cave|Brine Cave / Follow Chatot|Enter with Chatot and follow Team Skull.|Attack across water to avoid being surrounded.|Use the midway statue and descend to the lower cave.
+Lower Brine Cave|Lower Brine Cave / Recover the relic|Follow Chatot and look for the missing fragment.|Keep Grass moves ready for the Rock and Water foes.|Heal before stepping into the pit.
+Brine Cave Pit|Brine Cave Pit / Protect Chatot|Face Kabutops and two Omastar.|Use Grass moves and finish one foe at a time.|Take the fragment to the pattern and meet Lapras.
+Hidden Land|Hidden Land / The last expedition|Leave with Lapras and land with Grovyle.|Stick together against the stronger enemies.|Use the rest point to prepare for Hidden Highland.
+Hidden Highland|Hidden Highland / Reach the ruins|Stay near Grovyle on the climb.|Save attacks that hit several foes for the ruins.|Heal the group before the last stairs.
+Old Ruins|Old Ruins / Rainbow Stoneship|Keep the Sableye from surrounding the team.|Use crowd attacks and focus on Dusknoir when clear.|Fit the fragment into the stone to board the ship.
+Temporal Tower|Temporal Tower / Carry the Gears|Stock up at the entrance before climbing.|Save Reviver Seeds and moves for Dialga.|Use the statue between the tower and the spire.
+Temporal Spire|Temporal Spire / To the summit|Avoid unnecessary fights and conserve PP.|Prepare Fighting or Ground moves and healing items.|Recover both explorers before taking the final stairs.
+Temporal Pinnacle|Temporal Pinnacle / Save time|Disable Dialga if you can. Watch for Roar of Time.|Attack during its recovery and protect your partner.|After winning, return the Time Gears and watch the ending.
+-|After the credits / Graduation|Return to the guild when called for the exam.|Prepare your original duo for Mystifying Forest.|Keep a room attack or several disabling seeds for the end.
+Mystifying Forest|Mystifying Forest / Graduation|Follow the route to Luminous Spring with your partner.|Keep both explorers healthy for a large group fight.|Move to the clearing to face the examiners.
+Mystifying Forest Clearing|Clearing / Grand Master|Disable Wigglytuff and thin the group with room moves.|Keep the pair together. Finish one opponent at a time.|Visit the spring and return to graduate from the guild.
+Blizzard Island|Blizzard Island / Missing explorer|Speak to Mr. Mime in Treasure Town to start the search.|Take Fire or Fighting attacks for Ice opponents.|Press on to Crevice Cave to find Scizor.
+Crevice Cave|Crevice Cave / Follow the trail|Descend through the ice and keep healing items ready.|Protect partners vulnerable to Ice attacks.|Rest at the statue before entering the lower cave.
+Lower Crevice Cave|Lower Crevice Cave / Frozen depths|Carry a way to cure status problems.|Keep attacks that hit Ghost types for Froslass.|Take the final stairs to the pit.
+Crevice Cave Pit|Crevice Cave Pit / Free Scizor|Use a seed to hold Froslass in place.|Use Fire or Dark moves and avoid Normal attacks.|Win to release Scizor and receive the Secret Rank.
+Surrounded Sea|Surrounded Sea / The egg|Ask Sunflora about this route after the rescue.|Descend to the end and examine the unusual egg.|After it hatches, bring Blue Gummis for Manaphy.
+Miracle Sea|Miracle Sea / Find Phione|Start the search when Manaphy becomes ill.|Take Electric attacks and healing supplies.|Follow the stairs to Deep Miracle Sea.
+Deep Miracle Sea|Deep Miracle Sea / Phione's home|Watch for attacks from across the water.|Save Electric moves and a sleep item for Gyarados.|Restore HP before descending to the seabed.
+Miracle Seabed|Miracle Seabed / Gyarados|Stun Gyarados before it closes the distance.|Use Electric attacks against its Water and Flying types.|Bring Phione Dew back to Manaphy.
+Ice Aegis Cave|Aegis Cave / ICE|Check the stone tablet on Team Charm's expedition.|Fight Unown for I, C and E stones. Repeat floors as needed.|Bring all three stones to the tablet and give them up.
+Regice Chamber|Regice / First guardian|Attack with Fire, Rock, Steel or Fighting moves.|Keep your partner clear of strong Ice attacks.|Defeat Regice and move to Rock Aegis Cave.
+Rock Aegis Cave|Aegis Cave / ROCK|Read the next tablet. Check the stones already in your bag.|Collect R, O, C and K from the matching Unown.|Use them at the tablet to open the way to Regirock.
+Regirock Chamber|Regirock / Second guardian|Use Water or Grass moves against Regirock.|Try special attacks to avoid its high physical defense.|Continue to Steel Aegis Cave.
+Steel Aegis Cave|Aegis Cave / STEEL|Gather S, T, E, E and L stones from Unown.|Keep both E stones. Repeat the loop for missing letters.|Return to the tablet to challenge Registeel.
+Registeel Chamber|Registeel / Third guardian|Try Fire, Ground or Fighting attacks.|Heal before moving on. Another group battle follows.|Descend into Aegis Cave Pit.
+Aegis Cave Pit|Aegis Cave Pit / Last descent|Take the stairs toward the chamber below.|Keep a room attack ready for the escort enemies.|Recover PP before joining Team Charm.
+Regigigas Chamber|Regigigas / Team Charm|Strike several enemies at once while the teams are together.|Keep Regigigas occupied and defeat its guards.|Finish the battle and return to the guild.
+Mt. Travail|Mt. Travail / Seek Drowzee|Set out when Azurill cannot wake from the nightmare.|Climb the mountain to find Drowzee.|Ask for help entering the dream and return to Azurill.
+The Nightmare|The Nightmare / Search the dream|Enter with your partner through Drowzee's help.|Explore the dream to the encounter at its end.|Seek answers from Lapras after leaving the dream.
+Spacial Rift|Spacial Rift / Escape|Stay beside your partner after Palkia takes you away.|Keep a strong Dragon move if your team has one.|Descend to the rest point and prepare for the deep rift.
+Deep Spacial Rift|Deep Spacial Rift / Reach Palkia|Take the stairs down. Avoid fights that waste healing items.|Keep a way to disable Palkia for the battle.|Regain HP before going to the bottom.
+Spacial Rift Bottom|Spacial Rift / Palkia|Disable Palkia and use your strongest ranged attacks.|Watch both team members after Spacial Rend.|After the battle, follow Cresselia's lead.
+Dark Crater|Dark Crater / Find Darkrai|Enter with Cresselia. Keep her protected on every floor.|Bring food and healing items for the long descent.|Use the statue before advancing to Deep Dark Crater.
+Deep Dark Crater|Deep Dark Crater / Final approach|Keep Cresselia out of fights near lava.|Save room attacks and Reviver Seeds for the final group.|Restore PP and descend to the pit.
+Dark Crater Pit|Dark Crater Pit / Darkrai|Disable Darkrai and remove the surrounding foes.|Watch Cresselia's HP. Use sleep protection if available.|Focus attacks on Darkrai to finish the postgame story.

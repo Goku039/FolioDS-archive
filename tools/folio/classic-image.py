@@ -65,13 +65,13 @@ import re
 packs=src/'usr/share/banana/companions/nds'
 for path in sorted(packs.iterdir()):
     assert path.is_file() and not path.is_symlink(), path
-    assert re.fullmatch(r'(?:[A-Z0-9]{4}-[0-9]{1,3}\.(?:txt|steps|tsv)|(?:YKW|AMC)\.txt)',path.name), path
+    assert re.fullmatch(r'(?:[A-Z0-9]{4}-[0-9]{1,3}\.(?:txt|steps|tsv)|[A-Z0-9]{4}\.walk|(?:YKW|AMC)\.txt)',path.name), path
     if '-' in path.stem:
         rev=path.stem.split('-')[1]
         assert int(rev)<=255 and rev==str(int(rev)), path
     if path.suffix=='.steps':
         assert path.with_suffix('.tsv').is_file(), path
-    limit={'.txt':131072,'.tsv':4096,'.steps':65536}[path.suffix]
+    limit={'.txt':131072,'.tsv':4096,'.steps':65536,'.walk':262144}[path.suffix]
     assert 0<path.stat().st_size<=limit, path
     mods[path.relative_to(src).as_posix()]=path.read_bytes()
 for name in ['usr/share/banana/letter-lab-Copyright.txt','etc/init.d/rcS','usr/bin/banana-ui-session',

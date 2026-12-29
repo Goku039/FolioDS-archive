@@ -1,6 +1,8 @@
 // Exercise the same rule parser and matcher as the offline Companion.
 #include "nds/offline_guide.h"
 #include "nds/starter_guide.h"
+#include "nds/walkthrough.h"
+#include "nds/spirit_tracks.h"
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -105,6 +107,66 @@ int main(int argc, char** argv) try {
     require(offline::directions("A2DP",{{"World","1-2"}}).empty(),"wrong region");
     require(offline::directions("A2DE",{}).empty(),"missing snapshot");
     fs::path dir=argc>1?argv[1]:"system/rootfs/usr/share/banana/companions/nds";
+    for (auto bad:{"key|goal|a|b", "a|goal|a|b|", "a|goal|x|y|z\na|dupe|x|y|z"})
+        require(walk::parse(bad,true).pages.empty(),"invalid walkthrough");
+    for (auto entry:walk::catalog) {
+        string code=entry.code;
+        auto bytes=readFile(dir/entry.file,262144);
+        bool tracking=walk::supports(entry,0);
+        auto book=fs::path(entry.file).extension()==".steps" ?
+            walk::missions(offline::parse(bytes,3),tracking) : walk::parse(bytes,tracking);
+        require(!book.pages.empty(),code);
+        for (auto& [key,i]:book.index) {
+            book.observe(key);
+            require(book.following()==book.tracking,code+key);
+            if (book.tracking) require(book.selected==i,key);
+            book.move(1); auto pinned=book.selected;
+            book.observe("");
+            require(!book.following() && pinned==book.selected,"manual hold");
+            book.resume(); require(!book.following() && book.selected==0,"clear");
+        }
+        if (!walk::supports(entry,0)) continue;
+        if (code=="BKIP" || code=="BKIE") {
+            for (int v=0;v<3;v++) {
+                spirit::Reader reader;
+                reader.select(code,v);
+                require(bool(reader.layout)==walk::supports(entry,v),"spirit revision");
+            }
+            status::Block flags(128);
+            require(spirit::checkpoint(flags).empty(),"blank flags");
+            for (auto i=std::rbegin(spirit::milestones);i!=std::rend(spirit::milestones);++i) {
+                flags[i->bit/8] |= 1u<<(i->bit%8);
+                require(spirit::checkpoint(flags)==i->name && book.index.count(i->name),i->name);
+            }
+            require(spirit::checkpoint(status::Block(128,255)).empty(),"bad flags");
+            continue;
+        }
+        require(!status::plan(code,0).empty() ||
+            fs::exists(dir/(code+"-"+to_string(0)+".steps")),code+" missing reader");
+        if (code=="A2DE") {
+            set<string> reached;
+            for (int world=0;world<8;world++) for (int node=1;node<=22;node++) {
+                status::Sample v={{},{3,0},{uint8_t(node),0,0,0,uint8_t(world)},{1},status::Block(36)};
+                auto label=offline::directions(code,status::stage(v)).at(0);
+                if (book.index.count(label)) reached.insert(label);
+            }
+            require(reached.size()==80 && book.index.size()==82,"all 80 courses plus map and title");
+        }
+        if (code=="C2SE" || code=="C2SP") {
+            bool eu=code=="C2SP";
+            status::Sample v={{},status::Block(1248),status::Block(44),status::Block(4),{0,1},status::Block(4)};
+            v[1][0]=v[1][2]=v[2][4]=1;
+            for (int j=0;j<4;j++) {
+                v[2][j]=((eu?0x022ac720u:0x022abde0u)+0x936c)>>(8*j);
+                v[3][j]=(eu?0x021ba674u:0x021b9d34u)>>(8*j);
+            }
+            for (int i=1;i<=69;i++) {
+                v[4][0]=i;
+                auto name=status::explorers(v,eu).at(0).first;
+                require(book.index.count(name),code+" "+name);
+            }
+        }
+    }
     map<string,Pack> packs;
     size_t checks=0, rules=0, cases=0;
     for (auto& entry:fs::directory_iterator(dir)) {
@@ -127,6 +189,15 @@ int main(int argc, char** argv) try {
         require(!pack.rules.empty(),name+" malformed steps");
         checks+=checkReachable(pack,name);
         rules+=pack.rules.size();
+    }
+    const auto& stars=packs.at("ASMP-0").rules;
+    for (unsigned course:{6,7,8,10,12,13,14,16,18,19,21,22,24,27,28}) {
+        set<int> mapped;
+        for (unsigned star=1;star<=7;star++) {
+            int n=offline::match(stars,{course,star,4});
+            require(n>=0 && mapped.insert(n).second && stars[n].text[0].find(" / Star "+to_string(star))!=string::npos,"mission alignment");
+        }
+        require(offline::match(stars,{course,0,4})<0,"unselected mission");
     }
     string row;
     istringstream tests(readFile(argc>2?argv[2]:"tools/folio/guide-cases.tsv",1024*1024));

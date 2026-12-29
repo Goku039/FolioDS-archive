@@ -1,26 +1,112 @@
-# Only selected missions. Never infer completion, character, keys or unlocked doors.
+# codes ASMP ASME ASMJ ASMK
+# live ASMP-0
+# source https://www.mariowiki.com/Super_Mario_64_DS
+# Select by course and chosen mission. Never infer collected stars or keys.
 0:255:6:6,1:255:1:1	Bob-omb Battlefield / Star 1	Follow the path up the mountain.	As Yoshi, eat a thrown Bob-omb.	Spit it at the king. Hit him three times.
 0:255:6:6,1:255:2:2	Bob-omb Battlefield / Star 2	Meet Koopa the Quick as Mario.	Race up the mountain without cannons.	Touch the flag and wait for Koopa.
 0:255:6:6,1:255:3:3	Bob-omb Battlefield / Star 3	Check the map for five Silver Stars.	Collect them without taking damage.	Return to the star sphere for your reward.
 0:255:6:6,1:255:4:4	Bob-omb Battlefield / Star 4	Climb to the summit as Mario.	Get behind the king and grab him.	Throw him onto the summit three times.
+0:255:6:6,1:255:5:5	Bob-omb Battlefield / Star 5	Take Mario to the floating island by cannon.	Use the Wings and launch through the coin rings.	Collect each center coin, then land by the star.
+0:255:6:6,1:255:6:6	Bob-omb Battlefield / Star 6	Check the floating island and Chain Chomp post.	Collect the reds on the rocky ledges and mountain slope.	Take the last coins around the logs and collect the star.
 0:255:6:6,1:255:7:7	Bob-omb Battlefield / Star 7	Find the Chain Chomp near the bridge.	Ground-pound its post three times.	Collect the star behind the broken gate.
 0:255:7:7,1:255:1:1	Whomp's Fortress / Star 1	Climb past the rotating bridge.	Dodge the king when he falls forward.	Ground-pound his back three times.
 0:255:7:7,1:255:2:2	Whomp's Fortress / Star 2	Return to the top of the fortress.	Climb the tower using moving platforms.	Take the star on the roof.
+0:255:7:7,1:255:3:3	Whomp's Fortress / Star 3	Open the cannon by talking to the pink Bob-omb.	Aim above the platform under the flagpole.	Land by the pillar and slide down the pole to the star.
+0:255:7:7,1:255:4:4	Whomp's Fortress / Star 4	Check the sliding walls, plants and rotating bridge.	Kick down the plank above the fortress.	Cross to the floating platforms for the last red coins.
+0:255:7:7,1:255:5:5	Whomp's Fortress / Star 5	Climb the tree near the start to wake the owl.	Hold on and steer over the suspended cage.	Release slightly early to drop onto the star.
+0:255:7:7,1:255:6:6	Whomp's Fortress / Star 6	Use the cannon near the water.	Aim at the top corner of the far brick wall.	Blast the corner apart and climb up to the exposed star.
+0:255:7:7,1:255:7:7	Whomp's Fortress / Star 7	Circle to the back of the fortress.	Break the brick between the pillars and step on the switch.	Sprint around the path to the sphere before time expires.
 0:255:8:9,1:255:1:1	Jolly Roger Bay / Star 1	Lure the eel out of the sunken ship.	Swim in and open the treasure chest.	Climb to the box as the water drains.
+0:255:8:9,1:255:2:2	Jolly Roger Bay / Star 2	Dive to the eel's new hole and swim close.	Back away when it starts to emerge.	Brush the star on the tip of its tail, then collect it.
+0:255:8:9,1:255:3:3	Jolly Roger Bay / Star 3	Swim through the low tunnel to the cavern.	Open the rear chest, then left, right and front.	Grab the star after the fourth correct chest.
+0:255:8:9,1:255:4:4	Jolly Roger Bay / Star 4	Open the clams underwater for red coins.	Check the stone pillar and board the floating ship.	Collect the deck coins while the ship tilts.
+0:255:8:9,1:255:5:5	Jolly Roger Bay / Star 5	Ask the pink Bob-omb to open the cannon.	Shoot high enough to grab the thin rock pillar.	Turn toward the platform and jump to the star box.
+0:255:8:9,1:255:6:6	Jolly Roger Bay / Star 6	Enter the underwater cave as Luigi.	Hit the star switch and use the flower for invisibility.	Pass through the gate to the star sphere.
+0:255:8:9,1:255:7:7	Jolly Roger Bay / Star 7	Take Wario to the shore nearest the strong current.	Use a Power Flower to turn into metal.	Sink and walk through the jet to the star.
 0:255:10:11,1:255:1:1	Cool, Cool Mountain / Star 1	Enter the cottage through its chimney.	Follow the slide all the way down.	Leave the cottage through the door.
 0:255:10:10,1:255:2:2	Cool, Cool Mountain / Star 2	Pick up the penguin above the cottage.	Carry it down to the frozen pond.	Bring it to its mother.
+0:255:10:11,1:255:3:3	Cool, Cool Mountain / Star 3	Enter the cottage chimney and accept the penguin race.	Stay on the marked slide. Avoid the tunnel shortcut.	Beat him to the end and speak to him.
+0:255:10:10,1:255:4:4	Cool, Cool Mountain / Star 4	Search around the cottage and the broken bridges.	Check the snowy paths and the area by the mother penguin.	Use the moving lift to revisit any missed ledges.
+0:255:10:10,1:255:5:5	Cool, Cool Mountain / Star 5	Speak to the snowball near the top of the mountain.	Slide ahead of it down the slope.	Stand behind the snowman's head to guide the body to it.
+0:255:10:10,1:255:6:6	Cool, Cool Mountain / Star 6	Open the cannon and cross the ravine to the tree.	Use Mario to wall kick up the ledges.	Run along the final narrow snowy path to the star.
+0:255:10:10,1:255:7:7	Cool, Cool Mountain / Star 7	Ground pound the pond by the mother penguin as Wario.	Ride the lift up and jump to the island with the switch.	Hit it and hurry down to the open pond.
 0:255:12:12,1:255:1:1	Big Boo's Haunt / Star 1	Explore the rooms on the ground floor.	Defeat the five small Boos.	Face Big Boo in the main hall.
+0:255:12:12,1:255:2:2	Big Boo's Haunt / Star 2	Enter the little shed outside the mansion.	Ride the lift down and follow the music to the carousel.	Beat the small ghosts, then attack Big Boo from behind.
+0:255:12:12,1:255:3:3	Big Boo's Haunt / Star 3	Enter the upstairs library and dodge the flying books.	Hit the protruding books in order, middle, right, left.	Follow the opened passage to the star.
+0:255:12:12,1:255:4:4	Big Boo's Haunt / Star 4	Check the piano, bookcases and ground floor rooms.	Search upstairs around the coffins and moving floor.	Return to the star marker after collecting eight reds.
+0:255:12:12,1:255:5:5	Big Boo's Haunt / Star 5	Reach the attic from the upper rooms.	Go outside and defeat Big Boo on the balcony.	Climb the sloping roof to reach the star above you.
+0:255:12:12,1:255:6:6	Big Boo's Haunt / Star 6	Take Luigi upstairs and find the Power Flower.	Become invisible and pass through the ghost picture.	Circle the giant eye until it vanishes.
+0:255:12:12,1:255:7:7	Big Boo's Haunt / Star 7	Take Wario down the lift in the shed.	Break the black brick in the carousel hall.	Use the switch and race around the fence to the star.
 0:255:13:13,1:255:1:1	Hazy Maze Cave / Star 1	Take the left path to the rolling rocks.	Ride the lift down to the lake.	Ride Dorrie to the central island.
+0:255:13:13,1:255:2:2	Hazy Maze Cave / Star 2	Enter the room on the right and find the work elevator.	Step on its arrows to reach coins and breakable blocks.	Climb to the second moving lift for the high red coins.
+0:255:13:13,1:255:3:3	Hazy Maze Cave / Star 3	Ride the lift down to the underground lake as Wario.	Use the flower to turn metal and walk down the path.	Press the underwater switch. Enter the door it opens.
+0:255:13:13,1:255:4:4	Hazy Maze Cave / Star 4	Enter the toxic maze and use high ground for air.	Look for the raised exit in the maze wall.	Ride the lift and take the path to the star.
+0:255:13:13,1:255:5:5	Hazy Maze Cave / Star 5	Look for the other raised door above the toxic gas.	Ride its lift to the high passage above the pit.	Hang from the mesh ceiling and cross to the star.
+0:255:13:13,1:255:6:6	Hazy Maze Cave / Star 6	Take the left path and cross to the rolling rocks.	Avoid the rocks and stop near the door at the top.	Use Mario's wall kicks between the walls to climb above it.
+0:255:13:13,1:255:7:7	Hazy Maze Cave / Star 7	Take the right path as Wario to the elevator room.	Break the black brick at the back and press the switch.	Use the lift and a long jump to reach the sphere.
 0:255:14:14,1:255:1:1	Lethal Lava Land / Star 1	Cross the lava on moving platforms.	Find the Big Bully on the far platform.	Knock it into the lava.
 0:255:14:14,1:255:2:2	Lethal Lava Land / Star 2	Find the platform with three Bullies.	Knock all three into the lava.	Defeat the Big Bully that appears.
+0:255:14:14,1:255:3:3	Lethal Lava Land / Star 3	Find the floating tile puzzle with Bowser's face.	Watch the empty space move before stepping across.	Sweep up all eight red coins without falling through.
+0:255:14:14,1:255:4:4	Lethal Lava Land / Star 4	Follow the right side of the lava field to the log.	Run against its rotation to roll it along the track.	Jump onto the far platform and follow it to the star.
+0:255:14:14,1:255:5:5	Lethal Lava Land / Star 5	Jump into the volcano between eruptions.	Climb the ledges around the inside wall.	Dodge the falling slab and use the poles near the top.
+0:255:14:14,1:255:6:6	Lethal Lava Land / Star 6	Enter the volcano and turn toward the moving lift.	Transfer to the next lift, then jump to the pole.	Climb past the rotating flame and cross the small platforms.
+0:255:14:14,1:255:7:7	Lethal Lava Land / Star 7	Find a shell to skim over the lava.	Follow the five Silver Star markers and avoid taking hits.	Return to the sphere near the start.
 0:255:16:16,1:255:1:1	Shifting Sand Land / Star 1	Watch Klepto circle the pyramid.	Climb a pillar along the flight path.	Jump into Klepto to free the star.
+0:255:16:16,1:255:2:2	Shifting Sand Land / Star 2	Reach a high pillar or use the flying cap as Mario.	Approach the outside of the pyramid from above.	Land in the small opening near its tip.
+0:255:16:16,1:255:3:3	Shifting Sand Land / Star 3	Use the entrance at the foot of the pyramid.	Climb the interior ramps past the rolling stone blocks.	Reach the ledge above the sand at the top.
+0:255:16:16,1:255:4:4	Shifting Sand Land / Star 4	Reach the tops of all four pillars around the pyramid.	Stand on each, then enter the opening at the summit.	Ride the lift and punch the eyes in both stone hands.
+0:255:16:16,1:255:5:5	Shifting Sand Land / Star 5	Bring Wario to the cannon side of the Tox Box maze.	Break the black brick and press the star switch.	Move between the rolling cubes to reach the sphere.
+0:255:16:16,1:255:6:6	Shifting Sand Land / Star 6	Enter the pyramid and climb to the waterfall of sand.	Drop onto the small ledges to collect Silver Stars.	Follow the sand stream for the last ones and find the sphere.
+0:255:16:16,1:255:7:7	Shifting Sand Land / Star 7	Collect the ground coins near the start and oasis.	Search the rolling cube maze for another red coin.	Fly through the red coins above the four pillars as Mario.
 0:255:18:18,1:255:1:1	Dire, Dire Docks / Star 1	Swim through the underwater tunnel.	Hit the switch near the dock.	Climb the blocks onto the submarine.
+0:255:18:18,1:255:2:2	Dire, Dire Docks / Star 2	Dive to the treasure chests around the whirlpool.	Start away from the strongest pull and test the order.	Open the chest closest to the current last.
+0:255:18:18,1:255:3:3	Dire, Dire Docks / Star 3	Return to the dock after the submarine has gone.	Use the switch blocks to climb onto the high platforms.	Transfer between moving poles to collect the eight reds.
+0:255:18:18,1:255:4:4	Dire, Dire Docks / Star 4	Swim through five rings from the underwater jet.	Get Wario's metal form at the dock.	Walk into the current and collect the star.
+0:255:18:18,1:255:5:5	Dire, Dire Docks / Star 5	Break the black bricks near the first pool as Wario.	Locate the shell and hit the star switch.	Ride the shell across the water to reach the sphere.
+0:255:18:18,1:255:6:6	Dire, Dire Docks / Star 6	Swim through the tunnel to the second pool as Luigi.	Take the flower and dive while invisible.	Pass through the submerged cage for the star.
+0:255:18:18,1:255:7:7	Dire, Dire Docks / Star 7	Follow the manta ray near the starting pool.	Swim through five rings in sequence.	Dive for the star without getting pulled into the vortex.
 0:255:19:19,1:255:1:1	Snowman's Land / Star 1	Climb the giant snowman.	Use the penguin to block the wind.	Climb up to the star on its head.
+0:255:19:19,1:255:2:2	Snowman's Land / Star 2	Head to the ice platform above the freezing water.	Face the Chill Bully from the center of the platform.	Use repeated attacks to push it off the edge.
+0:255:19:19,1:255:3:3	Snowman's Land / Star 3	Bring Yoshi to the fire near the frozen blocks.	Swallow a flame and carry it to the ice sculpture.	Breathe fire onto the ice around the star.
+0:255:19:19,1:255:4:4	Snowman's Land / Star 4	Approach the freezing pond beside the high wall.	Bounce on a spinning enemy and glide over the wall.	Check the boxes on the far ledge for the star.
+0:255:19:19,1:255:5:5	Snowman's Land / Star 5	Cross the pond wall to reach the shell box.	Skim over the freezing water for the low Silver Star.	Collect the remaining markers and return to the sphere.
+0:255:19:19,1:255:6:6	Snowman's Land / Star 6	Ride the shell up the path to the igloo.	Crawl in as Luigi and use the Power Flower.	Walk through the ice maze to the trapped star.
+0:255:19:19,1:255:7:7	Snowman's Land / Star 7	Enter the igloo and explore the ice corridors.	Use Luigi's flower to reach coins behind walls.	Collect all eight and go to the star marker.
 0:255:21:21,1:255:1:1	Wet-Dry World / Star 1	Use a diamond to adjust the water.	Find the arrow lifts by the wall.	Ride them to the item box.
+0:255:21:21,1:255:2:2	Wet-Dry World / Star 2	Raise the water and reach the top of town.	Walk along the narrow beam past the electric orbs.	Jump across the rotating platform to the star box.
+0:255:21:21,1:255:3:3	Wet-Dry World / Star 3	Drain the level and push the blocks at the bottom.	Check boxes and movable blocks on the higher tiers.	Trigger five secrets and return to the star marker.
+0:255:21:21,1:255:4:4	Wet-Dry World / Star 4	Drain the water and open the base of the elevator cage.	Climb up, trigger the lift and drop back down.	Enter the cage at ground level and ride the lift up.
+0:255:21:21,1:255:5:5	Wet-Dry World / Star 5	Start with high water and swim over the corner fence.	Follow the tunnel downtown and drain the water.	Break the boxes on roofs and streets for red coins.
+0:255:21:21,1:255:6:6	Wet-Dry World / Star 6	Reach downtown and drain the water as Luigi.	Use a Power Flower to pass through the fence.	Climb the shaft to the star.
+0:255:21:21,1:255:7:7	Wet-Dry World / Star 7	Drain the water and check low Silver Star markers.	Raise the water at the diamonds to reach upper ones.	Return to the sphere once you have all five.
 0:255:22:22,1:255:1:1	Tall, Tall Mountain / Star 1	Follow the trail up the mountain.	Cross the log and dodge rolling rocks.	Climb to the highest peak.
+0:255:22:22,1:255:2:2	Tall, Tall Mountain / Star 2	Climb to the summit and catch the monkey.	Let it go and follow it down the mountainside.	Wait for the cage to fall, then collect the star below.
+0:255:22:22,1:255:3:3	Tall, Tall Mountain / Star 3	Hop across the tall mushrooms near the start.	Climb the ledges around the moles for the other reds.	Jump back to the marked mushroom for the star.
+0:255:22:22,1:255:4:4	Tall, Tall Mountain / Star 4	Climb past the monkey and find the wall that ripples.	Jump into it to enter a hidden slide.	Stay on the slide all the way to its exit.
+0:255:22:22,1:255:5:5	Tall, Tall Mountain / Star 5	Talk to the pink Bob-omb below the bridge.	Drop to the cannon on a lower ledge.	Aim above the distant mushroom and land by the star.
+0:255:22:22,1:255:6:6	Tall, Tall Mountain / Star 6	Take Mario to the summit and get the Wings.	Fly through the centers of the five coin rings.	Circle back for missed rings before collecting the star.
+0:255:22:22,1:255:7:7	Tall, Tall Mountain / Star 7	Climb toward the waterfall as Wario.	Cross the wooden bridge below the cave.	Break the black brick inside to free the star.
 0:255:24:25,1:255:1:1	Tiny-Huge Island / Star 1	Reach the platform with the warp pipe.	Switch to the huge island.	Defeat the five large Piranha Plants.
-0:255:27:27,1:255:1:1	Tick Tock Clock / Star 1	Climb the platforms around the shaft.	Watch for the rotating blocks.	Jump into the cage to get the star.
+0:255:24:25,1:255:2:2	Tiny-Huge Island / Star 2	Climb the small version of the island.	Use a pipe to reach the giant side near the peak.	Climb the last slope and hit the star box.
+0:255:24:25,1:255:3:3	Tiny-Huge Island / Star 3	Find Koopa the Quick on the huge island as Mario.	Race along the lower path past the rolling balls.	Cross the windy bridge and touch the goal flag first.
+0:255:24:25,1:255:4:4	Tiny-Huge Island / Star 4	Look for Klepto circling the island.	Get above its flight path and jump into the bird.	Follow the released star to the small island.
+0:255:24:25,1:255:5:5	Tiny-Huge Island / Star 5	Reach the narrow plank high on the huge island.	Cross into Wiggler's cave and jump between platforms.	Collect all eight reds and reach the star marker.
+0:255:24:25,1:255:6:6	Tiny-Huge Island / Star 6	Ground pound the pool on the tiny island summit.	Switch to the huge island and drop into the drained hole.	Stomp Wiggler's head three times.
+0:255:24:25,1:255:7:7	Tiny-Huge Island / Star 7	Cross the thin plank into Wiggler's cave.	Locate the star switch before starting the timer.	Hit it and cross the suspended platforms to the sphere.
+0:255:27:27,1:255:1:1	Tick Tock Clock / Star 1	Climb past the first clock hand as Luigi.	Find the Power Flower beyond the closed cage.	Become invisible and return through the bars.
+0:255:27:27,1:255:2:2	Tick Tock Clock / Star 2	Climb past the pole with the circling electric orb.	Reach the switch on the path by the pendulums.	Press it and jump to the star before time expires.
+0:255:27:27,1:255:3:3	Tick Tock Clock / Star 3	Enter while the clock is moving.	Reach the first rotating hand and ride it around.	Jump into the opening in the wall as the hand passes.
+0:255:27:27,1:255:4:4	Tick Tock Clock / Star 4	Climb to the highest moving hand.	Ride it toward the conveyor and jump across.	Land on the Thwomp and ride up to the star.
+0:255:27:27,1:255:5:5	Tick Tock Clock / Star 5	Climb beyond the first cage to the higher machinery.	Watch the bars slide in and out of the wall.	Jump across each as it extends and climb to the star.
+0:255:27:27,1:255:6:6	Tick Tock Clock / Star 6	Enter when the minute hand points to twelve.	Find the stationary red coin platforms near the start.	Jump up them for all eight coins.
+0:255:27:27,1:255:7:7	Tick Tock Clock / Star 7	Stop the clock for easier platform jumps.	Climb toward each of the five Silver Star markers.	Descend carefully to the sphere.
 0:255:28:28,1:255:1:1	Rainbow Ride / Star 1	Ride the carpet to the spinning lifts.	Take the carpet route toward the ship.	Board the ship and reach its bow.
+0:255:28:28,1:255:2:2	Rainbow Ride / Star 2	Ride the carpet toward the floating house.	Jump over obstacles and land back on the carpet.	Avoid the indoor fire and ride to the roof.
+0:255:28:28,1:255:3:3	Rainbow Ride / Star 3	Take the path toward the vertical maze.	Use Mario to wall kick through the gaps for red coins.	Check both sides before returning to the marker.
+0:255:28:28,1:255:4:4	Rainbow Ride / Star 4	Take the path opposite the carpet route to the house.	Cross the swinging platforms and climb the slope.	Jump off the last swing to the star.
+0:255:28:28,1:255:5:5	Rainbow Ride / Star 5	Follow the swinging platforms to the triangle steps.	Hit the switch to flip the triangles.	Jump up the stairs quickly before they reset.
+0:255:28:28,1:255:6:6	Rainbow Ride / Star 6	Open the cannon by finding the pink Bob-omb in the maze.	Return to the cruiser and board its cannon.	Aim through the rainbow ring toward the distant pole.
+0:255:28:28,1:255:7:7	Rainbow Ride / Star 7	Ride the carpet to the bridge by the house.	Press the star switch and head straight for the roof.	Stay on the carpet or float up with Mario's flower.
 # Bowser and character stages use the level alone. Keys are never inferred.
 0:255:35:35	Bowser in the Dark World	Wait for the flame jet to stop.	Cross the moving platforms.	Use the switch and enter the pipe.
 0:255:36:36	Bowser in the Dark World / Arena	Circle behind Bowser as Mario.	Grab his tail and spin him around.	Release toward a bomb at the rim.
