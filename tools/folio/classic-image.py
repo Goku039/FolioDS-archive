@@ -1,7 +1,7 @@
 """Build an RG DS Plus test image from the pinned private Alpha 1.2.1 base.
 
 Arguments: directory containing alpha.img, staging directory, output directory,
-private signing key. Stage bin/{banana-ui,banana-scrape,folio-manager,folio-unpack,
+private signing key (or --development for a local image without a signed update). Stage bin/{banana-ui,banana-scrape,folio-manager,folio-unpack,
 libsuperdrastic.so} and the generated themes directory. See docs/FOLIO-NATIVE.md.
 """
 import gzip
@@ -18,7 +18,12 @@ from package import pack, digest
 if not __debug__:
     raise RuntimeError("Image checks require assertions")
 repo = Path(__file__).resolve().parents[2]
-base, work, dst, key = (Path(x).resolve() for x in sys.argv[1:])
+base, work, dst = (Path(x).resolve() for x in sys.argv[1:4])
+if len(sys.argv) != 5:
+    raise SystemExit('Expected base, staging, destination and a key path or --development')
+development = sys.argv[4] == '--development'
+if development and dst.exists():
+    raise SystemExit('Use a fresh development image destination')
 old = base/'alpha.img'
 assert digest(old).hexdigest() == '24ea5867de74174db2e09f5f255486393483ae0348e6a6f9ac07746ebb9f6bcd'
 start, stop = 163840*512, 688128*512
@@ -28,7 +33,10 @@ with old.open('rb') as f:
 version = (repo/'VERSION').read_text().strip()
 stage = 'Alpha 1.5 Test 13'
 stem = 'FolioDS-Alpha1.5-Test13-RG-DS-Plus'
-dst.mkdir(exist_ok=True)
+if development:
+    stage = 'Development (unverified)'
+    stem = 'FolioDS-Dev-RG-DS-Plus'
+dst.mkdir(exist_ok=not development)
 payload = work/'payload'
 meta = work/'meta'
 for d in (payload, meta, work/'boot/a', work/'boot/extlinux'):
@@ -207,4 +215,5 @@ checker=checker.replace('219949779',str(img.stat().st_size)).replace('be73d9ae18
 assert checksum in checker and str(img.stat().st_size) in checker
 (dst/'Check-Folio.html').write_text(checker)
 print('Verified compressed image',checksum,flush=True)
-print(pack(payload,key,dst))
+if not development:
+    print(pack(payload, Path(sys.argv[4]).resolve(), dst))

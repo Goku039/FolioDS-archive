@@ -1,7 +1,5 @@
 name: Folio DS source checks
 on:
-  push:
-    branches: [folio/ds-first-run]
   workflow_dispatch:
     inputs:
       extended:
@@ -9,6 +7,10 @@ on:
         type: boolean
         default: false
   workflow_call:
+    inputs:
+      extended:
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -22,12 +24,17 @@ jobs:
       - name: Install host build libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y imagemagick g++ make pkg-config libasound2-dev libdrm-dev libfreetype-dev libssl-dev zlib1g-dev python3-cryptography
+          sudo apt-get install -y imagemagick g++ make pkg-config libasound2-dev libdrm-dev libfreetype-dev libssl-dev zlib1g-dev python3-cryptography python3-pil
       - name: Test native launcher, control routing, PCM and storage fixtures
         env:
           FOLIO_STRESS_SEED: ${{ github.run_id }}
         run: bash tools/folio/check-source.sh
 
+      - name: Quick random navigation and artwork recovery
+        if: ${{ !cancelled() }}
+        env:
+          FOLIO_STRESS_SEED: ${{ github.run_id }}
+        run: /usr/bin/python3 -u tools/folio/test-stress.py ui/banana-ui smoke
       - name: Exercise signed Plus releases, UI, interrupted installs and rollback
         if: ${{ !cancelled() }}
         run: /usr/bin/python3 tools/folio/test-ota-contract.py
@@ -52,7 +59,7 @@ jobs:
           if-no-files-found: error
 
   endurance:
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.extended == 'true'
+    if: inputs.extended
     runs-on: ubuntu-24.04
     timeout-minutes: 165
     strategy:
@@ -72,3 +79,14 @@ jobs:
         env:
           FOLIO_STRESS_SEED: ${{ github.run_id }}
         run: /usr/bin/python3 -u tools/folio/test-stress.py ui/banana-ui "${{ matrix.mode }}"
+
+  require-extended:
+    if: always() && inputs.extended
+    needs: [source, endurance]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Reject incomplete long runs
+        env:
+          SOURCE: ${{ needs.source.result }}
+          ENDURANCE: ${{ needs.endurance.result }}
+        run: test "$SOURCE" = success && test "$ENDURANCE" = success
