@@ -2,6 +2,7 @@
 #include "library.h"
 #include "expr.h"
 #include "folio_shelf.h"
+#include "folio_letters.h"
 #include <algorithm>
 #include <ctime>
 
@@ -12,7 +13,7 @@ namespace folio {
 // Favorites never contribute a second time. No card access while paging.
 struct PlayLog
 {
-	enum Mode { Home, More, Time, Ranking, Count, Recent, Tracker, Calendar, Pins, Picker };
+	enum Mode { Home, More, Time, Ranking, Count, Recent, Tracker, Calendar, Lab };
 	Mode mode = Home;
 	static constexpr int rows = 5;
 	struct Entry { std::string title; long seconds; int plays; time_t last; int order; std::string id; };
@@ -20,7 +21,8 @@ struct PlayLog
 	std::string dir;
 	Choices choices;
 	bool writable = false, failed = false, historyError = false;
-	int filter = 0, slot = 0, dayIndex = 0;
+	int filter = 0, dayIndex = 0;
+	LetterLab lab;
 	std::map<int,std::vector<int>> records;
 	std::vector<int> dates;
 	int first = 0, lastDay = 0;
@@ -47,7 +49,7 @@ struct PlayLog
 	int page() const { return cursor / rows; }
 	void reset()
 	{
-		mode = Home; games.clear(); all.clear(); cursor = 0; total = 0;
+		mode = Home; lab.tutorial=false; games.clear(); all.clear(); cursor = 0; total = 0;
 		choices = {}; dates.clear(); records.clear();
 	}
 
@@ -106,12 +108,6 @@ struct PlayLog
 		games.clear();
 		if (mode==Tracker) {
 			for (const auto& g : all) if (!filter || choices.status(g.id)==filter) games.push_back(g);
-		} else if (mode==Pins) {
-			for (const auto& id : choices.pins) {
-				auto it = std::find_if(all.begin(),all.end(),[&](const Entry& g) { return g.id==id; });
-				if (it!=all.end()) games.push_back(*it);
-				else games.push_back({id.empty()?"Add a game":"Unavailable",0,0,0,-1,""});
-			}
 		} else if (mode==Calendar) {
 			first=lastDay=0;
 			if (day()) {
@@ -133,16 +129,17 @@ struct PlayLog
 	}
 	void enter(int tile)
 	{
-		mode=tile==0 ? Time : tile==1 ? Tracker : tile==2 ? Calendar : Pins;
+		mode=tile==0 ? Time : tile==1 ? Tracker : tile==2 ? Calendar : Lab;
+		if (mode==Lab) lab.select();
 		failed=false;
-		cursor=filter=slot=0;
+		cursor=filter=0;
 		if (mode==Calendar) calendar();
 		refresh();
 	}
 	void back()
 	{
-		if (mode==Picker) { mode=Pins; cursor=slot; }
-		else { mode=More; cursor=0; }
+		if (mode==Lab && lab.tutorial) { lab.move("back"); return; }
+		mode=More; cursor=0;
 		failed=false;
 		refresh();
 	}
@@ -158,7 +155,7 @@ struct PlayLog
 	}
 	std::string jump(const std::string& arg) const
 	{
-		if (size() && ((arg=="open" && (mode==Calendar || mode==Pins)) || (mode==Tracker && arg=="y")))
+		if (size() && ((arg=="open" && mode==Calendar) || (mode==Tracker && arg=="y")))
 			return games[cursor].id;
 		return {};
 	}
@@ -178,6 +175,7 @@ struct PlayLog
 	bool move(const std::string& arg)
 	{
 		failed=false;
+		if (mode==Lab) return lab.move(arg);
 		if (mode==Tracker && arg=="x") {
 			filter=(filter+1)%4; cursor=0; refresh(); return true;
 		}
@@ -187,27 +185,14 @@ struct PlayLog
 			if (to<0 || to>=(int)dates.size()) return false;
 			dayIndex=to; cursor=0; refresh(); return true;
 		}
-		if (mode==Pins) {
-			if (arg=="x" || (arg=="open" && choices.pins[cursor].empty())) {
-				slot=cursor; cursor=0; mode=Picker; refresh(); return true;
-			}
-			if (arg=="y" && !choices.pins[cursor].empty()) {
-				auto next=choices; next.pins[cursor].clear(); return commit(next);
-			}
-		}
 		if (arg=="open") {
-			if (mode==Picker || mode==Tracker) {
+			if (mode==Tracker) {
 				auto id=games[cursor].id;
 				if (!validKey(id)) { failed=true; return true; }
 				auto next=choices;
-				if (mode==Picker) {
-					next.pins[slot]=id;
-					mode=Pins; cursor=slot;
-				} else {
-					int changed=(status()+1)%4;
-					if (changed) next.marks[id]=changed;
-					else next.marks.erase(id);
-				}
+				int changed=(status()+1)%4;
+				if (changed) next.marks[id]=changed;
+				else next.marks.erase(id);
 				return commit(next);
 			}
 			if (mode>Recent) return false;
@@ -233,15 +218,13 @@ struct PlayLog
 	{
 		if (key=="tracker") out=EV(mode==Tracker);
 		else if (key=="calendar") out=EV(mode==Calendar);
-		else if (key=="pins") out=EV(mode==Pins);
-		else if (key=="picker") out=EV(mode==Picker);
+		else if (key=="lab") out=EV(mode==Lab);
+		else if (key.compare(0,5,"word.")==0) return lab.read(key.substr(5),out);
 		else if (key=="stats") out=EV(mode>=Time && mode<=Recent);
 		else if (key=="error") out=EV(mode==Calendar ? historyError : (failed || !writable));
 		else if (key=="cleared") out=EV(mode==Tracker && status()==3);
 		else if (key=="mark") out=EV(mark(status()));
 		else if (key=="filter") out=EV(filter ? mark(filter) : "All games");
-		else if (key=="slot") out=EV((mode==Pins ? cursor : slot)+1);
-		else if (key=="pinned") out=EV(mode==Pins && !choices.pins[cursor].empty());
 		else if (key=="day") out=EV(dateLabel());
 		else if (key=="dayCount") out=EV((int)dates.size());
 		else if (key.size()==4 && key[0]=='d' && key[1]>='0' && key[1]<='4' && key[2]>='0' && key[2]<='9') {
@@ -262,7 +245,7 @@ struct PlayLog
 		else if (key=="page") out = EV(page()+1);
 		else if (key=="pages") out = EV(std::max(1,(size()+rows-1)/rows));
 		else if (key=="heading") out = EV(mode==Tracker ? "Game Tracker" : mode==Calendar ? "Play Calendar" :
-			mode==Pins ? "Quick Access" : mode==Picker ? "Choose a game" : mode==Count ? "Play Count" : mode==Ranking ? "Most Played" : mode==Recent ? "Recently Played" : "Play Time");
+			mode==Lab ? "Wordle" : mode==Count ? "Play Count" : mode==Ranking ? "Most Played" : mode==Recent ? "Recently Played" : "Play Time");
 		else if (key=="title" || key=="time" || key=="plays" || key=="last") {
 			if (games.empty()) { out=EV(""); return true; }
 			const auto& g = games[cursor];
@@ -277,7 +260,7 @@ struct PlayLog
 			else if (key.substr(2)=="name") out=EV(games[i].title);
 			else if (key.substr(2)=="rank") out=EV(std::to_string(i+1));
 			else if (key.substr(2)=="value") out=EV(mode==Tracker ? std::string(mark(choices.status(games[i].id))) :
-				mode==Pins ? (games[i].id.empty() ? "" : "Pinned") : mode==Calendar ? "" :
+				mode==Calendar ? "" :
 				mode==Count ? std::to_string(games[i].plays) : mode==Recent ? date(games[i].last) : duration(games[i].seconds));
 			else return false;
 		} else return false;

@@ -57,15 +57,15 @@ with tempfile.TemporaryDirectory(prefix="folio-play-") as folder:
                "play.calendar && play.day=='01/01/2026' && play.title=='D' && play.dayCount==3",
                "play.day=='12/31/2025' && play.size==2 && play.title=='B'",
                "play.day=='01/01/1970' && play.size==3 && play.title=='A'",
-               "play.pins && play.size==4 && !play.pinned",
-               "play.picker && play.size==6 && play.slot==1",
-               "play.pins && play.pinned && play.title=='C'",
-               "play.pins && play.title=='Unavailable' && play.0.value==''",
+               "play.lab && !play.word.done && play.word.meaning=='' && play.word.used==0 && play.word.draft==''",
+               "play.lab && play.word.help && play.word.draft=='QW'",
+               "play.lab && play.word.used==1 && play.word.c00=='C' && play.word.kC>0",
+               "play.lab && play.word.clue && play.word.used==0",
                "play.tracker && play.error && play.mark=='Unmarked'",
                "play.calendar && play.dayCount==2 && play.title=='B' && play.size==1",
                "play.calendar && play.dayCount==0 && play.size==0",
-               "play.picker && play.size==0", "play.tracker && play.size==0",
-               "play.pins && play.title=='B'", "play.tracker && play.mark=='Unmarked'",
+               "play.lab && play.word.help", "play.tracker && play.size==0",
+               "play.lab && play.word.done && !play.word.won && play.word.answer!='' && play.word.meaning!=''", "play.tracker && play.mark=='Unmarked'",
                "play.calendar && play.day=='01/01/2026' && play.d04s && play.d04p && play.d04n=='1'"]
     for i,condition in enumerate(checks):
         home["top"].append(dict(x=i*12,y=0,w=10,h=10,fill="=("+condition+")?'#00ff00':'#ff0000'"))
@@ -115,7 +115,7 @@ with tempfile.TemporaryDirectory(prefix="folio-play-") as folder:
         assert stats.read_text()==original
     more="touch 1 600 450;frame;"
     tracker=more+"touch 1 180 230;frame;"
-    pins=more+"touch 1 300 350;frame;"
+    lab=more+"touch 1 300 350;frame;"
     def library(out,index):
         assert "view 2" not in out and re.search(r"view 1 sys \d+ game "+str(index)+r"\b",out),out
 
@@ -147,20 +147,30 @@ with tempfile.TemporaryDirectory(prefix="folio-play-") as folder:
             check(name,i)
         library(out,2)
         assert days.read_text()==history
-        run(more+"press down;press down;press a;snap firstPins;shot pins;press a;snap firstPicker;shot picker;"
-            "press down;press b;shot cancel;press x;frame;touch 1 150 240;frame;touch 1 555 450;shot pin")
-        first_frame("firstPins","pins")
-        first_frame("firstPicker","picker")
-        check("pins",15)
-        check("picker",16)
-        check("cancel",15)
-        check("pin",17)
-        assert shot("pins")==shot("cancel")
-        assert choices.read_text()=="P0\tC.nds\n"
-        library(run(pins+"press a"),2)
-        run(pins+"touch 1 225 450;frame;press down;press a;shot replaced;touch 1 400 450;shot removed")
-        check("replaced",24)
-        check("removed",15)
+        run(more+"press down;press down;press a;snap labFirst;shot board;press a;press right;press a;shot draft;"
+            "touch 1 530 30;snap tipFirst;shot tip;press a;press b;shot resume;press x;touch 1 245 446;shot erased")
+        first_frame("labFirst","board")
+        first_frame("tipFirst","tip")
+        check("board",15)
+        check("tip",16)
+        check("erased",15)
+        first_frame("draft","resume")
+        # ABLER is accepted as a guess but never drawn as an answer.
+        abler=("touch 1 71 259;frame;touch 1 381 337;frame;touch 1 567 259;frame;"
+               "touch 1 164 181;frame;touch 1 226 181;frame;touch 1 520 445;frame;")
+        out=run(lab+"touch 1 257 337;frame;touch 1 226 181;frame;touch 1 71 259;frame;"
+                "touch 1 443 337;frame;touch 1 164 181;frame;press r;shot guessed;press b;shot returned")
+        check("guessed",17)
+        out+=run(lab+"press y;shot clue;"+abler*6+"snap firstResult;shot result;press l;shot againHelp;"
+                 "press b;shot restored;touch 1 520 445;shot newRound;touch 1 70 445;shot left")
+        first_frame("firstResult","result")
+        first_frame("result","restored")
+        check("clue",18)
+        check("result",24)
+        check("againHelp",22)
+        check("newRound",15)
+        assert shot("left")==shot("returned")
+        assert "view 1" not in out and "view 2" not in out
         assert choices.read_text()==""
         assert stats.read_text()==original and (data/"favorites.txt").read_text()=="nds/B.nds\n"
     choices.write_text("P0\tC.nds\nM3\tA.nds\n")
@@ -169,17 +179,18 @@ with tempfile.TemporaryDirectory(prefix="folio-play-") as folder:
     (data/"parental-games.txt").write_text("nds/B.nds\n")
     run(enter+"shot parent")
     check("parent",8)
-    out=run(pins+"press a;shot unavailable;press b;frame;touch 1 400 220;shot restricted")
-    check("unavailable",18)
+    out=run(lab+"touch 1 520 100;shot clueRestricted;press b;frame;touch 1 400 220;shot restricted")
+    check("clueRestricted",18)
     check("restricted",20)
     assert "view 1" not in out and "view 2" not in out
     (data/"settings.conf").write_text("shelf.nds = hide\n")
     run(enter+"shot hidden")
     check("hidden",7)
     run(tracker+"shot noTracker;press b;frame;touch 1 400 220;shot noDays;"
-        "press b;frame;touch 1 200 350;shot noPins;press x;shot emptyPicker")
-    for name,i in [("noTracker",23),("noDays",21),("noPins",18),("emptyPicker",22)]:
+        "press b;frame;touch 1 200 350;shot gameOnly;press l;shot helpOnly")
+    for name,i in [("noTracker",23),("noDays",21),("gameOnly",15),("helpOnly",22)]:
         check(name,i)
+    assert choices.read_text()=="P0\tC.nds\nM3\tA.nds\n"
     (data/"settings.conf").write_text("")
     choices.write_text("M2\tB.nds\ntruncated")
     run(tracker+"press a;shot failure")
@@ -203,5 +214,5 @@ with tempfile.TemporaryDirectory(prefix="folio-play-") as folder:
     run(f"launchpath {game};gameend 8")
     assert days.read_text()=="20260229\tC.nds\n", "Invalid history must be preserved"
     print("PASS Session threshold, prior play, local days, duplicates and invalid history")
-    print("PASS Tracker stamp/filter, play days, shortcuts, cancellation, persistence, invalid data, library jumps")
+    print("PASS Tracker stamp/filter, play days, word puzzle controls, tutorial and results, cancellation, persistence, invalid data, library jumps")
     print("PASS Home geometry, play totals, four sort orders, touch, D-pad, paging, Back, empty and restricted libraries")

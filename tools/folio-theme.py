@@ -154,10 +154,10 @@ def play_log(theme):
             face += pixel(89, 13, check if i==1 else cal, 5)
             face += [text("Game Tracker" if i==1 else "Play Calendar", 5, 58, w-10, 46, 32)]
         else:
-            card = "..##########./.#..........#/#.#########.#/#.#.......#.#/#.#...+...#.#/#.#..+++..#.#/#.#.+++++.#.#/#.#..+++..#.#/#.#..+.+..#.#/#.#########.#/#...........#/#....###....#/#############"
-            face += pixel(23, 24, card, 5)
-            face += [text("Quick Access",110,9,348,54,42),
-                     text("Cartridge shortcuts",110,59,348,42,31,muted)]
+            book = ".####...####./#++++#+#++++#/#....###....#/#.##..#..##.#/#.....#.....#/#.###.#.###.#/#.....#.....#/#.##..#..##.#/#.....#.....#/#.....#.....#/#.###.#.###.#/##...###...##/.....+++....."
+            face += pixel(23, 24, book, 5)
+            face += [text("Wordle",110,9,348,54,42),
+                     text("Five-letter puzzles",110,59,348,42,31,muted)]
         node["children"] = [group(normal, "=!play.more"), group(face, "=play.more"), focus]
     # Only the lower-right direction changes. The original two footer actions stay put.
     arrow = deck[-1]["children"]
@@ -197,14 +197,9 @@ def play_log(theme):
                text("No games here yet.",54,185,532,102,38,muted,visible="=play.size==0"),
                text("='Showing   '+play.filter",60,310,520,52,33)]
     top.append(group(tracker,"=play.tracker"))
-    pins = [*panel(40,86,560,300),text("='Shortcut  '+str(play.slot)",60,104,520,60,36,muted),
-            rect(70,169,500,2,"#b2b5b9"),text("=play.title",55,190,530,85,39),
-            text("=play.picker?'A   Pin to this shortcut':play.pinned?'X   Edit        Y   Clear':'A   Choose a game'",
-                 58,290,524,64,32,muted)]
-    top.append(group(pins,"=play.pins || play.picker"))
     top.append(group([bevel(0,412,640,68),rect(0,412,640,2,"#767a80"),
-                      text("=play.error?'Changes could not be saved.':play.tracker?'Press A to change the game status.':'Open a cartridge to view it in the library.'",
-                           0,418,640,51,31)],"=play.pins || play.picker || play.tracker"))
+                      text("=play.error?'Changes could not be saved.':'Press A to change the game status.'",
+                           0,418,640,51,31)],"=play.tracker"))
     calendar = [bevel(88,61,464,56),text("=play.day",88,61,464,56,36),rect(88,117,464,296,"#797d86")]
     for col, weekday in enumerate(("Su","Mo","Tu","We","Th","Fr","Sa")):
         x=90+col*66
@@ -241,16 +236,99 @@ def play_log(theme):
                rect(0,420,640,60,accent),button(12,426,132,"B  Back","back"),
                group([button(157,426,160,"=play.calendar?'L  Earlier':'L  Previous'","prev"),
                       button(330,426,145,"=play.calendar?'Later  R':'Next  R'","next")],
-                     "=!play.tracker && !play.pins"),
-               group([button(157,426,160,"=play.tracker?'X  Filter':'X  Edit'","x"),
-                      button(330,426,145,"=play.tracker?'Y  View':'Y  Clear'","y")],
-                     "=play.tracker || play.pins"),
-               button(488,426,140,"=play.stats?'A  Sort':play.tracker?'A  Mark':play.picker?'A  Pin':'A  Open'","open")]
+                     "=!play.tracker"),
+               group([button(157,426,160,"X  Filter","x"),
+                      button(330,426,145,"Y  View","y")],
+                     "=play.tracker"),
+               button(488,426,140,"=play.stats?'A  Sort':play.tracker?'A  Mark':'A  Open'","open")]
     # Stylus-only paging on screens whose footer is used for other actions.
     bottom.append(group([button(335,3,80,"<","pageUp"),button(424,3,80,">","pageDown")],
                         "=(play.tracker || play.calendar) && play.pages>1"))
-    for side, nodes in (("top",top),("bottom",bottom)):
-        home[side] = [group(home[side],"=!play.list"), group(nodes,"=play.list")]
+    # Wordle shares the original Home wallpaper, font and profile colour.
+    green, yellow, grey = "#227649", "#f6ce52", "#616971"
+
+    def shade(expr):
+        return f"={expr}==3?'{green}':{expr}==2?'{yellow}':{expr}==1?'{grey}':'#ffffff'"
+
+    def lettering(expr):
+        return f"={expr}==1 || {expr}==3?'#ffffff':'{ink}'"
+
+    def corners(w, h):
+        return [rect(x,y,dx,dy,accent)
+                for dx,dy in [(15,4),(4,15)] for x in (0,w-dx) for y in (0,h-dy)]
+
+    page = [dict(use="paper"),rect(0,0,640,54,accent),
+            text("Wordle",20,0,300,54,37,"#ffffff","left"),
+            text("=play.word.help?'Tutorial':play.word.done?'Round over':'Try  '+str(play.word.used+1)+' / 6'",
+                 322,0,296,54,33,"#ffffff","right")]
+    board = []
+    for r in range(6):
+        y=68+56*r
+        cells=[]
+        for c in range(5):
+            mark=f"play.word.m{r}{c}"
+            cells.append(dict(x=c*60,y=0,w=54,h=50,children=[
+                rect(0,0,54,50,"#8a939b"),rect(2,2,50,46,shade(mark)),
+                text(f"=play.word.c{r}{c}",0,0,54,50,39,lettering(mark))]))
+        cells += [text(str(r+1),-47,0,37,50,27,muted)]
+        cells.append(dict(x=-6,y=-5,w=306,h=60,visible=f"=play.word.used=={r} && !play.word.done",
+                          children=corners(306,60)))
+        board.append(dict(x=173,y=y,w=294,h=50,children=cells))
+    board += [bevel(0,411,640,69),rect(0,411,640,2,"#767a80"),
+              text("=play.word.status",10,413,620,65,35)]
+    result = [*panel(20,72,600,389),
+              text("=play.word.status",36,87,568,44,34,"=play.word.won?'#227649':'#475763'"),
+              text("=play.word.answer",36,133,568,76,68),
+              rect(54,223,532,2,"#abb1b7"),
+              text("=play.word.part",52,230,536,44,31,muted),
+              dict(text("=play.word.meaning",46,274,548,165,31),wrap=True,maxLines=5)]
+    help_page = [*panel(18,69,604,391),
+                 text("Guess a five-letter word in six tries.",32,77,576,46,34),
+                 text("Example   The secret word is APPLE.",32,123,576,40,30,muted)]
+    for i,(letter,color) in enumerate(zip("ALLEY",[green,yellow,grey,yellow,grey])):
+        x=158+i*66
+        help_page += [rect(x,171,60,54,color),text(letter,x,171,60,54,40,ink if color==yellow else "#ffffff")]
+    for i,(label,color,meaning) in enumerate([("Green",green,"Right letter, right spot."),
+                                              ("Yellow",yellow,"Right letter, different spot."),
+                                              ("Grey",grey,"No match left for this letter.")]):
+        y=239+44*i
+        help_page += [rect(47,y,118,38,color),text(label,47,y,118,38,29,ink if color==yellow else "#ffffff"),
+                      text(meaning,184,y,420,38,30,ink,"left")]
+    help_page += [text("APPLE has one L. The second L is grey.",30,375,580,38,30),
+                  text("The keys keep each letter's best clue.",30,410,580,38,29,muted)]
+    page += [group(board,"=!play.word.help && !play.word.done"),
+             group(result,"=!play.word.help && play.word.done"),group(help_page,"=play.word.help")]
+    keys = [dict(use="paper"),rect(0,0,640,60,accent),
+            text("=play.word.help?'Controls':play.word.done?'Your guesses':'Keyboard'",
+                 18,0,365,60,35,"#ffffff","left"),button(442,6,183,"L  Tutorial","help")]
+    controls = [*panel(17,78,422,48),text("=play.word.draft==''?'Enter a word':play.word.draft",22,78,412,48,33),
+                button(460,78,162,"=play.word.clue?'Clue used':'Y  Clue'","peek")]
+    pos=0
+    for row,letters in enumerate(["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"]):
+        for col,ch in enumerate(letters):
+            mark="play.word.k"+ch
+            face = [rect(0,0,56,63,"#626872"),rect(2,2,52,59,shade(mark)),
+                    bevel(3,3,50,57,visible=f"={mark}==0"),
+                    text(ch,0,0,56,63,38,lettering(mark)),
+                    dict(x=-3,y=-3,w=62,h=69,visible=f"=play.word.focus=={pos} && !play.word.done",
+                         children=corners(62,69))]
+            controls.append(dict(x=322-31*len(letters)+62*col,y=151+78*row,w=56,h=63,
+                                 children=face,onTap="do:deck:"+ch))
+            pos+=1
+    footer = [rect(0,408,640,72,accent),button(12,420,148,"B  Back","back")]
+    controls += [*footer,button(171,420,199,"X  Delete","erase"),button(382,420,246,"R  Enter","enter")]
+    review = [*board[:6],*footer,button(171,420,457,"A   Next word","enter")]
+    instructions = [*panel(28,95,584,274),
+                    text("Tap a key or use the D-pad and A.",41,114,558,53,32),
+                    text("X deletes. R checks your guess.",41,173,558,46,32),
+                    text("Y reveals one letter per round.",41,224,558,46,32),
+                    text("Win or lose, learn what the word means.",41,286,558,48,30,muted),
+                    rect(0,408,640,72,accent),button(148,420,344,"B   Close tutorial","back")]
+    keys += [group(controls,"=!play.word.help && !play.word.done"),
+             group(review,"=!play.word.help && play.word.done"),group(instructions,"=play.word.help")]
+    for side, nodes, lab in (("top",top,page),("bottom",bottom,keys)):
+        home[side] = [group(home[side],"=!play.list"), group(nodes,"=play.list && !play.lab"),
+                      group(lab,"=play.list && play.lab")]
 
 
 def cartridge_library(theme, root, classic):
