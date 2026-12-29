@@ -149,6 +149,22 @@ int main(int argc, char** argv) try {
                 require(reader.match({3,i}).empty(),"multiplayer");
             }
         }
+        if (code=="ANOP" || code=="AP2P" || code=="AL8E" || code=="AL8P") {
+            auto reader=route::parse(readFile(dir/(code+"-0.track"),65536),code,0,book);
+            require(reader && book.suggestion && !walk::supports(entry,1),code);
+            if (code=="ANOP") {
+                require(book.prose && reader.match({19,19})=="Chapter3" && reader.match({39,39})=="Epilogue"
+                        && reader.match({41,41})=="Ending",code);
+                for (unsigned i=0;i<256;i++)
+                    require(reader.match({i,i+1}).empty() && reader.match({i+1,i}).empty(),"split mirror");
+            } else if (code=="AL8P") {
+                require(reader.match({14})=="Peru" && reader.match({50})=="Redux"
+                        && reader.match({1}).empty(),code);
+            } else if (code=="AL8E") require(reader.match({1})=="Bolivia" && reader.match({14}).empty(),code);
+            else require(reader.match({7})=="Magmoor" && reader.match({6}).empty(),code);
+            require(reader.match(vector<unsigned>(reader.fields.size(),0)).empty(),"blank memory");
+            continue;
+        }
         if (!walk::supports(entry,0)) continue;
         if (code=="ANWP" || code=="ASNP" || code=="TADE" || code=="TADP") {
             auto layout=puzzles::find(code,0);

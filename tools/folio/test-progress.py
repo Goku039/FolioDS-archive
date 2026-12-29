@@ -339,6 +339,16 @@ with tempfile.TemporaryDirectory() as tmp:
             ("File 1 / Collect stars","Open Mission and pick an athlete with empty stars."),
             ("File 1 / Rival ready","Find an athlete with five stars but no emblem.")])
             for c in ("AY9E","AY9P")),
+        ("ANOP",0,0x615d0,[(0,19,39),(4,19,39)],[
+            ("Chapter 3","As you enter the Bronze Hall, D will remember more"),
+            ("Epilogue (1/8)","In this chapter you do not need to examine items or solve")]),
+        ("AP2P",0,0x3d4274,[(0,1,2)],[
+            ("Phazon Mines","Aim for the Omega Pirate and keep the ball in play."),
+            ("Phendrana Drifts","Hit Thardus with the ball to break down his defenses.")]),
+        *((c,0,address,[(0,first,second)],[
+            ("Bolivia / Tiwanaku","Climb through the ruins toward the stone dais."),
+            ("Peru / Return to Paraiso","Meet Anaya in town and fight through the ambush.")])
+            for c,address,first,second in (("AL8E",0x14943d,1,2),("AL8P",0xd56c8,6,14))),
         ("ASNP",0,0xc8cd0,[(100,10,10),(0,0,1)],[
             ("Puzzle 1 / 5 x 5","Start at row 2, column 3, counting the grey rim."),
             ("Puzzle 2 / 5 x 7","Start at row 2, column 4, counting the grey rim.")]),

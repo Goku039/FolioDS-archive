@@ -17,6 +17,7 @@ struct Book {
     std::vector<uint8_t> flags;
     int current=-1, selected=0;
     bool tracking=false, paused=false;
+    bool prose=false, suggestion=false;
 
     // No expression evaluation. Keys only select a page after a separate,
     // version-specific reader has validated the entire sample.
@@ -69,6 +70,8 @@ inline Book parse(const std::string& bytes,bool tracking) {
     std::istringstream input(bytes);
     std::string line;
     while (std::getline(input,line)) {
+        if (line=="# prose") out.prose=true;
+        if (line=="# selection") out.suggestion=true;
         if (line.rfind("# progress ",0)==0 && !progress::add(out.stages,line.substr(11))) return {};
         if (line.empty() || line.front()=='#') continue;
         if (out.pages.size()>=1024 || std::count(line.begin(),line.end(),'|')!=4 ||

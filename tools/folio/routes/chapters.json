@@ -1,0 +1,260 @@
+[
+  {
+    "title": "Another Code: Two Memories",
+    "scope": "Chapters and quizzes",
+    "codes": [
+      "ANOP"
+    ],
+    "chapters": [
+      {
+        "name": "Chapter One: The Meeting with D",
+        "revision": 481643,
+        "short": "Chapter 1"
+      },
+      {
+        "name": "Chapter Two: The House of Lawrence",
+        "revision": 761997,
+        "short": "Chapter 2"
+      },
+      {
+        "name": "Chapter Three: The Memory of Franny",
+        "revision": 662793,
+        "short": "Chapter 3",
+        "key": "Chapter3"
+      },
+      {
+        "name": "Chapter Four: The Reunion with the Father",
+        "revision": 1124995,
+        "short": "Chapter 4"
+      },
+      {
+        "name": "Chapter Five: The Second Another",
+        "revision": 539050,
+        "short": "Chapter 5"
+      },
+      {
+        "name": "Chapter Six: The Memory of the Right Hand",
+        "revision": 441999,
+        "short": "Chapter 6"
+      },
+      {
+        "name": "Epilogue: The Miracle of the Blue Moon",
+        "revision": 442000,
+        "short": "Epilogue",
+        "key": "Epilogue"
+      }
+    ],
+    "live": [
+      "ANOP-0"
+    ],
+    "sources": [
+      "https://github.com/libretro/libretro-database/tree/12c21cf79f1e/cht/Nintendo%20-%20Nintendo%20DS"
+    ],
+    "extra": [
+      "Ending|Ending / Starred save|Wait for the cake after the credits.|Blow into the microphone to extinguish the candles.|Save the result. Load the marked file to start a starred game."
+    ],
+    "first": "Tap Talk on the boat. Double-tap Jessica with the magnifier."
+  },
+  {
+    "title": "Trauma Center: Under the Knife",
+    "scope": "Story and X missions",
+    "codes": [
+      "AKDP"
+    ],
+    "chapters": [
+      {
+        "name": "Storyline missions",
+        "revision": 473164,
+        "short": "Story"
+      },
+      {
+        "name": "X missions",
+        "revision": 421908,
+        "short": "X"
+      }
+    ],
+    "first": "Select the suture tool. Zigzag across the cut with the stylus."
+  },
+  {
+    "title": "Freshly-Picked Tingle's Rosy Rupeeland",
+    "scope": "Prairie to final boss",
+    "codes": [
+      "ACHP"
+    ],
+    "chapters": [
+      {
+        "name": "Hometown Prairie",
+        "revision": 905392
+      },
+      {
+        "name": "Sunshine Seashore",
+        "revision": 431559
+      },
+      {
+        "name": "Cape Treasure",
+        "revision": 905393
+      },
+      {
+        "name": "Lon Lon Meadow",
+        "revision": 268596
+      },
+      {
+        "name": "Deku Forest",
+        "revision": 966755
+      },
+      {
+        "name": "Steamy Marsh",
+        "revision": 269119
+      },
+      {
+        "name": "Gooey Swamp",
+        "revision": 1074278
+      },
+      {
+        "name": "Icy Plain",
+        "revision": 1074595
+      },
+      {
+        "name": "Mount Desma",
+        "revision": 959026
+      },
+      {
+        "name": "Fairy Garden",
+        "revision": 967691
+      },
+      {
+        "name": "Auros Ruins",
+        "revision": 840709
+      },
+      {
+        "name": "Final Boss",
+        "revision": 350579
+      }
+    ],
+    "first": "Walk west from the house and tap the water in the pool."
+  },
+  {
+    "title": "Final Fantasy III",
+    "scope": "DS story and bosses",
+    "codes": [
+      "AFFP"
+    ],
+    "chapters": [
+      {
+        "name": "Altar Cave",
+        "revision": 956996
+      },
+      {
+        "name": "Sealed Cave",
+        "revision": 1188468
+      },
+      {
+        "name": "Dragons Peak",
+        "revision": 871679
+      },
+      {
+        "name": "Nepto Temple",
+        "revision": 888922
+      },
+      {
+        "name": "Tower of Owen",
+        "revision": 1188957
+      },
+      {
+        "name": "Molten Cave",
+        "revision": 959787
+      },
+      {
+        "name": "Hein Castle",
+        "revision": 888926
+      },
+      {
+        "name": "Cave of Tides",
+        "revision": 888927
+      },
+      {
+        "name": "Goldor Manor",
+        "revision": 1057895
+      },
+      {
+        "name": "Saronia",
+        "revision": 1111480
+      },
+      {
+        "name": "The Airship Nautilus",
+        "revision": 1026774
+      },
+      {
+        "name": "Cave of Shadows",
+        "revision": 1111634
+      },
+      {
+        "name": "Doga's Grotto",
+        "revision": 979585
+      },
+      {
+        "name": "Ancients' Maze",
+        "revision": 979587
+      },
+      {
+        "name": "Crystal Tower",
+        "revision": 1027334
+      },
+      {
+        "name": "World of Darkness",
+        "revision": 888943
+      }
+    ],
+    "first": "Attack the three Goblins. Go forward and open both chests."
+  },
+  {
+    "title": "Children of Mana",
+    "scope": "Early areas and quests",
+    "codes": [
+      "ASEP"
+    ],
+    "chapters": [
+      {
+        "name": "The Mana Tower",
+        "revision": 508732
+      },
+      {
+        "name": "Star Lake, Topple",
+        "revision": 768674
+      },
+      {
+        "name": "The Brightwood Forest in Wendal",
+        "revision": 506011
+      },
+      {
+        "name": "The Ruins of Illusia Isle",
+        "revision": 506012
+      },
+      {
+        "name": "A Maiden's Prayers",
+        "revision": 155471
+      },
+      {
+        "name": "The Dragon in the Journal",
+        "revision": 238422
+      },
+      {
+        "name": "On the Wings of Dreams",
+        "revision": 238410
+      },
+      {
+        "name": "Why He Disappeared",
+        "revision": 238393
+      },
+      {
+        "name": "A Stone Sleeping for an Age",
+        "revision": 238418
+      },
+      {
+        "name": "Tess' Whereabouts",
+        "revision": 238547
+      }
+    ],
+    "first": "Take the plant reports to Moti in the middle-right house."
+  }
+]

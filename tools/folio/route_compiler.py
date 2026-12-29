@@ -1,6 +1,7 @@
 """Compile reviewed offline route facts and read-only edition layouts in bulk."""
 from collections import defaultdict
 import csv
+import json
 from pathlib import Path
 import re
 import runpy
@@ -198,7 +199,10 @@ def check_editions(dat):
     """Require every binding to identify the exact English DAT record."""
     planner = runpy.run_path(str(HERE/'english-batches.py'))
     records,_ = planner['inventory'](dat.read_text(encoding='utf-8-sig'))
-    for line in (ROUTES/'readers.txt').read_text('ascii').splitlines():
+    bindings = (ROUTES/"readers.txt").read_text("ascii").splitlines()
+    bindings.extend("|".join(("inferred",entry["version"],"-",entry["record"]))
+                    for entry in json.loads((ROUTES/"tables.json").read_text()))
+    for line in bindings:
         _,version,_,name = line.split('|')
         code,revision = version.split('-')
         matches = [record for _,record,status in records.get(code,[])

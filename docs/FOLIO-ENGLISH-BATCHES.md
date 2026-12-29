@@ -116,3 +116,57 @@ optional stages against the map. For Mario & Sonic compare files separately,
 especially out-of-order missions and final stars. For Sonic Rush compare the two
 stories and repeated acts. Check menus, cold starts, idle sessions and reloads in
 both emulators. Blank or rejected samples leave the route available for browsing.
+
+## Generate selection readers and Guide books
+
+The batch audit also emits `candidates.jsonl`. This indexes potential selectors,
+mirrored selectors and regular arrays in a local Libretro DS database. It only
+parses metadata. It never executes codes or modifies game memory. A label can
+describe a test menu, a score, an unlock or even a background. A name match
+cannot tell us which.
+
+- Inspect each candidate's meaning, cartridge and revision. Reject ambiguous
+  or conflicting values. Keep arrays in the audit until their semantics are known.
+- For a reviewed selector, pin the source record and complete table in
+  `tools/folio/routes/tables.json`. Map labels to page keys in a single walk.
+  Use an empty string for ignored values including zero. Add `# selection` and
+  the exact `# live` release. Run the existing batch command with `--write`.
+  It rechecks the DAT, rediscovers the pinned fields, and generates read-only
+  tracks. Multiple values may lead to one page. Mirrors must agree on all bytes.
+- ANOP rev 0 suggests only chapter three, the epilogue and the ending. AP2P
+  rev 0 suggests six pinball tables. Impact Crater has value zero and stays
+  manual. AL8E and AL8P rev 0 have distinct widths, addresses and level maps.
+  All four are experimental. A selection never marks a chapter complete.
+  Check menus, retries, loading, chapter changes and revisits on both emulators.
+
+The following command regenerates five review copies from 47 pinned revisions.
+Run on the development machine with new output and a writable cache. Omit
+`--fetch` for a fully local rebuild from cached MediaWiki JSON.
+
+    python3 tools/folio/wiki_routes.py tools/folio/routes/chapters.json /tmp/folio-wiki-cache /tmp/folio-books --fetch
+
+Chapter order and edition applicability come from the reviewed manifest. The
+importer strips images, tables and templates, reflows text and refuses unresolved
+markup or oversized books. Compare the drafts with the sources before packaging.
+Some source sections are incomplete. ANOP includes quizzes, AKDP includes story
+and X missions, ACHP runs from Hometown Prairie to the final battle, AFFP
+covers the DS story route with some version comparisons and ASEP covers early
+areas and quests only. Do not treat these as exhaustively checked solutions.
+
+The adapted guide texts in ANOP, AKDP, ACHP, AFFP and ASEP are by StrategyWiki
+contributors, abridged and reformatted for Folio. They are distributed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Individual
+revision links are in each book and source IDs are in the manifest. Keep these
+credits with the texts. No wiki images, raw cache or network client is needed
+on the handheld.
+
+To cross-reference every batch with StrategyWiki and the public LiveSplit
+catalogue, run this on a workstation after the batch audit.
+
+    python3 tools/folio/source_leads.py /private/results /tmp/folio-leads /tmp/leads.csv --fetch
+
+Use a new directory for a refresh or omit `--fetch` to reuse a cache. This only
+queries public metadata. Local inventory and title matching stay on the machine.
+The report links to possible sources. It does not download or execute scripts,
+change firmware, infer DS compatibility, or treat a wiki stage as proof of a
+complete walkthrough. Distinct games can have the same name across platforms.

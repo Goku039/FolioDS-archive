@@ -1,0 +1,161 @@
+[
+  {
+    "version": "ANOP-0",
+    "record": "Another Code - Two Memories (Europe)",
+    "table": {
+      "kind": "mirror",
+      "width": 4,
+      "addresses": [
+        33953232,
+        33953236
+      ],
+      "values": [
+        19,
+        39,
+        41
+      ],
+      "labels": [
+        "Chapter 3 (Press Select while Loading a Room)",
+        "Epilogue (Press Select while Loading a Room)",
+        "Ending (Press Select while Loading a Room)"
+      ]
+    },
+    "mapping": {
+      "Chapter 3 (Press Select while Loading a Room)": "Chapter3",
+      "Epilogue (Press Select while Loading a Room)": "Epilogue",
+      "Ending (Press Select while Loading a Room)": "Ending"
+    }
+  },
+  {
+    "version": "AP2P-0",
+    "record": "Metroid Prime Pinball (Europe)",
+    "table": {
+      "kind": "enum",
+      "width": 1,
+      "addresses": [
+        37569140
+      ],
+      "values": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        7
+      ],
+      "labels": [
+        "Impact Crater",
+        "Phazon Mines",
+        "Phendrana Drifts",
+        "Artifact Temple",
+        "Tallon Overworld",
+        "Pirate Frigate",
+        "Magmoor Caverns"
+      ]
+    },
+    "mapping": {
+      "Impact Crater": "",
+      "Phazon Mines": "Mines",
+      "Phendrana Drifts": "Drifts",
+      "Artifact Temple": "Temple",
+      "Tallon Overworld": "Tallon",
+      "Pirate Frigate": "Frigate",
+      "Magmoor Caverns": "Magmoor"
+    }
+  },
+  {
+    "version": "AL8P-0",
+    "record": "Lara Croft Tomb Raider - Legend (Europe)",
+    "table": {
+      "kind": "enum",
+      "width": 4,
+      "addresses": [
+        34428616
+      ],
+      "values": [
+        6,
+        12,
+        14,
+        19,
+        24,
+        29,
+        29,
+        36,
+        42,
+        49,
+        50
+      ],
+      "labels": [
+        "Bolivia",
+        "Peru",
+        "Peru (Motorbike)",
+        "Tokyo",
+        "Ghana",
+        "Kazakhstan",
+        "Kazakhstan (Motorbike)",
+        "England",
+        "Nepal",
+        "Bolivia Redux",
+        "Last Boss"
+      ]
+    },
+    "mapping": {
+      "Bolivia": "Bolivia",
+      "Peru": "Peru",
+      "Peru (Motorbike)": "Peru",
+      "Tokyo": "Japan",
+      "Ghana": "Ghana",
+      "Kazakhstan": "Kazakhstan",
+      "Kazakhstan (Motorbike)": "Kazakhstan",
+      "England": "England",
+      "Nepal": "Nepal",
+      "Bolivia Redux": "Redux",
+      "Last Boss": "Redux"
+    }
+  },
+  {
+    "version": "AL8E-0",
+    "record": "Lara Croft Tomb Raider - Legend (USA)",
+    "table": {
+      "kind": "enum",
+      "width": 1,
+      "addresses": [
+        34903101
+      ],
+      "values": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "labels": [
+        "Croft Manor",
+        "Bolivia",
+        "Peru",
+        "Japan",
+        "Ghana",
+        "Kazakhstan",
+        "England",
+        "Nepal",
+        "Bolivia Redux"
+      ]
+    },
+    "mapping": {
+      "Croft Manor": "",
+      "Bolivia": "Bolivia",
+      "Peru": "Peru",
+      "Japan": "Japan",
+      "Ghana": "Ghana",
+      "Kazakhstan": "Kazakhstan",
+      "England": "England",
+      "Nepal": "Nepal",
+      "Bolivia Redux": "Redux"
+    }
+  }
+]

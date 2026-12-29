@@ -558,6 +558,28 @@ int main(int argc,char** argv)
 			memory[0x3ffe1e]=0; poll(); assert(draw("")==ember);
 			write32(base,0); poll(); assert(draw("")==idle);
 		}
+		for (std::string id:{"ANOP","AL8E","AL8P","AP2P"}) {
+			memcpy(hdr+12,id.data(),4);
+			memcpy(memory.data()+0x3ffe0c,id.data(),4);
+			hdr[30]=memory[0x3ffe1e]=0;
+			unsigned base=id=="ANOP"?0x615d0:id=="AL8E"?0x14943d:id=="AL8P"?0xd56c8:0x3d4274;
+			write32(base,0); write32(base+4,0);
+			p=makeGamePage(ov,link,fixture+"/Game.nds","Guide",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
+			p->opened(); tap(240,435);
+			auto poll=[&](){
+				now+=300; p->tick(now); assert(link.waiting());
+				bcomp_service(&producer,now); p->tick(now+1);
+			};
+			auto stem="Milestone-"+id+"-"+std::to_string(w);
+			poll(); auto idle=draw("");
+			memory[base]=id=="ANOP"?19:id=="AL8P"?6:1;
+			if (id=="ANOP") { poll(); assert(draw("")==idle); memory[base+4]=19; }
+			poll(); auto first=draw(stem+"-guide"); assert(first!=idle);
+			tap(520,350); auto next=draw(stem+"-manual"); assert(next!=first);
+			memory[0x3ffe1e]=1; poll(); assert(draw("")==next);
+			tap(302,365); assert(draw("")==idle);
+			memory[0x3ffe1e]=0; poll(); assert(draw("")==first);
+		}
 		for (std::string id:{"ANWP","ASNP","TADE","TADP","AMHP","AYWE","AYWP","AY9E","AY9P","ASCE","ASCP","ASCJ"}) {
 			memcpy(hdr+12,id.data(),4);
 			memcpy(memory.data()+0x3ffe0c,id.data(),4);

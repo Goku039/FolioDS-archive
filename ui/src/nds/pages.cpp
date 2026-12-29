@@ -1255,14 +1255,14 @@ namespace banana::nds
 			if (ms.q == Quality::REFERENCE_ONLY) unchecked(600, y + 14);
 			text(ms.name, true, 20, 28, y + 28, p.ink, true, 440);
 		}
-		float guideRow(const GuideStep& s2, float y, bool hereNow)
+		float guideRow(const GuideStep& s2, float y, bool hereNow, int lines=3)
 		{
-			float th = wrapHeight(s2.text, 12, 576, 3, true);
+			float th = wrapHeight(s2.text, 12, 576, lines, true);
 			box("slot", 12, y, 616, 30 + th);
 			if (hereNow) fill(18, y + 9, 3, 12 + th, p.accent);
 			text(s2.title, true, 14, 28, y + 8, p.ink, true, 560);
 			if (s2.q == Quality::REFERENCE_ONLY) unchecked(600, y + 10);
-			if (th > 0) wrap(s2.text, 12, 28, y + 27, 576, 3, p.muted, true);
+			if (th > 0) wrap(s2.text, 12, 28, y + 27, 576, lines, p.muted, true);
 			y += 36 + th;
 			return y;
 		}
@@ -1301,7 +1301,7 @@ namespace banana::nds
 				step.title = std::to_string(++i);
 				step.text = line;
 				step.q = goal.q;
-				y = guideRow(step, y, i==1 && guide.road.following());
+				y = guideRow(step, y, i==1 && guide.road.following(), line.size()>80 ? 8 : 3);
 			}
 			const auto& road = guide.road;
 			if (!road.stops.empty()) {

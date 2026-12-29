@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 import route_compiler
+import source_tables
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
@@ -109,6 +110,7 @@ def main():
         require(args.database and not folder.exists(),'supply --database and a new output directory')
         route_compiler.check_editions(dat)
     owners = route_compiler.build(packs,header.with_name('route_layouts.inc'),args.write,args.database)
+    source_tables.compile_all(route_compiler.ROUTES,packs,args.write,args.database)
     rows, html, total, signals = [], {}, 0, 0
     for path in sorted([*packs.glob('*.walk'), packs/'ASMP-0.steps']):
         codes, live, pages, keys = parse(path)
@@ -143,6 +145,7 @@ inline constexpr Entry catalog[] = {
     if args.batches:
         subprocess.run([sys.executable,root/'tools/folio/english-batches.py',dat,folder],check=True)
         route_compiler.audit(folder/'english.csv',args.database,folder/'sources.csv',owners)
+        source_tables.survey(folder/"sources.csv",args.database,folder/"candidates.jsonl")
     print(f'PASS {total} pages, {signals} location keys, {len(rows)} release codes')
 
 

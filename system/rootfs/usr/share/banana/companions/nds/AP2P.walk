@@ -1,0 +1,13 @@
+# codes AP2P
+# selection
+# live AP2P-0
+# source https://www.metroidwiki.org/wiki/Metroid_Prime_Pinball
+# source https://github.com/libretro/libretro-database/tree/12c21cf79f1e/cht/Nintendo%20-%20Nintendo%20DS
+-|Multi Mission / Artifact hunt|Start on Pirate Frigate or Tallon Overworld.|Earn ten artifacts from missions and two from bosses.|The table hint does not tell you how many artifacts you have.
+Frigate|Pirate Frigate|Start missions on the Frigate and clear their objectives.|Check the artifact count before taking a table transfer.|Visit Tallon Overworld for missions you still need.
+Tallon|Tallon Overworld|Clear the remaining missions on the two starting tables.|Take a transfer to the Drifts or the Mines when available.|For both boss artifacts you need to visit both tables.
+Drifts|Phendrana Drifts|Hit Thardus with the ball to break down his defenses.|Finish the fight to earn his artifact on your first victory.|If you still need the other boss artifact, head to Phazon Mines.
+Mines|Phazon Mines|Aim for the Omega Pirate and keep the ball in play.|Collect the artifact for your first win against this boss.|At twelve artifacts take a transfer to the Artifact Temple.
+Temple|Artifact Temple|Use the six balls to light all twelve targets.|Protect the targets from Meta Ridley and keep a ball alive.|If you drain them all, clear another table to try again.
+-|Impact Crater|Reach the crater by clearing the Artifact Temple.|Use the Force Ball against Metroid Prime.|Defeat the final boss to unlock Expert difficulty.
+Magmoor|Magmoor Caverns|Choose multiplayer for the Magmoor Caverns table.|Race the other players to the target score.|Return to Multi Mission for the artifact hunt.

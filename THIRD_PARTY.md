@@ -89,3 +89,11 @@ Not in the image and not downloaded at build time: EasyPSP and EasyCast (github.
 github.com/artmanul7/easycast; PPSSPP and Flycast, GPL-2.0-or-later, with Arm's Mali userspace driver under Arm's
 end-user licence and the GPL-2.0 mali_kbase kernel module). The handheld fetches their author's own release, with
 its licences and source archive, when a PSP or Dreamcast game is first started (usr/libexec/banana/run-easy).
+
+## Folio offline guides
+
+The texts for ANOP, AKDP, ACHP, AFFP and ASEP are abridged and reformatted
+from [StrategyWiki](https://strategywiki.org/) contributors. These adaptations
+are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+Each .walk file lists the source revisions. See
+[the batch documentation](docs/FOLIO-ENGLISH-BATCHES.md) for details.
