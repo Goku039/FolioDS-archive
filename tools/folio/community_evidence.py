@@ -53,7 +53,7 @@ def pair(blob, expected):
     if len(blob) > MAX or blob[:16] != b'DeSmuME SState\0\0':
         raise ValueError('unexpected state')
     version, build, length, compressed = struct.unpack_from('<4I', blob, 16)
-    if (version != 12 or build not in (90600,90700,90800,90900)
+    if ((version, build) not in {(11,90400),(12,90600),(12,90700),(12,90800),(12,90900)}
             or length > MAX or compressed != len(blob)-32):
         raise ValueError('unsupported state header')
     dec = zlib.decompressobj()
@@ -67,7 +67,7 @@ def pair(blob, expected):
     if len(ram) != 0x400000 or len(screen) != 196644 or bytes(screen[:4]) != b'\1\0\0\0':
         raise ValueError('unsupported RAM or framebuffer layout')
     code = ram[0x3ffe0c:0x3ffe10].decode('ascii')
-    if not re.fullmatch('[A-Z0-9]{4}', code) or code not in expected:
+    if not re.fullmatch('[A-Z0-9]{4}', code) or (expected is not None and code not in expected):
         raise ValueError('unexpected cartridge')
     # The in-RAM header is mutable. It does not prove a ROM hash.
     return code, ram[0x3ffe1e], build, ram, bytes(screen[4:196612])

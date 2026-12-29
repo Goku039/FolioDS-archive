@@ -361,3 +361,17 @@ a match description is the catalogue target. Older BK2 headers can carry MD5
 and DSM serial plus CRC32 is weaker still. A matching label does not establish
 synchronization. Do not feed community uploads into the trusted playback
 queue. Obtain independent edition and synchronization evidence first.
+
+### Survey the complete DeSmuME archive
+
+Run `python3 tools/folio/state_archive.py archives english.csv new-output --fetch --screens`
+with Python 3.11+, Linux libarchive.so.13 and Pillow. Supply the English catalogue
+with a Code column. Allow about 3.1 GB for the five pinned archives plus room
+for previews. Omit --fetch for local archives or --screens for hashes only.
+Keep the output private. Each run needs a fresh output directory.
+
+The survey verifies published archive checksums and state counts, includes
+multi-digit slots and checks embedded cartridge identifiers, RAM and display
+data. Only a complete run produces states.csv. A review row is a candidate
+observation. Independent gameplay labels and revision-specific replay tests
+are still required before enabling automatic tracking.

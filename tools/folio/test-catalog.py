@@ -180,6 +180,65 @@ class TestCatalog(unittest.TestCase):
             self.assertEqual(game.read_bytes(),bytes(12)+b'TEST'+bytes(16))
 
 
+    def test_state_inventory(self):
+        import state_archive as sa
+        import csv
+        import hashlib
+        import struct
+        import zlib
+        from zipfile import ZipFile
+        ram = bytearray(4194304)
+        ram[0x3ffe0c:0x3ffe10] = b'ABCD'
+        mem = struct.pack('<4sII',b'WRAM',1,len(ram))+ram
+        gpu = struct.pack('<I',1)+bytes(196640)
+        raw = (struct.pack('<II',4,len(mem))+mem+
+               struct.pack('<II',7,len(gpu))+gpu+struct.pack('<I',0xffffffff))
+        packed = zlib.compress(raw)
+        blob = b'DeSmuME SState\0\0'+struct.pack('<4I',11,90400,len(raw),len(packed))+packed
+        with ZipFile(self.root/'test.zip','w') as z:
+            z.writestr('slot.ds1',blob)
+            z.writestr('../test.ds10',blob)
+            z.writestr('bad.ds2',b'x'*100)
+            z.writestr('other.txt','ignored')
+        path = self.root/'test.zip'
+        meta = (path.stat().st_size,hashlib.sha1(path.read_bytes()).hexdigest(),3)
+        with patch.dict(sa.ARCHIVES,{'test.zip':meta},clear=True):
+            sa.review(self.root,{'ABCD'},self.root/'results')
+            with (self.root/'results/states.csv').open() as src:
+                rows = list(csv.DictReader(src))
+            self.assertEqual([r['slot'] for r in rows],['1','10','2'])
+            self.assertEqual(rows[0]['status'],'uniform screen')
+            self.assertEqual(rows[1]['duplicate'],rows[0]['state'])
+            self.assertTrue(rows[2]['status'].startswith('rejected'))
+            self.assertFalse((self.root/'test.ds10').exists())
+            self.assertEqual(next(sa.scan([('x.ds0',blob)],set(),{}))['status'],'outside English queue')
+            sa.ARCHIVES['test.zip'] = (meta[0],'0'*40,3)
+            with self.assertRaisesRegex(ValueError,'checksum'):
+                sa.review(self.root,{'ABCD'},self.root/'wrong')
+            self.assertFalse((self.root/'wrong/states.csv').exists())
+
+    def test_archive_resume(self):
+        import state_archive as sa
+        import hashlib
+        data = b'resume'
+        meta = (len(data),hashlib.sha1(data).hexdigest(),1)
+        part = self.root/'file.zip.part'
+        part.write_bytes(data[:2])
+        with patch.dict(sa.ARCHIVES,{'file.zip':meta},clear=True), patch('urllib.request.urlopen') as read:
+            stream = read.return_value.__enter__.return_value
+            stream.url = 'https://archive.org/example'
+            stream.headers = {'Content-Range':'bytes 0-5/6'}
+            with self.assertRaisesRegex(ValueError,'range'):
+                sa.acquire(self.root)
+            self.assertEqual(part.read_bytes(),data[:2])
+            stream.headers = {'Content-Range':'bytes 2-5/6'}
+            stream.read.return_value = data[2:]
+            sa.acquire(self.root)
+            self.assertEqual((self.root/'file.zip').read_bytes(),data)
+            read.reset_mock()
+            sa.acquire(self.root)
+            read.assert_not_called()
+
     def test_counter_survey(self):
         import community_evidence as ce
         from PIL import Image

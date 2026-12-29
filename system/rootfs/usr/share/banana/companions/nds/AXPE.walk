@@ -1,0 +1,516 @@
+# codes AXPE AXPP
+# source https://gamefaqs.gamespot.com/ds/936532-picross-ds/faqs/46884
+-|Picross / How to read|Pick the mode, set and letter shown on your board. Start at the top row.|Count columns from the left. A is 1, E is 5, J is 10, O is 15, T is 20, Y is 25.|Each letter starts one filled run. Use the row clues for the run lengths.
+-|Picross / Worked row|If row 3 shows clues 2 and 1, then 3BE starts the first run at B and next at E.|Fill B and C, leave D empty, then fill E. Cross out the remaining squares.|A dash means an empty row. Check the column totals before moving on.
+-|Picross / Finding a board|The pages follow Easy, Normal and Free. Each set runs from A through O.|Use the stage list to jump ahead. Some large puzzles continue on a second page.|Free 1-G and 1-M use the western layouts. Check the clues for regional changes.
+-|Easy 0-A|Use the clues on the left. Begin each run at the indicated column.|1AD   2AD   3-   4AE   5ACE|Check the columns from A to E. Mark gaps with crosses.
+-|Easy 0-B|Use the clues on the left. Begin each run at the indicated column.|1D   2B   3BD   4B   5B|Check the columns from A to E. Mark gaps with crosses.
+-|Easy 0-C|Use the clues on the left. Begin each run at the indicated column.|1AD   2A   3A   4B   5C|Check the columns from A to E. Mark gaps with crosses.
+-|Easy 0-D|Use the clues on the left. Begin each run at the indicated column.|1C   2CE   3CE   4A   5A|Check the columns from A to E. Mark gaps with crosses.
+-|Easy 0-E|Use the clues on the left. Begin each run at the indicated column.|1C   2D   3AD   4A   5B|Check the columns from A to E. Mark gaps with crosses.
+-|Easy 0-F|Work down the rows. A is column 1 and J is column 10.|1A  2AG  3AG  4A  5AG|6AG  7AG  8AG  9AH  10A
+-|Easy 0-G|Work down the rows. A is column 1 and J is column 10.|1D  2CG  3CH  4CH  5CEH|6CH  7CEH  8CEH  9CH  10C
+-|Easy 0-H|Work down the rows. A is column 1 and J is column 10.|1A  2ACE  3B  4CH  5CH|6CEH  7CEH  8CEH  9CEH  10CEH
+-|Easy 0-I|Work down the rows. A is column 1 and J is column 10.|1-  2A  3AFJ  4AJ  5DFHJ|6DJ  7DHJ  8DJ  9DH  10D
+-|Easy 0-J|Work down the rows. A is column 1 and J is column 10.|1E  2C  3BI  4A  5BDGI|6BDGI  7BDGI  8BDGI  9BDGI  10B
+-|Easy 0-K|Work down the rows. A is column 1 and J is column 10.|1BG  2BG  3BG  4CH  5BG|6BG  7BG  8BF  9BDH  10BDH
+-|Easy 0-L|Work down the rows. A is column 1 and J is column 10.|1D  2E  3E  4B  5BEI|6BEI  7ACEHJ  8AEH  9E  10C
+-|Easy 0-M|Work down the rows. A is column 1 and J is column 10.|1C  2BH  3ACGJ  4ADGJ  5ADGJ|6ADGJ  7ADGJ  8ACGJ  9BH  10C
+-|Easy 0-N|Work down the rows. A is column 1 and J is column 10.|1D  2D  3D  4B  5AEI|6AFJ  7ACFJ  8AFJ  9A  10EG
+-|Easy 0-O|Work down the rows. A is column 1 and J is column 10.|1F  2EI  3DH  4CG  5BF|6AE  7AD  8AE  9AE  10A
+-|Normal 1-A|Work down the rows. A is column 1 and J is column 10.|1G  2F  3CFH  4BG  5BD|6BD  7BD  8BE  9C  10DG
+-|Normal 1-B|Work down the rows. A is column 1 and J is column 10.|1BF  2A  3ADI  4C  5BDFH|6B  7BDFH  8B  9BDFH  10C
+-|Normal 1-C|Work down the rows. A is column 1 and J is column 10.|1AD  2ACF  3BE  4AEH  5AC|6AGI  7BE  8BGI  9C  10E
+-|Normal 1-D|Work down the rows. A is column 1 and J is column 10.|1H  2E  3DH  4BGJ  5AJ|6AJ  7AJ  8AI  9AH  10B
+-|Normal 1-E|Work down the rows. A is column 1 and J is column 10.|1E  2H  3G  4EH  5BH|6ACG  7AH  8A  9BF  10G
+-|Normal 1-F|Work down the rows. A is column 1 and J is column 10.|1-  2C  3BH  4BI  5AI|6ACJ  7AI  8BH  9B  10C
+-|Normal 1-G|Work down the rows. A is column 1 and J is column 10.|1E  2C  3BDFH  4AEI  5AI|6AH  7AG  8ADFH  9BEG  10C
+-|Normal 1-H|Work down the rows. A is column 1 and J is column 10.|1D  2F  3D  4CEGI  5B|6BEGI  7BD  8BEGI  9CG  10D
+-|Normal 1-I|Work down the rows. A is column 1 and J is column 10.|1E  2CG  3BDH  4AEHJ  5AFJ|6ACGJ  7ACGJ  8ADFI  9BEH  10C
+-|Normal 1-J|Work down the rows. A is column 1 and J is column 10.|1E  2DF  3D  4CF  5BDFH|6ACGI  7ACGI  8ADFH  9B  10CEG
+-|Normal 1-K|Work down the rows. A is column 1 and J is column 10.|1-  2D  3CH  4BI  5AJ|6AJ  7ADJ  8ADJ  9AEI  10BF
+-|Normal 1-L|Work down the rows. A is column 1 and J is column 10.|1G  2H  3FI  4FHJ  5EHJ|6AHJ  7AGJ  8ACJ  9AI  10C
+-|Normal 1-M|Work down the rows. A is column 1 and J is column 10.|1G  2AFHJ  3AEGI  4BDFHJ  5BEGI|6BDFH  7BEG  8A  9A  10AH
+-|Normal 1-N|Work down the rows. A is column 1 and J is column 10.|1H  2DI  3CF  4CEH  5CHJ|6BEJ  7BEH  8ACH  9ACF  10B
+-|Normal 1-O|Work down the rows. A is column 1 and J is column 10.|1G  2H  3DG  4CFJ  5CG|6BG  7BF  8AE  9AD  10A
+-|Normal 2-A|1C  2B  3AO  4ADILO  5ADJM|6AM  7AGL  8AHL  9AGM  10AGJ|11AKM  12AL  13BL  14BD  15DFLN
+-|Normal 2-B|1A  2AFJO  3CK  4BDK  5EJ|6EJ  7EH  8DJ  9DH  10DFIL|11ACFHMO  12AI  13ADHN  14AEIL  15ADHM
+-|Normal 2-C|1FKO  2FJLN  3FILO  4G  5HKM|6GN  7GJLN  8FKM  9FKN  10DKM|11DGM  12BEGL  13AEGKM  14ACEH  15BDFI
+-|Normal 2-D|1BGL  2BFJ  3CEJ  4AEGL  5ACHM|6BDGO  7BEG  8BGIO  9BEKN  10BO|11ADO  12ADKO  13AFJO  14AFJLO  15AFJLO
+-|Normal 2-E|1FI  2FI  3FIK  4BFHK  5BKO|6CL  7DK  8EJ  9EL  10EL|11FKM  12FHJM  13FJL  14GL  15HLN
+-|Normal 2-F|1-  2F  3EI  4DGJ  5CFJ|6BFIL  7BEO  8CJM  9E  10E|11FM  12FLO  13ADGJN  14ACN  15ADIM
+-|Normal 2-G|1C  2B  3BF  4BF  5CEI|6EHL  7DGM  8DN  9D  10EHM|11GI  12HL  13IM  14G  15FI
+-|Normal 2-H|1-  2ADI  3CHL  4BIMO  5AFJLN|6AE  7DI  8CKM  9AGM  10ADN|11BEK  12EJLN  13ACEJ  14ACF  15AD
+-|Normal 2-I|1-  2J  3G  4E  5C|6BD  7BHJ  8CHK  9BI  10BF|11BJO  12AIO  13ACEGO  14BN  15EJN
+-|Normal 2-J|1H  2CGJ  3CEK  4CFIK  5CJ|6DL  7CM  8CN  9BEHJLN  10BFIO|11CLO  12FKN  13GO  14FMO  15EN
+-|Normal 2-K / Check|Check row 8 for 1,1. If different, use the column clues for that row.|Work on rows 1 through 7 first and leave row 8 until last.|Check the columns above and below each gap before you fill it.
+-|Normal 2-K|1H  2GN  3CFJO  4CEHK  5DJ|6CI  7CHL  8CM  9BM  10AM|11ACFL  12AJ  13ADI  14B  15GL
+-|Normal 2-L|1CEIKM  2DFL  3DJL  4EL  5ADF|6ACGM  7ADHN  8BFKN  9BHJN  10CHN|11BM  12BL  13BJ  14BH  15CL
+-|Normal 2-M|1BH  2BDGI  3BDH  4CG  5BGL|6BEGLN  7AGMO  8AFIMO  9ACFIMO  10BJMO|11CKO  12BDKO  13BDKMO  14BEKN  15CEIN
+-|Normal 2-N|1D  2CE  3BF  4DF  5CEH|6CEG  7CE  8CFN  9DO  10D|11DJL  12ELN  13FHLO  14GK  15GJ
+-|Normal 2-O|1A  2-  3DI  4CE  5BG|6AFILN  7ACEO  8BGJN  9DH  10BF|11AELO  12AM  13AGN  14D  15A
+-|Normal 3-A|1-  2EK  3BEM  4ACKO  5BFL|6AHM  7CHM  8AGIM  9BFHJL  10AHJ|11BEN  12DGIL  13ADIO  14AGIN  15BJ
+-|Normal 3-B|1H  2G  3G  4F  5FL|6EIKO  7EK  8DJO  9DIL  10CHO|11BGL  12AFN  13ADL  14BG  15D
+-|Normal 3-C|1G  2AF  3A  4A  5A|6AE  7AD  8ADF  9ADF  10AH|11AJM  12ACHL  13BEJN  14AGK  15-
+-|Normal 3-D|1AJ  2AGIL  3ADIM  4DHK  5AEKN|6BDG  7HJN  8AGJN  9ADGL  10AGJ|11AJN  12BIN  13BDJ  14AEJN  15AEJM
+-|Normal 3-E|1AL  2AGN  3AFJO  4ALO  5AM|6AFN  7AEHN  8ADFJ  9ADHKO  10ADGIK|11ACFJM  12ACEIL  13BDGK  14AEJ  15CH
+-|Normal 3-F|1HLO  2BIM  3AFKN  4AGLN  5AGKM|6AFILO  7AN  8AG  9BKO  10DL|11CEGIKN  12BDGIKO  13ADFIL  14CFJM  15AEJN
+-|Normal 3-G|1-  2AO  3BN  4CEM  5CGLO|6DI  7EHJ  8DK  9CGKM  10CJMO|11EMO  12GLN  13IMO  14JN  15K
+-|Normal 3-H|1JN  2IN  3FM  4DN  5CO|6C  7BM  8BJL  9BGIN  10BIO|11AEHO  12ADG  13AEIN  14BJ  15-
+-|Normal 3-I|1HL  2GJM  3FL  4FHK  5DIL|6DGJ  7DIK  8H  9AFHK  10ACEHN|11AEGJN  12CGO  13ADGJN  14ACGO  15AHKO
+-|Normal 3-J|1DJ  2CFIO  3BG  4ADG  5ADFHN|6BEJO  7DFO  8D  9CM  10CIM|11CKMO  12CEMO  13CN  14D  15E
+-|Normal 3-K|1D  2CHN  3BFJ  4BKO  5AL|6AFL  7AEGK  8AFJ  9AIN  10AM|11BLN  12CKM  13DJ  14CF  15CG
+-|Normal 3-L|1H  2EJ  3EGJ  4EI  5ADJ|6ACI  7ADGL  8BLO  9BK  10BH|11BD  12CF  13DG  14FH  15F
+-|Normal 3-M|1B  2A  3ACF  4ADI  5CHJL|6AHJM  7AHJMO  8EMO  9EGJO  10EGJLN|11L  12JO  13FK  14HL  15I
+-|Normal 3-N|1GK  2FHM  3EGKM  4CGL  5AEGK|6AEL  7FKN  8DM  9AEJ  10AL|11BJ  12CI  13DF  14E  15C
+-|Normal 3-O|1J  2HN  3CGKO  4BFJ  5AEKN|6ADHM  7BIM  8CGJM  9CHO  10BG|11AGIN  12ADFJO  13AEJ  14BK  15L
+-|Normal 4-A|1A  2ACI  3ADH  4AEG  5AF|6AG  7ADFH  8ACFI  9AFJ  10DFK|11EH  12EKO  13EM  14FM  15FLO
+-|Normal 4-B|1L  2J  3H  4F  5D|6B  7A  8B  9D  10F|11CGJ  12BIN  13BDI  14CF  15E
+-|Normal 4-C|1AHJ  2AI  3AFL  4AEGKM  5A|6AEL  7BDFO  8A  9AJ  10AK|11AK  12F  13AHN  14AGM  15AK
+-|Normal 4-D|1N  2IM  3AH  4AFN  5AL|6AJO  7AIM  8AHK  9CGJN  10DFIL|11DFHK  12CEHJ  13CEGJ  14BDGIL  15BDFIM
+-|Normal 4-E|1AFN  2AM  3AO  4AGO  5AEO|6AK  7AM  8AHN  9CGJM  10DL|11CIK  12EJ  13GIK  14FL  15FHL
+-|Normal 4-F|1D  2CEI  3BDFHJ  4BG  5BEGIK|6BGK  7BDJ  8CEGI  9CFH  10CEGIK|11CEGIK  12CEIL  13CFHJL  14DGJM  15EIN
+-|Normal 4-G|1I  2H  3H  4CG  5BF|6CH  7DI  8CJ  9BK  10AK|11AH  12AJ  13AKN  14BLO  15BM
+-|Normal 4-H|1ADK  2AEJN  3AGO  4AIM  5AK|6AL  7AKO  8BDJN  9ADF  10CFH|11EJ  12G  13FHKO  14FHJLN  15GL
+-|Normal 4-I|1J  2EI  3DHL  4DGKO  5EJL|6FIO  7AE  8C  9A  10BGK|11DL  12BEKO  13ACJ  14AEIM  15BDGIMO
+-|Normal 4-J|1CH  2BFK  3AGL  4ACEG  5ADGN|6AG  7AEN  8CO  9B  10AO|11AM  12AI  13AK  14CO  15AE
+-|Normal 4-K|1A  2B  3CE  4B  5CHO|6DFIN  7DJM  8E  9F  10G|11G  12FIN  13EHKMO  14CKN  15AK
+-|Normal 4-L|1AI  2AM  3AF  4BGL  5DGJM|6EHLO  7EHKO  8CIKN  9AFIN  10CKN|11BELN  12DGKO  13IM  14AL  15A
+-|Normal 4-M|1E  2DI  3CJ  4CGJ  5BFK|6BEK  7ADFL  8AEL  9BDFM  10CFL|11EKM  12DGIK  13CHO  14CM  15C
+-|Normal 4-N|1DFK  2DFJ  3BDIK  4BDGIK  5CFJL|6ADK  7ADL  8BEL  9DKM  10CJM|11BEM  12DGL  13CFK  14AJ  15GI
+-|Normal 4-O|1I  2HK  3GIL  4FM  5EHM|6DGJM  7CFIM  8BEHKM  9ADGKM  10ACEJMO|11AIM  12IL  13IKN  14IK  15I
+-|Normal 5-A|1G  2EHJ  3DFHJL  4DGK  5CFN|6CGK  7DFHJM  8CEGIK  9CGIL  10EI|11H  12J  13K  14K  15K
+-|Normal 5-B|1DFIK  2CGM  3CEN  4BDFIK  5CHLO|6BEHKM  7CHLO  8BEIKM  9CLO  10BFKN|11DHN  12EHJL  13AEJL  14BEGIK  15CG
+-|Normal 5-C|1FI  2EHJ  3BEM  4ACFLO  5AJ|6BDGKN  7AFL  8AEGKO  9BFJL  10ADGKN|11AJ  12ACEMO  13AI  14ADFILN  15BJ
+-|Normal 5-D|1I  2CHL  3BFN  4AGIN  5ADGL|6AEHJN  7BIO  8CEO  9BDJO  10BFKN|11BGK  12CJ  13DIL  14EJL  15KM
+-|Normal 5-E|1DGI  2DGK  3AGK  4ADGJ  5AEJ|6BFJ  7CHK  8BFL  9BEGK  10AFJL|11ADIM  12ACHN  13AEHL  14FHM  15GN
+-|Normal 5-F|1G  2CJ  3BFIN  4AGIM  5AGO|6AGN  7AFHJO  8BEGKN  9CHK  10BDN|11BEN  12CO  13FIN  14IKM  15IK
+-|Normal 5-G|1DK  2CGJL  3BFIL  4BDIL  5BGKO|6BFN  7ACHL  8ADK  9ADJ  10AG|11BM  12BHM  13BILO  14JN  15K
+-|Normal 5-H|1J  2DIK  3CFIL  4BDGIM  5B|6CEGK  7ADIL  8AGO  9BGIKN  10CGM|11ADHL  12B  13F  14I  15K
+-|Normal 5-I|1E  2DHJMO  3DIKM  4CILO  5BIK|6CHJM  7EM  8DHN  9CILN  10DJM|11CJM  12BGJ  13AEI  14AC  15A
+-|Normal 5-J|1H  2DGL  3CGIL  4CEJM  5ACEGKMO|6AEM  7ACFILO  8ADJO  9BEKN  10CJ|11F  12GM  13AGLO  14ADGIK  15ACGIKO
+-|Normal 5-K|1F  2EIM  3CIM  4BDGJM  5ACFJLO|6ADILO  7AEKO  8BJO  9CFN  10BHM|11BF  12BJO  13CKN  14AK  15BL
+-|Normal 5-L|1G  2DIK  3CEGJN  4CFIKO  5BEGN|6ACKM  7BGIL  8AHKM  9ACEGI  10ADLN|11ACEIMO  12BGJMO  13CFJO  14DHLO  15DN
+-|Normal 5-M|1HJL  2DGKN  3CFKO  4BGJN  5CFIL|6DHJ  7CGI  8BFN  9AEHJ  10ADHJL|11BHJN  12CGKO  13CFKM  14DIKO  15HN
+-|Normal 5-N|1G  2E  3DJ  4CL  5CK|6CJ  7D  8E  9HLO  10BJLN|11CGKO  12BEL  13AIM  14AEJL  15EIK
+-|Normal 5-O|1EH  2DGI  3CFJ  4BEJ  5BDIK|6BJ  7ADK  8AEK  9CK  10DJ|11BF  12BG  13CL  14DM  15F
+-|Normal 6-A|1HL  2BGK  3ADGIO  4AFILO  5AGM|6BHL  7DL  8BHN  9ACFIK  10CGL|11BDHM  12BEM  13BFJN  14BHJN  15GK
+-|Normal 6-B|1LN  2LN  3DL  4CILN  5BFJO|6BEKN  7AEIKN  8BFIKM  9BHKM  10BJL|11ADO  12AN  13M  14I  15A
+-|Normal 6-C|1H  2DGL  3CFJM  4CEGKM  5CEJM|6DGK  7BEJM  8DFL  9EI  10CFJL|11BEN  12BDFHJLN  13DGL  14DGIL  15DL
+-|Normal 6-D|1CM  2AKO  3IM  4AEKN  5CJO|6DGIO  7DFIL  8DHK  9CFIK  10EJL|11ADFHKN  12AG  13BG  14AD  15CG
+-|Normal 6-E|1C  2ACJ  3BFJL  4AJLN  5AO|6AFM  7BELO  8DGILN  9DGIN  10CFIK|11FIL  12FI  13I  14J  15J
+-|Normal 6-F|1EJ  2GI  3CGM  4CGIK  5EJ|6DK  7CFL  8ADFJLN  9DFJL  10DGIL|11CGL  12CFJL  13CK  14CEJM  15BFM
+-|Normal 6-G|1EI  2DIM  3DH  4DG  5CFIO|6CEM  7CHL  8CI  9BDG  10ADHM|11ACHJL  12AHJL  13ACIM  14BDHM  15BHM
+-|Normal 6-H|1BF  2CEIK  3EJM  4E  5EGJ|6AEIK  7ADLN  8ADHK  9ADFL  10ACFHKM|11ACEL  12ACFHKM  13ACEGIL  14ACEHJM  15ACK
+-|Normal 6-I|1AEIM  2AG  3BKO  4BEI  5AEGM|6DHK  7H  8FJN  9JO  10J|11JO  12KN  13K  14JN  15JO
+-|Normal 6-J|1DH  2DJ  3DL  4AGM  5CFIN|6DFIO  7DHJ  8BEHK  9EIL  10EHM|11DHN  12HJ  13AHJL  14AIKN  15AIL
+-|Normal 6-K|1-  2AE  3ADHN  4BEL  5CFI|6DFIKN  7EGK  8FJL  9GN  10GK|11GJN  12H  13HJ  14HJ  15HJ
+-|Normal 6-L|1E  2DI  3DH  4DGJ  5DGJN|6DGJO  7EGIKO  8DJO  9CFILN  10CFJM|11BEIKN  12BEGJ  13BHJL  14AH  15-
+-|Normal 6-M|1CI  2CFMO  3AIMO  4ACFLN  5CGJM|6BH  7BDHJL  8BEL  9ACFIK  10AEJ|11AEI  12ADF  13AE  14AD  15A
+-|Normal 6-N|1F  2FI  3D  4CEH  5CEGJ|6DGIO  7DFL  8EN  9GJ  10AHJL|11AHJN  12ACJ  13ACGI  14ACGI  15BDGI
+-|Normal 6-O|1GM  2BGIM  3BFILN  4BFIKN  5CEGIM|6CEGKM  7CEIM  8CJM  9CIL  10BEHN|11BE  12AFJ  13AEHL  14ACHL  15I
+-|Normal 7-A / Top|Start at row 1. Columns A to T. Each letter starts one run.|1BDKT  2ACMT  3ACFOS  4AEPS  5AFKQ|6AES  7ALOQS  8BELQS  9ELQT  10CKQT
+-|Normal 7-A / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BGJMPS  12AIO  13AJT  14ALPS  15NR|16GT  17FJS  18KQT  19L  20LQ
+-|Normal 7-B / Top|Start at row 1. Columns A to T. Each letter starts one run.|1BJ  2BDIK  3BEK  4BDK  5B|6B  7A  8A  9ADIL  10AEL
+-|Normal 7-B / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BEL  12CEL  13AFK  14CJ  15EI|16EJ  17EJP  18EKP  19FKO  20FKO
+-|Normal 7-C / Top|Start at row 1. Columns A to T. Each letter starts one run.|1G  2FN  3EP  4DFO  5CFO|6BEP  7BDR  8ADGR  9AFLQ  10AFLQ
+-|Normal 7-C / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AMQ  12AMQ  13AFHQ  14AFHLP  15AKO|16A  17AJL  18BK  19BK  20CK
+-|Normal 7-D / Top|Start at row 1. Columns A to T. Each letter starts one run.|1B  2AD  3AC  4AGQ  5AFIR|6AEI  7ADGJ  8BFIP  9BHJQ  10AGIQ
+-|Normal 7-D / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AEQ  12AEKQ  13AFKPT  14AGJS  15AIQ|16BIQ  17CHR  18CHR  19DHS  20DG
+-|Normal 7-E / Top|Start at row 1. Columns A to T. Each letter starts one run.|1IR  2GKQ  3AELS  4ADK  5A|6AK  7AKNT  8AKOT  9ALS  10AMPS
+-|Normal 7-E / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11ANS  12ANR  13AJQS  14AIMR  15AHP|16A  17A  18BE  19AD  20AC
+-|Normal 7-F / Top|Start at row 1. Columns A to T. Each letter starts one run.|1AHMO  2AK  3BKP  4DLQ  5GQ|6HR  7EHR  8DFS  9CGS  10BDIS
+-|Normal 7-F / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AFJS  12AEGJS  13AEJLS  14AFJLS  15AJLR|16AHR  17AKQ  18BJ  19C  20H
+-|Normal 7-G / Top|Start at row 1. Columns A to T. Each letter starts one run.|1ADIO  2ADIMO  3ADHM  4BHN  5FM|6DL  7DGP  8DHLP  9EIM  10FJN
+-|Normal 7-G / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11GO  12GM  13BFIN  14BFH  15BDFH|16ADFHN  17AFHN  18AIMP  19AJMR  20AKOT
+-|Normal 7-H / Top|Start at row 1. Columns A to T. Each letter starts one run.|1A  2AJ  3AM  4AHO  5AGJQ|6AHMS  7AEOT  8AQ  9ADJR  10GS
+-|Normal 7-H / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11HT  12AGJNP  13CHJN  14FIN  15EHMT|16GIM  17GJMPT  18AHLNQS  19AJOR  20AP
+-|Normal 7-I / Top|Start at row 1. Columns A to T. Each letter starts one run.|1G  2EL  3BGO  4AFQ  5AG|6B  7AMQ  8AMR  9AEJLR  10AFJLQ
+-|Normal 7-I / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BFJLQ  12BFHK  13BFJ  14BFIP  15CHP|16DO  17DJN  18DKN  19EM  20EM
+-|Normal 7-J / Top|Start at row 1. Columns A to T. Each letter starts one run.|1RT  2RT  3QS  4QS  5QT|6PR  7JLPR  8JMPR  9BIKNR  10AEIR
+-|Normal 7-J / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BFJNR  12AGKP  13AHQ  14BFIKQ  15BEHKQ|16BDHPR  17CHS  18EIP  19GIP  20HO
+-|Normal 7-K / Top|Start at row 1. Columns A to T. Each letter starts one run.|1-  2E  3CJ  4BI  5AEL|6EM  7ADJ  8A  9AG  10AHM
+-|Normal 7-K / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11CHN  12DHJP  13ADHKQ  14ADIMOS  15AINT|16BJPRT  17CKS  18CM  19A  20A
+-|Normal 7-L / Top|Start at row 1. Columns A to T. Each letter starts one run.|1F  2D  3C  4CFM  5CEILN|6CJLN  7CGJM  8CEJLP  9BDGIQ  10BHP
+-|Normal 7-L / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BHO  12CHO  13DGO  14EO  15FP|16ENP  17EMQ  18DMQ  19DLR  20CLR
+-|Normal 7-M / Top|Start at row 1. Columns A to T. Each letter starts one run.|1AR  2ADHP  3AEN  4ALPS  5AFPS|6BEILQ  7ADHNQT  8ACEGNS  9ACKQ  10AFJMR
+-|Normal 7-M / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BFKOQ  12AEJP  13ADO  14ACLOS  15BKNRT|16AIMR  17AHLS  18ADFJ  19BH  20C
+-|Normal 7-N / Top|Start at row 1. Columns A to T. Each letter starts one run.|1DO  2CGKNQ  3CFIQ  4CEHLO  5BJP|6ADHO  7ADHJNQ  8ADGINQ  9ADGNP  10ADGJNP
+-|Normal 7-N / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AEHKP  12BEIO  13CF  14AIN  15BJ|16DN  17BFM  18AFLS  19AEJPT  20AEM
+-|Normal 7-O / Top|Start at row 1. Columns A to T. Each letter starts one run.|1MQ  2ILP  3HO  4HS  5GN|6FNT  7DMT  8BMT  9ALS  10ALRT
+-|Normal 7-O / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AKS  12CES  13ADI  14ADJM  15DJO|16DIMP  17DGNQ  18EO  19R  20-
+-|Normal 8-A / Top|Start at row 1. Columns A to T. Each letter starts one run.|1A  2AGJ  3AJ  4AFK  5AFKN|6ACGKN  7ADJNQS  8AGMS  9AFLPT  10AFKPT
+-|Normal 8-A / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AFKQS  12AGJPT  13AKP  14AKOQS  15AKS|16AKR  17AGJLPR  18AGLQ  19AHK  20AJ
+-|Normal 8-B / Top|Start at row 1. Columns A to T. Each letter starts one run.|1AL  2BKM  3ADLS  4ADFKMQT  5AFHLOR|6AFHKMOS  7AHMP  8AGINR  9AHLO  10AHJMO
+-|Normal 8-B / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AHJMO  12AHLO  13AGINR  14AHMP  15AFHJMOS|16AFHLOR  17ADFJMQT  18ADLS  19BJM  20AL
+-|Normal 8-C / Top|Start at row 1. Columns A to T. Each letter starts one run.|1N  2I  3F  4D  5C|6CS  7BT  8BR  9A  10AP
+-|Normal 8-C / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AQ  12BR  13ES  14GQ  15JP|16JQ  17KQ  18KR  19LS  20MT
+-|Normal 8-D / Top|Start at row 1. Columns A to T. Each letter starts one run.|1AEGJ  2BHL  3ACEGIK  4BDFJL  5CGIK|6LNP  7AJLOQS  8ALRT  9ALOQS  10ALNPR
+-|Normal 8-D / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AKS  12ALT  13AS  14AT  15A|16A  17A  18AS  19ART  20AOQ
+-|Normal 8-E / Top|Start at row 1. Columns A to T. Each letter starts one run.|1K  2KM  3J  4ALN  5KMP|6IKM  7E  8CGJ  9BH  10ADFI
+-|Normal 8-E / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AEOR  12ADFJNPT  13AEKMQS  14ACJLNPRT  15ACEGNT|16BDGKMQS  17GLR  18HJMP  19HJMQ  20ILQ
+-|Normal 8-F / Top|Start at row 1. Columns A to T. Each letter starts one run.|1Q  2LT  3JR  4HS  5GT|6FT  7ET  8DS  9DS  10CR
+-|Normal 8-F / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BR  12AEQ  13BHQ  14BDR  15ADHNS|16AHMT  17CL  18CEKOT  19BDIP  20E
+-|Normal 8-G / Top|Start at row 1. Columns A to T. Each letter starts one run.|1DH  2DFN  3EGP  4EHQ  5FHJR|6FR  7FR  8FS  9GT  10FN
+-|Normal 8-G / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11FHM  12EK  13DJ  14DK  15DJ|16CI  17CIO  18CHO  19CHO  20CHP
+-|Normal 8-H / Top|Start at row 1. Columns A to T. Each letter starts one run.|1AN  2ADIS  3BP  4CFM  5DQ|6AEHK  7FO  8AGJS  9AHS  10AILN
+-|Normal 8-H / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AJS  12CJLO  13AP  14AIM  15AEN|16AC  17BGL  18AEJO  19ADIO  20ADI
+-|Normal 8-I / Top|Start at row 1. Columns A to T. Each letter starts one run.|1CHQ  2BHN  3AGN  4BGO  5AGOQT|6CG  7CGO  8AKNP  9FP  10CFLP
+-|Normal 8-I / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BFLPR  12ADGOR  13CEGNR  14DQ  15EJO|16CEJP  17EIMP  18DIMQT  19BDIQ  20DNQ
+-|Normal 8-J / Top|Start at row 1. Columns A to T. Each letter starts one run.|1H  2FKQ  3DGJMS  4CFILNRT  5BIKPT|6BHKR  7AFS  8AFT  9ADFT  10ADFT
+-|Normal 8-J / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11ADGLS  12ADHLR  13ADILQ  14AEIKQ  15AEIKQ|16AJQ  17BGKQ  18BHMO  19CHL  20CH
+-|Normal 8-K / Top|Start at row 1. Columns A to T. Each letter starts one run.|1GINP  2GJO  3GN  4GO  5GP|6GP  7FINQ  8FJMP  9FMO  10EGIM
+-|Normal 8-K / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11EJL  12DFK  13DFM  14DGM  15CGM|16CEHM  17CEHLR  18CEHLS  19CEIT  20CEIN
+-|Normal 8-L / Top|Start at row 1. Columns A to T. Each letter starts one run.|1F  2B  3AP  4DJS  5BIPT|6AHKQ  7GJOR  8FJT  9BGKS  10AEJQS
+-|Normal 8-L / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11ADR  12ADKNQS  13AEMPR  14AFPS  15AGNR|16BGOR  17AHQ  18AIPT  19AS  20AR
+-|Normal 8-M / Top|Start at row 1. Columns A to T. Each letter starts one run.|1J  2HN  3GO  4FKQ  5FJMS|6EKMT  7D  8D  9CHN  10BGN
+-|Normal 8-M / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AMS  12ALS  13AHKT  14BGT  15DT|16FT  17GS  18GS  19HS  20HR
+-|Normal 8-N / Top|Start at row 1. Columns A to T. Each letter starts one run.|1I  2HJLP  3GOR  4FINPS  5EGILOQS|6EIKMOS  7EHOT  8FNQT  9DGKQT  10BEHLOT
+-|Normal 8-N / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AEGOT  12ADGIOS  13ADFJPS  14ADFMPR  15AFMP|16AFJNP  17CFKPT  18ADHNPS  19CINP  20DJ
+-|Normal 8-O / Top|Start at row 1. Columns A to T. Each letter starts one run.|1CFJP  2CFJP  3CFJN  4CFKQ  5ADLQT|6ADLQT  7ACEKOS  8AFK  9CI  10EN
+-|Normal 8-O / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11HO  12ILP  13HLP  14GQ  15FIR|16AJOQ  17AIR  18BHNP  19GN  20FJM
+-|Normal 9-A / Top|Start at row 1. Columns A to T. Each letter starts one run.|1DG  2AEHJ  3CEGL  4AHJR  5GKPS|6BDHKR  7ADFIKQ  8ACQ  9AER  10ACES
+-|Normal 9-A / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AEG  12ACE  13AEG  14ACFO  15AMT|16ACKP  17BG  18EK  19CH  20BG
+-|Normal 9-B / Top|Start at row 1. Columns A to T. Each letter starts one run.|1L  2KM  3KMPS  4LNQ  5MQ|6MPS  7CO  8BEMQ  9AFJOR  10ADFMP
+-|Normal 9-B / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11ACEN  12ACEGIM  13ACGKS  14BHNS  15JOQS|16IMOQ  17HJNQ  18GM  19GLO  20H
+-|Normal 9-C / Top|Start at row 1. Columns A to T. Each letter starts one run.|1P  2BEJOS  3BDHKNT  4BFIKNT  5AFJN|6ADJM  7ACGJM  8ACGIL  9BDF  10CJ
+-|Normal 9-C / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11EJ  12FK  13FO  14FO  15FOT|16GNT  17GMT  18AT  19IPS  20KPS
+-|Normal 9-D / Top|Start at row 1. Columns A to T. Each letter starts one run.|1-  2J  3ILP  4IKMOQ  5IKMOQ|6IKMOQ  7GKMOQ  8FHKMOQ  9FHKMQ  10FHKMQ
+-|Normal 9-D / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11FHKMP  12BFHKM  13ACFIKM  14ACEGKMQ  15ACEHKMOS|16ACEKMR  17DIKMQ  18ACIKMQ  19ACIKMR  20ACIKM
+-|Normal 9-E / Top|Start at row 1. Columns A to T. Each letter starts one run.|1GN  2E  3DN  4CJO  5CK|6BJN  7BFLO  8BFINT  9BJS  10BILNQ
+-|Normal 9-E / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11CILP  12EN  13FIL  14EGQ  15EGKNQ|16DFNR  17DGMPR  18CGMP  19ADFHLOR  20DKOQ
+-|Normal 9-F / Top|Start at row 1. Columns A to T. Each letter starts one run.|1GJMO  2DIQ  3BGJMPS  4ADFHKNR  5AGPRT|6AQT  7BGJS  8CIL  9CELQ  10EGS
+-|Normal 9-F / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11HJLT  12AIKMQ  13E  14APT  15ALS|16BFKR  17ALP  18AN  19EMPS  20K
+-|Normal 9-G / Top|Start at row 1. Columns A to T. Each letter starts one run.|1BE  2AEO  3ADNR  4CMS  5BLNPS|6AKPS  7ACGKMR  8BDHLN  9AEI  10AFKNP
+-|Normal 9-G / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11DL  12AGN  13AKMO  14AJLPT  15BFKPS|16ACFOR  17CFMQ  18ACFKPT  19AIOS  20ANR
+-|Normal 9-H / Top|Start at row 1. Columns A to T. Each letter starts one run.|1DQ  2DGPS  3DFHOS  4DGINS  5DGJS|6EHOR  7FHP  8FHQ  9FQ  10FKP
+-|Normal 9-H / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11DJMP  12AFKP  13GQ  14HMP  15JN|16K  17M  18CHL  19CG  20AG
+-|Normal 9-I / Top|Start at row 1. Columns A to T. Each letter starts one run.|1-  2CJO  3CEKOQ  4CHJPR  5ACJPR|6BGKQS  7AFLQS  8BDJMRT  9BGNRT  10CORT
+-|Normal 9-I / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11EPRT  12DFKPT  13DFIQT  14EQT  15HQS|16FQ  17EGJP  18EP  19IKM  20I
+-|Normal 9-J / Top|Start at row 1. Columns A to T. Each letter starts one run.|1GKO  2D  3BJS  4AEOT  5AJR|6AOT  7AHQ  8AO  9A  10AILT
+-|Normal 9-J / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AJLNQT  12AIMOQ  13BIOQS  14BJNQS  15ACEMPS|16BDFJNR  17CO  18AENT  19BGR  20EO
+-|Normal 9-K / Top|Start at row 1. Columns A to T. Each letter starts one run.|1G  2FH  3AFH  4ACEGI  5ADGI|6AEGI  7AEIL  8BEJQ  9CJ  10CFK
+-|Normal 9-K / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11CFK  12CK  13CJ  14BI  15BHKQ|16BDFHL  17BFHL  18DM  19N  20N
+-|Normal 9-L / Top|Start at row 1. Columns A to T. Each letter starts one run.|1E  2DK  3CHL  4BGKN  5BIO|6BDFLO  7CJR  8DNR  9EHOS  10DGIOS
+-|Normal 9-L / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11DHOR  12DMO  13DFIO  14DGLNS  15EGINR|16EKNQ  17FIM  18FJM  19EHLQ  20DILP
+-|Normal 9-M / Top|Start at row 1. Columns A to T. Each letter starts one run.|1M  2L  3AKN  4AM  5AIN|6AHN  7AGN  8AFJN  9AEHN  10DJM
+-|Normal 9-M / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11CGN  12BK  13AGN  14ACL  15AGKN|16BHK  17AFLN  18AGJ  19EKN  20I
+-|Normal 9-N / Top|Start at row 1. Columns A to T. Each letter starts one run.|1E  2EHKMOT  3D  4DFP  5CIQ|6CG  7BM  8BGPR  9AKPR  10AGPR
+-|Normal 9-N / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AP  12AHO  13AN  14B  15CIMT|16DM  17DHJMS  18CJO  19CHKOS  20CO
+-|Normal 9-O / Top|Start at row 1. Columns A to T. Each letter starts one run.|1FH  2EGT  3EGS  4EGIS  5EGLS|6EKS  7EJS  8EJ  9EI  10DIQ
+-|Normal 9-O / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11DKQ  12DFIMQT  13BNS  14BDR  15BD|16BDO  17BEKO  18AFO  19GO  20EKO
+-|Normal 10-A / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1-  2K  3IP  4HK  5GP|6GLP  7FILO  8FIO  9FN  10ER
+-|Normal 10-A / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11CIV  12BEPW  13ACO  14AHV  15AGLU|16BL  17EMP  18HO  19K  20-
+-|Normal 10-B / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1L  2KR  3JS  4IT  5IU|6HU  7HU  8HU  9GT  10GMT
+-|Normal 10-B / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11GLNS  12GLRT  13AHLS  14AEIR  15AGILQS|16AEHJPR  17AGKNPR  18CGLOR  19BDGMT  20BFLU
+-|Normal 10-C / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1ACJN  2ADKN  3AEK  4AFLO  5ALO|6AHMOV  7AIMQX  8AJNY  9AKNSV  10AOTW
+-|Normal 10-C / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AIORUW  12AHLPTW  13AGKSV  14AGJMRVY  15AFJPUX|16AFJTW  17AFKRU  18AGQ  19AOT  20ALU
+-|Normal 10-D / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1A  2AE  3ADG  4AFI  5AHKQ|6AKR  7AJLOR  8AN  9AMPS  10ALORU
+-|Normal 10-D / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11ANTW  12AVY  13AY  14AX  15E|16BH  17K  18AM  19BFO  20CHMQ
+-|Normal 10-E / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1AG  2ACEH  3BFI  4BDFI  5EGIU|6CIRUW  7ADHPTW  8AGOS  9AV  10ALRW
+-|Normal 10-E / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AKP  12AKOX  13AJNW  14AJMX  15AIMY|16AIN  17AIP  18AHO  19AHOU  20AHOU
+-|Normal 10-F / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1AW  2ALOTV  3ADGLSU  4AKT  5AKQSVY|6AKSU  7AEJMRT  8AJLQS  9AKPRUW  10AQT
+-|Normal 10-F / Bottom|Check row 17 for 4,3,15. If different, solve this row from the columns.|11APSY  12ADORV  13AGLNP  14AKOY  15AFJNS|16ACFIM  17AGK  18AJY  19ADNQU  20A
+-|Normal 10-G / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1A  2AHMRV  3AKY  4AOR  5AGTX|6AJPUY  7ARV  8ACHQSWY  9AGMSWY  10AFOSW
+-|Normal 10-G / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AEJMOSW  12AEILNRVY  13ADIMQUY  14ADITY  15AISY|16ADFJQX  17ADKX  18AEJMUW  19ACV  20AMRT
+-|Normal 10-H / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1EN  2CGMRX  3AIOV  4ALNQTY  5ALX|6AMPX  7AKPY  8HMP  9EO  10BPU
+-|Normal 10-H / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11BES  12BHMQ  13DKORT  14DFHMRU  15BEJPSV|16ADHKMTW  17ADJNTW  18BKOU  19JM  20JM
+-|Normal 10-I / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1BT  2AU  3ALV  4AJW  5AIW|6AHRX  7AHNSX  8AHMSX  9AHLQSX  10AHLOQSW
+-|Normal 10-I / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AHLPSW  12AIMRV  13AJQU  14BKT  15CR|16FY  17HX  18AV  19AR  20A
+-|Normal 10-J / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1ANTY  2ACIP  3ALRX  4AT  5AV|6ACGNX  7AGQ  8BJNR  9AIS  10AHOTW
+-|Normal 10-J / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AIPTY  12ADIOS  13AHR  14AINSW  15BPX|16DNX  17AFW  18AH  19AJP  20ALRU
+-|Normal 10-K / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1AV  2AW  3ARW  4AW  5APW|6AMQW  7AMORV  8ALORV  9ALOQU  10AJNPU
+-|Normal 10-K / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AHMPT  12ALOS  13AINRT  14AMQT  15AFLPS|16AEJOR  17AENQ  18AFM  19AL  20AJ
+-|Normal 10-L / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1BFJS  2DIQSU  3AFQW  4ACIQSY  5BKQS|6AEJQ  7ADMRU  8ACIOQT  9BJPU  10AILOSY
+-|Normal 10-L / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AINUX  12AGLQWY  13AFILOU  14GLOU  15IKNT|16IPSX  17ILNRW  18ILQV  19JPU  20OTY
+-|Normal 10-M / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1A  2AS  3ANT  4AMPT  5AMOSV|6ALSV  7AMU  8AIKNW  9AJRX  10ANSWY
+-|Normal 10-M / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11ELQT  12CIQTV  13BEKMSVX  14ADJMPTV  15ACINT|16ACIMOT  17BDINS  18BDILNRU  19BDHKNW  20BDHNRY
+-|Normal 10-N / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1Q  2APR  3BEP  4APR  5BEPR|6AKOS  7BER  8AGIKM  9BEGIKMR  10A
+-|Normal 10-N / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11BEHJLNR  12AR  13BEO  14AMO  15BELNQU|16ALPR  17ALNPRU  18ALNPRU  19ALPR  20AN
+-|Normal 10-O / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1AQ  2AKS  3AJU  4AMQV  5ANTV|6AFSW  7AQW  8AELTVX  9AERUX  10AENTX
+-|Normal 10-O / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AERUX  12AETX  13AERVX  14AFPUW  15AFLTW|16APV  17AGRV  18AHMU  19AS  20AQ
+-|Normal 11-A / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1-  2F  3E  4D  5DJL|6CFJN  7CFKO  8CJ  9DMT  10DFSW
+-|Normal 11-A / Bottom|Check row 17 for 2,1,1,2,2. If different, solve it from the columns.|11CGJNRVX  12BGMQUY  13BEHKOU  14BFOU  15BEOV|16CR  17BGJNR  18BGJOR  19A  20ACISY
+-|Normal 11-B / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1JQ  2IP  3GP  4CFIO  5BDI|6ACEI  7AEHL  8AFM  9ACFKMSW  10BDIMSX
+-|Normal 11-B / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11BDGIMSY  12CGMSX  13FIMR  14HLQ  15GILQ|16HKU  17IV  18JNQTW  19IMQUW  20ILRW
+-|Normal 11-C / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1O  2M  3LPT  4KM  5KW|6JS  7IU  8INU  9JPUW  10JLOT
+-|Normal 11-C / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11KMS  12CJLRV  13BGKPS  14BHKN  15BHKQ|16CHN  17DGJORT  18CEIMRW  19BINRX  20CILORUX
+-|Normal 11-D / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1-  2J  3HN  4GN  5FIOR|6FR  7EKQ  8EJQ  9EJQ  10EJR
+-|Normal 11-D / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11EKT  12EHT  13EKNQ  14FKNR  15GR|16GQ  17H  18A  19DT  20BDGRTW
+-|Normal 11-E / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1EHKT  2CHJPU  3BGJOSU  4EJSU  5AJNPSU|6JNPSU  7KP  8KOV  9JPW  10IPW
+-|Normal 11-E / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11IORV  12ILSW  13HX  14HORX  15HORX|16HORX  17HX  18HKVX  19INSW  20INW
+-|Normal 11-F / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1NPSU  2NU  3M  4L  5MRT|6NRUW  7MUW  8BMW  9AMOW  10AMOU
+-|Normal 11-F / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AFHMU  12BFJNTV  13BGKMSW  14AFPV  15AILV|16BLU  17CFJMV  18CINY  19ADGKM  20BKM
+-|Normal 11-G / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1-  2K  3CJO  4BEJQ  5BDHR|6CGJM  7GNV  8GIKNW  9GIKNW  10GNV
+-|Normal 11-G / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11HJMV  12GKW  13GLW  14IMW  15IMOV|16HMPV  17HRU  18JQT  19K  20-
+-|Normal 11-H / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1-  2-  3A  4CO  5EMS|6ALR  7CMORT  8DLPT  9DJMORTV  10EORX
+-|Normal 11-H / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AEX  12EHMX  13HW  14H  15DHNT|16CHU  17DGKT  18ASX  19A  20-
+-|Normal 11-I / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1-  2-  3L  4J  5I|6H  7GQ  8GR  9FR  10EJ
+-|Normal 11-I / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11EK  12GK  13FIK  14FK  15FK|16GLV  17GJMR  18FKPV  19A  20BLR
+-|Normal 11-J / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1R  2PW  3NY  4MPW  5MPTW|6LPSX  7LS  8LS  9BLT  10ALQ
+-|Normal 11-J / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11ALPSVY  12AFHMPSVY  13BFJLOY  14BGKPTY  15AFLQW|16AIMP  17ANW  18ADGNX  19AGN  20ACFHKO
+-|Normal 11-K / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1EGLO  2EKO  3FLO  4DM  5CO|6DLO  7EGIM  8EGIMP  9DLQ  10DJMQ
+-|Normal 11-K / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11CHP  12EN  13FL  14COU  15BEIPT|16BDIKQV  17BDHNQV  18BFOQW  19CEIOSW  20BINT
+-|Normal 11-L / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1-  2G  3EL  4DGK  5DFHJ|6CFI  7BFJMO  8BFJMPR  9BDOR  10BIMPR
+-|Normal 11-L / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11DGPR  12DFOR  13CFR  14BGMR  15AJ|16AN  17A  18BM  19-  20-
+-|Normal 11-M / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1F  2D  3C  4BE  5ADHL|6AIM  7AHM  8BHM  9BGI  10AFHJNQ
+-|Normal 11-M / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AENUX  12AEIMUX  13AFJQ  14AF  15BGJ|16BGK  17CH  18BHJM  19BI  20BJ
+-|Normal 11-N / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1HPV  2GKP  3GLPV  4FIMPU  5FHMQ|6EJMRW  7EIKMX  8EHKO  9DJOR  10DFNPT
+-|Normal 11-N / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11CGMQU  12CEOV  13BOV  14BDOTV  15AOQSU|16AORT  17BNPS  18CNQ  19DHN  20EIN
+-|Normal 11-O / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1ADHJ  2ADH  3AH  4BI  5CL|6DGK  7EL  8EHJR  9EIKMQT  10BIKNPRT
+-|Normal 11-O / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11ADFHNPTV  12DGLPRU  13ADHPUX  14CILQSU  15DLQU|16EKQSV  17HRV  18LSW  19KNQSW  20KPRTX
+-|Free 1-A|Work down the rows. A is column 1 and J is column 10.|1D  2CFH  3BDGI  4BI  5C|6B  7ACEHJ  8ADI  9BI  10C
+-|Free 1-B|Work down the rows. A is column 1 and J is column 10.|1DH  2CFJ  3BI  4AF  5AI|6ADH  7ACFJ  8AI  9BH  10C
+-|Free 1-C|Work down the rows. A is column 1 and J is column 10.|1AD  2ACG  3BF  4AI  5AG|6AF  7BFI  8CJ  9DI  10G
+-|Free 1-D|Work down the rows. A is column 1 and J is column 10.|1-  2CH  3BJ  4AFI  5AEJ|6ADFI  7BG  8-  9A  10BH
+-|Free 1-E|Work down the rows. A is column 1 and J is column 10.|1G  2EHJ  3CFHJ  4ADGJ  5ACEHJ|6ADFI  7AEGJ  8AFH  9AG  10B
+-|Free 1-F|Work down the rows. A is column 1 and J is column 10.|1AE  2CH  3ADFI  4CGJ  5BEHJ|6ACEHJ  7G  8BEI  9AHJ  10ADFHJ
+-|Free 1-G|Work down the rows. A is column 1 and J is column 10.|1D  2BI  3AEGJ  4ADFHJ  5ACEI|6AG  7A  8B  9AI  10A
+-|Free 1-H|Work down the rows. A is column 1 and J is column 10.|1D  2CH  3D  4CG  5BH|6B  7B  8B  9BH  10C
+-|Free 1-I|Work down the rows. A is column 1 and J is column 10.|1D  2CFH  3BI  4BDGI  5AI|6AEHJ  7ADH  8B  9CFH  10CEG
+-|Free 1-J|Work down the rows. A is column 1 and J is column 10.|1-  2G  3F  4D  5BFI|6AJ  7AJ  8A  9AJ  10A
+-|Free 1-K|Work down the rows. A is column 1 and J is column 10.|1D  2CFH  3AFH  4CFH  5DFH|6DFH  7BFH  8ADFH  9BFH  10A
+-|Free 1-L|Work down the rows. A is column 1 and J is column 10.|1E  2CI  3AJ  4A  5AJ|6BEGJ  7BGJ  8ACJ  9AJ  10A
+-|Free 1-M|Work down the rows. A is column 1 and J is column 10.|1DG  2DFI  3CI  4CG  5C|6C  7C  8D  9E  10D
+-|Free 1-N|Work down the rows. A is column 1 and J is column 10.|1F  2DI  3CGJ  4BJ  5AFJ|6AI  7AH  8AG  9AE  10B
+-|Free 1-O|Work down the rows. A is column 1 and J is column 10.|1AF  2BEGI  3C  4DH  5CEI|6DH  7EG  8EG  9F  10E
+-|Free 2-A|1A  2AK  3ACKO  4ACK  5ACIKMO|6ACIKMO  7ACKMO  8AKM  9AO  10DKMO|11CIKO  12B  13ADFHJL  14ACEGIKM  15A
+-|Free 2-B|1A  2AI  3AI  4AI  5AI|6AI  7AI  8AI  9AI  10A|11ADIM  12AIMO  13AIM  14AI  15A
+-|Free 2-C|1H  2FJN  3DIMO  4BIMO  5ADIMO|6ADJN  7ACN  8BM  9HL  10JM|11JM  12JM  13JM  14JL  15K
+-|Free 2-D|1H  2F  3D  4B  5A|6AL  7ACLN  8ACEIL  9ACEGL  10ACEJL|11ACELO  12ACLO  13AL  14A  15-
+-|Free 2-E|1G  2FI  3EJ  4DGJ  5DIK|6CEIK  7CGIL  8BIL  9BIL  10BIL|11CHL  12DGK  13CH  14CHM  15EN
+-|Free 2-F|1H  2GM  3GIM  4GIM  5GIM|6GIM  7GIM  8GM  9G  10FL|11EGK  12DJ  13CEGI  14BDFH  15B
+-|Free 2-G|1D  2CJ  3BK  4BK  5AGJM|6AHN  7AFKN  8BK  9BDHK  10BHK|11BHK  12BHKN  13BHKN  14CHJ  15D
+-|Free 2-H|1DF  2DFO  3DFO  4DF  5D|6CGIL  7BE  8A  9A  10ACL|11ACLN  12ADMO  13ADFHN  14A  15-
+-|Free 2-I|1-  2A  3AN  4ADN  5ADM|6ADM  7ADM  8ADM  9ADN  10AN|11A  12G  13CJ  14BGM  15B
+-|Free 2-J|1B  2C  3C  4B  5B|6AD  7A  8AD  9A  10AC|11AF  12B  13C  14C  15C
+-|Free 2-K|1I  2HJ  3GIL  4FHJM  5FIKN|6FJLO  7FKM  8EGL  9DFM  10CEI|11BDFH  12ACG  13ACF  14AE  15B
+-|Free 2-L|1D  2CFI  3BDHJ  4ACGK  5ACK|6AF  7ADK  8ACEK  9BEJ  10CFI|11DJN  12HL  13HJ  14GK  15F
+-|Free 2-M|1F  2FH  3FH  4FHJ  5EGK|6EGI  7EGIK  8DFHJ  9DFHN  10DFHJO|11CEHKO  12CEHJN  13BHMO  14AFIO  15AIM
+-|Free 2-N|1-  2-  3C  4B  5AEHM|6AEKN  7AGN  8AFKN  9AEILN  10AFJLN|11AFJLN  12ADFJN  13BI  14F  15-
+-|Free 2-O|1C  2BN  3A  4A  5AM|6AEM  7ADIM  8ACEJM  9ACEHJL  10ACEJL|11ACEJM  12ADIM  13AEM  14ACKM  15ADL
+-|Free 3-A|1AL  2AHL  3AK  4AJ  5BDG|6DJ  7CEJL  8BDK  9BKM  10ADGJLO|11ACKM  12BDFKN  13BEHLN  14CFJO  15CIO
+-|Free 3-B|1J  2GL  3EM  4DJN  5CKO|6CKO  7CFLO  8CFHLO  9CFLO  10BFLO|11ALN  12A  13A  14C  15F
+-|Free 3-C|1-  2G  3FI  4EI  5EGL|6DFKO  7CEIKO  8BDIO  9ACGIO  10AGN|11GMO  12FLO  13DKO  14CJM  15C
+-|Free 3-D|1-  2E  3C  4BDK  5ACM|6ACN  7ACN  8ADFN  9ADGMO  10BFHO|11CEGIN  12DFL  13EG  14F  15-
+-|Free 3-E|1-  2C  3BJ  4L  5KO|6JO  7JO  8IO  9EN  10DHK|11ACH  12AH  13BH  14CG  15D
+-|Free 3-F|1G  2F  3EJ  4DK  5DK|6A  7ADKO  8AO  9BDN  10BN|11BK  12CM  13CH  14CM  15D
+-|Free 3-G|1-  2H  3GJ  4F  5EG|6BFM  7ADN  8AEKMO  9AJL  10AEK|11BI  12DJO  13DL  14DK  15E
+-|Free 3-H|1DJ  2CFJ  3BGKM  4BHN  5BEIN|6ADGJLN  7AFJLO  8AEHMO  9AEIMO  10AEIMO|11AEIKMO  12AEIMO  13AEIMO  14AFIKMO  15BGIMO
+-|Free 3-I|1BF  2AG  3BG  4ACHK  5BHJL|6JL  7IL  8HK  9AH  10GJN|11AFIKN  12AEIKMO  13DGJN  14CGN  15AG
+-|Free 3-J|1EHL  2EJO  3DO  4DFHN  5DN|6DFHJM  7DFHJLN  8CFHJL  9BGJN  10BFN|11AHN  12AHN  13AGN  14AFN  15BGN
+-|Free 3-K|1I  2HJL  3GIKM  4FLN  5DK|6CLO  7BM  8AM  9AM  10AJM|11AIM  12AF  13AK  14B  15-
+-|Free 3-L|1H  2GL  3FM  4FIM  5FJM|6FIN  7GJN  8CGKMO  9BDFIKN  10ACEGKMO|11BEIN  12AEIKM  13BGK  14DJM  15DN
+-|Free 3-M|1EGKM  2FJ  3EJL  4CFIL  5BDGK|6ACFKO  7ACGJO  8ACGJN  9ACGIN  10ACHN|11ADHN  12ADIN  13ADHN  14ADHN  15ADIN
+-|Free 3-N|1AI  2DL  3CG  4CFK  5BEHL|6BEHLN  7BEL  8BEK  9BF  10BFK|11BF  12BGL  13B  14BH  15CN
+-|Free 3-O|1DL  2DGK  3DJ  4CEM  5CEIM|6CIL  7BFO  8ACIO  9CHL  10BGN|11BGN  12BFJM  13CFM  14CFM  15CFHJM
+-|Free 4-A|1JM  2LN  3KM  4HO  5FJL|6EIM  7EHM  8CGIL  9BDFI  10AEIK|11ADK  12ADJ  13ADI  14A  15B
+-|Free 4-B|1L  2LN  3JO  4IKM  5HJL|6HKN  7HJMO  8GILN  9BHM  10AEKO|11ACFJN  12ADGJM  13BEGIL  14CGJ  15D
+-|Free 4-C|1A  2A  3AN  4AM  5AK|6AI  7AGN  8AELO  9CJN  10AHL|11AFJ  12ADH  13BFL  14ADL  15AL
+-|Free 4-D|1C  2BH  3AEI  4ADJ  5AEGJ|6AEGIKN  7BEGIMO  8CGI  9CEGIKM  10CGIKM|11CEGIK  12CEGIK  13CEGI  14CEG  15CE
+-|Free 4-E|1D  2CH  3BGL  4BFL  5AFL|6ACKO  7ADJLO  8AEIKO  9ADIKMO  10ACIKN|11BHN  12BGLN  13CL  14DK  15F
+-|Free 4-F|1CM  2BK  3AJ  4CM  5BEIN|6ADHLN  7BDHLN  8BD  9AEN  10BDIN|11BDJ  12BDJN  13AJN  14AEIM  15ACFLO
+-|Free 4-G|1A  2BG  3AFK  4BDGIL  5CFIL|6ADFK  7ADFJ  8AEIL  9AFM  10ACHN|11BIN  12ACEJO  13BDFKO  14CGN  15H
+-|Free 4-H|1J  2CIN  3BGN  4AHM  5AFK|6AEIL  7ADGM  8BFIM  9CFH  10DJ|11EGK  12DFIL  13CEJM  14BDKN  15BL
+-|Free 4-I|1I  2HKM  3EO  4DGLO  5DFM|6DMO  7CM  8BLO  9ACL  10ACKN|11BJ  12CH  13BDK  14BEI  15CH
+-|Free 4-J|1B  2AEM  3AGKO  4AEIN  5AM|6AEHJL  7BL  8BHKM  9CM  10CJN|11DJN  12EN  13FM  14G  15I
+-|Free 4-K|1-  2M  3J  4G  5D|6BM  7ADJ  8BEHN  9AFK  10ADHN|11AFKN  12AHK  13BH  14C  15-
+-|Free 4-L|1JL  2KO  3KN  4JLO  5IK|6HJN  7DGIO  8CFH  9BEG  10ADFHN|11AEIM  12ACHL  13ADGK  14AFN  15BO
+-|Free 4-M|1B  2AD  3AE  4A  5BG|6CH  7DK  8EJM  9EJL  10EGKO|11ELN  12EGM  13FHN  14GIO  15HJ
+-|Free 4-N|1A  2AD  3ACE  4AF  5C|6DK  7EHL  8DGN  9DHO  10DKO|11DJO  12DJN  13EL  14F  15F
+-|Free 4-O|1AJ  2AJN  3BIL  4CFILO  5CF|6DIM  7BFJN  8AGKO  9CHL  10BDIM|11AEJ  12AF  13BEG  14CG  15D
+-|Free 5-A|1-  2L  3I  4HM  5GL|6FKN  7E  8C  9B  10ACJ|11AGN  12ACGJO  13BO  14CJN  15DK
+-|Free 5-B|1AM  2BK  3DI  4FK  5AFHO|6AEM  7BGK  8ACEHJO  9AFHJ  10BE|11CFJ  12EGJL  13FIKN  14IK  15I
+-|Free 5-C|1B  2BD  3AD  4AE  5AEGJN|6AEGJO  7AGJLO  8BGJMO  9ACG  10ADIO|11BE  12CF  13ADGIMO  14AEH  15BFM
+-|Free 5-D|1-  2CG  3D  4EI  5FH|6FJ  7EGJ  8BIN  9AEJLO  10AEJO|11ADFHO  12ADFHN  13AFHK  14AEI  15B
+-|Free 5-E|1CH  2EJ  3H  4I  5CN|6BG  7BI  8BGJ  9BGIM  10BJLN|11BDGJM  12BM  13CM  14ADN  15-
+-|Free 5-F|1AL  2AHO  3AGK  4AFM  5AEIMO|6ADFH  7ACGO  8BIN  9BL  10ACJ|11AH  12BN  13ACL  14AIN  15A
+-|Free 5-G|1HO  2GN  3FHO  4F  5FK|6GL  7ADGIL  8AEHK  9ADMO  10ACEGJM|11AHJO  12ADHJO  13AGJM  14BDFJ  15BDFJ
+-|Free 5-H|1G  2CFKM  3CEJM  4C  5DFJL|6DFJL  7C  8CG  9BG  10ACGI|11AM  12AJLN  13ALN  14BIM  15CJ
+-|Free 5-I|1H  2HL  3J  4GKM  5FM|6AE  7AIK  8AIK  9BHL  10ADGIL|11BGIM  12AEHJMO  13AJLO  14BJN  15AK
+-|Free 5-J|1-  2KM  3BIO  4BEHM  5BGLO|6EIKO  7GKN  8D  9CEIL  10BDHK|11ACGJ  12ADLN  13ADLN  14AEH  15BI
+-|Free 5-K|1HK  2J  3EHM  4DGL  5EL|6EIL  7ADHM  8CHJ  9ADIL  10ACFO|11ADO  12AEHKN  13BF  14AO  15A
+-|Free 5-L|1I  2IK  3AIKM  4AHK  5CHK|6FK  7AHKM  8ADJ  9AFL  10CHM|11BFJN  12AGLO  13AFO  14EHJ  15D
+-|Free 5-M|1E  2CI  3BGK  4BDFLN  5ACMO|6AEIMO  7ADFKN  8BDGL  9BDM  10CM|11D  12EI  13DFJM  14EIM  15L
+-|Free 5-N|1JL  2J  3I  4AM  5CMO|6AFL  7ADI  8BM  9ALO  10AN|11AIM  12AGK  13AEI  14AG  15AN
+-|Free 5-O|1J  2J  3G  4FL  5FM|6GLO  7BFO  8AFJN  9ADIL  10AHJ|11AGKN  12CFN  13AEJ  14CGL  15-
+-|Free 6-A / Top|Start at row 1. Columns A to T. Each letter starts one run.|1C  2BF  3BDF  4ACEQ  5ACMR|6AL  7ACLQ  8ACFJOR  9ACGMQS  10ACHKPT
+-|Free 6-A / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11ACEIRT  12ACGJMQT  13ACEJS  14ACR  15AQ|16ACPS  17ANR  18ACLR  19ACIR  20ACQ
+-|Free 6-B / Top|Start at row 1. Columns A to T. Each letter starts one run.|1L  2LQ  3CKOR  4AFKPRT  5AGKPR|6AEKPRT  7AGKPRT  8AGJLPR  9BEIPR  10BGLOR
+-|Free 6-B / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11FJNPR  12EHO  13EGNS  14EMQ  15EKO|16EGNQ  17CMS  18AFN  19GM  20I
+-|Free 6-C / Top|Start at row 1. Columns A to T. Each letter starts one run.|1AGLPS  2ADGLPS  3AGLPS  4AFHLQ  5BGJLPS|6BEGJLOS  7ADFHJNS  8ADGJPS  9ADHJLR  10AEJO
+-|Free 6-C / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AFJLNQ  12AFLP  13AFHR  14AFHJS  15AFHKNQS|16AHLR  17AIQ  18AJP  19ADK  20ADMP
+-|Free 6-D / Top|Start at row 1. Columns A to T. Each letter starts one run.|1HOQS  2HOQS  3AHKOQT  4CHKOQS  5ADGOQT|6BDHJOQ  7BGLOQ  8BDLO  9BDHMO  10BDFI
+-|Free 6-D / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11ADFJL  12AFKMO  13AFHN  14CFH  15CHJQ|16EHJ  17EJ  18GJS  19G  20I
+-|Free 6-E / Top|Start at row 1. Columns A to T. Each letter starts one run.|1CNQ  2BDKPS  3AELOT  4ADJLS  5BGKNT|6BDHKQT  7CHJQT  8HJLQT  9AHJLQ  10ADJNT
+-|Free 6-E / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AKMPS  12L  13-  14A  15CJR|16ALNQT  17CJLQT  18CJPR  19ACEJ  20ACEJ
+-|Free 6-F / Top|Start at row 1. Columns A to T. Each letter starts one run.|1ACEI  2BEJL  3AEMO  4ACEILPR  5AEHKNT|6ACEHJMORT  7AEHJLRT  8ACEHJLR  9AEHJLNRT  10ACEHJLNR
+-|Free 6-F / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AEHJLNRT  12ACEJLNQ  13AELT  14AEJLO  15AEJLT|16AEKO  17ADR  18ACERT  19AEIRT  20FLRT
+-|Free 6-G / Top|Start at row 1. Columns A to T. Each letter starts one run.|1EJL  2DGJL  3CHJ  4BI  5AJM|6AJLO  7AILN  8BLN  9EL  10BOS
+-|Free 6-G / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11ADKT  12CHKS  13DKS  14IS  15AQ|16A  17A  18AO  19FS  20J
+-|Free 6-H / Top|Start at row 1. Columns A to T. Each letter starts one run.|1HLNP  2HLP  3HLNP  4HLP  5ELNP|6DHMP  7BIN  8AEILO  9AFHJL  10AFKO
+-|Free 6-H / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AEHJNP  12CHMOT  13AEGLNS  14CEKR  15CEK|16CL  17ALQ  18ALQ  19A  20A
+-|Free 6-I / Top|Start at row 1. Columns A to T. Each letter starts one run.|1B  2BDGMR  3BDHPR  4BDHJM  5BDHMOR|6BD  7BR  8AJPS  9A  10ALNP
+-|Free 6-I / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BJLNPS  12BJS  13BH  14BG  15BF|16BGMP  17DGP  18DIKMRT  19DIKMRT  20EO
+-|Free 6-J / Top|Start at row 1. Columns A to T. Each letter starts one run.|1C  2B  3ADHT  4ACI  5BDHLQT|6ADHKMPRT  7DGJNPRT  8CGJLNPRT  9CJPRT  10DJPT
+-|Free 6-J / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11DLPRT  12DLPT  13DJPRT  14CKOS  15CJS|16DKOS  17DJMQT  18CKOR  19BDJT  20AC
+-|Free 6-K / Top|Start at row 1. Columns A to T. Each letter starts one run.|1CMR  2CGMOS  3CR  4BGINQS  5ACFNPR|6CGMOQS  7ACJMQ  8BLNRT  9ADGJLOT  10BMR
+-|Free 6-K / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11J  12CIP  13BHOS  14BFIKNR  15BFIMQ|16ACGM  17ADFLNQ  18BFLS  19BDGM  20C
+-|Free 6-L / Top|Start at row 1. Columns A to T. Each letter starts one run.|1BFIKMQ  2BGIKMOQ  3BEGIKMOQS  4AIQ  5PT|6AI  7ACEIQ  8ACEIMT  9ACEIN  10ADINQS
+-|Free 6-L / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11ACELNQS  12ADFIT  13ADFHLNQ  14ADFHKOQ  15ADFL|16ADFIP  17ADFJP  18ADFQS  19ADFLRT  20BEGMS
+-|Free 6-M / Top|Start at row 1. Columns A to T. Each letter starts one run.|1DJT  2GMS  3JR  4MT  5AQS|6AQ  7AQ  8FQ  9ADQ  10ADGNQ
+-|Free 6-M / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11CGMQ  12EMQ  13DLQ  14CNQ  15BNQ|16AIMQT  17ACEKQ  18CQ  19DKO  20-
+-|Free 6-N / Top|Start at row 1. Columns A to T. Each letter starts one run.|1AE  2BDFP  3BDGNQ  4AHR  5ILNPR|6AKMOQS  7GIKMOQS  8BGIKMOQS  9BEGIKMOQS  10BEGIKMOQS
+-|Free 6-N / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BDGQS  12BEGPS  13AIKR  14IS  15HKO|16DH  17CEI  18CH  19DJN  20O
+-|Free 6-O / Top|Start at row 1. Columns A to T. Each letter starts one run.|1CO  2CKR  3CGLR  4CGLR  5CFLPR|6CELOQ  7CEHLNPRT  8CFJOQS  9CFIKNPT  10CEGKO
+-|Free 6-O / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11CFHJOT  12CFHJS  13CGQ  14CKS  15AGLNP|16CHJLNPR  17ADFHJLNPR  18BDFHJLNPR  19BDFHJR  20BDF
+-|Free 7-A / Top|Start at row 1. Columns A to T. Each letter starts one run.|1-  2L  3EMO  4DK  5EJQ|6BMP  7AJM  8AHKMPR  9AGLOS  10AFI
+-|Free 7-A / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AFJ  12J  13A  14ANPR  15CFS|16AG  17BG  18AFL  19CL  20L
+-|Free 7-B / Top|Start at row 1. Columns A to T. Each letter starts one run.|1-  2N  3AM  4AMQ  5ANPR|6ADNQ  7ADMOR  8ADLQ  9AHNS  10ACGJMRT
+-|Free 7-B / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11DFIKMOQT  12BDFIKRT  13BDGMORT  14BDLQT  15BDKOT|16BDFJNQS  17BFJNP  18CJN  19AGJM  20DGJMQ
+-|Free 7-C / Top|Start at row 1. Columns A to T. Each letter starts one run.|1KR  2BHKO  3AEHKN  4AFHNP  5AFHM|6AFHMR  7BFLNQ  8BFKOS  9BFJNRT  10BILNP
+-|Free 7-C / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BGJM  12BFJP  13BEIK  14BHLP  15ADGKM|16ADJNR  17BFINR  18BFN  19CHN  20ENR
+-|Free 7-D / Top|Start at row 1. Columns A to T. Each letter starts one run.|1-  2A  3N  4AEGL  5ADK|6CJN  7CJMP  8BFJP  9AGJP  10AJP
+-|Free 7-D / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BHKO  12BGK  13BGJO  14JP  15AKPR|16ILR  17HJLQS  18HJMQS  19AGJPT  20AEGILORT
+-|Free 7-E / Top|Start at row 1. Columns A to T. Each letter starts one run.|1CLP  2DKNQ  3DKMR  4EJR  5EJ|6FJNPR  7FJPR  8AGIPS  9BGS  10DHO
+-|Free 7-E / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11FIN  12AJN  13FHKR  14CILN  15BDIM|16ACGJLOQ  17ACGIPR  18ADHPR  19AEK  20BJLS
+-|Free 7-F / Top|Start at row 1. Columns A to T. Each letter starts one run.|1GKO  2GJO  3GJMO  4AGJMOT  5AFJOS|6BFHMOS  7BFHLS  8AFT  9BEIOS  10AEGR
+-|Free 7-F / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AO  12AEGPR  13BEOR  14ACEPRT  15BP|16CEPR  17CEGPR  18CENR  19CEHPR  20CFILNQ
+-|Free 7-G / Top|Start at row 1. Columns A to T. Each letter starts one run.|1CLR  2BILOQ  3BFIMP  4BFILPT  5BFIL|6AEHJLQT  7AHQ  8ALR  9BMPT  10BLQT
+-|Free 7-G / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BHKPT  12AIO  13AKT  14AKO  15AHKO|16AEJO  17AELQ  18BENT  19BELR  20EJ
+-|Free 7-H / Top|Start at row 1. Columns A to T. Each letter starts one run.|1DHP  2DHOS  3BFNT  4BFNT  5BDFHOS|6BDFHOR  7CGO  8OS  9AOR  10FO
+-|Free 7-H / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11CGNS  12BEHPT  13BILNRT  14CLNPRT  15JRT|16CLORT  17BPT  18BDJPT  19BIM  20ACKPS
+-|Free 7-I / Top|Start at row 1. Columns A to T. Each letter starts one run.|1B  2C  3AC  4ACFT  5ADFJS|6AEGJRT  7AEGINPS  8AFIMS  9AGKPS  10AEHMQS
+-|Free 7-I / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AFKNT  12BGLP  13ADJMQ  14ADIKQ  15BDHN|16CIP  17AEJP  18AFIOQ  19AMQ  20ANR
+-|Free 7-J / Top|Start at row 1. Columns A to T. Each letter starts one run.|1BFS  2ACFMRT  3BFNS  4ACFJNRT  5ACIOT|6AEHOR  7DHMP  8ACHLPT  9ACGJMQT  10ACFLORT
+-|Free 7-J / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11ACILPT  12ADHMQS  13ADFNQT  14ADIOT  15ADHJPT|16BELS  17AFHMOQ  18AEHLPS  19AEIPT  20EO
+-|Free 7-K / Top|Start at row 1. Columns A to T. Each letter starts one run.|1DF  2DH  3DK  4AKN  5AIKMQ|6AHKMR  7AHMS  8AIMOS  9AJQ  10AFLP
+-|Free 7-K / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AHMP  12CEGM  13CEK  14CGIL  15BIL|16BDFHK  17BDI  18BES  19BEJNR  20EIQ
+-|Free 7-L / Top|Start at row 1. Columns A to T. Each letter starts one run.|1KMOQS  2KNPR  3B  4B  5BIKMQ|6BIKMP  7BDP  8BMQ  9BHM  10BFHLP
+-|Free 7-L / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BHLPT  12BDKPT  13AGJLP  14ACHJM  15ACFIM|16AFIK  17ADFL  18BDFHK  19CH  20CH
+-|Free 7-M / Top|Start at row 1. Columns A to T. Each letter starts one run.|1BIO  2AGKO  3GKO  4CGKO  5ADGKO|6DGKOQ  7ADGKN  8ADGKOR  9ADGKOS  10ADGKO
+-|Free 7-M / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11ADGKNR  12DGKQ  13DG  14DGK  15DGIKNQ|16DGN  17DNQ  18CHN  19AFJO  20DILO
+-|Free 7-N / Top|Start at row 1. Columns A to T. Each letter starts one run.|1BF  2ADHLR  3BHKR  4AFJNR  5ACGKMOR|6BIKOR  7HLR  8FHKMORT  9AHKNT  10BJM
+-|Free 7-N / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11FQ  12EHMR  13BDG  14ACM  15ACEJ|16DI  17EJ  18BEJ  19EJM  20JMQ
+-|Free 7-O / Top|Start at row 1. Columns A to T. Each letter starts one run.|1L  2K  3H  4CGK  5BDJP|6ACIQ  7AIMQ  8ADFILR  9DKQ  10CEP
+-|Free 7-O / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BDILP  12BJP  13BFJT  14BDGKT  15BDGLQT|16BFMQS  17CINQ  18DHNP  19DG  20EI
+-|Free 8-A / Top|Start at row 1. Columns A to T. Each letter starts one run.|1B  2AD  3CE  4DFN  5EMP|6EHL  7EHKMPR  8FKS  9EHKO  10EIKOS
+-|Free 8-A / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AG  12DFKOR  13DGKPS  14DHKO  15EHJLQT|16CHMP  17AG  18AEGJO  19ADJPS  20ACJT
+-|Free 8-B / Top|Start at row 1. Columns A to T. Each letter starts one run.|1AO  2DIN  3DFIN  4DGINQ  5CEIP|6AS  7DFLPT  8ANQ  9ANPS  10IKMQS
+-|Free 8-B / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11GKQS  12AJNS  13AHQ  14AR  15KPR|16DKOR  17CFKN  18CGJM  19CFJN  20ADHO
+-|Free 8-C / Top|Start at row 1. Columns A to T. Each letter starts one run.|1CGKOS  2CGJNS  3AO  4I  5JMO|6IMQ  7HKR  8HLOS  9HJPS  10AKOS
+-|Free 8-C / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AJLRT  12AMQT  13GJN  14GI  15H|16GJM  17FKMP  18AL  19AEKP  20BK
+-|Free 8-D / Top|Start at row 1. Columns A to T. Each letter starts one run.|1QT  2FQ  3GIS  4AHJMP  5FJOR|6BGINQ  7AEMQ  8BJ  9DIN  10GO
+-|Free 8-D / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11HO  12K  13ANQ  14JM  15JM|16JL  17J  18IL  19HK  20HL
+-|Free 8-E / Top|Start at row 1. Columns A to T. Each letter starts one run.|1ACEGIR  2AIOT  3ACEGIOT  4BHPS  5HMPS|6ACGLPR  7BDFIOR  8CEHOR  9CEHMOR  10CHN
+-|Free 8-E / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BHM  12ADFIN  13ADFIO  14AEHOQ  15BDG|16BEH  17BEI  18BEHL  19BGL  20CFM
+-|Free 8-F / Top|Start at row 1. Columns A to T. Each letter starts one run.|1B  2BD  3CFJR  4BGIS  5BGJ|6AJQT  7ACIP  8DFKQ  9CEHL  10BGJM
+-|Free 8-F / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BHKN  12BJO  13CELP  14CHLOQ  15AGKPR|16BJQS  17AIRT  18AHQT  19AIQ  20AHJQ
+-|Free 8-G / Top|Start at row 1. Columns A to T. Each letter starts one run.|1L  2K  3EG  4EKOS  5EJN|6EIK  7CK  8BFJO  9AHO  10AJN
+-|Free 8-G / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11DHMR  12BKQ  13ACEO  14AEKN  15AHO|16BM  17AMO  18ALO  19AN  20BM
+-|Free 8-H / Top|Start at row 1. Columns A to T. Each letter starts one run.|1H  2G  3GL  4BGK  5AHJN|6AEO  7AEHLO  8BDGLP  9CEKP  10BFIQ
+-|Free 8-H / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AEJQ  12ADGJP  13BJNS  14ADFJT  15BGLO|16DGKO  17EGJPT  18EGIOS  19EP  20FJP
+-|Free 8-I / Top|Start at row 1. Columns A to T. Each letter starts one run.|1AH  2F  3DHMP  4CEGJR  5CEMT|6BD  7BEJMR  8CNR  9CFHP  10CFKQ
+-|Free 8-I / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BFQ  12BFKQ  13BGLR  14BDHMR  15ADIMR|16ADIMS  17AEIOS  18AFILPR  19AGJMS  20HKQ
+-|Free 8-J / Top|Start at row 1. Columns A to T. Each letter starts one run.|1-  2K  3AJN  4AGM  5AJN|6ADKO  7ADGKOQ  8ADIKOQ  9ADNR  10AFIKMO
+-|Free 8-J / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11AHJMO  12BDGIO  13ACHLN  14ACLOQ  15ACMPR|16ADNQ  17ENQ  18ANS  19ENS  20EN
+-|Free 8-K / Top|Start at row 1. Columns A to T. Each letter starts one run.|1J  2IL  3IM  4IL  5JN|6BIMS  7ACHKMP  8ACGKMOS  9DGKMOQS  10CHKMOT
+-|Free 8-K / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11CHKNPS  12BHKN  13BK  14BGK  15AGK|16ACHJLNRT  17BEGI  18CHLNP  19I  20HJLNP
+-|Free 8-L / Top|Start at row 1. Columns A to T. Each letter starts one run.|1D  2C  3CGL  4CGK  5CGLP|6BKP  7BELP  8AEJN  9DM  10BILO
+-|Free 8-L / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11CHJLOR  12ADJLOT  13AEIMS  14AIN  15AHN|16BHJO  17CHP  18BEHMP  19AFLR  20FIOR
+-|Free 8-M / Top|Start at row 1. Columns A to T. Each letter starts one run.|1R  2A  3R  4CNR  5BHM|6BFJMO  7AFHLP  8AFJM  9ADIP  10GLQS
+-|Free 8-M / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11EMT  12CT  13CNT  14COT  15AOS|16AO  17AEN  18AFNQ  19AEMR  20ACFMQS
+-|Free 8-N / Top|Start at row 1. Columns A to T. Each letter starts one run.|1-  2A  3AEO  4AIN  5ADIN|6BDLPS  7EKNQT  8DGNS  9CIKT  10ADIKS
+-|Free 8-N / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11ADJLT  12CFOS  13BGP  14BH  15ADJ|16ACMPS  17ANR  18ACNR  19BDHOR  20BDGOS
+-|Free 8-O / Top|Start at row 1. Columns A to T. Each letter starts one run.|1M  2L  3GS  4FN  5FOQ|6ANR  7DGLOS  8CGLR  9BEIL  10BDHOR
+-|Free 8-O / Bottom|Continue at row 11. Columns A to T. Each letter starts one run.|11BDHKOR  12CHJNQT  13GOQ  14HK  15HN|16GJQ  17FS  18FLT  19EKT  20EJNT
+-|Free 9-A / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1A  2MVX  3DMPSVX  4CIMPSVX  5BFMPSVX|6BHMPSVX  7AIMVX  8ADIKMPSV  9ADHKMPS  10AEGJMPSX
+-|Free 9-A / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AHKMPW  12CEKP  13DFHJNQ  14DIKT  15AGKQU|16ACJRT  17AILR  18AOQ  19KO  20AP
+-|Free 9-B / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1U  2IT  3AISY  4AIQW  5AIMOU|6BGR  7AILPY  8BDIKNU  9ACEJMQ  10AKMO
+-|Free 9-B / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11BDKN  12BDL  13AIM  14FHKQ  15AEIMP|16ADFL  17ADFKQ  18ADFKT  19DFHLU  20AEGMW
+-|Free 9-C / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1GP  2FS  3BENQ  4BEGOTV  5DGLPRTW|6GKPRTW  7CHMSX  8CIRTX  9AIORUY  10AHNRUY
+-|Free 9-C / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11HMORUY  12AFIKQV  13AEJQV  14AHPVX  15FOVX|16ARX  17BSX  18CQWY  19ERWY  20GSVX
+-|Free 9-D / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1BW  2DGNR  3BHK  4AHQT  5ADGKT|6AHNSV  7AMOV  8AMU  9CL  10AFLT
+-|Free 9-D / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AKX  12ACJ  13BDGT  14ACGS  15AEHRUY|16DIS  17DHT  18CERT  19CQU  20DQS
+-|Free 9-E / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1AEP  2DQVY  3BFRX  4CFHT  5CEGU|6CEHOV  7CHMVY  8CEILW  9BDGLQX  10BELORX
+-|Free 9-E / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11BDMQX  12CJNPX  13CIKMX  14CILOQX  15ADJLX|16BFKQSX  17ACEGLRTX  18BFMUWY  19ADLQUX  20AEGKPRTVY
+-|Free 9-F / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1I  2EJQ  3DGJNPU  4CFILOQX  5CEMORW|6CEHMOQUX  7CEGMORV  8AEGMOTV  9AEGMOTW  10CEGMORX
+-|Free 9-F / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11BGMQTWY  12AEGKPRUWY  13CFHLOUX  14BDFKPT  15CFOQT|16AELPRV  17AMW  18ALTW  19AISX  20AQTX
+-|Free 9-G / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1B  2A  3AER  4AEQU  5BPRV|6AEKPSV  7AEJQSX  8AFJRVY  9BEGOTWY  10AFNSVX
+-|Free 9-G / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11EMTX  12AGRVX  13AGQVY  14FNUWY  15AORW|16ANV  17AGNT  18AGJOS  19AHKT  20AINU
+-|Free 9-H / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1IL  2IK  3JM  4KOX  5KOQWY|6JOTY  7IMPWY  8HOQY  9GMORUY  10EIQTWY
+-|Free 9-H / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11CHJLRX  12BFINRTX  13BHLU  14BHKRVX  15BIV|16BHKV  17BHU  18CRT  19CLP  20DJ
+-|Free 9-I / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1AHNR  2AHNRV  3AHNQSW  4AFINUX  5AHJMUY|6AFHJSWY  7ADFHJRVX  8AEIKQSVX  9ADGIKQTW  10ADIQX
+-|Free 9-I / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11EHJQWY  12BDGJMQSX  13ACFHRW  14BS  15ADGLRU|16DKS  17DFK  18EI  19DI  20E
+-|Free 9-J / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1BFMTV  2BDLOSU  3BGLORT  4ADGOR  5ADHNQU|6BIMRT  7AHKRT  8AEIQ  9ADIMPSW  10BFIKNRU
+-|Free 9-J / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11DLRTX  12BELSX  13BFLRWY  14ADFHKRTV  15ACIPS|16CFKO  17DJLOS  18IKPU  19DHJMQU  20CFHLNP
+-|Free 9-K / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1AFHU  2AFJU  3AEIV  4AEGITW  5AIQSY|6ACLQVY  7DIMRTVY  8CFIMQ  9CGMOQY  10CFJMOQUY
+-|Free 9-K / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11DILOQTVY  12AHT  13BN  14AEHLNQ  15AILNR|16AIMPRU  17BGPT  18CORW  19AIMQTY  20AGRW
+-|Free 9-L / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1KSV  2AJTW  3DJTW  4FIQW  5GT|6GSW  7AFX  8AEIVY  9DINSVY  10DIVY
+-|Free 9-L / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AEJU  12AFJT  13CFJT  14DGKSX  15EGJMRWY|16FHLPUW  17EKNTV  18CORU  19CEKNPT  20CFKNQTY
+-|Free 9-M / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1ALNW  2AGLX  3AFHLX  4AHKMVY  5AEHKRU|6AEGKSU  7APSY  8CPSU  9CUW  10CHLTW
+-|Free 9-M / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11CHLRUW  12CHLORV  13CHLNPTV  14CHLNPRTW  15CHKNRTW|16CFHKMPSW  17AGORUW  18AGUX  19AHKOUX  20AHKOUY
+-|Free 9-N / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1NPU  2DGMQT  3BFMU  4AEOQUWY  5AFQY|6AHX  7ALPRY  8AKMPSV  9AQSY  10AFLP
+-|Free 9-N / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AEGIMRX  12BFKMOSUX  13ACKMOV  14BHMPV  15AGILPSV|16FKNPUY  17DHKOQ  18DGMPR  19ELNSW  20FMOQW
+-|Free 9-O / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1CFHJNSV  2CFHJNSV  3CFHJMSV  4BEHJLSV  5BEHJU|6ADHJU  7ADHJP  8CHJQT  9BGJLQS  10AEIMPS
+-|Free 9-O / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AHJLNR  12AILOY  13AHJNQX  14AGKSW  15AFKQU|16AEGR  17AEIKRU  18ACEHLOQU  19ACFJPTW  20BDGILOSX
+-|Free 10-A / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1HJLNPRTVX  2G  3G  4G  5F|6F  7GKMOQSUWY  8G  9CGMS  10BGIMOTV
+-|Free 10-A / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AGINV  12BDGM  13BFN  14CFMOT  15BGJMPTW|16CGIKMTVX  17AGJMTW  18AGIKMTVX  19AIKMTVX  20AIMTV
+-|Free 10-B / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1BET  2ADLSY  3ACMQX  4AFNRTV  5BDOQX|6BHOV  7DFINRX  8CILQV  9CEIOQX  10DFJPW
+-|Free 10-B / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11EHJQWY  12AGKQU  13BGLPSY  14CHMUW  15FINTY|16GJMQX  17BHJLORUWY  18AHJLNPSVX  19AKMORUW  20AKMOQTV
+-|Free 10-C / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1D  2CG  3BFKM  4BFLN  5AEIM|6AEJ  7ADM  8DLU  9CMTV  10AHMSV
+-|Free 10-C / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11CHRTW  12DIQW  13ADKPUX  14ADIOX  15AKUY|16MWY  17KU  18AOV  19L  20G
+-|Free 10-D / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1P  2OV  3PX  4AR  5DK|6EJNP  7BHOQ  8AGJOR  9FINPT  10D
+-|Free 10-D / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11BFRU  12AESW  13CT  14ASUY  15BTW|16BFIX  17CFJ  18CFJNR  19EIKNSVX  20P
+-|Free 10-E / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1NPRT  2NQS  3FNPR  4BDFM  5ALNPRT|6AGLOQS  7AGMOQS  8DHM  9ADGLNPRT  10ADFHLOQS
+-|Free 10-E / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AFHMOQS  12CL  13BDHKMOQS  14AIKNPR  15BDLNPRVX|16BDLU  17BDFHKOQSU  18BDFHKMPRU  19BDFHLPRVX  20A
+-|Free 10-F / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1J  2J  3AGI  4ADGI  5AE|6F  7FHSY  8AFHLQVX  9AFOW  10AFHJLNUY
+-|Free 10-F / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AGORT  12AGLQS  13AHLS  14ADLSUW  15AJMSW|16CJS  17AKS  18CIKPW  19ACHJLNV  20CHJLNQ
+-|Free 10-G / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1AU  2FLS  3HLNQ  4AFKNS  5AJOW|6AIO  7IO  8HN  9HQTY  10FPW
+-|Free 10-G / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11ACOUY  12BL  13COV  14FLT  15CIRY|16AFLX  17ADM  18BFO  19AHMV  20AIOU
+-|Free 10-H / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1K  2GMR  3CINQT  4BEGRUX  5B|6AGJPW  7AEHKNQTW  8A  9AEHKNQTW  10AEHKNQTW
+-|Free 10-H / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AEHKNQTW  12AEHKNQTW  13AEHKNQTW  14AEHKNQTW  15AEHKNQTW|16A  17AX  18AHLQTW  19AFMPVY  20AHNSW
+-|Free 10-I / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1FU  2FIUW  3DHRV  4CGIOU  5AEHKSW|6BDFIMX  7ACEKP  8BDFMQT  9ACENPRV  10BDNY
+-|Free 10-I / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11ANRU  12FIKPRX  13CGW  14ADN  15AKMV|16AJLQVY  17AJLNQVY  18AJNQTVY  19AJT  20KO
+-|Free 10-J / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1M  2L  3BKOX  4ACJPWY  5AJPW|6ACIPWY  7AHJRW  8ACEGPUWY  9ACEJSWY  10AEJPSUW
+-|Free 10-J / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11ACEJLPSWY  12ACEJLPSWY  13ACEJLPSWY  14A  15BEHRTX|16A  17AHKRT  18AEGJMOSUW  19AFIPTW  20BEHMQUX
+-|Free 10-K / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1S  2ACLQT  3AIMO  4AEHLN  5AGLR|6AFIKOQ  7ADHJNPY  8BDGIMOX  9ACFHLNV  10AEGKMUY
+-|Free 10-K / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11BFJLPTY  12AEKQSVX  13ACEJLQUW  14BDFIKOQTV  15ACGOSUY|16AFKNRTX  17AEHLQSX  18BDFJLRUW  19ACEGJLQTV  20DKPSU
+-|Free 10-L / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1-  2K  3IMP  4G  5ELNT|6C  7AEIKOQTX  8CFHJPRV  9A  10FIS
+-|Free 10-L / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11ACEHTWY  12BDUX  13A  14ALT  15CEGNUW|16AEJPUX  17B  18BIQT  19EHU  20ER
+-|Free 10-M / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1BJS  2ADILR  3FJS  4G  5A|6KR  7CJQV  8BEJ  9BHKNPSV  10BDGJNPTVY
+-|Free 10-M / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11BDGNTVY  12BDGNTVY  13ADGNTY  14BDGNTVY  15BDGJNPTVY|16AGJNPTVY  17ADIO  18ACHNU  19GM  20G
+-|Free 10-N / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1M  2L  3GKOS  4FHKRT  5FKOR|6FHKRT  7AFJORX  8BEILQUX  9AEW  10DILNQU
+-|Free 10-N / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11BFOX  12AEIMQSW  13AJLPS  14AEO  15BFIKQTX|16DR  17BFLSV  18AEIOTX  19CFLQV  20AHOSX
+-|Free 10-O / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1OT  2BMR  3AQ  4AER  5S|6I  7EKMR  8CLT  9BFKPTW  10AEHKOUW
+-|Free 10-O / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AEHKNUX  12ADGJNVX  13DGJNVY  14A  15AP|16CL  17ACJW  18BFKV  19ACEIQSUWY  20BFHNPRTX
+-|Free 11-A / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1NSU  2LRV  3JUW  4HOTX  5FMY|6DKW  7BIV  8AFHW  9CFI  10BGJV
+-|Free 11-A / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11CHKT  12AILRX  13AJMPV  14AHKNT  15AGLR|16BHP  17CN  18DL  19EJ  20F
+-|Free 11-B / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1H  2HS  3HJS  4HJQS  5HJQS|6GJQS  7DIT  8BFU  9AEGKRV  10DFJSW
+-|Free 11-B / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11CX  12BFX  13BY  14BQY  15BG|16ADG  17BN  18BDGJLN  19BN  20B
+-|Free 11-C / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1E  2DOV  3CPW  4BUX  5ARY|6A  7ACNRY  8ACNRY  9ACRY  10ARY
+-|Free 11-C / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AT  12BGKT  13C  14S  15AT|16ANV  17ADV  18AELNT  19ADI  20A
+-|Free 11-D / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1IKOS  2HKPT  3HJLNQU  4GJORV  5GIPS|6FIQTX  7FIQT  8EHJRU  9EHKQT  10DILQTW
+-|Free 11-D / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11DGJMPSW  12CFKNSV  13CFOR  14BGR  15BJMQ|16BJMQ  17BEP  18BFKMP  19CGIKMO  20DIKMO
+-|Free 11-E / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1OQU  2MQSW  3KOQUX  4IMQVX  5GKVX|6EIVX  7CGKPX  8BGMQ  9AIR  10ACK
+-|Free 11-E / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11ACMSX  12AOV  13BEHT  14AHK  15ADILW|16AFKNUX  17AHMQTVX  18BKNUX  19DQW  20MS
+-|Free 11-F / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1K  2JLS  3JLS  4HLS  5GJV|6FITW  7E  8DHQX  9DGMPVY  10D
+-|Free 11-F / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11DHLQY  12DHQSUY  13D  14C  15BMQ|16ADKNV  17ACGJLNW  18ADKNV  19BFMQ  20CI
+-|Free 11-G / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1LP  2INS  3FU  4FHKVX  5EHJVY|6EGIOTWY  7EIOTW  8EJV  9FLU  10J
+-|Free 11-G / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11MRUW  12NV  13AINRV  14ACHKNU  15DGLNU|16ACEIKPU  17AFHNU  18AMV  19AEIQV  20AJRV
+-|Free 11-H / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1I  2HW  3HJW  4GJSV  5GISVX|6FIRUX  7FHRUW  8EHQTW  9EGTV  10DGJLPSV
+-|Free 11-H / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11DHSU  12CRU  13CFINRT  14BELNQT  15BFLQT|16APS  17AFINPS  18AMOR  19ALNQ  20B
+-|Free 11-I / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1EN  2AHO  3AHMO  4AHMO  5A|6AFU  7BQ  8ACJSX  9AHOX  10BNY
+-|Free 11-I / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11DHKV  12AHKY  13ALQW  14AHKTVX  15AILQUW|16AIPSY  17IKPU  18IMQT  19IMT  20ILOTW
+-|Free 11-J / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1EM  2DO  3CQ  4BFKS  5AEJNU|6AFIPW  7HRY  8GT  9CFV  10EUY
+-|Free 11-J / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11BDT  12DS  13AERX  14AFQUX  15AHPU|16AJY  17BMRX  18CW  19EQV  20GU
+-|Free 11-K / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1LP  2JMR  3HLT  4FJOV  5DHMX|6BEL  7AEHL  8AEMY  9ADHOW  10AFJU
+-|Free 11-K / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11ACHLOX  12ACEJNRV  13ACGLOT  14ACEINR  15ACGKP|16ACFIMPY  17ADHKNPW  18AFJMPUY  19BHMPW  20DJMPU
+-|Free 11-L / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1NPV  2MOSW  3LNTX  4KMUY  5JLV|6HKW  7GIKX  8DJLW  9AHKMVY  10EILNUX
+-|Free 11-L / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11DJOTW  12EKNPV  13JLOQU  14AMRT  15AGNS|16BGJO  17AJPS  18AMS  19AH  20B
+-|Free 11-M / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1E  2DGSV  3DIV  4DIQV  5DIQV|6DIQV  7DIQV  8DIQV  9DIV  10ET
+-|Free 11-M / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11D  12CW  13CEHUW  14BDHRTVX  15BEGSUX|16AGY  17ACTY  18AHX  19AR  20B
+-|Free 11-N / Top|Start at row 1. Columns A to Y. Each letter starts one run.|1OX  2MX  3KQVY  4IOWY  5GM|6EKU  7CIV  8AG  9GWY  10G
+-|Free 11-N / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11AEHW  12ADT  13ADIR  14BEIPV  15BJNT|16CM  17CKP  18DIN  19DH  20E
+-|Free 11-O / Top|Check row 9 for 3,6,9. If different, use the column clues for this row.|1NRV  2MQW  3LPX  4KOY  5JN|6IM  7HL  8GK  9FJQ  10EIPR
+-|Free 11-O / Bottom|Continue at row 11. Columns A to Y. Each letter starts one run.|11DHOS  12CGPRT  13BDFQU  14ACERT  15BDS|16BDY  17AEX  18ACFW  19BDGV  20CEHU
