@@ -84,8 +84,8 @@ using CardClock = std::chrono::steady_clock;
 struct CardSource
 {
 	std::string name, base, cooldown, problem;
-	int errors = 0, limits = 0;
-	bool interrupted = false;
+	int failures = 0, limits = 0;
+	bool stopped = false;
 	CardClock::time_point next{}, resume{};
 
 	CardSource(std::string label, std::string url) :
@@ -94,25 +94,62 @@ struct CardSource
 		// /run is cleared on reboot. Reopening Settings or requesting a
 		// single game must not bypass a cooldown received by a bulk scan.
 		int64_t until = 0;
-		if (std::ifstream(cooldown) >> until && until > 0 && until <= INT64_MAX / 1000000) {
+		std::ifstream saved(cooldown);
+		if (saved >> until && until > 0 && until <= INT64_MAX / 1000000) {
 			auto deadline = CardClock::time_point(std::chrono::milliseconds(until));
 			if (deadline > CardClock::now()) {
 				resume = deadline;
-				problem = name + " rate limited";
+				int code = 0;
+				problem = name + (saved >> code && code == 503 ? " HTTP 503" : " rate limited");
 			}
 		}
 	}
 
-	bool limited() const { return resume != CardClock::time_point{}; }
-	bool paused() const { return limited() || errors >= 3; }
+	bool waiting() const { return resume != CardClock::time_point{}; }
+	bool paused() const { return waiting() || stopped; }
 	bool canRetry() const {
-		return limited() && limits <= 2 && resume <= CardClock::now() + std::chrono::minutes(15);
+		return waiting() && !stopped && resume <= CardClock::now() + std::chrono::minutes(15);
+	}
+
+	void backoff(long code, int64_t after)
+	{
+		using namespace std::chrono;
+		// A working fallback may satisfy every missing game during this wait.
+		// Keep server deadlines across manual scans, but let a fresh scan
+		// try immediately after a local Wi-Fi repair.
+		bool persist = code == 429 || after > 0;
+		if (code == 429) {
+			stopped = ++limits > 2;
+			if (after <= 0) after = limits == 1 ? 60 : 120;
+		} else {
+			stopped = ++failures > 2;
+			if (after <= 0) after = failures == 1 ? 5 : 15;
+		}
+		resume = CardClock::now() + seconds(std::min<int64_t>(after, INT32_MAX));
+		if (persist) {
+			auto until = ceil<milliseconds>(resume.time_since_epoch()).count();
+			writeScanFile(cooldown, std::to_string(until) + (code == 503 ? " 503" : ""));
+		}
+	}
+
+	static bool temporary(long code, int failure)
+	{
+		if (code) return code == 408 || code == 500 || code == 502 || code == 503 || code == 504
+			|| (code >= 520 && code <= 524);
+		// libcurl transport errors only. Don't retry a rejected certificate,
+		// oversized image, unsupported protocol or malformed URL.
+		switch (failure) {
+			case 5: case 6: case 7: // proxy DNS, host DNS, connect
+			case 16: case 18: case 28: case 35: // HTTP/2, partial file, timeout, TLS handshake
+			case 52: case 55: case 56: case 92: // empty response, send, receive, stream reset
+				return true;
+			default: return false;
+		}
 	}
 
 	std::string fetch(const std::string& path, bool allowJpeg = false)
 	{
 		using namespace std::chrono;
-		interrupted = false;
 		if (paused()) return {};
 		std::this_thread::sleep_until(next);
 		next = CardClock::now() + milliseconds(600);
@@ -121,25 +158,17 @@ struct CardSource
 		int64_t after = 0;
 		auto body = request(base + "/" + path, {}, nullptr, &code, true, &failure, &after);
 		problem.clear();
-		if (code == 429) {
-			++limits;
-			if (after <= 0) after = limits == 1 ? 60 : 120;
-			// Limit untrusted duration arithmetic. Very long delays pause
-			// this scan and are remembered until their deadline or reboot.
-			resume = CardClock::now() + seconds(std::min<int64_t>(after, INT32_MAX));
-			writeScanFile(cooldown, std::to_string(ceil<milliseconds>(resume.time_since_epoch()).count()));
-			problem = name + " rate limited";
-			return {};
+		if (code == 429 || temporary(code, failure)) backoff(code, after);
+		else {
+			failures = 0;
+			if (code == 403 || failure == 60) stopped = true;
 		}
-		interrupted = !code || code == 502 || code == 504;
-		if (code == 403) errors = 3;
-		else if (!code || code >= 500) ++errors;
-		else errors = 0;
 		if (code == 200 && cardPng(body, allowJpeg)) return body;
-		if (code == 403) problem = name + " denied access (403)";
+		if (code == 429) problem = name + " rate limited";
+		else if (code == 403) problem = name + " denied access (403)";
 		else if (!code) {
 			if (failure == 28) problem = name + " timed out";
-			else if (failure == 6) problem = name + " DNS lookup failed";
+			else if (failure == 5 || failure == 6) problem = name + " DNS lookup failed";
 			else if (failure == 60) problem = name + " certificate error";
 			else if (failure == 23) problem = name + " image too large";
 			else problem = name + " connection failed";
@@ -218,7 +247,9 @@ static int scrapeCards(const std::string& conf, const std::vector<std::string>& 
 	// Publish verified matches before waiting on Wi-Fi. Only missing or
 	// corrupt fronts enter the network queue, even on an explicit retry.
 	if (found && !missing.empty() && !save()) { status("error card cache"); return 1; }
-	size_t checked = found, downloaded = 0;
+	// Both the running meter and final result count library entries with
+	// a validated front, including cached fronts shared by duplicate IDs.
+	size_t downloaded = 0;
 	std::string reason;
 	while (!missing.empty())
 	{
@@ -227,7 +258,7 @@ static int scrapeCards(const std::string& conf, const std::vector<std::string>& 
 		for (const auto& task : missing)
 		{
 			const auto& id = task.id;
-			const auto progress = "running " + std::to_string(checked) + " " + std::to_string(games.size()) + " DS cards|";
+			const auto progress = "running " + std::to_string(found) + " " + std::to_string(games.size()) + " DS cards|";
 			const auto path = cardRegion(id[3]) + "/" + id + ".png";
 			const char* alt = launchBoxFront(id);
 			std::string body;
@@ -240,14 +271,6 @@ static int scrapeCards(const std::string& conf, const std::vector<std::string>& 
 					tdb.problem + ". Trying LaunchBox." : "LaunchBox"));
 				body = lb.fetch(alt, true);
 			}
-			auto reconnect = [&](CardSource& source, const std::string& url, bool jpeg) {
-				if (!body.empty() || !source.interrupted || source.paused()) return;
-				status(progress + source.problem + ". Trying again.");
-				std::this_thread::sleep_for(std::chrono::seconds(1));
-				body = source.fetch(url, jpeg);
-			};
-			if (task.primary) reconnect(tdb, path, false);
-			if (task.backup) reconnect(lb, alt, true);
 			if (body.empty())
 			{
 				// Only the sources that didn't finish this ID get another
@@ -262,7 +285,7 @@ static int scrapeCards(const std::string& conf, const std::vector<std::string>& 
 					if (!eligible || defer(source)) return;
 					eligible = false;
 					if (source.problem.empty()) return;
-					bool stalled = source.paused() || source.interrupted;
+					bool stalled = source.paused();
 					if (pending.problem.empty() || stalled) pending.problem = source.problem;
 					pending.stalled |= stalled;
 				};
@@ -274,12 +297,10 @@ static int scrapeCards(const std::string& conf, const std::vector<std::string>& 
 				}
 				if (reason.empty() || pending.stalled) reason = pending.problem;
 				incomplete |= pending.stalled;
-				checked += keys.at(id).size();
 				continue;
 			}
 			if (!writeScanFile(cache.dir + id + ".png", body)) { status("error card cache"); return 1; }
 			record(id);
-			checked += keys.at(id).size();
 			if ((++downloaded <= 2 || downloaded % 32 == 0) && !save()) { status("error card cache"); return 1; }
 		}
 		if (!first) break;
@@ -289,7 +310,7 @@ static int scrapeCards(const std::string& conf, const std::vector<std::string>& 
 			using namespace std::chrono;
 			auto left = ceil<seconds>(first->resume - CardClock::now()).count();
 			if (left <= 0) break;
-			status("running " + std::to_string(checked) + " " + std::to_string(games.size()) +
+			status("running " + std::to_string(found) + " " + std::to_string(games.size()) +
 				" DS cards|" + first->problem + ". Retry in " + std::to_string(left) + "s.");
 			std::this_thread::sleep_until(std::min(first->resume, CardClock::now() + seconds(left > 60 ? 10 : 1)));
 		}
@@ -300,7 +321,7 @@ static int scrapeCards(const std::string& conf, const std::vector<std::string>& 
 	}
 	if (!save()) { status("error card cache"); return 1; }
 	std::string detail = reason.empty() ? "" : "|" + reason + (incomplete ? ". Try later." : ".");
-	if (incomplete && !found) { status("error DS cards paused" + detail); return 1; }
+	if (incomplete && !found) { status("error 0 " + std::to_string(games.size()) + " DS cards paused" + detail); return 1; }
 	status("done " + std::to_string(found) + " " + std::to_string(games.size()) +
 		(incomplete ? " cards paused" : " cards") + detail);
 	return 0;

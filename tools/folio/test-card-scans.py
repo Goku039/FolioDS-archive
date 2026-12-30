@@ -19,6 +19,7 @@ binary = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else repo/'ui/banana-s
 requests = []
 pause_after_two = None
 throttles = {}
+outage = False
 arrivals = []
 replies = {}
 fronts = dict(re.findall(r'\{"(....)","([^"]+)"\}', (repo/'ui/src/folio_fronts.inc').read_text()))
@@ -45,8 +46,8 @@ png = (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 160, 172, 8
 
 
 class Fronts(BaseHTTPRequestHandler):
-    def throttle(self, seconds):
-        self.send_response(429)
+    def throttle(self, seconds, code=429):
+        self.send_response(code)
         if seconds is not None:
             self.send_header('Retry-After', str(seconds))
         self.end_headers()
@@ -54,7 +55,14 @@ class Fronts(BaseHTTPRequestHandler):
     def do_GET(self):
         requests.append(self.path)
         arrivals.append(time.monotonic())
-        if throttles.get(self.path):
+        if outage:
+            self.throttle(1, 503)
+        elif self.path == '/US/Q97E.png' and requests.count(self.path) == 1:
+            # Simulate a dropped connection before any HTTP response.
+            self.close_connection = True
+        elif self.path == '/US/BGTE.png' and requests.count(self.path) == 1:
+            self.throttle(1, 503)
+        elif throttles.get(self.path):
             self.throttle(throttles[self.path].pop(0))
         elif self.path.startswith('/US/Q0') and pause_after_two and len(requests) == 3:
             self.throttle(pause_after_two)
@@ -115,7 +123,7 @@ with TemporaryDirectory() as tmp, HTTPServer(('127.0.0.1', 0), Fronts) as server
     # Reproduce the two-front pause in either directory order. Resume from
     # the verified local count and never request either saved front again.
     codes = ['Q01E', 'Q02E', 'Q03E', 'Q04E']
-    assert not set(codes + ['Q98E', 'Q99E']).intersection(fronts)
+    assert not set(codes + ['Q97E', 'Q98E', 'Q99E']).intersection(fronts)
     for code in codes:
         (second/(code+'.nds')).write_bytes(header(code))
     # A competing process must leave the owner's progress and PID alone.
@@ -162,11 +170,56 @@ with TemporaryDirectory() as tmp, HTTPServer(('127.0.0.1', 0), Fronts) as server
     (second/'Retry.nds').write_bytes(header('Q99E'))
     assert scan() == 'done 5 5 cards'
     assert requests == ['/US/Q99E.png'] * 2
+    assert arrivals[1] - arrivals[0] >= 5
+    assert 'running 4 5 DS cards|GameTDB HTTP 502. Retry in 5s.' in scan.log
     assert scan() == 'done 5 5 cards' and not requests
     for f in second.glob('*.nds'):
         f.unlink()
     print('Passed two-front pause, cache-first resume, transient retry and offline cache reuse.')
 
+    # A repeat of the hardware symptom. Both providers are unavailable for
+    # 32 separate eligible cartridges. Neither attempts nor retries are hits.
+    eligible = [k for k in fronts if k.endswith('E') and k.isalnum()][:32]
+    assert len(eligible) == 32
+    for code in eligible:
+        (second/(code+'.nds')).write_bytes(header(code))
+    outage = True
+    # Either provider can finish last when both timers expire together.
+    result = scan(expected=1)
+    assert result in {f'error 0 32 DS cards paused|{source} HTTP 503. Try later.'
+                      for source in ('GameTDB', 'LaunchBox')}, scan.log
+    assert set(re.findall(r'^running (\d+) 32 DS cards', scan.log, re.M)) == {'0'}
+    assert len(requests) == 6 and len(set(requests)) == 2, requests
+    for path in set(requests):
+        hits = [t for t, url in zip(arrivals, requests) if url == path]
+        assert len(hits) == 3 and all(b-a >= 1 for a,b in zip(hits,hits[1:]))
+    assert not any((cards/(code+'.png')).exists() for code in eligible)
+    outage = False
+    for marker in (tdb_wait, lb_wait):
+        assert marker.read_text().endswith(' 503')
+        marker.unlink()
+    for f in second.glob('*.nds'):
+        f.unlink()
+    print('Passed dual provider outage, bounded retries and 0/32 verified artwork.')
+
+    (second/'Drop.nds').write_bytes(header('Q97E'))
+    assert scan() == 'done 1 1 cards', scan.log
+    assert requests == ['/US/Q97E.png'] * 2 and arrivals[1] - arrivals[0] >= 5
+    assert 'running 0 1 DS cards|GameTDB connection failed. Retry in 5s.' in scan.log
+    (second/'Drop.nds').unlink()
+
+    # DNS labels over 63 bytes cannot resolve. Bypass proxies and exercise
+    # libcurl's resolver error without contacting either real provider.
+    (second/'DNS.nds').write_bytes(header('Q98E'))
+    old = env.copy()
+    env.update(BANANA_SCRAPE_GAMETDB='http://' + 'x'*65 + '.invalid', NO_PROXY='*', no_proxy='*')
+    assert scan(expected=1) == 'error 0 1 DS cards paused|GameTDB DNS lookup failed. Try later.', scan.log
+    assert not requests and scan.log.count('running 0 1 DS cards|GameTDB\n') == 3
+    for wait in (5, 15):
+        assert f'GameTDB DNS lookup failed. Retry in {wait}s.' in scan.log
+    env = old
+    (second/'DNS.nds').unlink()
+    print('Passed dropped connection recovery and bounded DNS retries.')
     (first/'Trial.nds').write_bytes(header('AMCE'))
     (first/'Dup.nds').write_bytes(header('AMCE'))
     (first/'Bad.nds').write_bytes(header('../E'))
@@ -189,6 +242,7 @@ with TemporaryDirectory() as tmp, HTTPServer(('127.0.0.1', 0), Fronts) as server
     (second/'Missing.nds').write_bytes(header('MISP'))
     (second/'Broken.nds').write_bytes(header('BADJ'))
     assert scan() == 'done 4 7 cards|GameTDB invalid image.', scan.log
+    assert set(re.findall(r'^running (\d+) 7 DS cards', scan.log, re.M)) == {'4'}, scan.log
     assert not (cache/'MISP.png').exists() and not (cache/'BADJ.png').exists()
     (second/'Pause.nds').write_bytes(header('RATE'))
     assert scan().endswith('cards paused|GameTDB rate limited. Try later.'), scan.log
@@ -219,10 +273,16 @@ with TemporaryDirectory() as tmp, HTTPServer(('127.0.0.1', 0), Fronts) as server
     assert (cache/'BGTP.png').read_bytes().startswith(png[:8])
     assert single('BGTP') == 'done 1 1 cards' and not requests
 
-    replies['/US/BGTE.png'] = 503, b''
+    # A delayed success must not re-request a corrupt response from the fallback.
     replies[fallback('BGTE')] = 200, png[:-8]
-    assert single('BGTE') == 'done 0 1 cards|LaunchBox invalid image.', scan.log
-    assert requests == ['/US/BGTE.png', fallback('BGTE')] and not (cache/'BGTE.png').exists()
+    assert single('BGTE') == 'done 1 1 cards', scan.log
+    assert requests == ['/US/BGTE.png', fallback('BGTE'), '/US/BGTE.png']
+    assert (cache/'BGTE.png').read_bytes() == png and arrivals[2] - arrivals[0] >= 1
+    assert 'running 0 1 DS cards|GameTDB HTTP 503. Retry in 1s.' in scan.log
+    replies['/US/APAE.png'] = 404, b''
+    replies[fallback('APAE')] = 200, png[:-8]
+    assert single('APAE') == 'done 0 1 cards|LaunchBox invalid image.', scan.log
+    assert requests == ['/US/APAE.png', fallback('APAE')] and not (cache/'APAE.png').exists()
     replies['/EN/AMCP.png'] = 429, b''
     assert single('AMCP') == 'done 1 1 cards'
     assert requests == ['/EN/AMCP.png', fallback('AMCP')]
@@ -274,7 +334,7 @@ with TemporaryDirectory() as tmp, HTTPServer(('127.0.0.1', 0), Fronts) as server
     replies[fallback('CPUE')] = 404, b''
     (second/'Custom Name.nds').write_bytes(header('CPUE'))
     assert scan('nds/@sd2/Custom Name.nds', expected=1) == (
-        'error DS cards paused|GameTDB denied access (403). Try later.'), scan.log
+        'error 0 1 DS cards paused|GameTDB denied access (403). Try later.'), scan.log
     assert requests == ['/US/CPUE.png', fallback('CPUE'), fallback('CPUE')]
     (second/'Custom Name.nds').unlink()
     print('Passed rate limit countdown, bounded retries, provider independence and failure reasons.')

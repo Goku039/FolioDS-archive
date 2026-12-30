@@ -144,7 +144,7 @@ namespace
 		if (hl) cu.slistFree(hl);
 		if (ok) cu.getinfo(h, RESPONSE_CODE, &status);
 		// libcurl parses Retry-After as either seconds or an HTTP date.
-		if (status == 429 && retryAfter) cu.getinfo(h, RETRY_AFTER, retryAfter);
+		if ((status == 429 || status == 503) && retryAfter) cu.getinfo(h, RETRY_AFTER, retryAfter);
 		if (!ok) { cu.cleanup(h); h = nullptr; }	// (a fresh one next time)
 		if (code) *code = ok ? status : 0;
 		return ok && status == 200 ? body : "";

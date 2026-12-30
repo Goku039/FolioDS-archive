@@ -9923,6 +9923,12 @@ namespace banana
 		std::istringstream in(scrapeLine);
 		std::string state;
 		in >> state;
+		if (scrapeLine.find(" cards") < scrapeLine.find('|')) {
+			int have, total;
+			if (in >> have >> total && total > 0)
+				return std::to_string(have) + " / " + std::to_string(total) + " with artwork"
+					+ (scrapeLine.find("cards paused") != std::string::npos ? " (paused)" : "");
+		}
 		if (state == "running") { int a = 0, b = 0; in >> a >> b; return b ? std::to_string(a) + " / " + std::to_string(b) : "Starting"; }
 		if (state == "done") { int a = 0, b = 0; in >> a >> b; return std::to_string(a) + " of " + std::to_string(b) + (scrapeLine.find("cards paused") != std::string::npos ? " paused" : " found"); }
 		if (scrapeLine.find("error DS cards paused") == 0) return "Scans paused";
