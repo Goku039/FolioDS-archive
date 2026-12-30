@@ -105,6 +105,31 @@ required_checks = [position(s) for s in ('ci-build.sh image', 'ci-build.sh slots
 assert save < min(required_checks) and required_checks == sorted(required_checks)
 for i in required_checks:
     assert 'if' not in image_steps[i] and 'continue-on-error' not in image_steps[i]
+
+# Exercise the actual fan-out, including failures from early and late workers.
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    images = root/'output/rgds-plus/images'
+    images.mkdir(parents=True)
+    (root/'tools').mkdir()
+    (root/'tools/check-artifact-exec.sh').write_text(
+        'touch "$GITHUB_WORKSPACE/seen/${1#./}"\ntest "${1#./}" != "$FAIL"\n')
+    script = image_steps[required_checks[2]]['run']
+    files = ['rootfs.squashfs', 'banana-rgds-plus-1.update.tar',
+             'banana-rgds-plus.img.gz', 'additional.img']
+    for name in files:
+        (images/name).touch()
+    for failure in ['', *files]:
+        (root/'seen').mkdir(exist_ok=True)
+        exercise(script, {'GITHUB_WORKSPACE': tmp, 'FAIL': failure}, not failure, root)
+        assert sorted(p.name for p in (root/'seen').iterdir()) == sorted(files)
+        for name in files:
+            (root/'seen'/name).unlink()
+    for missing in files[:3]:
+        (images/missing).unlink()
+        exercise(script, {'GITHUB_WORKSPACE': tmp, 'FAIL': ''}, False, root)
+        (images/missing).touch()
+
 boot_step = next(s for s in ci['boot']['steps'] if 'qemu-boot.sh' in s.get('run',''))
 assert boot_step['env']['FOLIO_PAD_TESTS'] == '${{ matrix.lane }}'
 assert 'boot-run.sh sh tools/qemu-boot.sh' in boot_step['run']

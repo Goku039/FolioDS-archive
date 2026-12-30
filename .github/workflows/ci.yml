@@ -286,12 +286,14 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Free disk space (the toolchain, the kernel, Mesa and RetroArch)
+      - name: Check space for Buildroot and the artifact checks
         run: |
-          # Independent trees on the disposable runner. Wait for all removals before restoring data.
-          printf '%s\n' /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost |
-            xargs -n1 -P4 sudo rm -rf --
-          df -h /
+          free_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'END {print $4}')
+          if (( free_kib < 60 * 1024 * 1024 )); then
+            printf '%s\n' /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost |
+              xargs -n1 -P4 sudo rm -rf --
+          fi
+          df -h "$GITHUB_WORKSPACE"
       - name: Select the weekly tool snapshot
         id: week
         run: echo "epoch=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
@@ -379,7 +381,25 @@ jobs:
             tar -xJf 7z2603-linux-x64.tar.xz 7zz && sudo install -m 755 7zz /usr/local/bin/7zz
           fi
       - name: Executable bits in the image and the update package
-        run: sh tools/check-artifact-exec.sh output/${{ matrix.board }}/images
+        run: |
+          # Each checker has its own temp directory. Require the actual Plus
+          # deliverables and retain checks on any additional images as well.
+          cd output/rgds-plus/images
+          shopt -s nullglob
+          updates=(banana-rgds-plus-*.update.tar)
+          (( ${#updates[@]} > 0 ))
+          test -f rootfs.squashfs
+          test -f banana-rgds-plus.img.gz
+          pids=()
+          for input in rootfs.squashfs *.update.tar *.img *.img.gz; do
+            sh "$GITHUB_WORKSPACE/tools/check-artifact-exec.sh" "./$input" &
+            pids+=("$!")
+          done
+          failed=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || failed=1
+          done
+          exit "$failed"
       - name: Save downloads
         if: success() && steps.downloads.outcome == 'success' && steps.downloads.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5

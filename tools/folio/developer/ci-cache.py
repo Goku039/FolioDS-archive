@@ -44,22 +44,33 @@ def tree(root, inputs):
         if os.path.lexists(root/name):
             raise ValueError('finalized tree')
     h = hashlib.sha256(inputs.encode())
-    def visit(folder):
-        for path in sorted(folder.iterdir()):
-            if path == root/MARK:
+    # Keep the exact depth-first manifest order and mode bits. Reuse a
+    # buffer across the many small build files, including empty files.
+    buf = memoryview(bytearray(256 * 1024))
+
+    def visit(folder, prefix):
+        with os.scandir(folder) as entries:
+            children = sorted(entries, key=lambda e: e.name)
+        for entry in children:
+            name = prefix + os.fsencode(entry.name)
+            if name == os.fsencode(MARK):
                 continue
-            mode = path.lstat().st_mode
-            h.update(os.fsencode(path.relative_to(root))+b'\0'+str(mode).encode()+b'\0')
+            mode = entry.stat(follow_symlinks=False).st_mode
+            h.update(name + b'\0' + str(mode).encode() + b'\0')
             if stat.S_ISDIR(mode):
-                visit(path)
+                visit(entry.path, name + b'/')
             elif stat.S_ISLNK(mode):
-                h.update(os.fsencode(os.readlink(path))+b'\0')
+                h.update(os.fsencode(os.readlink(entry.path)) + b'\0')
             elif stat.S_ISREG(mode):
-                with path.open('rb') as src:
-                    h.update(hashlib.file_digest(src,'sha256').digest())
+                digest = hashlib.sha256()
+                with open(entry.path, 'rb', buffering=0) as src:
+                    while size := src.readinto(buf):
+                        digest.update(buf[:size])
+                h.update(digest.digest())
             else:
                 raise ValueError('unexpected special file')
-    visit(root)
+
+    visit(root, b'')
     return h.hexdigest()
 
 

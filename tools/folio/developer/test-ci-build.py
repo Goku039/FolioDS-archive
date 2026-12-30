@@ -1,4 +1,5 @@
 """Exercise the Plus cache, clean retry, and backend selection without a board."""
+import hashlib
 import os
 from pathlib import Path
 import runpy
@@ -20,6 +21,33 @@ class PlusTests(unittest.TestCase):
         for name in (*cache['SHARED'], 'tools/folio/unpack.c', 'tools/folio/developer/ci-build.sh', 'buildroot/external.mk','system/bananad/main.c','ui/Makefile'):
             self.assertNotEqual(key(name, 1), key(name, 2))
         self.assertNotEqual(key('VERSION',1),key('VERSION',1,'b'))
+
+    def test_manifest_compatibility(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'images').mkdir()
+            (root/'Makefile').touch()
+            (root/'.config').write_bytes(b'a')
+            (root/'.folio-deps').write_bytes(b'not part of the manifest')
+            (root/'images/Image').write_bytes(b'01234567' * 65537)
+            (root/'images/.folio-deps').write_bytes(b'nested')
+            (root/'link').symlink_to('images/Image')
+            (root/'unicode ä').write_bytes(b'z')
+            ref = hashlib.sha256(b'inputs')
+            # Original manifest format, with a depth-first walk and each file
+            # independently hashed, including nested files named like the seal.
+            for name in ('.config','Makefile','images','images/.folio-deps',
+                         'images/Image','link','unicode ä'):
+                path = root/name
+                ref.update(os.fsencode(name)+b'\0'+str(path.lstat().st_mode).encode()+b'\0')
+                if path.is_symlink():
+                    ref.update(b'images/Image\0')
+                elif path.is_file():
+                    ref.update(hashlib.sha256(path.read_bytes()).digest())
+            self.assertEqual(cache['tree'](root, 'inputs'), ref.hexdigest())
+            os.mkfifo(root/'special')
+            with self.assertRaises(ValueError):
+                cache['tree'](root, 'inputs')
 
     def test_clean_fallback(self):
         with tempfile.TemporaryDirectory() as tmp:
