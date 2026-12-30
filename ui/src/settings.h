@@ -1,5 +1,6 @@
 #pragma once
 #include "complink.h"
+#include "folio_battery.h"
 #include "parental.h"
 // banana-ui: the settings screen (Start in the menu), drawn in ROCKNIXDS Pixel's look with the engine's own pieces
 // (its box styles painted by rnds::paintBox, Pixelify Sans, the theme's pixel icons). Bottom panel: the list, one
@@ -110,6 +111,7 @@ namespace banana
 		void setWifiFacts(std::function<gamesync::WifiFacts()> f) { wifiFacts = std::move(f); }
 		std::vector<std::string> deletedFiles;	// what the last Delete game removed (DELETED)
 		std::function<void()> drawFolioClock;
+		std::function<folio::Power()> batteryReading;
 		bool openFolioApp(const std::string& key, bool locked);
 		bool drawFolioStroke(float x, float y);
 		bool folioPad() const { return mOpen && dsApp==2; }
@@ -333,6 +335,7 @@ namespace banana
 		Result dsListKey(Key);
 		Result dsListTouch(float,float,Key*);
 		void dsListDraw();
+		void dsBattery(const folio::Power& power);
 		bool dsArt(const std::string&, float, float, float, float, float = 1.f);
 		void dsClassicGroups();
 		void dsCenter(const std::string&, float, float, float, float, uint32_t = 0x25252a);

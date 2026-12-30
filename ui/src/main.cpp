@@ -1341,6 +1341,7 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 	if (auto* layout = dynamic_cast<LayoutMenu*>(&ui))
 	{
 		layout->loadProfile(o.data);
+		settings.batteryReading = [&lib] { return lib.power(); };
 		settings.drawFolioClock = [layout] { layout->renderFolioClock(); };
 	}
 	settings.setFontDir(o.banana + "/fonts");
@@ -1523,8 +1524,14 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 		{
 			// battery <percent> [charging]: what /sys would say from now on
 			std::string ch;
+			lib.testPower = {};
 			cs >> lib.testPower.percent >> ch;
 			lib.testPower.charging = ch == "charging";
+			lib.testPower.discharging = ch == "discharging";
+			// Optional headless gauge fixture, in Linux power_supply units.
+			if (ch=="plugged") lib.testPower.plugged = lib.testPower.charging = true;
+			if (!ch.empty()) cs >> lib.testPower.voltage >> lib.testPower.current
+				>> lib.testPower.charge >> lib.testPower.capacity >> lib.testPower.minutes;
 			if (low.check(lib.power(), shutdownPercent(o.data), now)) logf("battery %d%%: notice %s", lib.testPower.percent, low.showing(now) ? low.title.c_str() : "hidden");
 		}
 		else if (op == "looking") { cs >> looking; ui.update(now); ui.render(); logf("looking %d", looking); }
@@ -3138,6 +3145,7 @@ int main(int argc, char** argv)
 	}
 	float scale = disp.height() / 480.0f;
 	Settings settingsView(&be, o.assets, o.data, scale, variant);
+	settingsView.batteryReading = [&lib] { return lib.power(); };
 	settingsView.drawFolioClock = [&ui] { if (auto* layout = dynamic_cast<LayoutMenu*>(ui)) layout->renderFolioClock(); };
 	settingsView.thumbArgs = "--assets " + shellQuote(o.assets) + " --splash " + shellQuote(o.splash) + " --banana " + shellQuote(o.banana) +
 		" --systems " + shellQuote(o.systems) + " --roms " + shellQuote(o.roms);	// (the theme gallery's pictures)

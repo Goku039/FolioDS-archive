@@ -4,6 +4,7 @@
 // folders, names and art from an EmulationStation gamelist.xml when there is one (a card scraped on ROCKNIX keeps
 // its art) or from media/<kind>/<rom name>.png, and play counts, play time and favourites from Banana's own files.
 #include "parental.h"
+#include "folio_battery.h"
 #include "boxart_pick.h"
 #include "../rnds/RndsUI.h"
 #include <ctime>
@@ -134,7 +135,8 @@ namespace banana
 		bool appsTile = true;	// Settings > Look & sound > Home row > Apps: in one Apps tile, else each on the row as a system
 
 		// the battery: percent (-1 unknown) and whether it is charging (or full on the charger)
-		struct Power { int percent = -1; bool charging = false; };
+		using Power = folio::Power;
+		folio::Discharge discharge;
 		Power power();
 		Power testPower;	// headless: used instead of /sys when its percent is set
 		Power powerSeen;	// the last reading of /sys and when (power(), online(): at most every 2 s)

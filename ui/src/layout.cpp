@@ -2,6 +2,7 @@
 #include "library.h"
 #include "folio_birthday.h"
 #include "folio_play.h"
+#include "folio_keys.h"
 #include "settings_defaults.h"
 #include "pool.h"
 #include <algorithm>
@@ -892,6 +893,7 @@ namespace banana
 		TextLayout layoutText(const Ctx& c, float k, float boxW)
 		{
 			TextLayout L;
+			if (rnds::themeFiles.folioDS && has(c,K("folioKey"))) boxW = std::max(1.f, boxW - 40*k);
 			// a text with a game's title in it is drawn as it is (not through the menu's language, whose "Keep %s" turned
 			// the game Keep Calm into Säilytä Calm)
 			const Prop* tp = find(c, K("text"));
@@ -1213,6 +1215,15 @@ namespace banana
 			uint32_t col = 0xffffffff;
 			color(c, K("color"), col);
 			std::string align = str(c, K("align"), "left"), valign = str(c, K("valign"), "top");
+			if (rnds::themeFiles.folioDS && has(c,K("folioKey")) && L.lines.size()==1) {
+				const std::string key = str(c,K("folioKey"));
+				if (key.size()==1) {
+					float left = x+(w-L.lines[0].width-40*f.k)/2;
+					folio::keycap(*m->be,key[0],(left+15*f.k)*s,(y+h/2)*s,f.k*s,f.opacity);
+					x += 40*f.k;
+					w -= 40*f.k;
+				}
+			}
 			float top = y;
 			if (h > 0 && valign == "middle") top = y + (h - L.h) / 2;
 			else if (h > 0 && valign == "bottom") top = y + h - L.h;

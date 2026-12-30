@@ -221,6 +221,56 @@ void Settings::dsHeader(const std::string& title,const std::string& subtitle,con
 	} else wrapped(copy,26,130,401,497,2,Color::hex(0xffffff));
 }
 
+void Settings::dsBattery(const folio::Power& b)
+{
+	folio::Paper p{*be,s};
+	dsBand(0);
+	const bool drawing=b.current!=folio::Power::unknown && b.current<0;
+	const bool external=b.plugged || b.charging;
+	const bool available=b.percent>=0;
+	std::string state=!available?"No reading":external && drawing?"Plugged in, draining":
+		b.full?"Full":external && b.current>0?"Charging":external?"Plugged in":
+		b.discharging?"On battery":"Battery";
+	dsCenter("Battery",320,30,550,34,0xffffff);
+	dsPanel(24,76,592,226);
+	dsCenter(available?std::to_string(b.percent)+"%":"--",123,127,160,54);
+	dsCenter(state,123,217,178,26);
+	// Ten segments show the same kernel percentage used by the Home screen.
+	p.rect(49,165,145,35,0x393b42);
+	p.rect(194,175,6,15,0x393b42);
+	p.rect(52,168,139,29,0xffffff);
+	for(int i=0;i<10;++i) {
+		float x=55+13.5f*i;
+		p.rect(x,171,11.5f,23,0xdddddd);
+		if(b.percent>10*i) p.rect(x,171,1.15f*std::min(10,b.percent-10*i),23,b.percent<=20?0xc04633:0x328055);
+	}
+	p.rect(223,93,2,147,0xb8b8bd);
+	auto row=[&](int i,const char* title,const std::string& value) {
+		float cy=116+48*i;
+		dsCenter(title,302,cy,145,26,0x454e57);
+		dsCenter(value,497,cy,199,28);
+	};
+	char volts[20];
+	std::snprintf(volts,sizeof volts,"%.2f V",b.voltage/1e6);
+	row(0,"Voltage",b.voltage<0?"--":volts);
+	row(1,drawing?"Draw":b.current>0?"Input":"Current",
+	    b.current==folio::Power::unknown?"--":std::to_string((std::abs(b.current)+500)/1000)+" mA");
+	row(2,"Counter",b.charge<0?"--":std::to_string(b.charge/1000)+" / "+std::to_string(b.capacity/1000)+" mAh");
+	p.rect(38,245,564,2,0xababaf);
+	std::string note="Time estimate unavailable";
+	if(!available) note="Waiting for battery data";
+	else if(external) note=drawing?"Device is drawing from the battery":"External power connected";
+	else if(b.percent<=5 || (b.voltage>0 && b.voltage<=3400000)) note="Battery low. Save your game.";
+	else if(b.mismatch()) note="Gauge readings differ. Time estimate paused.";
+	else if(b.minutes>=0) {
+		std::string left=b.minutes<5?"under 5 min":(b.minutes>=60?std::to_string(b.minutes/60)+" h ":"")+
+			std::to_string(b.minutes%60)+" min";
+		note="About "+left+" left at this load";
+	} else if(b.charge>0 && b.current!=folio::Power::unknown && b.voltage>0 && b.discharging)
+		note="Measuring usage for a time estimate...";
+	dsCenter(note,320,272,551,28,0x234568);
+}
+
 void Settings::dsListDraw()
 {
 	auto pg=dsPage();
@@ -252,7 +302,13 @@ void Settings::dsListDraw()
 	bool more=dsInfo || armed==sel;
 	beginScreen(0);
 	dsBackground(false);
-	if(!more && drawFolioClock) drawFolioClock();
+	if(cur.key=="battery" && batteryReading) {
+		if(!more) {
+			dsBattery(batteryReading());
+			if(!editing) desc="A   Change the Home indicator.    Y   About readings";
+		}
+		else desc="The percentage comes from the battery gauge. Counter shows measured charge and the gauge's full capacity. Time left uses recent drain and current. Allow two minutes of steady use. A game or brighter screens may change it.";
+	} else if(!more && drawFolioClock) drawFolioClock();
 	if(!more && desc.size()>64) {
 		auto split=desc.rfind(' ',50);
 		desc=desc.substr(0,split==std::string::npos?48:split)+"...  Y More";

@@ -12,6 +12,7 @@
 #include "artsystems.h"
 #include "settings_draw.h"
 #include "folio.h"
+#include "folio_keys.h"
 #include "settings_curl.h"
 #include "recorder.h"
 #include "gamesync.h"
@@ -1446,7 +1447,7 @@ namespace banana
 			while (dirent* e = readdir(d))
 			{
 				std::string b = std::string("/sys/class/power_supply/") + e->d_name;
-				if (readLine(b + "/type") == "Battery") battery = atoi(readLine(b + "/capacity").c_str());
+				if (readLine(b + "/type") == "Battery") battery = folio::reading(readLine(b + "/capacity"),0,100);
 				else if (readLine(b + "/online") == "1") charging = true;	// (a charger: the rk817's gauge says Discharging)
 			}
 			closedir(d);
@@ -1541,7 +1542,7 @@ namespace banana
 			{ "Memory", mem.empty() ? "Unknown" : mem },
 			{ "Storage", card.empty() ? "Unknown" : card },
 			{ "Second card", sd2.empty() ? "No card" : sd2 },
-			{ "Battery", battery < 0 ? "Unknown" : std::to_string(battery) + "%" + (charging ? ", charging" : "") },
+			{ "Battery", battery < 0 ? "Unknown" : std::to_string(battery) + "%" + (charging ? ", plugged in" : "") },
 			{ "Wi-Fi", state.empty() ? "Off" : !ssid.empty() ? ssid : state == "up" ? "Connected" : "Not connected" },
 			{ "IP address", ip.empty() ? "None" : ip },
 			{ "Wi-Fi MAC address", mac.empty() ? "Unknown" : mac },
@@ -3906,6 +3907,7 @@ namespace banana
 			// second (two small files and one run of the volume script in the background, not every frame)
 			nextLevels = now + 1000;
 			if (rnds::themeFiles.folioDS && page==LIST && inGroups && !dsEdit && !dsApp) levels=true;
+			if (page==LIST && !inGroups && dsClassic() && sel>=0 && sel<(int)items.size() && items[sel].key=="battery") levels=true;
 			if (levelsShowing())
 			{
 				for (auto& it : items)

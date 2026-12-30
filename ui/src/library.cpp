@@ -1449,7 +1449,7 @@ namespace banana
 		Power r;
 		bool charger = false;
 		DIR* d = opendir("/sys/class/power_supply");
-		if (!d) return powerSeen = r;
+		if (!d) { discharge = {}; return powerSeen = r; }
 		while (dirent* e = readdir(d))
 		{
 			if (e->d_name[0] == '.') continue;
@@ -1462,14 +1462,14 @@ namespace banana
 				continue;
 			}
 			if (r.percent >= 0) continue;
-			std::string cap = readLine(base + "/capacity");
-			if (cap.empty()) continue;
-			r.percent = std::min(100, std::max(0, atoi(cap.c_str())));
-			std::string st = readLine(base + "/status");
-			r.charging = st == "Charging" || st == "Full";
+			r = folio::readBattery([&](const char* key) { return readLine(base + "/" + key); });
 		}
 		closedir(d);
+		r.plugged = charger;
 		if (charger && r.percent >= 0) r.charging = true;
+		timespec awake{};
+		clock_gettime(CLOCK_MONOTONIC,&awake);
+		r.minutes = discharge.observe(r,now,now-awake.tv_sec-awake.tv_nsec/1e9);
 		return powerSeen = r;
 	}
 

@@ -23,6 +23,8 @@ run c++ -std=c++17 -Wall -Wextra -Iui/src tools/folio/test-shelf.cpp -o "$work/s
 run "$work/shelf" "$work"
 run c++ -std=c++17 -Wall -Wextra -Iui/src tools/folio/test-letters.cpp -o "$work/letters"
 run "$work/letters"
+run c++ -std=c++17 -Wall -Wextra -Iui/src tools/folio/test-battery.cpp -o "$work/battery"
+run "$work/battery"
 run c++ -std=c++17 -O2 -Iui/src ui/tests/folio-alarm.cpp -o "$work/alarm"
 run "$work/alarm"
 run c++ -std=c++17 -Wall -Wextra -Iui/src tools/folio/test-guide-catalog.cpp -o "$work/guide-catalog"
@@ -65,6 +67,7 @@ run python3 tools/folio/test-home-return.py ui/banana-ui
 run python3 tools/folio/test-stress.py ui/banana-ui
 run python3 tools/folio/test-visual-path.py
 run python3 tools/folio/test-library-tabs.py ui/banana-ui
+run python3 tools/folio/test-indicators.py ui/banana-ui
 run make -s -C ui -j4 CXXFLAGS=-O1 tests/folio-companion
 run bash -c 'cd ui && tests/folio-companion "$1"' _ "$work/companion"
 run python3 ui/tests/folio.py

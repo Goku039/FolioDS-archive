@@ -397,8 +397,8 @@ def cartridge_library(theme, root, classic):
     for i, label in enumerate(["Back", "=game.fav?'Unstar':'Star'", "Options", "Play"]):
         key = "BYXA"[i]
         btn = plate(5+i*160, 426, 150, 48, visible="=!empty" if i else "=true", onTap=key.lower())
-        btn["children"] += [rect(11, 9, 30, 30, "#25262b", radius=15),
-                            text(key, 11, 9, 30, 30, 25, "#ffffff"), text(label, 42, 0, 102, 48, 25)]
+        # The renderer centres the disk and the measured label together.
+        btn["children"].append(text(label, 5, 0, 140, 48, 27, folioKey=key))
         bottom.append(btn)
     theme["screens"]["library"] = dict(top=top, bottom=bottom)
     # Keep the Play frame identical to the shelf. The top card is already

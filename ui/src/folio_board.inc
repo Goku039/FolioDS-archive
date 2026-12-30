@@ -221,11 +221,32 @@ void Settings::drawBoard(const std::string& global)
 	}
 	float pad=lift?1.12f:1.f;
 	be->draw(pgLidTexture,X(320-lw*pad/2),X(cy-lh*pad/2),X(lw*pad),X(lh*pad),Color(1,1,1,1));
-	paper.rect(0,445,640,35,rnds::accent.base);
-	const std::string footer=pgBoard==U1?"A   Open options     /     Up   Emulators":
-		pgBoard==OPTIONS?"Game options":pgBoard==SHUT?label(pgEmu):
-		"<  "+label(pgPreview)+"  >     /     Down   Options";
-	dsCenter(footer,320,462,614,25,0xffffff);
+	// A single legend on the board screen. The lower panel stays passive.
+	paper.rect(0,440,640,40,rnds::accent.base);
+	paper.rect(0,440,640,2,0x404348);
+	if(pgBoard==SHUT || pgBoard==OPTIONS) {
+		dsCenter(pgBoard==OPTIONS?"Game options":label(pgEmu),320,463,600,28,0xffffff);
+		return;
+	}
+	auto arrow=[&](float cx,int dx,int dy) {
+		for(int i=0;i<5;++i) {
+			float span=2*i+1, pos=2-i;
+			paper.rect(cx+(dx?pos*dx:-i)*2-1,461+(dy?pos*dy:-i)*2-1,
+			           dx?2:2*span,dy?2:2*span,0xffffff);
+		}
+	};
+	const bool options=pgBoard==U1;
+	if(!options) {
+		arrow(19,-1,0); arrow(204,1,0);
+	}
+	dsCenter(options?"Game options":label(pgPreview),112,463,157,28,0xffffff);
+	arrow(246,0,options?-1:1);
+	dsCenter(options?"Emulators":"Options",322,463,122,27,0xffffff);
+	for(int i=0;i<2;++i) {
+		float x=418+122*i;
+		folio::keycap(*be,i?'A':'B',X(x),X(461),s);
+		dsCenter(i?(options?"Open":"Set"):"Back",x+54,463,71,28,0xffffff);
+	}
 }
 
 // Passive game details only. U1 opens the touch menu.
