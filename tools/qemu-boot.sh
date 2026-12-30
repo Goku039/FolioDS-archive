@@ -117,11 +117,28 @@ with_data add_game
 # existing abnormal termination, BananaDS and rollback checks below.
 if [ -n "${FOLIO_PAD_TESTS:-}" ]; then
     . "$HERE/tools/folio/superdrastic-pad.sh"
-    aarch64-linux-gnu-gcc -O2 -Wall -Wextra -Werror "$HERE/tools/folio/test-ds-pad.c" -o "$OUT/test-ds-pad"
+    padcc=aarch64-linux-gnu-gcc
+    if [ "$(uname -m)" = aarch64 ]; then padcc=gcc; fi
+    "$padcc" -O2 -Wall -Wextra -Werror "$HERE/tools/folio/test-ds-pad.c" -o "$OUT/test-ds-pad"
     case "$FOLIO_PAD_TESTS" in
+        parallel)
+            mkdir -m 700 "$OUT/controls"
+            cp --reflink=auto --sparse=always "$CARD" "$OUT/controls/banana-rgds-plus.setup"
+            cp "$OUT/ssh-key" "$OUT/test-ds-pad" "$OUT/controls/"
+            SSH_PORT=$((SSH_PORT+1000)) setsid sh "$HERE/tools/folio/pad-worker.sh" "$OUT/controls" \
+                >"$OUT/controls.log" 2>&1 &
+            pad_pid=$!
+            stop_controls() {
+                /bin/kill -TERM -- "-$pad_pid" 2>/dev/null || true
+                wait "$pad_pid" || true
+                cleanup
+            }
+            trap stop_controls EXIT
+            trap 'exit 1' INT TERM
+            ;;
         all) pad_exit select; pad_exit resume; pad_exit menu ;;
         select|resume|menu) pad_exit "$FOLIO_PAD_TESTS" ;;
-        *) echo 'Use all, select, resume or menu for FOLIO_PAD_TESTS' >&2; exit 2 ;;
+        *) echo 'Use parallel, all, select, resume or menu for FOLIO_PAD_TESTS' >&2; exit 2 ;;
     esac
 fi
 
@@ -220,5 +237,14 @@ show_logs() {
     echo "--- logs/updates.log"; cat "$DATA/banana/logs/updates.log" 2>/dev/null || echo "(none)"
 }
 with_data show_logs
+if [ -n "${pad_pid:-}" ]; then
+    pad_status=0
+    wait "$pad_pid" || pad_status=$?
+    trap cleanup EXIT
+    trap - INT TERM
+    cat "$OUT/controls.log"
+    [ "$pad_status" = 0 ] || exit "$pad_status"
+    grep -q '^PASS all three SuperDrastic controller exits' "$OUT/controls.log"
+fi
 echo "qemu boot test: $pass passed, $fail failed ($OUT)"
 [ $fail = 0 ]

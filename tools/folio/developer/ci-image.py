@@ -9,7 +9,8 @@ import subprocess
 
 card = 'banana-rgds-plus.img.gz'
 record = 'folio-ci-image.json'
-harness = {'tools/qemu-boot.sh','tools/qemu-lib.sh','tools/folio/setup-vm.sh','tools/folio/emulator-vm.sh'}
+harness = {'tools/qemu-boot.sh','tools/qemu-lib.sh','tools/folio/setup-vm.sh','tools/folio/emulator-vm.sh',
+           'tools/folio/pad-worker.sh','tools/folio/superdrastic-pad.sh','tools/folio/test-ds-pad.c'}
 
 
 def require(condition, message):

@@ -122,6 +122,8 @@ class Checks(TestCase):
             incremental.run(cache,commit('ui/src/next.h'),True)
             self.assertEqual((cache/'calls').read_text().splitlines(),
                              ['rgds-plus','banana-ui-dirclean-rgds-plus','rgds-plus'])
+            with self.assertRaisesRegex(SystemExit, 'SuperDrastic'):
+                incremental.plan({'checkout':str(repo)}, {'checkout':str(repo)}, ['ui/src/bcomp.c'])
             with self.assertRaises(SystemExit):
                 incremental.run(cache,commit('config'),True)
             (cache/'incomplete').touch()

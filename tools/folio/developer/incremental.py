@@ -31,6 +31,8 @@ def plan(state, revision, changed):
         return ['rgds-plus']
     if state['checkout'] != revision['checkout']:
         raise SystemExit('Checkout moved. Select an empty build directory.')
+    if set(changed) & {'ui/src/bcomp.c','ui/src/bcomp.h','ui/src/bovl.c','ui/src/bovl.h'}:
+        raise SystemExit('Shared SuperDrastic inputs changed. Use a fresh build directory.')
     if any(not re.fullmatch(r'ui/(src|rnds)/.+\.(cpp|c|h|hpp|inc)', path) for path in changed):
         raise SystemExit('Inputs outside UI sources changed. Use a fresh build directory.')
     return ['banana-ui-dirclean-rgds-plus', 'rgds-plus'] if changed else []

@@ -45,13 +45,34 @@ pick_kernel() {
 pick_kernel
 # (exec, so that started with & the pid in $! is QEMU's own, and a kill stops the VM and not only the shell around it;
 # called in the foreground, it is the shell's last command)
+# Probe the actual four-vCPU machine before attaching any writable media.
+# Never retry a failed guest on a different backend.
+qemu_backend() {
+    case "${FOLIO_QEMU_ACCEL:-auto}" in
+        auto|tcg|kvm) ;;
+        *) echo "Unknown QEMU acceleration mode" >&2; return 2 ;;
+    esac
+    QEMU_ACCEL=tcg QEMU_CPU=cortex-a55
+    if [ "${FOLIO_QEMU_ACCEL:-auto}" != tcg ] && [ "$(uname -m)" = aarch64 ] &&
+       [ -r /dev/kvm ] && [ -w /dev/kvm ] &&
+       printf 'quit\n' | timeout 12 qemu-system-aarch64 -M virt,accel=kvm -cpu host -smp 4 -m 1024 \
+           -nodefaults -display none -monitor stdio -S >/dev/null 2>&1; then
+        QEMU_ACCEL=kvm QEMU_CPU=host
+    elif [ "${FOLIO_QEMU_ACCEL:-auto}" = kvm ]; then
+        echo "ARM64 KVM unavailable" >&2
+        return 1
+    fi
+    echo "QEMU backend $QEMU_ACCEL, CPU $QEMU_CPU"
+}
+qemu_backend
+
 run_qemu() {    # run_qemu <display and serial arguments>
     run_qemu_drive "$CARD" raw "$@"
 }
 run_qemu_drive() {
     disk=$1 format=$2
     shift 2
-    exec qemu-system-aarch64 -M virt -cpu cortex-a55 -smp 4 -m 1024 -kernel "$OUT/Image" -append "$APPEND" \
+    exec qemu-system-aarch64 -M virt,accel="$QEMU_ACCEL" -cpu "$QEMU_CPU" -smp 4 -m 1024 -kernel "$OUT/Image" -append "$APPEND" \
         -device sdhci-pci -drive if=none,id=sd,file="$disk",format="$format" -device sd-card,drive=sd \
         -device virtio-gpu-pci,id=gpu,max_outputs=2,xres=640,yres=480 -device virtio-keyboard-pci -device virtio-tablet-pci \
         -device virtio-net-pci,netdev=n0 -netdev user,id=n0,hostfwd=tcp:127.0.0.1:$SSH_PORT-:22 \

@@ -1,0 +1,112 @@
+"""Exercise the Plus cache, clean retry, and backend selection without a board."""
+import os
+from pathlib import Path
+import runpy
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+here = Path(__file__).resolve().parent
+cache = runpy.run_path(str(here/'ci-cache.py'))
+
+
+class PlusTests(unittest.TestCase):
+    def test_key(self):
+        def key(name, version, image='a'):
+            return cache['key'](f'100644 blob {version}\t{name}\0'.encode(), image)
+        for name in ('ui/src/main.cpp','ui/rnds/RndsUI.cpp','VERSION'):
+            self.assertEqual(key(name, 1), key(name, 2))
+        for name in (*cache['SHARED'], 'buildroot/external.mk','system/bananad/main.c','ui/Makefile'):
+            self.assertNotEqual(key(name, 1), key(name, 2))
+        self.assertNotEqual(key('VERSION',1),key('VERSION',1,'b'))
+
+    def test_clean_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            path=root/'tools/folio/developer'
+            path.mkdir(parents=True)
+            shutil.copy(here/'ci-cache.py',path)
+            tree=root/'output/rgds-plus'
+            (root/'Makefile').write_text("""folio-ci-deps-rgds-plus:
+	@test ! -e output/rgds-plus
+	@mkdir -p output/rgds-plus/images
+	@cd output/rgds-plus && touch .config Makefile images/Image && ln -s images/Image kernel
+rgds-plus:
+	@echo attempt >> attempts
+	@test ! -f output/rgds-plus/bad
+	@touch packaged
+""")
+            output=root/'outputs'
+            def run(mode='deps', **opts):
+                env=dict(os.environ, GITHUB_ACTIONS='true', RUNNER_TEMP=tmp, GITHUB_WORKSPACE=tmp,
+                         GITHUB_OUTPUT=str(output), FOLIO_CONTAINER='no', FOLIO_DEPS_KEY='fixture', **opts)
+                return subprocess.run(['bash',here/'ci-build.sh',mode],cwd=root,env=env,
+                                      capture_output=True,text=True)
+            def deps(warm):
+                output.write_text('')
+                result=run()
+                self.assertEqual(result.returncode,0,result.stderr)
+                self.assertEqual(output.read_text().strip(),'warm='+warm)
+            deps('no')
+            deps('yes')
+            self.assertFalse(cache['valid'](tree,'different'))
+            for mutation in ('content','mode','link','missing','extra','final','marker'):
+                kernel=tree/'images/Image'
+                if mutation=='content': kernel.write_bytes(b'damaged')
+                if mutation=='mode': kernel.chmod(0o700)
+                if mutation=='link':
+                    (tree/'kernel').unlink()
+                    (tree/'kernel').symlink_to('Makefile')
+                if mutation=='missing': (tree/'.config').unlink()
+                if mutation=='extra': (tree/'other').touch()
+                if mutation=='marker': (tree/'.folio-deps').unlink()
+                if mutation=='final': (tree/'images/rootfs.squashfs').touch()
+                deps('no')
+            (tree/'bad').touch()
+            self.assertNotEqual(run('image',FOLIO_WARM='no').returncode,0)
+            self.assertEqual(run('image',FOLIO_WARM='yes').returncode,0)
+            self.assertEqual(len((root/'attempts').read_text().splitlines()),3)
+            self.assertTrue((root/'packaged').exists())
+
+    def test_acceleration(self):
+        source=(here.parents[1]/'qemu-lib.sh').read_text()
+        probe=source[source.index('qemu_backend()'):source.index('run_qemu() {')]
+        for arch,device,status,request,expected in (
+                ('x86_64',True,0,'auto','tcg'), ('aarch64',False,0,'auto','tcg'),
+                ('aarch64',True,1,'auto','tcg'), ('aarch64',True,0,'auto','kvm'),
+                ('aarch64',True,0,'tcg','tcg'), ('aarch64',False,0,'kvm',None),
+                ('aarch64',True,0,'invalid',None)):
+            program=f'uname() {{ echo {arch}; }}\ntimeout() {{ cat >/dev/null; return {status}; }}\n'
+            program+=probe.replace('/dev/kvm','/dev/null' if device else '/nonexistent/folio-kvm')
+            result=subprocess.run(['sh','-ec',program],capture_output=True,text=True,
+                                  env=dict(os.environ,FOLIO_QEMU_ACCEL=request))
+            if expected:
+                self.assertEqual(result.returncode,0,result.stderr)
+                self.assertIn('backend '+expected,result.stdout)
+            else:
+                self.assertNotEqual(result.returncode,0)
+
+    def test_controller_worker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            scripts=root/'tools/folio'
+            scripts.mkdir(parents=True)
+            shutil.copy(here.parent/'pad-worker.sh',scripts)
+            (root/'tools/qemu-lib.sh').write_text('CARD=$OUT/copy; cp "$IMG" "$CARD"\n')
+            for name in ('emulator-vm.sh','setup-vm.sh'):
+                (scripts/name).touch()
+            (scripts/'superdrastic-pad.sh').write_text('pad_exit() { echo "$1"; test "$1" != "$FAIL"; }\n')
+            for name in ('banana-rgds-plus.setup','ssh-key','test-ds-pad'):
+                (root/name).write_text('fixture')
+            (root/'test-ds-pad').chmod(0o700)
+            for failure in ('','select','resume','menu'):
+                result=subprocess.run(['sh',scripts/'pad-worker.sh',root],env=dict(os.environ,FAIL=failure),
+                                      capture_output=True,text=True)
+                self.assertEqual(result.returncode==0,not failure,result.stderr)
+                if not failure:
+                    self.assertEqual(result.stdout.splitlines()[:3],['select','resume','menu'])
+
+
+if __name__=='__main__':
+    unittest.main()

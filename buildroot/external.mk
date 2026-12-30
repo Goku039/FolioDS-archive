@@ -74,3 +74,11 @@ endif
 ifeq ($(BR2_PACKAGE_BLUEZ_ALSA),y)
 BLUEZ_ALSA_CONF_OPTS += --enable-faststream
 endif
+
+# CI saves this tree BEFORE the launcher, overlay, finalization and disk images.
+# Buildroot supplies the enabled packages. Never cache a finalized target.
+.PHONY: folio-ci-deps
+folio-ci-deps: $(filter-out banana-ui,$(PACKAGES))
+	@test "$(BR2_PACKAGE_BANANA_UI)" = y
+	@test -f "$(BINARIES_DIR)/Image"
+	@test ! -e "$(TARGET_DIR)/usr/bin/banana-ui"

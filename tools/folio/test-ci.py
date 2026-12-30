@@ -86,7 +86,24 @@ for triggered in (ci['image']['if'], ci['boot']['if'], ci['candidate']['if'],
     assert "github.event_name == 'push' && startsWith(github.ref, 'refs/heads/folio/candidate/')" in triggered
 assert 'inputs.retest' not in ci['candidate']['if']
 assert 'inputs.retest' in ci['boot']['if'] and "needs.image.result == 'success'" in ci['boot']['if']
-assert any('ci-image.py write' in s.get('run','') for s in ci['image']['steps'])
+image_steps = ci['image']['steps']
+def position(fragment):
+    return next(i for i,s in enumerate(image_steps) if fragment in s.get('run',''))
+
+restore, save = [i for i,s in enumerate(image_steps) if s.get('with',{}).get('path') == 'output/rgds-plus']
+assert image_steps[restore]['uses'].startswith('actions/cache/restore@')
+assert image_steps[save]['uses'].startswith('actions/cache/save@')
+assert 'restore-keys' not in image_steps[restore]['with']
+assert image_steps[restore]['with']['key'] == image_steps[save]['with']['key']
+assert position('ci-build.sh tools') < restore < position('ci-build.sh deps') < save
+required_checks = [position(s) for s in ('ci-build.sh image', 'ci-build.sh slots',
+                                         'check-artifact-exec.sh', 'ci-image.py write')]
+assert save < min(required_checks) and required_checks == sorted(required_checks)
+for i in required_checks:
+    assert 'if' not in image_steps[i] and 'continue-on-error' not in image_steps[i]
+boot_step = next(s for s in ci['boot']['steps'] if 'qemu-boot.sh' in s.get('run',''))
+assert boot_step['env']['FOLIO_PAD_TESTS'] == 'parallel'
+assert 'continue-on-error' not in boot_step and 'if' not in boot_step
 boot_steps = [s.get('run','') for s in ci['boot']['steps']]
 verify = next(i for i,s in enumerate(boot_steps) if 'ci-image.py verify' in s and 'ci-image.py retest' in s)
 assert verify < next(i for i,s in enumerate(boot_steps) if 'qemu-boot.sh' in s)
