@@ -26,7 +26,8 @@ class PlusTests(unittest.TestCase):
                      'tools/folio/developer/ci-cache.py', 'tools/folio/developer/ci.Dockerfile',
                      'buildroot/external.mk', 'buildroot/package/test-demo/test-demo.mk',
                      'tools/folio/test-package.mk', 'tools/folio/test-folder/runtime.c',
-                     'system/bananad/main.c', 'ui/Makefile', 'Makefile', '.github/workflows/ci.yml'):
+                     'system/bananad/main.c', 'ui/Makefile', 'Makefile', '.github/workflows/ci.yml',
+                     '.github/workflows/folio-dependencies.yml', '.github/actions/plus-deps/action.yml'):
             self.assertNotEqual(key(name, 1), key(name, 2))
         self.assertNotEqual(key('VERSION',1),key('VERSION',1,'b'))
 

@@ -85,7 +85,7 @@ jobs:
           /usr/bin/python3 tools/folio/test-ci.py
           /usr/bin/python3 tools/folio/test-dev-build.py
           /usr/bin/python3 tools/folio/developer/test-ci-build.py
-          for script in tools/folio/developer/{ci-build,boot-host,boot-run}.sh; do bash -n "$script"; done
+          for script in tools/folio/developer/{ci-build,boot-host,boot-run,sync-host}.sh; do bash -n "$script"; done
           for script in tools/qemu-boot.sh tools/qemu-lib.sh tools/folio/{pad-worker,qemu-backend,emulator-vm,superdrastic-pad}.sh; do sh -n "$script"; done
       - name: banana-ui and its helpers (headless test, both panel sizes; Files' servers; archives, the session, the runner)
         run: make test-ci-ui
@@ -107,8 +107,7 @@ jobs:
           persist-credentials: false
       - name: Install fixture dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y g++ make pkg-config libfreetype-dev libdrm-dev zlib1g-dev imagemagick curl openssl
+          bash tools/folio/developer/sync-host.sh
           if ! command -v magick >/dev/null; then
             sudo ln -s "$(command -v convert)" /usr/local/bin/magick
           fi
@@ -286,88 +285,16 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Check space for Buildroot and the artifact checks
-        run: |
-          free_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'END {print $4}')
-          if (( free_kib < 60 * 1024 * 1024 )); then
-            printf '%s\n' /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost |
-              xargs -n1 -P4 sudo rm -rf --
-          fi
-          df -h "$GITHUB_WORKSPACE"
-      - name: Select the weekly tool snapshot
-        id: week
-        run: echo "epoch=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
-      - name: Restore the prebuilt tool environment
-        uses: actions/cache@v5
-        with:
-          path: ${{ runner.temp }}/folio-tools
-          key: folio-tools-v1-${{ runner.arch }}-${{ steps.week.outputs.epoch }}-${{ hashFiles('tools/folio/developer/ci.Dockerfile') }}
-      - name: Verify or prepare the build and ARM test tools
-        id: tools
-        run: tools/folio/developer/ci-build.sh tools
-      - name: Pin the Buildroot source
-        run: |
-          git clone --depth 1 --branch 2026.02.3 https://github.com/buildroot/buildroot .buildroot
-          test "$(git -C .buildroot rev-parse HEAD)" = 679b9ead7620bbf193620d1ebf56f53c1764d37a
-          grep -qxF 'BUILDROOT_VERSION = 2026.02.3' Makefile
-      - name: Restore exact Plus dependencies
-        id: deps
-        if: steps.tools.outputs.container == 'yes'
-        uses: actions/cache/restore@v5
-        with:
-          path: output/rgds-plus
-          key: folio-deps-${{ steps.tools.outputs.key }}
-      # The prebuilt tree already contains the compiled packages. Reuse compiler hits for the launcher.
-      - name: Restore downloads
-        if: steps.deps.outputs.cache-hit != 'true'
-        id: downloads
-        uses: actions/cache/restore@v5
-        with:
-          path: dl
-          key: dl-${{ hashFiles('buildroot/configs/*', 'buildroot/package/**', 'Makefile') }}-${{ matrix.board }}
-          restore-keys: |
-            dl-${{ hashFiles('buildroot/configs/*', 'buildroot/package/**') }}-${{ matrix.board }}-
-            dl-
-      - name: Restore compiler cache
-        uses: actions/cache/restore@v5
-        with:
-          path: ~/.buildroot-ccache
-          key: ccache-${{ matrix.board }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            ccache-${{ matrix.board }}-
-      # The source overlay otherwise starts the upstream dark menu. Use the public
-      # Classic audit assets for CI only. Never stage a private theme or signing key.
-      - name: Stage Folio Classic for the RG DS Plus boot test
-        run: |
-          python3 -m venv "$RUNNER_TEMP/folio"
-          source "$RUNNER_TEMP/folio/bin/activate"
-          pip install playwright Pillow
-          ln -s "$(command -v google-chrome)" "$RUNNER_TEMP/folio/bin/chromium"
-          python3 tools/folio/audit.py "$RUNNER_TEMP/classic" --export-theme
-          cp -r "$RUNNER_TEMP/classic/themes/." system/rootfs/usr/share/banana/themes/
-          sed -i 's/^theme = .*/theme = user:folio-blue/' system/rootfs/etc/banana/settings.conf
-          grep -qx 'theme = user:folio-blue' system/rootfs/etc/banana/settings.conf
-      - name: Check every cached file or build clean dependencies
-        id: validate
-        if: steps.tools.outputs.container == 'yes'
-        env:
-          FOLIO_CONTAINER: ${{ steps.tools.outputs.container }}
-          FOLIO_DEPS_KEY: ${{ steps.tools.outputs.key }}
-        run: tools/folio/developer/ci-build.sh deps
-      - name: Save only the pre-launcher tree before packaging
-        if: steps.validate.outputs.warm == 'no' && steps.deps.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
-        with:
-          path: output/rgds-plus
-          key: folio-deps-${{ steps.tools.outputs.key }}
+      - uses: ./.github/actions/plus-deps
+        id: dependencies
       - name: Build and package the current launcher and root filesystem
         env:
-          FOLIO_CONTAINER: ${{ steps.tools.outputs.container }}
-          FOLIO_WARM: ${{ steps.validate.outputs.warm }}
+          FOLIO_CONTAINER: ${{ steps.dependencies.outputs.container }}
+          FOLIO_WARM: ${{ steps.dependencies.outputs.warm }}
         run: tools/folio/developer/ci-build.sh image
       - name: Check all eight SuperDrastic slots on both staged ARM libraries
         env:
-          FOLIO_CONTAINER: ${{ steps.tools.outputs.container }}
+          FOLIO_CONTAINER: ${{ steps.dependencies.outputs.container }}
         run: tools/folio/developer/ci-build.sh slots
       # the menu runs a system's run line as it is (sh -c): a launcher that reaches an image without its
       # executable bit ends every game of that system at once, with nothing on screen (0.8.0 Beta: run-easy, so
@@ -400,20 +327,6 @@ jobs:
             wait "$pid" || failed=1
           done
           exit "$failed"
-      - name: Save downloads
-        if: success() && steps.downloads.outcome == 'success' && steps.downloads.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
-        with:
-          path: dl
-          key: ${{ steps.downloads.outputs.cache-primary-key }}
-      # One copy per dependency build. Duplicating this on every warm run
-      # evicts the exact tool image needed to read the dependency cache.
-      - name: Save compiler cache
-        if: success() && steps.validate.outputs.warm != 'yes'
-        uses: actions/cache/save@v5
-        with:
-          path: ~/.buildroot-ccache
-          key: ccache-${{ matrix.board }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Build log on failure
         if: failure()
         run: tail -n 200 output/${{ matrix.board }}/build/*/.stamp_* 2>/dev/null | tail -n 50; ls -t output/${{ matrix.board }}/build | head -5

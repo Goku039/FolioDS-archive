@@ -1,0 +1,149 @@
+name: Prepare RG DS Plus dependencies
+description: Build a sealed pre-launcher tree or validate it for a fresh image
+inputs:
+  prepare-only:
+    description: Only populate a missing dependency cache on a trusted branch push
+    default: 'false'
+outputs:
+  container:
+    description: Whether to build inside the verified tool environment
+    value: ${{ steps.tools.outputs.container }}
+  warm:
+    description: Whether the restored tree passed manifest verification
+    value: ${{ steps.validate.outputs.warm }}
+runs:
+  using: composite
+  steps:
+    - name: Check space for Buildroot and the artifact checks
+      shell: bash
+      run: |
+        free_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'END {print $4}')
+        if (( free_kib < 60 * 1024 * 1024 )); then
+          printf '%s\n' /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost |
+            xargs -n1 -P4 sudo rm -rf --
+        fi
+        df -h "$GITHUB_WORKSPACE"
+    - name: Restore the prebuilt tool environment
+      id: bundle
+      uses: actions/cache/restore@v5
+      with:
+        path: ${{ runner.temp }}/folio-tools
+        key: folio-tools-v2-${{ runner.arch }}-${{ hashFiles('tools/folio/developer/ci.Dockerfile') }}
+    - name: Verify or prepare the build and ARM test tools
+      id: tools
+      shell: bash
+      run: tools/folio/developer/ci-build.sh tools
+    - name: Cache a newly verified tool environment
+      if: steps.tools.outputs.container == 'yes' && steps.bundle.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: ${{ runner.temp }}/folio-tools
+        key: ${{ steps.bundle.outputs.cache-primary-key }}
+    - name: Restore exact Plus dependencies
+      id: deps
+      if: steps.tools.outputs.container == 'yes'
+      uses: actions/cache/restore@v5
+      with:
+        path: output/rgds-plus
+        lookup-only: ${{ inputs.prepare-only == 'true' }}
+        key: folio-deps-${{ steps.tools.outputs.key }}
+    - name: Decide whether to prepare the workspace
+      id: plan
+      env:
+        PREPARE_ONLY: ${{ inputs.prepare-only }}
+        HIT: ${{ steps.deps.outputs.cache-hit }}
+        CONTAINER: ${{ steps.tools.outputs.container }}
+      shell: bash
+      run: |
+        if [[ "$PREPARE_ONLY" == true ]]; then
+          [[ "$CONTAINER" == yes ]] || { echo "::error::Cannot prepare reusable dependencies without Docker"; exit 1; }
+          if [[ "$HIT" == true ]]; then
+            echo "Exact dependency key present. Full verification runs on the candidate." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+        fi
+        echo "build=yes" >> "$GITHUB_OUTPUT"
+    - name: Pin the Buildroot source
+      if: steps.plan.outputs.build == 'yes'
+      shell: bash
+      run: |
+        git clone --depth 1 --branch 2026.02.3 https://github.com/buildroot/buildroot .buildroot
+        test "$(git -C .buildroot rev-parse HEAD)" = 679b9ead7620bbf193620d1ebf56f53c1764d37a
+        grep -qxF 'BUILDROOT_VERSION = 2026.02.3' Makefile
+    # The prebuilt tree already contains the compiled packages. Reuse compiler hits for the launcher.
+    - name: Restore downloads
+      if: steps.deps.outputs.cache-hit != 'true'
+      id: downloads
+      uses: actions/cache/restore@v5
+      with:
+        path: dl
+        key: dl-${{ hashFiles('buildroot/configs/*', 'buildroot/package/**', 'Makefile') }}-rgds-plus
+        restore-keys: |
+          dl-${{ hashFiles('buildroot/configs/*', 'buildroot/package/**') }}-rgds-plus-
+          dl-
+    - name: Restore compiler cache
+      if: steps.plan.outputs.build == 'yes'
+      id: compiler
+      uses: actions/cache/restore@v5
+      with:
+        path: ~/.buildroot-ccache
+        key: ccache-rgds-plus-v2-${{ runner.arch }}-${{ hashFiles('tools/folio/developer/ci.Dockerfile', 'buildroot/configs/banana_rgds_plus_defconfig', 'Makefile') }}
+        restore-keys: |
+          ccache-rgds-plus-
+    # The source overlay otherwise starts the upstream dark menu. Use the public
+    # Classic audit assets for CI only. Never stage a private theme or signing key.
+    - name: Stage Folio Classic for the RG DS Plus boot test
+      if: steps.plan.outputs.build == 'yes'
+      shell: bash
+      run: |
+        python3 -m venv "$RUNNER_TEMP/folio"
+        source "$RUNNER_TEMP/folio/bin/activate"
+        pip install playwright Pillow
+        ln -s "$(command -v google-chrome)" "$RUNNER_TEMP/folio/bin/chromium"
+        python3 tools/folio/audit.py "$RUNNER_TEMP/classic" --export-theme
+        cp -r "$RUNNER_TEMP/classic/themes/." system/rootfs/usr/share/banana/themes/
+        sed -i 's/^theme = .*/theme = user:folio-blue/' system/rootfs/etc/banana/settings.conf
+        grep -qx 'theme = user:folio-blue' system/rootfs/etc/banana/settings.conf
+    - name: Check every cached file or build clean dependencies
+      id: validate
+      if: steps.plan.outputs.build == 'yes' && steps.tools.outputs.container == 'yes'
+      env:
+        FOLIO_CONTAINER: ${{ steps.tools.outputs.container }}
+        FOLIO_DEPS_KEY: ${{ steps.tools.outputs.key }}
+      shell: bash
+      run: tools/folio/developer/ci-build.sh deps
+    - name: Budget optional cache uploads
+      id: budget
+      if: steps.validate.outputs.warm == 'no'
+      shell: bash
+      run: |
+        budget() {
+          local size
+          [[ -d "$2" ]] || return 0
+          size=$(du -sb "$2" | cut -f1)
+          if (( size <= $3 * 1024 * 1024 * 1024 )); then
+            echo "$1=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping $1 cache upload ($size bytes exceeds $3 GiB)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+        }
+        budget downloads dl 3
+        budget compiler "$HOME/.buildroot-ccache" 2
+    - name: Save downloads
+      if: steps.budget.outputs.downloads == 'yes' && steps.downloads.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: dl
+        key: ${{ steps.downloads.outputs.cache-primary-key }}
+    - name: Save compiler cache
+      if: steps.budget.outputs.compiler == 'yes' && steps.compiler.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: ~/.buildroot-ccache
+        key: ${{ steps.compiler.outputs.cache-primary-key }}
+    - name: Save only the pre-launcher tree before packaging
+      if: steps.validate.outputs.warm == 'no' && steps.deps.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: output/rgds-plus
+        key: folio-deps-${{ steps.tools.outputs.key }}

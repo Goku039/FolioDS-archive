@@ -90,7 +90,70 @@ for triggered in (ci['image']['if'], ci['boot']['if'], ci['candidate']['if'],
     assert "github.event_name == 'push' && startsWith(github.ref, 'refs/heads/folio/candidate/')" in triggered
 assert 'inputs.retest' not in ci['candidate']['if']
 assert 'inputs.retest' in ci['boot']['if'] and "needs.image.result == 'success'" in ci['boot']['if']
-image_steps = ci['image']['steps']
+# Inspect the actual steps shared by the candidate and the trusted push job.
+action = './.github/actions/plus-deps'
+deps = yaml.load((repo/action/'action.yml').read_text(), Loader=yaml.BaseLoader)
+assert deps['runs']['using'] == 'composite'
+assert deps['inputs']['prepare-only']['default'] == 'false'
+assert deps['outputs']['warm']['value'] == '${{ steps.validate.outputs.warm }}'
+assert deps['outputs']['container']['value'] == '${{ steps.tools.outputs.container }}'
+shared = deps['runs']['steps']
+assert all('continue-on-error' not in step for step in shared)
+assert all(s['shell']=='bash' for s in shared if 'run' in s)
+steps = {s['id']:s for s in shared if 'id' in s}
+warmup = workflow('folio-dependencies.yml')
+assert warmup['on'] == {'push': {'branches':['folio/ds-first-run']}}
+assert warmup['permissions'] == {'contents':'read'}
+assert warmup['concurrency']['cancel-in-progress'] == 'false'
+prepare, = warmup['jobs'].values()
+assert prepare['env'] == ci['image']['env'] and prepare['runs-on'] == ci['image']['runs-on']
+checkout, populate = prepare['steps']
+assert checkout == ci['image']['steps'][0] and checkout['with']['persist-credentials']=='false'
+assert populate == {'uses':action, 'with':{'prepare-only':'true'}}
+assert not any('upload-artifact' in s.get('uses','') or 'ci-build.sh image' in s.get('run','') for s in shared)
+image_steps = list(ci['image']['steps'])
+call, = [i for i,s in enumerate(image_steps) if s.get('uses') == action]
+assert image_steps[call] == {'uses':action, 'id':'dependencies'}
+image_steps[call:call+1] = shared
+assert steps['deps']['with']['lookup-only'] == "${{ inputs.prepare-only == 'true' }}"
+assert steps['deps']['if'] == "steps.tools.outputs.container == 'yes'"
+assert steps['validate']['if'] == "steps.plan.outputs.build == 'yes' && steps.tools.outputs.container == 'yes'"
+assert steps['plan']['env'] == {'PREPARE_ONLY':'${{ inputs.prepare-only }}',
+                              'HIT':'${{ steps.deps.outputs.cache-hit }}',
+                              'CONTAINER':'${{ steps.tools.outputs.container }}'}
+for step in shared:
+    key = step.get('with',{}).get('key','')
+    assert 'github.run_' not in key and 'week' not in key
+for name in ('bundle','compiler'):
+    assert 'runner.arch' in steps[name]['with']['key'] and 'ci.Dockerfile' in steps[name]['with']['key']
+for name in ('bundle','compiler','downloads'):
+    save_step, = [s for s in shared if s.get('with',{}).get('key') == '${{ steps.'+name+'.outputs.cache-primary-key }}']
+    assert save_step['uses'].startswith('actions/cache/save@')
+    assert f"steps.{name}.outputs.cache-hit != 'true'" in save_step['if']
+    if name != 'bundle':
+        assert f"steps.budget.outputs.{name} == 'yes'" in save_step['if']
+
+with tempfile.TemporaryDirectory() as tmp:
+    path = Path(tmp)
+    result = path/'outputs'
+    env = {'HOME':tmp, 'GITHUB_OUTPUT':str(result), 'GITHUB_STEP_SUMMARY':str(path/'summary')}
+    for only, hit, container in product(('true','false'), ('true','false',''), ('yes','no')):
+        result.write_text('')
+        valid = only == 'false' or container == 'yes'
+        exercise(steps['plan']['run'], dict(env, PREPARE_ONLY=only, HIT=hit, CONTAINER=container), valid, tmp)
+        build = valid and (only == 'false' or hit != 'true')
+        assert result.read_text() == ('build=yes\n' if build else '')
+    # Sparse fixtures exercise both optional upload limits without allocating gigabytes.
+    for name in ('dl','.buildroot-ccache'):
+        (path/name).mkdir()
+    for dl, compiler in product((1,4),(1,3)):
+        result.write_text('')
+        for name, gib in [('dl',dl),('.buildroot-ccache',compiler)]:
+            with (path/name/'data').open('wb') as f:
+                f.truncate(gib * 1024**3)
+        exercise(steps['budget']['run'], env, True, tmp)
+        assert result.read_text().splitlines() == (['downloads=yes'] if dl==1 else []) + (['compiler=yes'] if compiler==1 else [])
+
 def position(fragment):
     return next(i for i,s in enumerate(image_steps) if fragment in s.get('run',''))
 
@@ -105,6 +168,37 @@ required_checks = [position(s) for s in ('ci-build.sh image', 'ci-build.sh slots
 assert save < min(required_checks) and required_checks == sorted(required_checks)
 for i in required_checks:
     assert 'if' not in image_steps[i] and 'continue-on-error' not in image_steps[i]
+
+# Run the real sync bootstrap with fake package operations. Nothing is installed.
+assert any('bash tools/folio/developer/sync-host.sh' in step.get('run','') for step in ci['sync']['steps'])
+with tempfile.TemporaryDirectory() as tmp:
+    path = Path(tmp)
+    sudo = path/'sudo'
+    sudo.write_text("""#!/bin/bash
+echo "$*" >> commands
+if [[ "$1" == timeout ]]; then
+    [[ "$*" == *--error-on=any* || "$*" == *--download-only* ]] || exit 2
+    if [[ "$SLOW" != none && "$*" == *90s* && "$*" == *"$SLOW"* ]]; then exit 124; fi
+    if [[ "$FAIL" != none && "$*" == *180s* && "$*" == *"$FAIL"* ]]; then exit 100; fi
+else
+    [[ "$1" == apt-get && "$*" == *--no-download* && "$FAIL" != dpkg ]] || exit 100
+fi
+""")
+    sudo.chmod(0o755)
+    script = (repo/'tools/folio/developer/sync-host.sh').read_text()
+    for slow, fail in [('none','none'), ('update','none'), ('--download-only','none'),
+                       ('update','update'), ('--download-only','--download-only'), ('none','dpkg')]:
+        commands = path/'commands'
+        commands.write_text('')
+        exercise(script, dict(RUNNER_TEMP=tmp, PATH=tmp+':'+os.environ['PATH'], SLOW=slow, FAIL=fail), fail=='none', tmp)
+        calls = commands.read_text().splitlines()
+        assert sum('--no-download' in cmd for cmd in calls) == int(fail in ('none','dpkg'))
+        assert all(cmd.split('install -y ')[1] == 'g++ make pkg-config libfreetype-dev libdrm-dev zlib1g-dev imagemagick curl openssl'
+                   for cmd in calls if 'install -y' in cmd)
+        assert any('folio-sync.list' in cmd for cmd in calls) == (slow != 'none')
+        if slow != 'none':
+            sources = (path/'folio-sync.list').read_text().splitlines()
+            assert len(sources) == 4 and all('signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg' in s for s in sources)
 
 # Exercise the actual fan-out, including failures from early and late workers.
 with tempfile.TemporaryDirectory() as tmp:

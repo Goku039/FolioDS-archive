@@ -1,0 +1,27 @@
+name: Prepare Folio dependencies
+on:
+  push:
+    branches: [folio/ds-first-run]
+
+permissions:
+  contents: read
+
+# Finish the current build even when launcher-only changes arrive.
+# GitHub keeps the latest pending push in this group.
+concurrency:
+  group: folio-dependencies-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      BR2_DL_DIR: ${{ github.workspace }}/dl
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/plus-deps
+        with:
+          prepare-only: 'true'
