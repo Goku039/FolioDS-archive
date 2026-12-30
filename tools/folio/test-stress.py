@@ -235,6 +235,31 @@ def extended(root, width, batches, selected=None):
           'Home returns and carts,',batches*20,'lids,',batches*10,'switches and Settings cycles',flush=True)
 
 
+def settings_focus(root, width):
+    # Compare both the upper description and the lower cursor with a fresh
+    # visit. A redundant shoulder press must leave the fourth icon selected.
+    script = ['home 0', 'press start', 'shot dsFirst', 'press r', 'shot folioFirst', 'press l']
+    routes = [('keys', 'press r', 'press l'), ('tap', 'touch 1 530 30', 'touch 1 90 30')]
+    for route, forward, back in routes:
+        for tab, same, switch in [('ds', 'l', forward), ('folio', 'r', back)]:
+            name = route + tab
+            script += ['press right'] * 3 + ['shot '+name+'Last', 'press '+same,
+                      'shot '+name+'Stay', switch, 'shot '+name+'Switched']
+    script += ['press b']
+    text, _ = run(root, width, script)
+    assert 'press b: settings closed' in text, text
+    for side in ('top', 'bot'):
+        def frame(label):
+            return (root/f'v-{label}-{side}.png').read_bytes()
+        assert frame('dsFirst') != frame('folioFirst'), (width, side)
+        for route, _, _ in routes:
+            for tab, target in [('ds', 'folio'), ('folio', 'ds')]:
+                name = route + tab
+                assert frame(name+'Last') == frame(name+'Stay') != frame(tab+'First'), (width, side, name)
+                assert frame(name+'Switched') == frame(target+'First'), (width, side, name)
+    print('PASS Settings first icon and help after shoulder and touch switches', width)
+
+
 def artwork_failures(root,width):
     path=root/'roms/nds/media/cart/Card01.png'
     original=path.read_bytes()
@@ -382,6 +407,8 @@ with tempfile.TemporaryDirectory() as tmp:
             theme['screens']['library']['bottom'].append(dict(x=x,y=193,w=50,h=90,onTap=key))
     (root/'test.json').write_text(json.dumps(theme))
     for w in ([shard[0]] if shard else WIDTHS):
+        if mode in ('normal', 'smoke'):
+            settings_focus(root,w)
         if mode in ("clock","smoke"):
             virtual_time(root,w)
         if mode=='lifecycle':

@@ -174,6 +174,7 @@ Settings::Result Settings::dsPressGroups(Key k)
 	if(k==Key::L || k==Key::R) {
 		if(dsChild>=0 || dsTab==(k==Key::R)) return NONE;
 		dsTab=k==Key::R;
+		dsTile=0;
 		return MOVED;
 	}
 	auto& g=dsGroups[4*dsTab+dsTile];
