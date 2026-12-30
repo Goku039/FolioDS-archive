@@ -47,6 +47,7 @@
 #include <sstream>
 #include <string>
 #include <fcntl.h>
+#include <signal.h>
 #include <sys/file.h>
 #include <sys/stat.h>
 #include <thread>
@@ -114,13 +115,15 @@ namespace
 	// the body of a GET, "" unless it answered 200. One handle per thread, kept: its connection is reused (the
 	// thumbnails' server is far and slow to greet; a new TLS connection for every picture took seconds each)
 	// post: a POST with that body (IGDB's queries, Twitch's token), else a GET. *code: the HTTP status (0 no answer)
-	std::string request(const std::string& url, const std::vector<std::string>& headers, const std::string* post, long* code, bool card = false)
+	std::string request(const std::string& url, const std::vector<std::string>& headers, const std::string* post, long* code, bool card = false,
+	                    int* failure = nullptr, int64_t* retryAfter = nullptr)
 	{
 		thread_local void* h = nullptr;
 		if (!h) h = cu.init();
 		if (!h) return "";
 		enum { WRITEDATA = 10001, URL = 10002, USERAGENT = 10018, WRITEFUNCTION = 20011, TIMEOUT = 13, NOSIGNAL = 99,
-			FOLLOWLOCATION = 52, HTTPHEADER = 10023, RESPONSE_CODE = 0x200002, POSTFIELDS = 10015, POSTFIELDSIZE = 60, HTTPGET = 80 };
+			FOLLOWLOCATION = 52, HTTPHEADER = 10023, RESPONSE_CODE = 0x200002, RETRY_AFTER = 0x600000 + 57,
+			POSTFIELDS = 10015, POSTFIELDSIZE = 60, HTTPGET = 80 };
 		std::string body;
 		long status = 0;
 		cu.setopt(h, URL, url.c_str());
@@ -135,9 +138,13 @@ namespace
 		void* hl = nullptr;
 		for (auto& x : headers) hl = cu.slistAppend(hl, x.c_str());
 		cu.setopt(h, HTTPHEADER, hl);	// (none: nullptr, the handle's headers cleared for the next GET)
-		bool ok = cu.perform(h) == 0;
+		int result = cu.perform(h);
+		bool ok = result == 0;
+		if (failure) *failure = result;
 		if (hl) cu.slistFree(hl);
 		if (ok) cu.getinfo(h, RESPONSE_CODE, &status);
+		// libcurl parses Retry-After as either seconds or an HTTP date.
+		if (status == 429 && retryAfter) cu.getinfo(h, RETRY_AFTER, retryAfter);
 		if (!ok) { cu.cleanup(h); h = nullptr; }	// (a fresh one next time)
 		if (code) *code = ok ? status : 0;
 		return ok && status == 200 ? body : "";
@@ -886,8 +893,8 @@ int main(int argc, char** argv)
 	}
 	// bananad doesn't put the handheld to sleep for idleness while a scrape runs (its pid in /run/banana/awake.pid; not
 	// for --search and --match above, which are short and would take the file away from a scrape running beside them)
-	if (FILE* f = fopen((RUN + "/awake.pid").c_str(), "w")) { fprintf(f, "%d\n", (int)getpid()); fclose(f); }
-	struct Unlink { ~Unlink() { unlink((RUN + "/awake.pid").c_str()); } } awake;
+	scrapeAwake(true);
+	struct Unlink { ~Unlink() { scrapeAwake(false); } } awake;
 	if (!cu.load()) { status("error libcurl is missing"); return 1; }
 	// the site's root answers even with an empty listing; when even that fails, GitHub's API says whether there is a
 	// connection at all (the collections' repositories serve the index and pictures then)

@@ -9925,7 +9925,7 @@ namespace banana
 		in >> state;
 		if (state == "running") { int a = 0, b = 0; in >> a >> b; return b ? std::to_string(a) + " / " + std::to_string(b) : "Starting"; }
 		if (state == "done") { int a = 0, b = 0; in >> a >> b; return std::to_string(a) + " of " + std::to_string(b) + (scrapeLine.find("cards paused") != std::string::npos ? " paused" : " found"); }
-		if (scrapeLine == "error DS cards paused") return "Scans paused";
+		if (scrapeLine.find("error DS cards paused") == 0) return "Scans paused";
 		if (state == "error") return scrapeLine.find("connection") != std::string::npos ? "No connection" : "Didn't work";
 		return "Not yet";
 	}

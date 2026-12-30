@@ -229,16 +229,20 @@ void Settings::dsListDraw()
 	const bool scans=cur.key=="folio_cards";
 	std::string title=scans?"Cartridge scans":editing?cur.label:cur.section;
 	std::string desc=cur.key=="sys_boxart"?"Find DS cartridge fronts over Wi-Fi.":helpOf(sel);
-	if(scans && !dsInfo) {
-		if(!message.empty()) desc=message;
-		else if(scrapeLine=="error DS cards paused")
-			desc="Check Wi-Fi and press A to try again later.";
-		else if(scrapeLine.find("cards paused")!=std::string::npos)
-			desc="Scans kept. Press A later to retry missing fronts.";
-		else if(scrapeLine.find("DS cards|Checking")!=std::string::npos)
-			desc="Checking saved cartridge fronts.";
-		else if(scrapeLine.find("DS cards|Reconnecting")!=std::string::npos)
-			desc="Connection interrupted. Trying again.";
+	if(scans) {
+		auto sep=scrapeLine.find('|');
+		std::string detail;
+		if(sep!=std::string::npos && scrapeLine.find(" cards")<sep) {
+			detail=scrapeLine.substr(sep+1);
+			if(detail=="Checking") detail="Checking saved cartridge fronts.";
+			else if(detail=="GameTDB" || detail=="LaunchBox") detail="Searching "+detail+".";
+		}
+		if(dsInfo) {
+			if(!detail.empty()) desc=detail+" "+desc;
+		} else if(!message.empty()) desc=message;
+		else if(!detail.empty()) desc=detail;
+		else if(scrapeLine.find("cards paused")!=std::string::npos) desc="Check Wi-Fi and try again later.";
+		else if(scrapeLine=="error card cache") desc="Cannot save artwork. Check TF1 space.";
 		else desc="Find missing DS cartridge fronts over Wi-Fi.";
 	}
 	bool recovery=cur.section=="Recovery";

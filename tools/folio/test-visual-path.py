@@ -95,6 +95,14 @@ with tempfile.TemporaryDirectory(prefix="folio-render-") as tmp:
         assert len({shot(key,'top') for key in ('options','clock','user','touch')})==4
         assert shot('branch')==shot('branch2')
         assert shot('scans')==shot('edge')==shot('tapped')!=shot('branch'), out
+        for key, detail in (('tdb', 'GameTDB rate limited. Retry in 60s.'),
+                            ('lb', 'LaunchBox rate limited. Retry in 60s.'),
+                            ('later', 'LaunchBox rate limited. Retry in 59s.'),
+                            ('timeout', 'LaunchBox timed out. Trying again.')):
+            (folder/'run/scrape.status').write_text('running 21 32 DS cards|' + detail + '\n')
+            run('press start; touch 1 510 30; touch 1 265 365; touch 1 130 105; wait 700; shot '+key,size)
+            assert shot(key)==shot('scans')
+        assert len({shot(k,'top') for k in ('tdb','lb','later','timeout')})==4
         (folder/'run/scrape.status').unlink()
         print('PASS category help, isolated scanner, Back, touch and D-pad',size)
     # Birthday decoration is visual only. Reuse the existing RTC hooks and

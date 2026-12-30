@@ -67,30 +67,85 @@ static std::string cardRegion(char suffix)
 	}
 }
 
-// Back off independently. A provider that refuses requests is left alone
-// for the rest of this job, including when the other one has no match.
+// The scanner can wait in the background without keeping the handheld
+// awake. Never remove another job's sleep inhibitor.
+static void scrapeAwake(bool active)
+{
+	const std::string path = RUN + "/awake.pid";
+	int owner = 0;
+	std::ifstream(path) >> owner;
+	if (active) {
+		if (owner > 0 && owner != getpid() && kill(owner, 0) == 0) return;
+		std::ofstream(path) << getpid() << "\n";
+	} else if (owner == getpid()) unlink(path.c_str());
+}
+
+using CardClock = std::chrono::steady_clock;
 struct CardSource
 {
-	std::string base;
-	int errors = 0;
+	std::string name, base, cooldown, problem;
+	int errors = 0, limits = 0;
 	bool interrupted = false;
-	std::chrono::steady_clock::time_point next{};
-	bool paused() const { return errors >= 3; }
+	CardClock::time_point next{}, resume{};
+
+	CardSource(std::string label, std::string url) :
+		name(label), base(url), cooldown(RUN + "/cards-" + label + ".until")
+	{
+		// /run is cleared on reboot. Reopening Settings or requesting a
+		// single game must not bypass a cooldown received by a bulk scan.
+		int64_t until = 0;
+		if (std::ifstream(cooldown) >> until && until > 0 && until <= INT64_MAX / 1000000) {
+			auto deadline = CardClock::time_point(std::chrono::milliseconds(until));
+			if (deadline > CardClock::now()) {
+				resume = deadline;
+				problem = name + " rate limited";
+			}
+		}
+	}
+
+	bool limited() const { return resume != CardClock::time_point{}; }
+	bool paused() const { return limited() || errors >= 3; }
+	bool canRetry() const {
+		return limited() && limits <= 2 && resume <= CardClock::now() + std::chrono::minutes(15);
+	}
 
 	std::string fetch(const std::string& path, bool allowJpeg = false)
 	{
+		using namespace std::chrono;
 		interrupted = false;
 		if (paused()) return {};
 		std::this_thread::sleep_until(next);
-		next = std::chrono::steady_clock::now() + std::chrono::milliseconds(600);
+		next = CardClock::now() + milliseconds(600);
 		long code = 0;
-		auto body = request(base + "/" + path, {}, nullptr, &code, true);
+		int failure = 0;
+		int64_t after = 0;
+		auto body = request(base + "/" + path, {}, nullptr, &code, true, &failure, &after);
+		problem.clear();
+		if (code == 429) {
+			++limits;
+			if (after <= 0) after = limits == 1 ? 60 : 120;
+			// Limit untrusted duration arithmetic. Very long delays pause
+			// this scan and are remembered until their deadline or reboot.
+			resume = CardClock::now() + seconds(std::min<int64_t>(after, INT32_MAX));
+			writeScanFile(cooldown, std::to_string(ceil<milliseconds>(resume.time_since_epoch()).count()));
+			problem = name + " rate limited";
+			return {};
+		}
 		interrupted = !code || code == 502 || code == 504;
-		if (code == 429 || code == 403) errors = 3;
+		if (code == 403) errors = 3;
 		else if (!code || code >= 500) ++errors;
 		else errors = 0;
-		if (code != 200 || !cardPng(body, allowJpeg)) return {};
-		return body;
+		if (code == 200 && cardPng(body, allowJpeg)) return body;
+		if (code == 403) problem = name + " denied access (403)";
+		else if (!code) {
+			if (failure == 28) problem = name + " timed out";
+			else if (failure == 6) problem = name + " DNS lookup failed";
+			else if (failure == 60) problem = name + " certificate error";
+			else if (failure == 23) problem = name + " image too large";
+			else problem = name + " connection failed";
+		} else if (code == 200) problem = name + " invalid image";
+		else if (code != 404) problem = name + " HTTP " + std::to_string(code);
+		return {};
 	}
 };
 
@@ -117,10 +172,12 @@ static int scrapeCards(const std::string& conf, const std::vector<std::string>& 
 			}
 		}
 	}
-	CardSource tdb{envOr("BANANA_SCRAPE_GAMETDB", "https://art.gametdb.com/ds/cart")};
-	CardSource lb{envOr("BANANA_SCRAPE_LAUNCHBOX_CARDS", "https://images.launchbox-app.com")};
+	CardSource tdb{"GameTDB", envOr("BANANA_SCRAPE_GAMETDB", "https://art.gametdb.com/ds/cart")};
+	CardSource lb{"LaunchBox", envOr("BANANA_SCRAPE_LAUNCHBOX_CARDS", "https://images.launchbox-app.com")};
 	std::map<std::string, std::vector<std::string>> keys;
-	std::vector<std::string> ids, missing;
+	std::vector<std::string> ids;
+	struct Task { std::string id; bool primary, backup; std::string problem; bool stalled; };
+	std::vector<Task> missing;
 	size_t found = 0;
 	bool incomplete = false;
 	auto save = [&]() {
@@ -156,51 +213,95 @@ static int scrapeCards(const std::string& conf, const std::vector<std::string>& 
 			std::string body((std::istreambuf_iterator<char>(in)), {});
 			if (cardPng(body)) { record(id); continue; }
 		}
-		missing.push_back(id);
+		missing.push_back({id, true, launchBoxFront(id) != nullptr, {}, false});
 	}
 	// Publish verified matches before waiting on Wi-Fi. Only missing or
 	// corrupt fronts enter the network queue, even on an explicit retry.
 	if (found && !missing.empty() && !save()) { status("error card cache"); return 1; }
 	size_t checked = found, downloaded = 0;
-	for (const auto& id : missing)
+	std::string reason;
+	while (!missing.empty())
 	{
-		const auto progress = "running " + std::to_string(checked) + " " + std::to_string(games.size()) + " DS cards|";
-		const auto path = cardRegion(id[3]) + "/" + id + ".png";
-		const char* alt = launchBoxFront(id);
-		if (!tdb.paused()) status(progress + "GameTDB");
-		auto body = tdb.fetch(path);
-		if (body.empty() && alt && !lb.paused())
+		std::vector<Task> deferred;
+		CardSource* first = nullptr;
+		for (const auto& task : missing)
 		{
-			status(progress + "LaunchBox");
-			body = lb.fetch(alt, true);
+			const auto& id = task.id;
+			const auto progress = "running " + std::to_string(checked) + " " + std::to_string(games.size()) + " DS cards|";
+			const auto path = cardRegion(id[3]) + "/" + id + ".png";
+			const char* alt = launchBoxFront(id);
+			std::string body;
+			if (task.primary && !tdb.paused()) {
+				status(progress + "GameTDB");
+				body = tdb.fetch(path);
+			}
+			if (body.empty() && task.backup && !lb.paused()) {
+				status(progress + (task.primary && !tdb.problem.empty() ?
+					tdb.problem + ". Trying LaunchBox." : "LaunchBox"));
+				body = lb.fetch(alt, true);
+			}
+			auto reconnect = [&](CardSource& source, const std::string& url, bool jpeg) {
+				if (!body.empty() || !source.interrupted || source.paused()) return;
+				status(progress + source.problem + ". Trying again.");
+				std::this_thread::sleep_for(std::chrono::seconds(1));
+				body = source.fetch(url, jpeg);
+			};
+			if (task.primary) reconnect(tdb, path, false);
+			if (task.backup) reconnect(lb, alt, true);
+			if (body.empty())
+			{
+				// Only the sources that didn't finish this ID get another
+				// chance. Never repeat 404s, refusals or successful matches.
+				auto defer = [&](CardSource& source) {
+					if (!source.canRetry()) return false;
+					if (!first || source.resume < first->resume) first = &source;
+					return true;
+				};
+				Task pending = task;
+				auto update = [&](CardSource& source, bool& eligible) {
+					if (!eligible || defer(source)) return;
+					eligible = false;
+					if (source.problem.empty()) return;
+					bool stalled = source.paused() || source.interrupted;
+					if (pending.problem.empty() || stalled) pending.problem = source.problem;
+					pending.stalled |= stalled;
+				};
+				update(lb, pending.backup);
+				update(tdb, pending.primary);
+				if (pending.primary || pending.backup) {
+					deferred.push_back(std::move(pending));
+					continue;
+				}
+				if (reason.empty() || pending.stalled) reason = pending.problem;
+				incomplete |= pending.stalled;
+				checked += keys.at(id).size();
+				continue;
+			}
+			if (!writeScanFile(cache.dir + id + ".png", body)) { status("error card cache"); return 1; }
+			record(id);
+			checked += keys.at(id).size();
+			if ((++downloaded <= 2 || downloaded % 32 == 0) && !save()) { status("error card cache"); return 1; }
 		}
-		// A dropped connection can recover. Retry that provider only once
-		// after trying the alternative. Never retry refusal or rate limits.
-		auto retry = [&](CardSource& source, const std::string& url, bool jpeg) {
-			if (!body.empty() || !source.interrupted || source.paused()) return;
-			status(progress + "Reconnecting");
-			std::this_thread::sleep_for(std::chrono::seconds(1));
-			body = source.fetch(url, jpeg);
-		};
-		retry(tdb, path, false);
-		if (alt) retry(lb, alt, true);
-		if (body.empty())
-		{
-			if (tdb.paused() || tdb.interrupted || (alt && (lb.paused() || lb.interrupted))) incomplete = true;
-			else checked += keys.at(id).size();
-			continue;
+		if (!first) break;
+		if (!save()) { status("error card cache"); return 1; }
+		scrapeAwake(false);
+		for (;;) {
+			using namespace std::chrono;
+			auto left = ceil<seconds>(first->resume - CardClock::now()).count();
+			if (left <= 0) break;
+			status("running " + std::to_string(checked) + " " + std::to_string(games.size()) +
+				" DS cards|" + first->problem + ". Retry in " + std::to_string(left) + "s.");
+			std::this_thread::sleep_until(std::min(first->resume, CardClock::now() + seconds(left > 60 ? 10 : 1)));
 		}
-		if (!writeScanFile(cache.dir + id + ".png", body)) { status("error card cache"); return 1; }
-		record(id);
-		checked += keys.at(id).size();
-		// Checkpoint early matches immediately, then batch large libraries.
-		if (++downloaded <= 2 || downloaded % 32 == 0)
-		{
-			if (!save()) { status("error card cache"); return 1; }
-		}
+		scrapeAwake(true);
+		for (CardSource* source : {&tdb, &lb})
+			if (source->canRetry() && source->resume <= CardClock::now()) source->resume = {};
+		missing.swap(deferred);
 	}
 	if (!save()) { status("error card cache"); return 1; }
-	if (incomplete && !found) { status("error DS cards paused"); return 1; }
-	status("done " + std::to_string(found) + " " + std::to_string(games.size()) + (incomplete ? " cards paused" : " cards"));
+	std::string detail = reason.empty() ? "" : "|" + reason + (incomplete ? ". Try later." : ".");
+	if (incomplete && !found) { status("error DS cards paused" + detail); return 1; }
+	status("done " + std::to_string(found) + " " + std::to_string(games.size()) +
+		(incomplete ? " cards paused" : " cards") + detail);
 	return 0;
 }
