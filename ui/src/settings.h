@@ -158,11 +158,6 @@ namespace banana
 		std::string gamePanelView() const;
 		// a Game Boy Advance game's own emulator (the game page; banana/gba-per-game.conf, "<ROM file name> = banana|gbads",
 		// no line: as the list; gbarun.h)
-		std::string dsCompanion(const std::string& romName, const std::string& global)
-		{
-			const auto choice = perGame("nds-per-game-companion.conf", romName);
-			return choice == "all" || choice == "off" ? choice : global;
-		}
 		std::string gbaEmulator(const std::string& romName) { return perGame("gba-per-game.conf", romName); }
 		// a button pressed while the game runs (its evdev code; the game has it too): F shows the menu (its tiles, where
 		// F's combos are printed), a button whose job is Companion (Settings > Other systems > Buttons > Game Boy
@@ -483,7 +478,7 @@ namespace banana
 		std::string pgTitle, pgRom;
 		int pgRow = 0, pgTop = 0, pgEmu = 0, pgShader = 0, pg3d = 0, pgMic = 0, pgRes = 0, pgTiming = 0, pgCpu = 0;	// (pg3d, pgMic, pgRes, pgTiming, pgCpu: 0 as in Settings)
 		bool pgNds = true;
-		enum PgRow { PG_EMU, PG_SHADER, PG_3D, PG_MIC, PG_NAME, PG_SORT, PG_ART, PG_DELETE, PG_RES, PG_TIMING, PG_CPU, PG_ACH, PG_GUIDE, PG_ART_TOP, PG_ART_BOTTOM, PG_GBA, PG_SYNC, PG_COMPANION, PG_STUDIO, PG_RA = 32 };
+		enum PgRow { PG_EMU, PG_SHADER, PG_3D, PG_MIC, PG_NAME, PG_SORT, PG_ART, PG_DELETE, PG_RES, PG_TIMING, PG_CPU, PG_ACH, PG_GUIDE, PG_ART_TOP, PG_ART_BOTTOM, PG_GBA, PG_SYNC, PG_STUDIO, PG_RA = 32 };
 		int pgGba = 0;	// a Game Boy Advance game's own emulator (PG_GBA, with GBA DS on the card): 0 as the list, GBA_EMUS
 		// Save sync (paired with RomM): off keeps this game's saves on this handheld, its line "<system folder>/<ROM file
 		// name>" in banana/homesync-local.txt, which banana-sync reads
@@ -551,7 +546,7 @@ namespace banana
 		bool boardMoving() const;
 		bool stepBoard(double t);
 		void drawBoard(const std::string& global);
-		int pgPick = -1, pgCompanion = 0, pgStyle = 0;
+		int pgPick = -1, pgStyle = 0;
 		std::vector<std::string> pgChoices;
 		int gamePicker(PgRow row);
 		std::vector<std::string> pgShaderNames, pgShaderValues;

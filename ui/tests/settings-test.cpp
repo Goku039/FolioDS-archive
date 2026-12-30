@@ -87,6 +87,9 @@ int main()
 	// Reset options: System scope keeps emulator keys, Emulator scope restores the shipped emulator defaults and
 	// clears per-system emulator overrides without losing system settings or installed Store emulators' files
 	// (the companion and challenge keys are emulator settings too: Reset restores the shipped values)
+	card(d, "");
+	normalizeSettings(d);
+	expect(value(d, "nds_companion"), "off", "the Pokémon companion requires an opt-in");
 	card(d, "nds_companion = off\n");
 	normalizeSettings(d);
 	expect(value(d, "nds_companion"), "off", "an explicit opt-out survives upgrade");
@@ -95,10 +98,10 @@ int main()
 	expect(value(d, "nds_companion"), "on", "an explicit Pokémon-only choice survives upgrade");
 	card(d, "nds_companion = all\n");
 	normalizeSettings(d);
-	expect(value(d, "nds_companion"), "all", "normalize keeps all-games companion mode");
+	expect(value(d, "nds_companion"), "off", "legacy all-games mode does not opt in to Pokémon");
 	card(d, "nds_companion = test\nnds_challenge = bogus\ngba_challenge = on\n");
 	normalizeSettings(d);
-	expect(value(d, "nds_companion"), "test", "normalize keeps the companion's test value");
+	expect(value(d, "nds_companion"), "off", "legacy debug mode cannot activate an overlay");
 	expect(value(d, "nds_challenge"), "off", "normalize puts a bad challenge value back to off");
 	expect(settingIsEmulator("nds_companion") ? "emu" : "system", "emu", "DS companion is an emulator setting");
 	expect(settingIsEmulator("nds_challenge") ? "emu" : "system", "emu", "DS challenge mode is an emulator setting");
@@ -129,7 +132,7 @@ int main()
 	expect(value(d, "core.dreamcast"), "(none)", "emulator reset clears an unknown Dreamcast core override");
 	expect(value(d, "boxart_top.psp"), "igdb", "emulator reset keeps per-system box art");
 	expect(value(d, "boxart_bottom.psp"), "igdb", "emulator reset keeps per-system Bottom box art");
-	expect(value(d, "nds_companion"), "all", "emulator reset restores the all-games default");
+	expect(value(d, "nds_companion"), "off", "emulator reset disables the Pokémon companion");
 	expect(value(d, "nds_challenge"), "off", "emulator reset turns off the DS challenge mode");
 	expect(value(d, "gba_challenge"), "off", "emulator reset turns off the GBA challenge mode");
 	expect(value(d, "theme"), "light", "emulator reset keeps the menu theme");

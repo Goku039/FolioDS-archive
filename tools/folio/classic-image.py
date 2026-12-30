@@ -1,7 +1,8 @@
 """Build an RG DS Plus test image from the pinned private Alpha 1.2.1 base.
 
 Arguments: directory containing alpha.img, staging directory, output directory,
-private signing key (or --development / --developer for a local image without a signed update). Stage bin/{banana-ui,banana-scrape,folio-manager,folio-unpack,
+private signing key with optional --private to omit update packaging
+(or --development / --developer for a local image without a signed update). Stage bin/{banana-ui,banana-scrape,folio-manager,folio-unpack,
 libsuperdrastic.so} and the generated themes directory. See docs/FOLIO-NATIVE.md.
 """
 import gzip
@@ -18,14 +19,14 @@ from package import pack, digest
 if not __debug__:
     raise RuntimeError("Image checks require assertions")
 repo = Path(__file__).resolve().parents[2]
-private = len(sys.argv)==7 and sys.argv[5]=='--private-books'
+private = len(sys.argv)==6 and sys.argv[5]=='--private'
 if len(sys.argv)!=5 and not private:
-    raise ValueError('expected base work dst key [--private-books directory] or base work dst --developer/--development')
+    raise ValueError('expected base work dst key [--private] or base work dst --developer/--development')
 base, work, dst = (Path(x).resolve() for x in sys.argv[1:4])
 developer = sys.argv[4] == '--developer'
 development = developer or sys.argv[4] == '--development'
 if private and development:
-    raise ValueError('Development images cannot include private books')
+    raise ValueError('Choose private or development mode')
 if (private or development) and (dst.exists() or (work/'payload').exists()):
     raise ValueError('Use fresh output and payload directories for private or development images')
 old = base/'alpha.img'
@@ -76,31 +77,18 @@ mods['usr/lib/os-release'] = original('usr/lib/os-release').replace(b'0.9.0-foli
 assert stage.encode() in mods['usr/lib/os-release']
 config = original('etc/banana/settings.conf')
 assert b'theme = user:folio-blue' in config and b'nds_companion = off' in config
-mods['etc/banana/settings.conf'] = config.replace(b'nds_companion = off',b'nds_companion = all')
+mods['etc/banana/settings.conf'] = config
 helpers = 'boot-guard firstboot folio-save nds-saves run-bananads run-drastic sd2 update'.split()
-# Ship the full offline catalogue on every card. Never select a subset by
-# the build machine's game library. Fail on misnamed or orphaned profiles.
-import re
-packs=src/'usr/share/banana/companions/nds'
-for path in sorted(packs.iterdir()):
-    assert path.is_file() and not path.is_symlink(), path
-    assert re.fullmatch(r'(?:[A-Z0-9]{4}-[0-9]{1,3}\.(?:txt|steps|tsv|track)|[A-Z0-9]{4}\.walk|(?:YKW|AMC)\.txt)',path.name), path
-    if '-' in path.stem:
-        rev=path.stem.split('-')[1]
-        assert int(rev)<=255 and rev==str(int(rev)), path
-    if path.suffix=='.steps':
-        assert path.with_suffix('.tsv').is_file(), path
-    if path.suffix=='.track':
-        assert not path.with_suffix('.tsv').exists(), path
-        assert path.read_text('ascii').splitlines()[0].split()==['game',*path.stem.split('-')], path
-        assert sum(any(row.startswith('# live ') and path.stem in row.split()[2:]
-                       for row in walk.read_text('ascii').splitlines()) for walk in packs.glob('*.walk'))==1, path
-    limit={'.txt':131072,'.tsv':4096,'.steps':65536,'.track':65536,'.walk':262144}[path.suffix]
-    assert 0<path.stat().st_size<=limit, path
-    mods[path.relative_to(src).as_posix()]=path.read_bytes()
-if private:
-    from personal_books import private_files
-    mods.update(private_files(Path(sys.argv[6]).resolve()))
+# Only the nine Pokémon guides belong in the runtime image. The generic
+# guide catalogue remains available to the archived Companion host tests.
+pokemon = src/'usr/share/banana/companions/nds-pokemon'
+guides = sorted(pokemon.glob('*.json'))
+assert {g.stem for g in guides} == {
+    'diamond', 'pearl', 'platinum', 'heartgold', 'soulsilver', 'black', 'white', 'black2', 'white2'
+}
+for guide in guides:
+    assert guide.is_file() and not guide.is_symlink() and guide.stat().st_size > 0,guide
+    mods[guide.relative_to(src).as_posix()] = guide.read_bytes()
 for name in ['usr/share/banana/letter-lab-Copyright.txt','etc/init.d/rcS','usr/bin/banana-ui-session',
              *['usr/share/banana/slot-sfx/'+f for f in ('ds_insert.pcm','ds_eject.pcm','COPYING','NOTICE')],
              *['usr/libexec/banana/'+h for h in helpers]]:
@@ -177,6 +165,8 @@ with tempfile.TemporaryDirectory() as temp:
                 continue
             parts=line.split(b' ')
             name=parts[0].decode()
+            if name == 'usr/share/banana/companions/nds' or name.startswith('usr/share/banana/companions/nds/'):
+                continue
             modes[name]=parts[3].decode()
             if name not in mods:
                 out.write(line)

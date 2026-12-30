@@ -691,11 +691,9 @@ namespace banana
 		// the DS's own name (its firmware's user name), in both emulators at once: what a game calls you (#30)
 		add(N, "nds", "DS name", "What DS games call you. Up to 10 characters.",
 			"", "ds_name", {}, {}, Item::PAGE);
-		// Preserve the original on value for owners who enabled only Pokémon.
-		add(N, "nds", "Game companion", "Tap the top-right icon on the lower screen. The game keeps running.",
-			menu, "nds_companion", { "Off", "Pokémon only", "All games" }, { "off", "on", "all" });
-		items.back().hints = { "No companion.", "Party, battles, guide and Pokédex for supported games.",
-			"Keep the Pokémon pages. Other games get session stats, local guides and a sketch pad." };
+		add(N, "nds", "Pokémon companion", "For supported Pokémon games.",
+			menu, "nds_companion", { "Off", "On" }, { "off", "on" });
+		items.back().hints = { "Hide the icon.", "Tap the top-right icon." };
 		add(N, "nds", "Challenge mode", "For a Nuzlocke-style run. Needs the NDS Pokémon companion on.",
 			menu, "nds_challenge", { "Off", "On" }, { "off", "on" });
 		items.back().hints = { "The companion shows everything as usual.", "The companion keeps your first encounter on each route and the Pokémon you lost." };
@@ -8155,13 +8153,7 @@ namespace banana
 			auto l = readListFile(data + "/homesync-local.txt");
 			pgLocal = std::find(l.begin(), l.end(), pgLocalKey) != l.end();
 		}
-		if (pgTiles)
-		{
-			if (!pgGuide.empty()) pgRows.push_back(PG_GUIDE);
-			const auto choice = perGame("nds-per-game-companion.conf", romName);
-			pgCompanion = choice == "all" ? 1 : choice == "off" ? 2 : 0;
-			pgRows.push_back(PG_COMPANION);
-		}
+		if (pgTiles && !pgGuide.empty()) pgRows.push_back(PG_GUIDE);
 		if (nds && !path.empty()) pgRows.push_back(PG_ACH);
 		if (pgTiles && key.rfind("nds/",0)==0 && key.find_first_of("\t\r\n")==std::string::npos)
 			pgRows.push_back(PG_STUDIO);
@@ -8213,7 +8205,6 @@ namespace banana
 		case PG_RES: setPerGame("nds-per-game-res.conf", pgRom, GAME_RES_VALUES[pgRes]); break;
 		case PG_MIC: setPerGame("nds-per-game-mic.conf", pgRom, GAME_MIC_VALUES[pgMic]); break;
 		case PG_TIMING: setPerGame("nds-per-game-timing.conf", pgRom, GAME_TIMING_VALUES[pgTiming]); break;
-		case PG_COMPANION: setPerGame("nds-per-game-companion.conf", pgRom, pgCompanion == 1 ? "all" : pgCompanion == 2 ? "off" : ""); break;
 		case PG_CPU: setPerGame("nds-per-game-cpu.conf", pgRom, GAME_CPU_VALUES[pgCpu]); break;
 		default: break;
 		}
@@ -8239,7 +8230,6 @@ namespace banana
 		case PG_3D: return names(GAME_3D_NAMES, pg3d);
 		case PG_TIMING: return names(GAME_TIMING_NAMES, pgTiming);
 		case PG_CPU: return names(GAME_CPU_NAMES, pgCpu);
-		case PG_COMPANION: pgChoices = { "As in Settings", "On", "Off" }; return pgCompanion;
 		case PG_ART_TOP: case PG_ART_BOTTOM:
 		{
 			int at = names(GAME_ART_NAMES, row == PG_ART_TOP ? pgArtTop : pgArtBottom);
@@ -8388,7 +8378,6 @@ namespace banana
 			}
 			else if (row == PG_MIC) pgMic = step(pgMic, 5);
 			else if (row == PG_TIMING) pgTiming = step(pgTiming, 4);
-			else if (row == PG_COMPANION) pgCompanion = step(pgCompanion, 3);
 			else if (row == PG_CPU) pgCpu = step(pgCpu, 7);
 			else if (row == PG_DELETE) { pgDelAll = !pgDelAll; pgDelArmed = false; }
 			else if (row == PG_SYNC)
@@ -8519,8 +8508,6 @@ namespace banana
 		if (pgTiles && !message.empty()) return message;
 		if (pgTiles && row == PG_SHADER)
 			return "Changes this game only. The menus stay unchanged. L and R turn pages. Choose As in Settings to follow the emulator default. Some effects can slow down demanding games.";
-		if (row == PG_COMPANION)
-			return "Turn on, then tap the top-right icon on the touch screen. The game keeps running. Supported Pokémon games keep their special pages. Works with both DS emulators.";
 		if (pgTiles && row == PG_DELETE)
 			return pgDelArmed ? (pgDelAll ? "A permanently removes the game, saves, states and artwork. B cancels." : "A removes only the game. Saves and artwork stay on the card. B cancels.")
 				: "Choose what to remove, then confirm. B cancels without changing the card.";
@@ -8627,11 +8614,11 @@ namespace banana
 		const int n = (int)pgRows.size();
 		const PgRow row = n ? pgRows[std::min(pgRow, n - 1)] : PG_NAME;
 		const std::string nameValue = gameName.empty() ? "As scraped" : gameName, sortValue = gameSort.empty() ? "By its name" : gameSort;
-		auto label = [&](PgRow r) -> std::string { if(r==PG_STUDIO) return "Cart Studio"; if (r >= PG_RA && r - PG_RA < (int)pgRa.size()) return pgRa[r - PG_RA].label; return r == PG_COMPANION ? "Companion" : r == PG_EMU || r == PG_GBA ? "Emulator" : r == PG_SHADER ? "Shader" : r == PG_3D ? "Threaded 3D" : r == PG_RES ? "3D resolution" : r == PG_MIC ? "Microphone" : r == PG_TIMING ? "Timing" : r == PG_CPU ? "DS CPU speed"
+		auto label = [&](PgRow r) -> std::string { if(r==PG_STUDIO) return "Cart Studio"; if (r >= PG_RA && r - PG_RA < (int)pgRa.size()) return pgRa[r - PG_RA].label; return r == PG_EMU || r == PG_GBA ? "Emulator" : r == PG_SHADER ? "Shader" : r == PG_3D ? "Threaded 3D" : r == PG_RES ? "3D resolution" : r == PG_MIC ? "Microphone" : r == PG_TIMING ? "Timing" : r == PG_CPU ? "DS CPU speed"
 			: r == PG_NAME ? "Name" : r == PG_SORT ? "Sort title" : r == PG_DELETE ? "Delete game..." : r == PG_SYNC ? "Save sync" : r == PG_ACH ? "Achievements" : r == PG_GUIDE ? "Guide"
 			: r == PG_ART_TOP ? "Box art, top screen" : r == PG_ART_BOTTOM ? "Box art, bottom screen" : "Box art"; };
 		auto artValue = [&](int at, const std::string& of) { return at ? lang::tr(GAME_ART_NAMES[at]) : lang::tr("System") + ": " + lang::tr(of); };
-		auto value = [&](PgRow r) -> std::string { if(r==PG_STUDIO) return pgStyle==2?"Game icon":pgStyle?"Cover":"Auto / scan"; if (r >= PG_RA && r - PG_RA < (int)pgRa.size()) return pgRa[r - PG_RA].names[pgRa[r - PG_RA].at]; return r == PG_COMPANION ? (pgCompanion == 1 ? "On" : pgCompanion == 2 ? "Off" : "As in Settings") : r == PG_GBA ? gbaValue : r == PG_EMU ? emuValue : r == PG_SHADER ? shValue : r == PG_3D ? v3d : r == PG_RES ? vres : r == PG_MIC ? vmic : r == PG_TIMING ? vtiming : r == PG_CPU ? vcpu
+		auto value = [&](PgRow r) -> std::string { if(r==PG_STUDIO) return pgStyle==2?"Game icon":pgStyle?"Cover":"Auto / scan"; if (r >= PG_RA && r - PG_RA < (int)pgRa.size()) return pgRa[r - PG_RA].names[pgRa[r - PG_RA].at]; return r == PG_GBA ? gbaValue : r == PG_EMU ? emuValue : r == PG_SHADER ? shValue : r == PG_3D ? v3d : r == PG_RES ? vres : r == PG_MIC ? vmic : r == PG_TIMING ? vtiming : r == PG_CPU ? vcpu
 			: r == PG_NAME ? nameValue : r == PG_SORT ? sortValue : r == PG_SYNC ? std::string(pgLocal ? "Off: saves stay here" : "On") : r == PG_ACH ? pgAchValue : r == PG_GUIDE ? pgGuide.substr(pgGuide.rfind('/') + 1)
 			: r == PG_ART_TOP ? artValue(pgArtTop, pgArtTopOf) : r == PG_ART_BOTTOM ? artValue(pgArtBottom, pgArtBottomOf)
 			: r == PG_DELETE ? std::string(pgDelArmed ? (pgDelAll ? "A again: the game, saves and art" : "A again: the game (saves kept)") : pgDelAll ? "With its saves, states and art" : "Keep its saves and art")
@@ -8655,7 +8642,7 @@ namespace banana
 		box("screen", false, 0, 0, 640, 480);
 		box("hero", false, 18, 20, 604, 436);
 		icon(pgNds ? "nds" : "gamepad", 50, HEAD_ICON_Y, 3);
-		text(row == PG_COMPANION ? "Game companion" : row >= PG_RA && row - PG_RA < (int)pgRa.size() ? pgRa[row - PG_RA].head : row == PG_EMU || row == PG_GBA ? "This game's emulator" : row == PG_SHADER ? "This game's shader" : row == PG_3D ? "This game's 3D" : row == PG_RES ? "This game's 3D resolution" : row == PG_MIC ? "This game's microphone" : row == PG_TIMING ? "This game's timing" : row == PG_CPU ? "This game's DS CPU speed" : row == PG_NAME ? "This game's name" : row == PG_SORT ? "This game's sort title" : row == PG_DELETE ? "Delete this game" : row == PG_SYNC ? "This game's saves" : row == PG_ACH ? "This game's achievements" : row == PG_GUIDE ? "This game's guide" : row == PG_ART_TOP ? "This game's top screen cover" : row == PG_ART_BOTTOM ? "This game's bottom screen cover" : "This game's box art",
+		text(row >= PG_RA && row - PG_RA < (int)pgRa.size() ? pgRa[row - PG_RA].head : row == PG_EMU || row == PG_GBA ? "This game's emulator" : row == PG_SHADER ? "This game's shader" : row == PG_3D ? "This game's 3D" : row == PG_RES ? "This game's 3D resolution" : row == PG_MIC ? "This game's microphone" : row == PG_TIMING ? "This game's timing" : row == PG_CPU ? "This game's DS CPU speed" : row == PG_NAME ? "This game's name" : row == PG_SORT ? "This game's sort title" : row == PG_DELETE ? "Delete this game" : row == PG_SYNC ? "This game's saves" : row == PG_ACH ? "This game's achievements" : row == PG_GUIDE ? "This game's guide" : row == PG_ART_TOP ? "This game's top screen cover" : row == PG_ART_BOTTOM ? "This game's bottom screen cover" : "This game's box art",
 			true, 17, 170, HEAD_SECTION_Y, p.muted, true, 1.4f);
 		{ AsNamed named(*this); textFit(pgTitle, true, 30, 170, HEAD_LABEL_Y, 420, p.ink, true); }
 		textFit(pgPick >= 0 ? pgChoices[pgPick] : value(row), true, 22, 170, HEAD_VALUE_Y, 420, row == PG_DELETE && pgDelArmed ? Color::hex(0xff8a96) : p.accent, true);

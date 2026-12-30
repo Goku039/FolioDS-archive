@@ -3,6 +3,11 @@
 #   post-build.sh <target dir> <board: rgds | rgds-plus>
 set -e
 T=$1
+# Only prune the disposable target tree, never a card or the source catalogue.
+# The separate nds-pokemon directory supplies the optional DS companion.
+if [ "${2:-rgds}" = rgds-plus ]; then
+    rm -rf "${T:?}/usr/share/banana/companions/nds"
+fi
 # init's own scripts replace Buildroot's (rcS here starts everything)
 rm -f "$T"/etc/init.d/S[0-9]*
 # the data partition's mount point, and the boot partition's

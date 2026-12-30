@@ -48,16 +48,14 @@ with tempfile.TemporaryDirectory() as folder:
     assert config('shader').read_text()=='Trial.nds = ds-grid-color\n'
     menu('press down; press a; press r; press a; press b; press b',True)
     assert config('res').read_text()=='Trial.nds = 1\n'
-    extras='press r; press r; '
-    menu(extras+'press a; press right; press a; press b',True)
-    assert config('companion').read_text()=='Trial.nds = all\n'
-    menu(extras+'press a; press right; press a; press b',True)
-    assert config('companion').read_text()=='Trial.nds = off\n'
-    menu(extras+'press a; press up; press a; press b',True)
-    assert not config('companion').exists()
-    menu(extras+'press down; press a; press a; press b; press a; press b',True)
+    # The retired overlay cannot be re-enabled from U1. A legacy file is
+    # ignored and must survive unrelated actions, including delete cancel.
+    old = 'Trial.nds = all\nOther.nds = off\n'
+    config('companion').write_text(old)
+    menu('press r; press r; press r; press a; press a; press b; press b',True)
+    assert config('companion').read_text()==old
     assert game.exists()
-    print('PASS Folio tile navigation, touch, shader cancel and commit, heat prompt, delete cancel and companion overrides')
+    print('PASS Folio tiles, touch, shader, heat prompt, delete cancel and retired companion preferences')
     # Each engine uses its existing settings files. Check the actual values
     # after selecting the second option on the Folio grid.
     menu('press a; press down; press a; press b',True)

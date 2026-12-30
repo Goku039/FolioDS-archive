@@ -124,7 +124,7 @@ namespace banana::nds
 	// at scale k (CSS px -> device px), for a corner (BOVL_CORNER_*: the badge over the plate's inner corner): straight
 	// RGBA. The DS overlay's, and the GBA game panel's button that opens the companion (settings_gamepanel.cpp)
 	rnds::Bitmap iconPicture(float k, int badge, uint32_t corner = ICON_CORNER);
-	// the overlay's test page (settings.conf nds_companion = test, any DS game): what the loop does and costs, a dot
+	// the overlay's standalone test page: what the loop does and costs, a dot
 	// that follows the finger, a little animation the size of a Dex sprite, Back to game
 	std::unique_ptr<OverlayPage> makeTestPage(Overlay& ov);
 

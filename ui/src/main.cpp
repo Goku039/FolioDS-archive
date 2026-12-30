@@ -32,7 +32,6 @@
 #include "settings.h"
 #include "complink.h"
 #include "nds/overlay.h"
-#include "nds/game_page.h"
 #include "nds/pages_page.h"
 #include "nds/session.h"
 #include "gba/host.h"
@@ -4037,88 +4036,71 @@ int main(int argc, char** argv)
 			else logf("game companion: %s (%s%s%s)", gameComp.game()->title.c_str(), gameComp.game()->file.c_str(),
 				gameComp.game()->translation.empty() ? "" : ", words from ", gameComp.game()->translation.c_str());
 		}
-		// Both DS emulators own the panels. Keep the original Pokémon-only mode and test page.
-		// The optional all-games mode uses the same shared-memory presenter.
+		// Only an explicit Pokémon opt-in can create a DS overlay. Ignore old
+		// all-games settings and per-ROM overrides, even before normalization.
 		std::unique_ptr<nds::OverlayPage> ndsPage;
 		nds::PagesPage* ndsPages = nullptr;
 		std::future<nds::PageData> ndsLoad;	// (the ROM's data read in the background while the game starts)
 		auto ndsStop = std::make_shared<std::atomic<bool>>(false);	// (the game ended: ndsLoad stops waiting for an unpacked zip)
 		auto ndsHints = std::make_shared<nds::RamHints>();			// (ndsLoad's too: what the ROM tells the RAM reader)
 		uint8_t ndsHdr[0x200] = {};
-		const auto basename = rom.substr(rom.find_last_of('/') + 1);
-		const auto ndsMode = !panel && sd.id == "nds" && disp.isOpen() ?
-			settingsView.dsCompanion(basename, getConfValue(o.data + "/settings.conf", "nds_companion", "all")) : "off";
-		const bool universal = ndsMode == "all";
-		auto generalCompanion = [&]() {
-			const auto& entry=lib.gameAt(game);
-			return nds::makeGamePage(ndsOverlay,compLink,rom,entry.title,o.data,o.assets,ndsHdr,
-				{entry.plays,entry.seconds,entry.last});
-		};
-		if (ndsMode == "test" || ndsMode == "on" || universal)
+		if (!panel && sd.id == "nds" && disp.isOpen() &&
+			getConfValue(o.data + "/settings.conf", "nds_companion", "off") == "on" &&
+			nds::romHeader(rom, ndsHdr))
 		{
-			nds::Game g;
-			if (ndsMode != "test")
+			const auto g = nds::detectGame(ndsHdr, sizeof ndsHdr);
+			const bool known = g.id != nds::GameId::NONE || nds::maybeRomHack(ndsHdr, sizeof ndsHdr);
+			if (known) nds::setAssets(o.assets);
+			if (known && ndsOverlay.create(disp.width(), disp.height()))
 			{
-				if (!nds::romHeader(rom, ndsHdr)) memset(ndsHdr, 0, sizeof ndsHdr);
-				g = nds::detectGame(ndsHdr, sizeof ndsHdr);
-			}
-			nds::setAssets(o.assets);
-			const bool known = g.id != nds::GameId::NONE || ((ndsMode == "on" || universal) && nds::maybeRomHack(ndsHdr, sizeof ndsHdr));	// (the reader decides)
-			if ((ndsMode == "test" || known || universal) && ndsOverlay.create(disp.width(), disp.height()))
-			{
-				if (ndsMode == "test") ndsPage = nds::makeTestPage(ndsOverlay);
-				else if (!known) ndsPage = generalCompanion();
-				else
+				auto pp = std::make_unique<nds::PagesPage>(ndsOverlay, o.assets, variant == "light");
+				nds::PageData reading;
+				reading.reading = true;
+				pp->setData(reading);
+				ndsPages = pp.get();
+				ndsPage = std::move(pp);
+				// the ROM's names, sprites, places and trainers (decoded once, then from the card's cache) and our
+				// guide for the game; the game's memory (the party, battles) comes through CompLink (nds/ram)
+				const std::string cache = o.data + "/cache/nds-companion";
+				ndsLoad = std::async(std::launch::async, [rom, cache, hdr = std::vector<uint8_t>(ndsHdr, ndsHdr + sizeof ndsHdr), stop = ndsStop, hints = ndsHints]
 				{
-					auto pp = std::make_unique<nds::PagesPage>(ndsOverlay, o.assets, variant == "light");
-					nds::PageData reading;
-					reading.reading = true;
-					pp->setData(reading);
-					ndsPages = pp.get();
-					ndsPage = std::move(pp);
-					// the ROM's names, sprites, places and trainers (decoded once, then from the card's cache) and our
-					// guide for the game; the game's memory (the party, battles) comes through CompLink (nds/ram)
-					const std::string cache = o.data + "/cache/nds-companion";
-					ndsLoad = std::async(std::launch::async, [rom, cache, hdr = std::vector<uint8_t>(ndsHdr, ndsHdr + sizeof ndsHdr), stop = ndsStop, hints = ndsHints]
+					nds::PageData d;
+					std::string err;
+					nds::RomLoadInfo info;
+					// a zipped game: the ROM reader reads the copy run-bananads unpacks it to, once that is whole (up to 2
+					// minutes: a big zip on a slow card; given up when the game ends - run-bananads failed, a full card)
+					std::string path = rom;
+					if (nds::romZipped(rom) && (path = nds::waitUnzipped(rom, "/data/bananads/unzipped", hdr.data(), *stop, 120000)).empty())
 					{
-						nds::PageData d;
-						std::string err;
-						nds::RomLoadInfo info;
-						// a zipped game: the ROM reader reads the copy run-bananads unpacks it to, once that is whole (up to 2
-						// minutes: a big zip on a slow card; given up when the game ends - run-bananads failed, a full card)
-						std::string path = rom;
-						if (nds::romZipped(rom) && (path = nds::waitUnzipped(rom, "/data/bananads/unzipped", hdr.data(), *stop, 120000)).empty())
-						{
-							logf("nds companion: the unpacked game didn't appear in /data/bananads/unzipped");
-							return d;
-						}
-						nds::useModernTypeChart(false);	// (the DS games: their own chart; a GBA hack may have left Generation VI's on)
-						auto r = nds::loadRom(path, cache, &err, &info);
-						d.rom = r;
-						if (r)
-						{
-							nds::useModernTypeChart(r->game.modern);	// (an hg-engine hack: Fairy and Generation VI's chart)
-							auto gd = std::make_shared<nds::GuideData>();
-							const nds::GuideResolver res = nds::guideResolver(*r);
-							std::string why;
-							// (the pages and the session need a guide object, an empty one when the game's file is missing or
-							// bad: without it the session never started and the pages said "Waiting for your save")
-							if (!nds::loadGuide(r->game, *gd, &why, &res)) { logf("nds companion: no guide: %s", why.c_str()); *gd = nds::GuideData(); }
-							d.guide = gd;
-							logf("nds companion: %s read in %.0f ms%s", r->game.title.c_str(), info.ms, info.fromCache ? " (from the cache)" : "");
-							// (the battle overlay's bytes: "a battle is on" in any revision, nds/ram.h)
-							*hints = nds::ramHints(*r);
-							logf("nds companion: %s rev %d, battle code at %08x", r->game.code.c_str(), r->game.revision, hints->battleSig.addr);
-						}
-						else logf("nds companion: the game's data didn't read: %s", err.c_str());
+						logf("nds companion: the unpacked game didn't appear in /data/bananads/unzipped");
 						return d;
-					});
-				}
+					}
+					nds::useModernTypeChart(false);	// (the DS games: their own chart; a GBA hack may have left Generation VI's on)
+					auto r = nds::loadRom(path, cache, &err, &info);
+					d.rom = r;
+					if (r)
+					{
+						nds::useModernTypeChart(r->game.modern);	// (an hg-engine hack: Fairy and Generation VI's chart)
+						auto gd = std::make_shared<nds::GuideData>();
+						const nds::GuideResolver res = nds::guideResolver(*r);
+						std::string why;
+						// (the pages and the session need a guide object, an empty one when the game's file is missing or
+						// bad: without it the session never started and the pages said "Waiting for your save")
+						if (!nds::loadGuide(r->game, *gd, &why, &res)) { logf("nds companion: no guide: %s", why.c_str()); *gd = nds::GuideData(); }
+						d.guide = gd;
+						logf("nds companion: %s read in %.0f ms%s", r->game.title.c_str(), info.ms, info.fromCache ? " (from the cache)" : "");
+						// (the battle overlay's bytes: "a battle is on" in any revision, nds/ram.h)
+						*hints = nds::ramHints(*r);
+						logf("nds companion: %s rev %d, battle code at %08x", r->game.code.c_str(), r->game.revision, hints->battleSig.addr);
+					}
+					else logf("nds companion: the game's data didn't read: %s", err.c_str());
+					return d;
+				});
 			}
-			if (!ndsPage) { if (ndsMode == "test" || known || universal) logf("nds companion: no overlay file: %s", strerror(errno)); ndsOverlay.close(); }
+			if (!ndsPage) { if (known) logf("nds companion: no overlay file: %s", strerror(errno)); ndsOverlay.close(); }
 			else
 			{
-				logf("nds companion: %s (%dx%d)", ndsMode == "test" ? "test" : known ? g.title.c_str() : "game page", disp.width(), disp.height());
+				logf("nds companion: %s (%dx%d)", g.title.empty() ? "Pokémon" : g.title.c_str(), disp.width(), disp.height());
 				if (!compLink.create()) logf("companion: no shared memory: %s", strerror(errno));
 			}
 		}
@@ -4242,12 +4224,6 @@ int main(int argc, char** argv)
 					if (ndsLoad.valid() && ndsLoad.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
 					{
 						ndsBase = ndsLoad.get();
-						if (universal && !ndsBase.rom)
-						{
-							ndsPages->fallback = generalCompanion();
-							ndsPages = nullptr;
-							return;
-						}
 						ndsPages->setData(ndsBase);
 						if (ndsBase.rom && ndsBase.guide)
 						{

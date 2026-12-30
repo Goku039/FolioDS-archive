@@ -1,4 +1,29 @@
-# Folio DS game companion
+# Optional Pokémon companion
+
+The RG DS Plus launcher starts with the DS companion off. To enable it, open
+**Settings → Folio → Games → Nintendo DS → Pokémon companion** and select
+**On**. In a supported game, tap the top-right icon on the lower screen.
+Select **Off** to hide it on subsequent launches.
+
+BananaDS and SuperDrastic share the same check. The reader recognises supported
+editions of Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White,
+Black 2 and White 2. The existing HeartGold and SoulSilver variant check
+also remains. Support depends on the game's data and language. A read error
+never opens a generic guide.
+
+An explicit Pokémon-only choice (`nds_companion = on`) survives an upgrade.
+Old all-games and debug modes revert to off. Old per-game Companion choices
+no longer take effect. The launcher leaves personal files and saves alone.
+The U1 menu can still read your own text guide beside a game.
+
+## Archived generic Companion
+
+The [last tree with the generic Companion](https://github.com/Goku039/FolioDS/tree/archive/generic-companion)
+preserves the code and build instructions. The host fixtures and catalogue
+remain available for development. The launcher and RG DS Plus images no
+longer include the generic DS reader or its catalogue.
+
+The following historical notes cover earlier builds only.
 
 For developer-only memory discovery and replay tests, see [Offline progress lab](FOLIO-PROGRESS-LAB.md).
 

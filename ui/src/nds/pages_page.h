@@ -24,19 +24,16 @@ namespace banana::nds
 		void setLook(bool light) { pages.setLook(light); dirty = true; }
 		Pages& raw() { return pages; }
 
-		std::unique_ptr<OverlayPage> fallback; // unreadable or unsupported Pokémon variant
-		void opened() override { if (fallback) return fallback->opened(); pages.opened(now); dirty = true; }
+		void opened() override { pages.opened(now); dirty = true; }
 		bool tick(double nowMs) override
 		{
-			if (fallback) return fallback->tick(nowMs);
 			now = nowMs;
 			bool again = pages.update(nowMs) || dirty;
 			dirty = false;
 			return again;
 		}
-		void draw(rnds::Backend& be, int w, int h, const Rect& back) override
+		void draw(rnds::Backend&, int, int, const Rect& back) override
 		{
-			if (fallback) return fallback->draw(be, w, h, back);
 			if (back.x != corner.x || back.y != corner.y || back.w != corner.w || back.h != corner.h)
 			{
 				corner = back;
@@ -46,7 +43,6 @@ namespace banana::nds
 		}
 		void touch(const Touch& t) override
 		{
-			if (fallback) return fallback->touch(t);
 			// the touch's own time (BananaDS's CLOCK_MONOTONIC ms, 32 bits: its age by a wrapping difference), not the
 			// loop's: touches come in batches, and a fling's speed is told by when the finger was where
 			timespec ts;
@@ -60,10 +56,10 @@ namespace banana::nds
 			if (a == Pages::Action::REDRAW) dirty = true;
 			if (a == Pages::Action::CLOSE) closing = true;
 		}
-		bool wantsClose() override { if (fallback) return fallback->wantsClose(); bool c = closing; closing = false; return c; }
+		bool wantsClose() override { bool c = closing; closing = false; return c; }
 		// the pages not shown yet drawn off-screen, one a call, so the first opening and each first tab are ready
-		bool warm() override { return !fallback && pages.warmNext(); }
-		int badge() const override { return fallback ? fallback->badge() : pages.unseen(); }
+		bool warm() override { return pages.warmNext(); }
+		int badge() const override { return pages.unseen(); }
 		// the notices seen since the last call, for the logic to keep as seen
 		std::vector<std::string> takeSeen() { return pages.takeSeen(); }
 

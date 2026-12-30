@@ -74,7 +74,9 @@ with tempfile.TemporaryDirectory() as tmp:
                         "row Look & sound battery; wait 200; shot meter; "
                         "battery 63 plugged 3910000 -720000 2520000 4000000; shot cable; "
                         "battery 63; shot basic; press y; shot help; press y; shot back; "
-                        "press a; shot choices; press b; shot cancel; press y; press b; shot close"],
+                        "press a; shot choices; press b; shot cancel; press y; press b; shot close; "
+                        "row Nintendo DS nds_companion; wait 200; shot inactive; press a; shot choose; "
+                        "press right; press a; shot active; press a; press left; press a; shot disabled"],
                        env=env, check=True, timeout=30, capture_output=True)
         for name in ("one", "two"):
             centered(Image.open(root/f"v-{name}-bot.png").convert("RGB"))
@@ -91,6 +93,12 @@ with tempfile.TemporaryDirectory() as tmp:
         assert len({top(name) for name in ("meter","cable","basic","help")}) == 4
         assert top("basic") == top("back") == top("cancel") == top("close")
         assert top("choices") != top("basic")
+        def bottom(name):
+            return (root/f"v-{name}-bot.png").read_bytes()
+        assert len({bottom(name) for name in ("inactive", "choose", "active")}) == 3
+        assert bottom("inactive") == bottom("disabled")
+        assert "nds_companion = off" in (root/"data/settings.conf").read_text().splitlines()
+        print("PASS optional Pokémon companion off, on and back off", w)
         meter = Image.open(root/"v-meter-top.png")
         for cx in (250, 510):
             help_badge(meter, cx, 440)

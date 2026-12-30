@@ -1,5 +1,7 @@
 # English DS Companion batches
 
+These are archived host tools. Current Folio DS images ship only the [optional Pokémon companion](FOLIO-COMPANION.md).
+
 Generate a local work list from a ClrMamePro Nintendo DS DAT. Use a fresh output directory.
 
     python3 tools/folio/english-batches.py /private/nds.dat /private/queue
@@ -295,12 +297,11 @@ SHA-256 in `sha256` and an array of independently matched cartridge IDs in
 text on the pages reconstructs the entire normalised source. That test
 cannot determine whether the author finished the route.
 
-The private RG DS Plus image helper accepts optional trailing arguments
-`--private-books new-private-library` after the usual four arguments.
-Use a fresh output and payload. It validates records.json and stages only
-listed books in usr/share/banana/companions/nds/books, adds a Private suffix
-and skips update packaging. Keep the whole staging area private. Regular
-images and CI have no access to those books.
+The old private book importer is available in the
+[archive](https://github.com/Goku039/FolioDS/tree/archive/generic-companion).
+Current private image builds use `--private` after the four normal arguments.
+Use fresh output and payload directories. This mode skips update packaging
+and does not import books.
 
 ## Capture exact replay frames
 
