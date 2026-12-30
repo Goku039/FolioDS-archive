@@ -48,10 +48,12 @@ def check(folder):
         assert image("first", side) != image("second", side)
         assert image("emus", side) != image("ds", side)
     run("press start; " + "; ".join(f"shot tab{i}; press right" for i in range(4)) +
-        "; shot edge; press r; " + "; ".join(f"shot tab{i}; press left" for i in range(4, 8)) +
+        "; shot edge; press r; press left; shot folioLeft; " +
+        "; ".join(f"shot tab{i}; press right" for i in range(4, 8)) +
         "; shot otherEdge; press l; shot restored")
     assert len({image(f"tab{i}") for i in range(8)}) == 8
     assert image("tab3") == image("edge")
+    assert image("tab4") == image("folioLeft") == image("groups")
     assert image("tab7") == image("otherEdge")
     assert image("tab0") == image("restored")
     run("splash start 0; splash flash 470; splash end 970")
