@@ -33,6 +33,20 @@ def centered(image):
         assert white[1]+white[3] == box[3]-box[1], (key, white, disk)
 
 
+def help_badge(image, cx, cy):
+    # Check the first bright shape in the prompt is a full-height keycap.
+    # Plain A/Y text on the first line used to leave the lower half blank.
+    scale = image.width / 640
+    area = image.crop(tuple(round(v*scale) for v in (cx-120,cy-18,cx+120,cy+18)))
+    ink = area.convert("L").point(lambda x: 255 if x >= 245 else 0)
+    bounds = ink.getbbox()
+    assert bounds and abs(bounds[0]+bounds[2]-area.width) <= 6*scale, (cx, bounds)
+    left = bounds[0]
+    cap = ink.crop((left, 0, left+round(32*scale), area.height)).getbbox()
+    assert cap and abs(cap[3]-cap[1]-30*scale) <= 1, (cx, cap)
+    assert abs(cap[1]+cap[3]-area.height) <= 2, (cx, cap)
+
+
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     for sub in ("data", "roms/nds"):
@@ -59,7 +73,8 @@ with tempfile.TemporaryDirectory() as tmp:
                         "press b; wait 1; wait 650; battery 63 discharging 3910000 -720000 2520000 4000000 210; "
                         "row Look & sound battery; wait 200; shot meter; "
                         "battery 63 plugged 3910000 -720000 2520000 4000000; shot cable; "
-                        "battery 63; shot basic; press y; shot help; press y; shot back"],
+                        "battery 63; shot basic; press y; shot help; press y; shot back; "
+                        "press a; shot choices; press b; shot cancel; press y; press b; shot close"],
                        env=env, check=True, timeout=30, capture_output=True)
         for name in ("one", "two"):
             centered(Image.open(root/f"v-{name}-bot.png").convert("RGB"))
@@ -74,5 +89,10 @@ with tempfile.TemporaryDirectory() as tmp:
             for x in (418, 540):
                 assert board.getpixel((round((x-10)*w/640), round(461*w/640))) == (37,38,43)
         assert len({top(name) for name in ("meter","cable","basic","help")}) == 4
-        assert top("basic") == top("back")
+        assert top("basic") == top("back") == top("cancel") == top("close")
+        assert top("choices") != top("basic")
+        meter = Image.open(root/"v-meter-top.png")
+        for cx in (250, 510):
+            help_badge(meter, cx, 440)
+        help_badge(Image.open(root/"v-help-top.png"), 380, 160)
         print("PASS library key alignment, favorite, live battery panel, cable, missing data and help", w)

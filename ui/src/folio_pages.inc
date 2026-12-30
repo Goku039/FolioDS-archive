@@ -215,9 +215,21 @@ void Settings::dsHeader(const std::string& title,const std::string& subtitle,con
 	else if(dsEdit==1 || dsEdit==2) icon="child-2-"+std::to_string(dsEdit);
 	else if(dsChild>=0) icon="child-"+std::to_string(4*dsTab+dsTile)+"-"+std::to_string(dsChild);
 	dsArt(icon,0,y,120,120);
+	// Centre the key and its caption together inside the dark help strip.
+	auto hint=[&](char key,const char* caption,float cx,float cy,float width) {
+		float size=28;
+		float w=text(caption,true,size,0,0,Color(),false,0,true);
+		while(w>width-40 && size>15) w=text(caption,true,--size,0,0,Color(),false,0,true);
+		w=std::min(w,width-40);
+		folio::keycap(*be,key,X(cx-(w+10)/2),X(cy),s,1,true);
+		dsCenter(caption,cx+20,cy+2,width-40,size,0xffffff);
+	};
 	if(expanded) {
-		dsCenter("Y   Close",380,y+100,466,28,0xffffff);
+		hint('Y',"Close",380,y+100,466);
 		helpText(copy,y+132,465,Color::hex(0xffffff));
+	} else if(page==LIST && !inGroups && items[sel].key=="battery" && batteryReading && dsChoice<0) {
+		hint('A',"Change indicator",250,440,240);
+		hint('Y',"About readings",510,440,240);
 	} else wrapped(copy,26,130,401,497,2,Color::hex(0xffffff));
 }
 
@@ -303,10 +315,7 @@ void Settings::dsListDraw()
 	beginScreen(0);
 	dsBackground(false);
 	if(cur.key=="battery" && batteryReading) {
-		if(!more) {
-			dsBattery(batteryReading());
-			if(!editing) desc="A   Change the Home indicator.    Y   About readings";
-		}
+		if(!more) dsBattery(batteryReading());
 		else desc="The percentage comes from the battery gauge. Counter shows measured charge and the gauge's full capacity. Time left uses recent drain and current. Allow two minutes of steady use. A game or brighter screens may change it.";
 	} else if(!more && drawFolioClock) drawFolioClock();
 	if(!more && desc.size()>64) {
