@@ -88,7 +88,7 @@ with tempfile.TemporaryDirectory(prefix="folio-render-") as tmp:
         # when there is already a running job. No network is used.
         (folder/'run/scrape.status').write_text('running 21 32 DScards|LaunchBox\n')
         out=run('press start; shot options; press right; shot clock; press right; shot user; '
-                'press right; shot touch; press left; press left; press r; press a; press left; '
+                'press right; shot touch; press r; press right; press a; press left; '
                 'press up; shot branch; press a; wait 700; shot scans; press right; press down; '
                 'press r; shot edge; press b; shot branch2; press b; press b; press start; '
                 'touch 1 510 30; touch 1 265 365; touch 1 130 105; wait 700; shot tapped',size)
