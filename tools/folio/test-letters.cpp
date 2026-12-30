@@ -22,6 +22,11 @@ int main()
 	assert(!Lab::accepts("FOUR") && !Lab::accepts("PLANET") && !Lab::accepts("QQQQQ"));
 	assert(Lab::accepts("ABLER") && Lab::answers.find("ABLER")==std::string_view::npos);
 	Lab lab;
+	auto cue=[&](const char* action) {
+		const char* name=lab.move(action);
+		assert(name);
+		return std::string_view(name);
+	};
 	auto field=[&](const char *name) {
 		banana::EV v;
 		assert(lab.read(name,v) && v.isStr);
@@ -34,12 +39,12 @@ int main()
 		assert(drawn.insert(r.answer()).second && !r.done());
 		assert(field("answer").empty() && field("meaning").empty() && field("part").empty());
 		r.draft=r.answer();
-		assert(r.submit() && r.won() && r.done() && r.used==1);
+		assert(cue("enter")=="confirm" && r.won() && r.done() && r.used==1);
 		assert(field("answer")==r.answer() && field("meaning").size()>=8 && field("meaning").size()<=120);
 		assert(!field("part").empty());
 	}
 	auto prior=lab.round.answer();
-	assert(lab.move("open") && lab.round.answer()!=prior && !lab.round.used);
+	assert(cue("open")=="continue" && lab.round.answer()!=prior && !lab.round.used);
 	auto& r=lab.round;
 	auto apple=Lab::answers.find("APPLE");
 	assert(apple!=std::string_view::npos && apple%5==0);
@@ -49,7 +54,8 @@ int main()
 	assert(lab.move("back") && !lab.tutorial && r.draft=="QW");
 	assert(lab.move("x") && lab.move("next") && !r.used && !r.notice.empty());
 	r.draft="QQQQQ";
-	assert(r.submit() && !r.used && !r.notice.empty());
+	assert(cue("enter")=="notify" && !r.used && !r.notice.empty());
+	assert(!lab.move("open"));
 	r.draft="ALLEY";
 	assert(r.submit() && !r.done());
 	assert((r.marks[0]==Lab::Marks{Lab::Exact,Lab::Elsewhere,Lab::Absent,Lab::Elsewhere,Lab::Absent}));
@@ -60,7 +66,7 @@ int main()
 	assert(lab.move("peek") && r.clue==1);
 	for (int i=2;i<6;i++) {
 		r.draft="CRANE";
-		assert(r.submit());
+		assert(cue("next")==(i==5 ? "collapse" : "up"));
 	}
 	assert(r.done() && !r.won() && field("answer")=="APPLE" && field("meaning").find("fruit")!=std::string::npos);
 	assert(!lab.move("Z") && !r.submit());

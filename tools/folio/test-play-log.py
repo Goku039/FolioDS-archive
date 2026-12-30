@@ -124,6 +124,8 @@ with tempfile.TemporaryDirectory(prefix="folio-play-") as folder:
     more="touch 1 600 450;frame;"
     tracker=more+"touch 1 180 230;frame;"
     lab=more+"touch 1 300 350;frame;"
+    def cues(out):
+        return re.findall(r"(?:action|touch) sound: (\w+)",out)
     def library(out,index):
         assert "view 2" not in out and re.search(r"view 1 sys \d+ game "+str(index)+r"\b",out),out
 
@@ -155,8 +157,13 @@ with tempfile.TemporaryDirectory(prefix="folio-play-") as folder:
             check(name,i)
         library(out,2)
         assert days.read_text()==history
-        run(more+"press down;press down;press a;snap labFirst;shot board;press a;press right;press a;shot draft;"
+        out=run(more+"press down;press down;press a;snap labFirst;shot board;press a;press right;press a;shot draft;"
             "touch 1 530 30;snap tipFirst;shot tip;press a;press b;shot resume;press x;touch 1 245 446;shot erased")
+        assert cues(out)==["group","key","scroll","key","group","back","down","down"],out
+        # Release outside the key, erase on empty and input under help stay silent.
+        out=run(lab+"touchdown 1 71 259;touchup 1 71 80;press x;press r;press l;frame;"
+                "press a;press b;frame;touch 1 71 259;frame;touch 1 245 446;frame;touch 1 70 445")
+        assert cues(out)==["group","notify","group","back","key","down","back"],out
         first_frame("labFirst","board")
         first_frame("tipFirst","tip")
         check("board",15)
@@ -168,9 +175,14 @@ with tempfile.TemporaryDirectory(prefix="folio-play-") as folder:
                "touch 1 164 181;frame;touch 1 226 181;frame;touch 1 520 445;frame;")
         out=run(lab+"touch 1 257 337;frame;touch 1 226 181;frame;touch 1 71 259;frame;"
                 "touch 1 443 337;frame;touch 1 164 181;frame;press r;shot guessed;press b;shot returned")
+        # CRANE might solve the round.
+        assert any(cues(out)==["group"]+["key"]*5+[submit,"back"] for submit in ("up","confirm")),out
         check("guessed",17)
-        out+=run(lab+"press y;shot clue;"+abler*6+"snap firstResult;shot result;press l;shot againHelp;"
+        rounds=run(lab+"press y;shot clue;"+abler*6+"snap firstResult;shot result;press l;shot againHelp;"
                  "press b;shot restored;touch 1 520 445;shot newRound;touch 1 70 445;shot left")
+        assert cues(rounds)==(["group","fav"]+(["key"]*5+["up"])*5+["key"]*5+
+                              ["collapse","group","back","continue","back"]),rounds
+        out+=rounds
         first_frame("firstResult","result")
         first_frame("result","restored")
         check("clue",18)

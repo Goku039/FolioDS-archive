@@ -2094,6 +2094,7 @@ namespace banana
 			const int old = f;
 			const bool footer = d->input["home"]["down"] == "deck:down";
 			if (arg=="back") {
+				if (log.mode==Log::Lab) inputCue="back";
 				if (log.listing()) log.back();
 				else if (log.mode==Log::More) { log.reset(); f=6; }
 				else return false;
@@ -2101,7 +2102,7 @@ namespace banana
 			}
 			if (log.listing()) {
 				const auto id = log.jump(arg);
-				if (id.empty()) return log.move(arg);
+				if (id.empty()) return log.move(arg, inputCue);
 				// Resolve again on the live, restricted shelf. Jump to the
 				// cartridge, never the emulator or an index from an old scan.
 				auto* lib = dynamic_cast<Library*>(src);
@@ -2183,6 +2184,7 @@ namespace banana
 			if (more && f<4) {
 				if (f==1 || f==2) d->middle=f;
 				log.enter(f);
+				if (log.mode==Log::Lab) inputCue="group";
 				return true;
 			}
 			if (f == 0 && !d->hasCard()) return false;

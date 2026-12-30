@@ -44,6 +44,15 @@ namespace banana
 		virtual bool ownLocking() const { return false; }
 		// a tapped button the host handles itself (a layout theme's "x", "start", "select"), once: "" none
 		virtual std::string takeTapKey() { return ""; }
+		// An action can override the usual button or view-change sound once.
+		const char* takeInputCue(const char* fallback = nullptr)
+		{
+			const char* cue = inputCue;
+			inputCue = nullptr;
+			return cue ? cue : fallback;
+		}
+	protected:
+		const char* inputCue = nullptr; // static theme event name
 	};
 
 	// ROCKNIXDS Pixel's engine, the Dark and Light themes

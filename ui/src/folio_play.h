@@ -172,10 +172,13 @@ struct PlayLog
 		return t > 0 && localtime_r(&t, &tm) && std::strftime(text,sizeof(text),"%m/%d/%Y",&tm)
 			? text : "-";
 	}
-	bool move(const std::string& arg)
+	bool move(const std::string& arg, const char*& cue)
 	{
 		failed=false;
-		if (mode==Lab) return lab.move(arg);
+		if (mode==Lab) {
+			cue=lab.move(arg);
+			return cue!=nullptr;
+		}
 		if (mode==Tracker && arg=="x") {
 			filter=(filter+1)%4; cursor=0; refresh(); return true;
 		}

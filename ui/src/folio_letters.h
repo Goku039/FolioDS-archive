@@ -122,19 +122,26 @@ struct LetterLab
 		deck.pop_back();
 		focus=0;
 	}
-	bool move(const std::string& arg)
+	// Return the theme cue for the action actually taken, or null for ignored input.
+	const char* move(const std::string& arg)
 	{
 		if (arg=="prev" || arg=="help" || (tutorial && arg=="back")) {
 			tutorial=!tutorial;
-			return true;
+			return tutorial ? "group" : "back";
 		}
-		if (tutorial) return false;
+		if (tutorial) return nullptr;
 		if (round.done()) {
-			if (arg!="next" && arg!="enter" && arg!="open") return false;
+			if (arg!="next" && arg!="enter" && arg!="open") return nullptr;
 			select(true);
-			return true;
+			return "continue";
 		}
-		if (arg=="next" || arg=="enter") return round.submit();
+		if (arg=="next" || arg=="enter") {
+			const int before=round.used;
+			if (!round.submit()) return nullptr;
+			if (round.used==before) return "notify";
+			if (round.won()) return "confirm";
+			return round.done() ? "collapse" : "up";
+		}
 		if (arg=="left" || arg=="right" || arg=="up" || arg=="down") {
 			constexpr int start[]={0,10,19,26};
 			int row=focus<10 ? 0 : focus<19 ? 1 : 2;
@@ -146,20 +153,23 @@ struct LetterLab
 				int width=start[next+1]-start[next];
 				focus=start[next]+std::clamp(col+(width-count)/2,0,width-1);
 			}
-			return true;
+			return "scroll";
 		}
 		round.notice.clear();
 		if (arg=="x" || arg=="erase") {
-			if (round.draft.empty()) return false;
+			if (round.draft.empty()) return nullptr;
 			round.draft.pop_back();
-		} else if (arg=="y" || arg=="peek") round.peek();
-		else {
-			if (arg.size()==1 && arg[0]>='A' && arg[0]<='Z') focus=(int)keys.find(arg[0]);
-			else if (arg!="open") return false;
-			if ((int)round.draft.size()==length) return false;
-			round.draft+=keys[focus];
+			return "down";
 		}
-		return true;
+		if (arg=="y" || arg=="peek") {
+			round.peek();
+			return round.clue>=0 ? "fav" : "notify";
+		}
+		if (arg.size()==1 && arg[0]>='A' && arg[0]<='Z') focus=(int)keys.find(arg[0]);
+		else if (arg!="open") return nullptr;
+		if ((int)round.draft.size()==length) return nullptr;
+		round.draft+=keys[focus];
+		return "key";
 	}
 	bool read(const std::string& field, EV& out) const
 	{

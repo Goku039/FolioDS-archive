@@ -1627,6 +1627,7 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 			if (!uiButton(it->second, btn)) { logf("unknown button %s", b.c_str()); return 2; }
 			bool used = btn == rnds::UI::B && closeGroup(lib, ui);
 			if (!used) used = ui.press(btn);
+			if (const char* cue = ui.takeInputCue()) logf("action sound: %s", cue);
 			if (used) settings.openFolioApp(ui.takeTapKey(), lib.parentalOn());
 			if (openGroup(lib, ui)) used = true;
 			recordView(ui, lib);
@@ -1782,7 +1783,7 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 				int sysBefore = ui.systemIndex(), gameBefore = ui.gameIndex();
 				ui.touch(scr, x * k, y * k, true);
 				logf("touch %.0f %.0f: %s", x, y, ui.touch(scr, x * k, y * k, false) ? "used" : "unused");
-				if (const char* snd = touchSound(before, sysBefore, gameBefore, ui.view(), ui.systemIndex(), ui.gameIndex())) logf("touch sound: %s", snd);
+				if (const char* snd = ui.takeInputCue(touchSound(before, sysBefore, gameBefore, ui.view(), ui.systemIndex(), ui.gameIndex()))) logf("touch sound: %s", snd);
 				// a layout theme's X, START or SELECT tapped (the device presses them: handleAgain)
 				std::string tk = ui.takeTapKey();
 				if (!tk.empty()) logf("touch: key %s", tk.c_str());
@@ -1813,6 +1814,7 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 			else
 			{
 				bool used = ui.touch(scr, x * k, y * k, false);
+				if (const char* cue = ui.takeInputCue()) logf("touch sound: %s", cue);
 				logf("touchup %.0f %.0f: %s, view %d sys %d game %d", x, y, used ? "used" : "unused",
 					(int)ui.view(), ui.systemIndex(), ui.gameIndex());
 			}
@@ -3541,7 +3543,7 @@ int main(int argc, char** argv)
 				else dirty |= ui->touch(ev.screen, ev.x, ev.y, ev.type == InputEvent::TOUCH_DOWN);
 				if (ev.type == InputEvent::TOUCH_UP) k = ui->takeTapKey();
 				if (settingsView.openFolioApp(k,lib.parentalOn())) { dirty=true; sound.play("select"); }
-				const char* s = touchSound(before, sysBefore, gameBefore, ui->view(), ui->systemIndex(), ui->gameIndex());
+				const char* s = ui->takeInputCue(touchSound(before, sysBefore, gameBefore, ui->view(), ui->systemIndex(), ui->gameIndex()));
 				if (openGroup(lib, *ui)) dirty = true;
 				// (a tap on one of the menu's own pages' tiles, Files: its page opens with no cartridge going in, as A's select)
 				int at = ui->systemIndex();
@@ -3597,7 +3599,7 @@ int main(int argc, char** argv)
 			if (ui->pressNamed(ev.code == BTN_TL2 ? "l2" : "r2", &used))
 			{
 				rep.key = Key::NONE;
-				if (used) { dirty = true; sound.play("scroll"); }
+				if (used) { dirty = true; sound.play(ui->takeInputCue("scroll")); }
 				return;
 			}
 		}
@@ -3617,7 +3619,7 @@ int main(int argc, char** argv)
 		{
 			settingsView.openFolioApp(ui->takeTapKey(),lib.parentalOn());
 			dirty = true;
-			if (const char* s = soundOf(ev.key, before, ui->view())) sound.play(s);
+			if (const char* s = ui->takeInputCue(soundOf(ev.key, before, ui->view()))) sound.play(s);
 		}
 		if (openGroup(lib, *ui)) dirty = true;
 		if (fstat.on) logf("press %d: view %d sys %d game %d", (int)ev.key, (int)ui->view(), ui->systemIndex(), ui->gameIndex());
@@ -4640,7 +4642,7 @@ int main(int argc, char** argv)
 				bool grid = settingsView.groupGridOpen(), typing = settingsView.typing();
 				applySettings(settingsView.press(rep.key), rep.key, grid, typing);
 			}
-			else if (uiButton(rep.key, b) && ui->press(b)) { dirty = true; sound.play("scroll"); }
+			else if (uiButton(rep.key, b) && ui->press(b)) { dirty = true; sound.play(ui->takeInputCue("scroll")); }
 		}
 		// the clock on the top screen
 		time_t wall = time(nullptr);
