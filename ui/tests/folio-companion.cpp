@@ -14,6 +14,7 @@
 #include "nds/walk_index.h"
 #include <cassert>
 #include <fstream>
+#include <map>
 #include <filesystem>
 #include <cstring>
 using namespace banana;
@@ -291,8 +292,30 @@ int main(int argc,char** argv)
 				tap(520,350); auto last=draw(""); assert(first!=last);
 				tap(520,350); assert(last==draw(""));
 				tap(90,350); assert(first==draw(""));
+				// Sketch and personal guides share hit boxes but never actions.
+				tap(535,435); auto paper=draw("");
+				tap(300,180); auto ink=draw(""); assert(ink!=paper);
+				tap(395,435); assert(first==draw(""));
+				tap(535,435); assert(ink==draw(""));
+				tap(520,350); assert(paper==draw(""));
+				tap(90,350); assert(ink==draw(""));
+				tap(90,350); assert(paper==draw(""));
+				tap(395,435); assert(first==draw(""));
 				tap(530,30); assert(p->wantsClose());
 			}
+		}
+		// Even large paragraph gaps must never create a page without a step.
+		for (auto engine : {"SuperDrastic","BananaDS"}) {
+			bcomp_set_info(&producer,"nds","test",engine);
+			auto notes=[&](int gap) {
+				std::ofstream(fixture+"/Gap.txt") << "First row\n" << std::string(gap,'\n') << "Last row\n";
+				p=makeGamePage(ov,link,fixture+"/Gap.nds","Gap",card,"assets/rnds",hdr);
+				p->opened(); tap(395,435); return draw("");
+			};
+			auto compact=notes(1);
+			assert(notes(24)==compact);
+			tap(520,350); assert(draw("")==compact);
+			tap(530,30); assert(p->wantsClose());
 		}
 		// No notes, RAM sample or network. Both emulators must show the
 		// same browsable route for a matching code even on a renamed file.
@@ -581,6 +604,33 @@ int main(int argc,char** argv)
 			memory[0x3ffe1e]=1; poll(); assert(draw("")==idle);
 			memory[0x3ffe1e]=0; poll(); assert(draw("")==ember);
 			write32(base,0); poll(); assert(draw("")==idle);
+		}
+		// Walk every step of the two investigations in both directions.
+		for (const auto& route : std::map<std::string,int>{{"B46E",38},{"B46P",38},{"BCME",30},{"BCMP",30}}) {
+			memcpy(hdr+12,route.first.data(),4);
+			for (auto engine:{"SuperDrastic","BananaDS"}) {
+				bcomp_set_info(&producer,"nds","test",engine);
+				hdr[30]=255;
+				p=makeGamePage(ov,link,fixture+"/Renamed.nds","Guide",card,"assets/rnds",hdr,{},"../system/rootfs/usr/share/banana");
+				p->opened(); tap(395,435);
+				auto stem="Quest-"+route.first+"-"+std::to_string(w);
+				auto start=draw(stem+"-start"), prior=start;
+				tap(90,350); assert(draw("")==start);
+				// The third instruction can wrap below the fold. After a swipe,
+				// changing pages must return to the new heading, with Back
+				// returning to the original unscrolled instructions.
+				swipeGuide(); assert(draw(stem+"-scroll")!=start);
+				tap(520,350); auto second=draw(""); assert(second!=start);
+				tap(90,350); assert(draw("")==start);
+				for (int i=1;i<route.second;++i) {
+					tap(520,350); auto next=draw(i+1==route.second?stem+"-last":"");
+					assert(next!=prior); if (i==1) assert(next==second); prior=std::move(next);
+				}
+				tap(520,350); assert(draw("")==prior);
+				for (int i=1;i<route.second;++i) tap(90,350);
+				assert(draw("")==start);
+				tap(530,30); assert(p->wantsClose());
+			}
 		}
 		for (std::string id:{"YQUJ","YVIE","YVIP","B6FE","AKUE","YCSP","AZKP","ARYE","ARYP","AWAP","BWBX","BWBY","ABUP","AXPE","AXPP"}) {
 			memcpy(hdr+12,id.data(),4);

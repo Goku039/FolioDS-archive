@@ -35,6 +35,17 @@ def test():
             return (t / f"view-{name}-{screen}.png").read_bytes()
         classic = "classic-grid" in json.loads(args.theme.read_text()).get("icons", {})
         if classic:
+            # A Settings snapshot must draw the active page. Its clock uses
+            # Home textures even if no Home frame has been captured yet.
+            original_env = env
+            env = dict(env, BANANA_FAKE_NOW="1767225600", TZ="UTC")
+            run("wait 600;press start;shot coldSettings")
+            run("wait 600;shot warm;press start;snap entering;shot warmSettings")
+            env = original_env
+            assert picture("warm") != picture("entering") == picture("warmSettings")
+            for panel in ("top","bot"):
+                assert picture("coldSettings",panel) == picture("warmSettings",panel), panel
+            print("PASS active Settings snapshot and cold clock assets")
             run("splash start 0; splash logo 2200; splash prompt 2850; "
                 "wait 500; shot loaded; press start; shot ds; press a; shot options; "
                 "press b; touch 1 139 352; shot tapped; press b; press r; shot folio; "

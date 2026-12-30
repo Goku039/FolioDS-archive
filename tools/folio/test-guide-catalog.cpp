@@ -129,7 +129,7 @@ int main(int argc, char** argv) try {
             for (size_t i=0;i<book.pages.size();++i) book.move(-1);
             require(book.selected==0,code+" back to start");
         }
-        const map<string,int> mainRoutes={{"AKUE",18},{"YCSP",10},{"AZKP",7},{"YQUJ",994},{"YQUE",994},{"YQUP",994},{"YVIE",926},{"YVIP",926},{"B6FE",21}};
+        const map<string,int> mainRoutes={{"AKUE",18},{"YCSP",10},{"AZKP",7},{"YQUJ",994},{"YQUE",994},{"YQUP",994},{"YVIE",926},{"YVIP",926},{"B6FE",21},{"B46E",38},{"B46P",38},{"BCME",30},{"BCMP",30}};
         if (mainRoutes.count(code)) {
             require(book.index.empty() && int(book.pages.size())==mainRoutes.at(code),code+" incomplete route");
             for (int rev=0;rev<256;++rev)

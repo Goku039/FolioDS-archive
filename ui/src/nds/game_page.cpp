@@ -290,7 +290,8 @@ namespace
 					if (!lines.empty()) ++blanks;
 					continue;
 				}
-				lines.insert(lines.end(),blanks,"");
+				// Avoid a whole six-row notes page of whitespace.
+				lines.insert(lines.end(),blanks >= 6 ? 1 : blanks,"");
 				blanks = 0;
 				for (auto r : textfile::wrap(line, 552, [&](char32_t c, char32_t next) { return font->advance(c, next, 23); }))
 					lines.push_back(textfile::utf8(line, r.first, r.second));
@@ -626,7 +627,7 @@ namespace
 					follow=true;
 					if (reported>=0) guideStep=reported;
 				}
-				else if (personal) personal.move(at==4?-1:1);
+				else if (guideTab() && personal) personal.move(at==4?-1:1);
 				else if (reading()) book.move(at==4?-1:1);
 				else if (browsing()) chapter=at==4?0:1;
 				else if (tab==3 && ultra)

@@ -162,8 +162,15 @@ rec() { mkdir -p "${REC%/*}" && echo "$1" > "$REC$T" && put "$REC$T" "$REC"; }
 # save cut out of DraStic's, already in $RAW. Either emulator's quick-resume state belongs with the save it had:
 # loaded over the new one, it would put the old save's memory back, so it goes before the file does
 # (the copy's size checked as raw_of_dsv checks its own: one cut short never goes over DraStic's save)
-sav_to_dsv() { rm -f "$DATA/drastic/savestates/$G.resume.dss"; cat "$SAV" > "$DSV$T" && [ "$(size "$DSV$T")" = "$(size "$SAV")" ] && put "$DSV$T" "$DSV"; }
-dsv_to_sav() { rm -f "$DATA/states/nds/$G.resume.mst"; put "$RAW" "$SAV"; }
+# Do not launch or advance the session record if a stale state can still
+# be loaded. Leave the evidence in place so the next attempt can retry.
+drop_resume() {
+    rm -f "$1" && return 0
+    echo "Folio DS: Could not remove an outdated resume state. Check TF1." >&2
+    done_ "$FAILED"
+}
+sav_to_dsv() { drop_resume "$DATA/drastic/savestates/$G.resume.dss"; cat "$SAV" > "$DSV$T" && [ "$(size "$DSV$T")" = "$(size "$SAV")" ] && put "$DSV$T" "$DSV"; }
+dsv_to_sav() { drop_resume "$DATA/states/nds/$G.resume.mst"; put "$RAW" "$SAV"; }
 
 # state_of <dsv|sav>: that emulator's quick-resume state; mark <save's md5> <state>: what a start leaves after
 # "started <emulator>", - for a file not there or not read; stale <emulator> <save's md5 now> <state>: the record's
@@ -196,9 +203,9 @@ if [ -n "$PLAYED" ]; then
         fi
     fi
     if [ -f "$SAV" ]; then _ps=$(md5 "$SAV"); [ -n "$_ps" ] || _rs=; fi
-    [ -n "$_rd" ] && stale dsv "$_pd" "$(state_of dsv)" && rm -f "$(state_of dsv)" &&
+    [ -n "$_rd" ] && stale dsv "$_pd" "$(state_of dsv)" && drop_resume "$(state_of dsv)" &&
         echo "nds-saves: $G: the game ended with no resume state written: the one from before the session dropped (dsv)"
-    [ -n "$_rs" ] && stale sav "$_ps" "$(state_of sav)" && rm -f "$(state_of sav)" &&
+    [ -n "$_rs" ] && stale sav "$_ps" "$(state_of sav)" && drop_resume "$(state_of sav)" &&
         echo "nds-saves: $G: the game ended with no resume state written: the one from before the session dropped (sav)"
     [ -n "$_pd" ] && _o="dsv $_pd"
     [ -n "$_ps" ] && _o="$_o${_o:+
@@ -271,9 +278,9 @@ if [ -n "$PREFER" ] && [ -f "$END" ]; then
     case $PREFER in dsv) _now=$d ;; sav) _now=$s ;; esac
     _was=$(sed -n "s/^$PREFER //p" "$END")
     if grep -q -e "^started $PREFER\$" -e "^started $PREFER " "$END"; then
-        stale "$PREFER" "$_now" "$_st" && rm -f "$_st" && echo "nds-saves: $G: the game's last session never came to its end: the resume state from before it dropped ($PREFER)"
+        stale "$PREFER" "$_now" "$_st" && drop_resume "$_st" && echo "nds-saves: $G: the game's last session never came to its end: the resume state from before it dropped ($PREFER)"
     elif [ -f "$_st" ] && [ -n "$_was" ] && [ "$_now" != "$_was" ]; then
-        rm -f "$_st" && echo "nds-saves: $G: the save isn't the one the game was quit with: its resume state dropped ($PREFER)"
+        drop_resume "$_st" && echo "nds-saves: $G: the save isn't the one the game was quit with: its resume state dropped ($PREFER)"
     fi
     # (a record that can't be written is taken off, as it was before this: one start's judgement, never a second's)
     { grep -v -e "^$PREFER " -e "^started $PREFER\$" -e "^started $PREFER " "$END"; echo "started $PREFER $(mark "$_now" "$_st")"; } > "$END$T" && put "$END$T" "$END" || rm -f "$END" "$END$T"

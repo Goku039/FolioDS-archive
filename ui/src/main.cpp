@@ -2113,14 +2113,17 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 			// twice: a picture the cache dropped meanwhile is back)
 			std::string name; cs >> name;
 			double t0 = 0, t1 = 0;
-			if (op == "snap") { settle(); t0 = nowMs(); ui.render(); t1 = nowMs(); }
-			else if (settings.isOpen())
+			if (settings.isOpen())
 			{
 				settings.update(now);	// what came back since the last command (a press skips the update below)
 				settings.update(now);
-				settings.render();
+				// A snap shows the first active Settings frame, never the
+				// underlying menu. Only a settled shot primes the clock assets.
+				if (op == "shot") settings.render();
+				ui.finishWork();
 				t0 = nowMs(); settings.render(); t1 = nowMs();
 			}
+			else if (op == "snap") { settle(); t0 = nowMs(); ui.render(); t1 = nowMs(); }
 			else
 			{
 				settle(); ui.render(); settle(); ui.render();

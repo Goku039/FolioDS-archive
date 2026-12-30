@@ -31,8 +31,8 @@ with old.open('rb') as f:
     f.seek(1024+128+32)
     assert struct.unpack('<QQ',f.read(16)) == (163840,688127)
 version = (repo/'VERSION').read_text().strip()
-stage = 'Alpha 1.5 Test 14'
-stem = 'FolioDS-Alpha1.5-Test14-RG-DS-Plus'
+stage = 'Alpha 1.5 Test 14a'
+stem = 'FolioDS-Alpha1.5-Test14a-RG-DS-Plus'
 if private:
     import os
     os.umask(0o077)

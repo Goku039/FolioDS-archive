@@ -113,6 +113,14 @@ with tempfile.TemporaryDirectory(prefix="folio-play-") as folder:
         assert shot("main")==shot("end")!=shot("extra"),out
         assert len({shot(n) for n in ("alpha","game","last","time","count","recent")})==6
         assert stats.read_text()==original
+        # A row in Play Time and a tile in More overlap. A tap queued with
+        # Back must never reinterpret a row number as the new page's action.
+        run(enter+"shot list;press b;touch 1 180 230;shot stale;"
+            "touch 1 180 230;shot fresh")
+        first_frame("stale","extra")
+        check("fresh",25)
+        run(enter+"shot list;touchdown 1 180 230;press b;frame;touchup 1 180 230;shot held")
+        first_frame("held","extra")
     more="touch 1 600 450;frame;"
     tracker=more+"touch 1 180 230;frame;"
     lab=more+"touch 1 300 350;frame;"

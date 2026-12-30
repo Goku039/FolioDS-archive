@@ -71,6 +71,56 @@ def check(ext, label, data, expected, *, payload=None, bare=False):
         print('PASS', ext, label, flush=True)
 
 
+def check_stale_state(ext, phase):
+    """If only a resume file cannot be removed, never allow a stale resume."""
+    with TemporaryDirectory() as tmp:
+        root, run, commands = [Path(tmp) / name for name in ('tf1', 'run', 'bin')]
+        rom = Path(tmp) / 'tf2/roms/nds' / (game + '.nds')
+        paths = {'dsv': root/'drastic/backup'/(game+'.dsv'), 'sav': root/'saves/nds'/(game+'.sav')}
+        state = {'dsv': root/'drastic/savestates'/(game+'.resume.dss'),
+                 'sav': root/'states/nds'/(game+'.resume.mst')}[ext]
+        for d in (run, commands, rom.parent, state.parent, *(p.parent for p in paths.values())):
+            d.mkdir(parents=True)
+        rom.write_bytes(b'fixture')
+        for p in paths.values():
+            p.write_bytes(original)
+        state.write_bytes(b'old state')
+        manual = root / 'drastic/savestates'
+        manual.mkdir(parents=True, exist_ok=True)
+        slots = [manual / f'{game}_{i}.dss' for i in range(8)]
+        for i,p in enumerate(slots):
+            p.write_bytes(bytes([i])*512)
+        env = dict(os.environ, BANANA_ROOT=str(root), BANANA_RUN=str(run), FOLIO_TEST_CARD='1',
+                   PATH=str(commands)+os.pathsep+os.environ['PATH'], BLOCK=str(state))
+        def call(*args):
+            return subprocess.run(['sh',helpers/'nds-saves',rom,*args],env=env,capture_output=True,timeout=15).returncode
+        prefer = ('--prefer',ext)
+        assert call('--played') == 0
+        assert call(*prefer)==0 and state.exists()
+        # Establish the previous session's marker for external changes.
+        # The other two cases simulate normal exit and an unfinished session.
+        if phase in ('other', 'external'):
+            assert call('--played')==0
+        peer = 'sav' if ext=='dsv' else 'dsv'
+        paths[peer if phase=='other' else ext].write_bytes(changed)
+        before = {p:p.read_bytes() for p in paths.values()}
+        args = ('--played',) if phase=='played' else prefer
+        # Fail only the unlink of this stale state. Other writes still work.
+        stub = commands/'rm'
+        stub.write_text('#!/bin/sh\nfor f do\n  if [ "$f" = "$BLOCK" ]; then touch "$BANANA_RUN/refused"; exit 1; fi\ndone\nexec /bin/rm "$@"\n')
+        stub.chmod(0o755)
+        status = call(*args)
+        assert (run/'refused').exists(), (ext,phase,'fault not exercised')
+        assert status==6, (ext,phase,'unsafe success on stale resume removal failure',status)
+        assert state.read_bytes()==b'old state' and all(p.read_bytes()==b for p,b in before.items())
+        stub.unlink()
+        assert call(*prefer)==0 and not state.exists(), (ext,phase,'retry')
+        assert all(p.read_bytes()==changed for p in paths.values())
+        assert all(p.read_bytes()==bytes([i])*512 for i,p in enumerate(slots))
+        assert rom.read_bytes()==b'fixture'
+        print('PASS',ext,phase,'failed stale resume removal blocks launch, retry and slots',flush=True)
+
+
 if __name__ == '__main__':
     if not __debug__:
         raise RuntimeError('Assertions must be enabled')
@@ -89,3 +139,6 @@ if __name__ == '__main__':
     for length in (40, 122):
         check('dsv', 'blank footer ' + str(length), footer(bytes(8192), length), 3)
         check('dsv', 'valid footer ' + str(length), footer(changed, length), 0, payload=changed)
+    for ext in ('dsv', 'sav'):
+        for phase in ('other', 'external', 'played', 'crash'):
+            check_stale_state(ext,phase)

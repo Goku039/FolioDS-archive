@@ -204,6 +204,7 @@ namespace banana
 		std::string core, profile;
 		folio::Birthday birthday;
 		folio::PlayLog play;
+		folio::PlayLog::Mode drawnMode = folio::PlayLog::Home;
 		bool clockPass = false;
 		int folioFocus = 0;
 		int middle = 1; // remember which half of the split row was selected
@@ -1751,6 +1752,11 @@ namespace banana
 		{
 			clockPass = clockOnly;
 			if (!clockOnly && m->mView == rnds::UI::HOME) homeKeys.clear();
+			if (!clockOnly && drawnMode != play.mode) {
+				// A held stylus must not land on the next page at release.
+				m->touchCancel();
+				drawnMode = play.mode;
+			}
 			if (!clockOnly) hits.clear();
 			if (!clockOnly) dragLists.clear();
 			usedTime = false;
@@ -2394,6 +2400,9 @@ namespace banana
 
 	bool LayoutMenu::touch(int screen, float x, float y, bool down)
 	{
+		// A button and a tap can arrive before the next draw. The old
+		// list rows and the Home tiles reuse the same numbered actions.
+		if (d->drawnMode != d->play.mode) { touchCancel(); return false; }
 		if (d->launchAt >= 0) return false;
 		if (down)
 		{
