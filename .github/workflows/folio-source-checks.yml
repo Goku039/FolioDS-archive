@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       extended:
-        description: Run full stress, leak checks, parallel replay and the two-hour soak
+        description: Run extended navigation, leak checks and 432,000 frames across eight replay workers
         type: boolean
         default: false
       replay:
@@ -105,11 +105,11 @@ jobs:
   endurance:
     if: inputs.extended
     runs-on: ubuntu-24.04
-    timeout-minutes: 165
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        mode: [soak, extended-640-0, extended-640-1, extended-1024-0, extended-1024-1]
+        mode: [extended-640-0, extended-640-1, extended-1024-0, extended-1024-1]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:

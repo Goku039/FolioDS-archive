@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       image:
-        description: "Full RG DS Plus candidate including extended tests and a two-hour soak"
+        description: "Full RG DS Plus candidate including extended navigation, parallel replay and leak checks"
         type: boolean
         default: false
       retest:

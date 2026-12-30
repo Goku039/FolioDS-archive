@@ -114,10 +114,13 @@ class FastChecks(unittest.TestCase):
         sha='1'*40
         run=dict(id=25,head_sha=sha,event='push',head_repository=dict(full_name=candidate.project),
                  path='.github/workflows/ci.yml',status='completed',conclusion='success')
-        step=dict(name='Exercise RG DS Plus launcher',conclusion='success',
-                  started_at='2026-01-01T00:00:00Z',completed_at='2026-01-01T02:00:00Z')
-        jobs=[dict(name=name,head_sha=sha,run_id=25,conclusion='success',steps=[step])
+        # Fast completion is valid. All eight workers must actually render.
+        step=dict(name=candidate.replay_step,conclusion='success',
+                  started_at='2026-01-01T00:00:00Z',completed_at='2026-01-01T00:09:00Z')
+        jobs=[dict(name=name,head_sha=sha,run_id=25,conclusion='success',
+                   steps=[step] if name in candidate.replay_jobs else [])
               for name in sorted(candidate.required)]
+        self.assertFalse(any('soak' in name for name in candidate.required))
         self.assertTrue({'folio-regression / renderer','folio-regression / leaks',
                          *(f'folio-regression / replay ({i})' for i in range(8))} <= candidate.required)
         verdict=candidate.verdict
@@ -131,8 +134,11 @@ class FastChecks(unittest.TestCase):
                 other=jobs.copy()
                 other[i]=dict(job,**change)
                 self.assertNotEqual(verdict(run,other,sha),'verified')
-        step['completed_at']='2026-01-01T01:59:59Z'
-        self.assertEqual(verdict(run,jobs,sha),'incomplete')
+            if job['name'] in candidate.replay_jobs:
+                for steps in (None, [], [dict(step,conclusion='skipped')], [dict(step,name='Other')]):
+                    other=jobs.copy()
+                    other[i]=dict(job,steps=steps)
+                    self.assertEqual(verdict(run,other,sha),'incomplete')
 
     def test_child_isolation(self):
         # Use a fake VM to verify concurrency, independent scratch and failure

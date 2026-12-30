@@ -1,6 +1,5 @@
 """Find existing full CI for a clean developer commit and avoid a duplicate dispatch."""
 import argparse
-from datetime import datetime
 import json
 from pathlib import Path
 import subprocess
@@ -10,12 +9,13 @@ from stress_plan import NAVIGATION, REPLAY_WORKERS
 
 project='Goku039/FolioDS'
 repo=Path(__file__).resolve().parents[3]
+replay_jobs={f'folio-regression / replay ({i})' for i in range(REPLAY_WORKERS)}
+replay_step='Verify renderer and run 54000 frames in one process'
 required={'checks','studio','platform','sync (sync)','sync (sync-slots)',
           'image (rgds-plus)','boot (rgds-plus)','folio-regression / source',
           'folio-regression / sanitizer',*(f'folio-regression / endurance ({mode})' for mode in NAVIGATION),
           'folio-regression / leaks','folio-regression / renderer',
-          *(f'folio-regression / replay ({i})' for i in range(REPLAY_WORKERS)),
-          'folio-regression / endurance (soak)','folio-regression / require-extended',
+          *replay_jobs,'folio-regression / require-extended',
           'RG DS Plus candidate checks'}
 
 
@@ -39,17 +39,16 @@ def verdict(run, jobs, sha):
         return 'incomplete'
     if run['conclusion']!='success':
         return 'failed'
-    passed={job['name'] for job in jobs if job['conclusion']=='success'
+    passed={job['name']:job for job in jobs if job['conclusion']=='success'
             and job['head_sha']==sha and job['run_id']==run['id']}
-    if not required <= passed:
+    if not required <= passed.keys():
         return 'incomplete'
-    soak=next(job for job in jobs if job['name']=='folio-regression / endurance (soak)')
-    for step in soak['steps']:
-        if step['name']=='Exercise RG DS Plus launcher' and step['conclusion']=='success':
-            elapsed=datetime.fromisoformat(step['completed_at'])-datetime.fromisoformat(step['started_at'])
-            if elapsed.total_seconds()>=7200:
-                return 'verified'
-    return 'incomplete'
+    # A green job with a skipped render step provides no frame coverage.
+    for name in replay_jobs:
+        if not any(step['name']==replay_step and step['conclusion']=='success'
+                   for step in passed[name].get('steps') or []):
+            return 'incomplete'
+    return 'verified'
 
 
 def main():

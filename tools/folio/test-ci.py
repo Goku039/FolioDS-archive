@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import yaml
+from developer import candidate
 from stress_plan import NAVIGATION, WIDTHS, REPLAY_WORKERS, replay_range
 
 repo = Path(__file__).resolve().parents[2]
@@ -41,7 +42,7 @@ for target, expected in [('test', 'ui/tests/run.sh'), ('test-ci-ui', 'ui/tests/r
     lines = subprocess.check_output(['make', '-n', '-o', 'ui', target], cwd=repo, text=True).splitlines()
     assert [line for line in lines if line.startswith('ui/tests/run.sh')] == [expected]
 jobs = source['jobs']
-assert jobs['endurance']['strategy']['matrix']['mode'] == ['soak', *NAVIGATION]
+assert jobs['endurance']['strategy']['matrix']['mode'] == list(NAVIGATION)
 assert jobs['endurance']['strategy']['fail-fast']=='false'
 assert WIDTHS==(640,1024)
 for w in WIDTHS:
@@ -53,6 +54,8 @@ assert jobs['renderer']['if'] == "inputs.extended || (github.event_name == 'work
 assert jobs['replay']['needs'] == 'renderer' and 'if' not in jobs['replay']
 assert jobs['replay']['strategy']['fail-fast'] == 'false'
 worker_step = jobs['replay']['steps'][-1]
+assert worker_step['name'] == candidate.replay_step
+assert 'if' not in worker_step and 'continue-on-error' not in worker_step
 assert worker_step['env']['DIGEST'] == '${{ needs.renderer.outputs.sha256 }}'
 assert worker_step['run'].index('sha256sum -c -') < worker_step['run'].index('test-stress.py replay-bin/banana-ui replay-${{ matrix.worker }}')
 # Exercise the actual checksum command without installing packages or starting a renderer.

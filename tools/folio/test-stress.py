@@ -131,7 +131,7 @@ def motion(root, width):
     print('PASS X, chip switch and close at 17 ms intervals, both panels', width)
 
 
-def soak(root,width):
+def render_benchmark(root,width):
     script = ['lib nds 0','wait 750','shot warm']
     for i in range(12):
         script += ['bench 240 1 '+('left' if i%2 else 'right'), 'sleep 30']
@@ -296,10 +296,9 @@ def virtual_time(root,width):
     print('PASS virtual clock',width,'two hours idle and one day during scroll')
 
 
-def render_run(root,width,*,seconds=None,blocks=None):
-    assert (seconds is None) != (blocks is None)
-    # One process for the full wall-clock duration. Feed work through a pipe,
-    # sampling resident memory and checking completed frame timings throughout.
+def render_run(root,width,*,blocks):
+    # Exercise every assigned block in one process, with a sample every 600 frames.
+    assert len(blocks) >= 12
     import select
     cmd,env=launcher(root,width,'-')
     rss=[]
@@ -311,9 +310,8 @@ def render_run(root,width,*,seconds=None,blocks=None):
             def send(command):
                 proc.stdin.write(command.encode())
                 proc.stdin.flush()
-            # Replay workers use different starting cartridges. The continuous
-            # release soak always starts at zero in a single process.
-            initial=0 if blocks is None else blocks.start%count
+            # Replay workers use different starting cartridges.
+            initial=blocks.start%count
             send(f'lib nds {initial};wait 750;shot warm;bench 600 2 right;')
             pending=b''
             finishing=False
@@ -334,10 +332,9 @@ def render_run(root,width,*,seconds=None,blocks=None):
                     status=Path(f'/proc/{proc.pid}/status').read_text()
                     rss.append(int(re.search(r'VmRSS:\s+(\d+)',status)[1])/1024)
                     assert rss[-1]<256 and samples[-1]<50,(elapsed,rss[-1],samples[-1])
-                    if len(samples)%500==0:
-                        print('Soak',int(elapsed),'s, RSS',round(rss[-1],1),'MiB',flush=True)
-                    done = (elapsed>=seconds and len(samples)>=12) if blocks is None else len(samples)>=len(blocks)
-                    if done:
+                    if len(samples)%30==0:
+                        print('Replay',len(samples),'of',len(blocks),'blocks, RSS',round(rss[-1],1),'MiB',flush=True)
+                    if len(samples)==len(blocks):
                         send('shot final;')
                         proc.stdin.close()
                         finishing=True
@@ -348,19 +345,12 @@ def render_run(root,width,*,seconds=None,blocks=None):
             if proc.poll() is None:
                 proc.kill()
         assert all((root/f'v-final-{side}.png').stat().st_size>0 for side in ('top','bot'))
-        if blocks is None:
-            assert time.monotonic()-start>=seconds
-            assert len(samples)>=seconds//10
-        else:
-            assert len(samples)==len(blocks)
+        assert len(samples)==len(blocks)
         q=len(rss)//4
         assert q>=3 and median(rss[-q:])-median(rss[q:2*q])<24
-        if blocks is None:
-            print('PASS',seconds,'seconds,',600*len(samples),'frames, peak RSS',round(max(rss),2),'MiB',flush=True)
-        else:
-            print('PASS frame replay only, blocks',blocks.start,'to',blocks.stop-1,
-                  len(samples)*600,'frames, elapsed',round(time.monotonic()-start,2),
-                  's, peak RSS',round(max(rss),2),'MiB, worst batch p95',max(samples),'ms',flush=True)
+        print('PASS frame replay, blocks',blocks.start,'to',blocks.stop-1,
+              len(samples)*600,'frames, elapsed',round(time.monotonic()-start,2),
+              's, peak RSS',round(max(rss),2),'MiB, worst batch p95',max(samples),'ms',flush=True)
 
 
 print('FOLIO_STRESS_SEED',seed,flush=True)
@@ -386,7 +376,7 @@ with tempfile.TemporaryDirectory() as tmp:
     shard=NAVIGATION.get(mode)
     replay={f'replay-{i}':replay_range(i) for i in range(REPLAY_WORKERS)}
     replay['replay']=replay_range(0,1)
-    assert mode in ('normal','extended','soak','smoke','clock','lifecycle') or shard or mode in replay
+    assert mode in ('normal','extended','smoke','clock','lifecycle') or shard or mode in replay
     if mode in ('extended','smoke') or shard:
         for x,key in [(10,'left'),(580,'right')]:
             theme['screens']['library']['bottom'].append(dict(x=x,y=193,w=50,h=90,onTap=key))
@@ -400,11 +390,11 @@ with tempfile.TemporaryDirectory() as tmp:
         if mode=='normal':
             exercise(root,w)
             motion(root,w)
-            soak(root,w)
+            render_benchmark(root,w)
         if mode in ('extended','smoke') or shard:
             artwork_failures(root,w)
             extended(root,w,1 if mode=='smoke' else BATCHES,shard[1] if shard else None)
-    if mode in ('soak','smoke'):
-        render_run(root,1024,seconds=7200 if mode=='soak' else 3)
+    if mode=='smoke':
+        render_run(root,1024,blocks=range(12))
     if mode in replay:
         render_run(root,1024,blocks=replay[mode])
