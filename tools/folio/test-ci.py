@@ -30,7 +30,11 @@ assert 'push' not in source['on']  # one source job per push via CI
 assert source['on']['workflow_call']['inputs']['extended']['default'] == 'false'
 assert 'inputs.image' in ci['folio-regression']['with']['extended']
 assert 'needs' not in ci['image']
-assert ci['boot']['needs'] == 'image'
+assert set(ci['boot']['needs']) == {'image','boot-host'}
+assert ci['boot-host']['strategy']['matrix']['host'] == ['ubuntu-24.04','ubuntu-24.04-arm']
+assert "needs.boot-host.result == 'success'" in ci['boot']['if']
+assert ci['boot']['strategy']['matrix']['lane'] == ['system','controls']
+assert ci['boot']['strategy']['fail-fast'] == 'false'
 for name in ('image', 'boot'):
     assert ci[name]['strategy']['matrix']['board'] == ['rgds-plus']
     assert "github.event_name == 'workflow_dispatch' && inputs.image" in ci[name]['if']
@@ -102,14 +106,15 @@ assert save < min(required_checks) and required_checks == sorted(required_checks
 for i in required_checks:
     assert 'if' not in image_steps[i] and 'continue-on-error' not in image_steps[i]
 boot_step = next(s for s in ci['boot']['steps'] if 'qemu-boot.sh' in s.get('run',''))
-assert boot_step['env']['FOLIO_PAD_TESTS'] == 'parallel'
+assert boot_step['env']['FOLIO_PAD_TESTS'] == '${{ matrix.lane }}'
+assert 'boot-run.sh sh tools/qemu-boot.sh' in boot_step['run']
 assert 'continue-on-error' not in boot_step and 'if' not in boot_step
 boot_steps = [s.get('run','') for s in ci['boot']['steps']]
 verify = next(i for i,s in enumerate(boot_steps) if 'ci-image.py verify' in s and 'ci-image.py retest' in s)
 assert verify < next(i for i,s in enumerate(boot_steps) if 'qemu-boot.sh' in s)
 assert long_gate['if'] == 'always() && inputs.extended'
 gate = ci['candidate']
-required = {'checks', 'sync', 'studio', 'platform', 'folio-regression', 'image', 'boot'}
+required = {'checks', 'sync', 'studio', 'platform', 'folio-regression', 'image', 'boot-host', 'boot'}
 assert set(gate['needs']) == required and 'always()' in gate['if']
 script = gate['steps'][0]['run']
 
@@ -129,5 +134,5 @@ names = tuple(long_gate['steps'][0]['env'])
 for results in product(outcomes, repeat=len(names)):
     env = dict(zip(names, results))
     exercise(long_gate['steps'][0]['run'], env, all(r == 'success' for r in results))
-print('PASS Plus job graph, local and CI targets, 29 candidate and',
+print('PASS Plus job graph, local and CI targets, 33 candidate and',
       len(outcomes)**len(names), 'endurance outcomes')

@@ -12,7 +12,8 @@ repo=Path(__file__).resolve().parents[3]
 replay_jobs={f'folio-regression / replay ({i})' for i in range(REPLAY_WORKERS)}
 replay_step='Verify renderer and run 54000 frames in one process'
 required={'checks','studio','platform','sync (sync)','sync (sync-slots)',
-          'image (rgds-plus)','boot (rgds-plus)','folio-regression / source',
+          'image (rgds-plus)','boot (rgds-plus)','controls (rgds-plus)',
+          'boot-host (ubuntu-24.04)','boot-host (ubuntu-24.04-arm)','folio-regression / source',
           'folio-regression / sanitizer',*(f'folio-regression / endurance ({mode})' for mode in NAVIGATION),
           'folio-regression / leaks','folio-regression / renderer',
           *replay_jobs,'folio-regression / require-extended',

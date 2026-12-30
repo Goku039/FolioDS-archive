@@ -115,7 +115,7 @@ with_data add_game
 
 # Opt in to real SDL joystick quit paths. Never substitute them for the
 # existing abnormal termination, BananaDS and rollback checks below.
-if [ -n "${FOLIO_PAD_TESTS:-}" ]; then
+if [ -n "${FOLIO_PAD_TESTS:-}" ] && [ "$FOLIO_PAD_TESTS" != system ]; then
     . "$HERE/tools/folio/superdrastic-pad.sh"
     padcc=aarch64-linux-gnu-gcc
     if [ "$(uname -m)" = aarch64 ]; then padcc=gcc; fi
@@ -136,9 +136,20 @@ if [ -n "${FOLIO_PAD_TESTS:-}" ]; then
             trap stop_controls EXIT
             trap 'exit 1' INT TERM
             ;;
+        controls)
+            # Separate runner, same image digest, own cold setup and writable copies.
+            baseline=$(sha256sum "$CARD")
+            for action in select resume menu; do
+                pad_exit "$action"
+                echo "PASS SuperDrastic controller $action"
+            done
+            printf '%s\n' "$baseline" | sha256sum -c -
+            [ "$fail" = 0 ]
+            echo "PASS all three SuperDrastic controller exits, setup copy unchanged"
+            exit 0 ;;
         all) pad_exit select; pad_exit resume; pad_exit menu ;;
         select|resume|menu) pad_exit "$FOLIO_PAD_TESTS" ;;
-        *) echo 'Use parallel, all, select, resume or menu for FOLIO_PAD_TESTS' >&2; exit 2 ;;
+        *) echo 'Use controls, parallel, all, select, resume or menu for FOLIO_PAD_TESTS' >&2; exit 2 ;;
     esac
 fi
 

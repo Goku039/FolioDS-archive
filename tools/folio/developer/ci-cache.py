@@ -12,13 +12,23 @@ MARK = '.folio-deps'
 SHARED = {f'ui/src/{name}.{ext}' for name in ('bcomp', 'bovl') for ext in ('c', 'h')}
 
 
+# These host tests run outside Buildroot. Keep the build scripts, external
+# tree, workflow, image tools and all shared emulator inputs in the key.
+TEST_ONLY = {'tools/qemu-boot.sh', 'tools/qemu-lib.sh', 'tools/folio/pad-worker.sh',
+             'tools/folio/superdrastic-pad.sh', 'tools/folio/test-ds-pad.c',
+             'tools/folio/setup-vm.sh', 'tools/folio/emulator-vm.sh', 'tools/folio/qemu-backend.sh',
+             'tools/folio/developer/boot-run.sh', 'tools/folio/developer/boot-host.sh',
+             'tools/folio/developer/README.md', 'tools/folio/developer/test-ci-build.py',
+             'tools/folio/test-ci.py'}
+
+
 def key(records, image):
     h = hashlib.sha256(('plus-deps-v1\0'+image+'\0').encode())
     for record in records.split(b'\0'):
         if not record:
             continue
         path = os.fsdecode(record.split(b'\t', 1)[1])
-        if path == 'VERSION' or (path.startswith(('ui/src/', 'ui/rnds/')) and path not in SHARED):
+        if path in TEST_ONLY or path == 'VERSION' or (path.startswith(('ui/src/', 'ui/rnds/')) and path not in SHARED):
             continue
         h.update(record+b'\0')
     return h.hexdigest()

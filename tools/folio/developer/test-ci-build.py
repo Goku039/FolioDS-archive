@@ -15,9 +15,9 @@ class PlusTests(unittest.TestCase):
     def test_key(self):
         def key(name, version, image='a'):
             return cache['key'](f'100644 blob {version}\t{name}\0'.encode(), image)
-        for name in ('ui/src/main.cpp','ui/rnds/RndsUI.cpp','VERSION'):
+        for name in (*cache['TEST_ONLY'], 'ui/src/main.cpp','ui/rnds/RndsUI.cpp','VERSION'):
             self.assertEqual(key(name, 1), key(name, 2))
-        for name in (*cache['SHARED'], 'buildroot/external.mk','system/bananad/main.c','ui/Makefile'):
+        for name in (*cache['SHARED'], 'tools/folio/unpack.c', 'tools/folio/developer/ci-build.sh', 'buildroot/external.mk','system/bananad/main.c','ui/Makefile'):
             self.assertNotEqual(key(name, 1), key(name, 2))
         self.assertNotEqual(key('VERSION',1),key('VERSION',1,'b'))
 
@@ -70,8 +70,7 @@ rgds-plus:
             self.assertTrue((root/'packaged').exists())
 
     def test_acceleration(self):
-        source=(here.parents[1]/'qemu-lib.sh').read_text()
-        probe=source[source.index('qemu_backend()'):source.index('run_qemu() {')]
+        probe=(here.parent/'qemu-backend.sh').read_text()+'\nqemu_backend\n'
         for arch,device,status,request,expected in (
                 ('x86_64',True,0,'auto','tcg'), ('aarch64',False,0,'auto','tcg'),
                 ('aarch64',True,1,'auto','tcg'), ('aarch64',True,0,'auto','kvm'),
@@ -86,6 +85,28 @@ rgds-plus:
                 self.assertIn('backend '+expected,result.stdout)
             else:
                 self.assertNotEqual(result.returncode,0)
+
+    def test_boot_evidence(self):
+        system = ['UI wrote and verified slot B', 'fourth: trial confirmed',
+                  'fifth: trial confirmed', 'BananaDS Test.resume.mst: OK',
+                  'BananaDS Test.resume.mst: OK', 'qemu boot test: 84 passed, 0 failed (test)']
+        controls = ['PASS SuperDrastic controller '+name for name in ('select','resume','menu')]
+        controls.append('PASS all three SuperDrastic controller exits, setup copy unchanged')
+        def run(lane, lines, status=0):
+            with tempfile.TemporaryDirectory() as tmp:
+                child = 'printf "%s" "$LOG"; exit "$RESULT"'
+                env = dict(os.environ, FOLIO_PAD_TESTS=lane, FOLIO_RAM_CARD='off',
+                           LOG='\n'.join(lines)+'\n', RESULT=str(status))
+                return subprocess.run(['bash',here/'boot-run.sh','sh','-c',child],
+                                      cwd=tmp, env=env, capture_output=True).returncode
+        for lane, lines in [('controls', controls), ('system', system)]:
+            self.assertEqual(run(lane,lines),0)
+            self.assertNotEqual(run(lane,lines,1),0)
+            for i in range(len(lines)):
+                self.assertNotEqual(run(lane,lines[:i]+lines[i+1:]),0)
+        self.assertNotEqual(run('system',system[:-1]+[system[-1].replace('84','83')]),0)
+        self.assertNotEqual(run('system',system[:-1]+[system[-1].replace('0 failed','1 failed')]),0)
+        self.assertNotEqual(run('invalid',controls+system),0)
 
     def test_controller_worker(self):
         with tempfile.TemporaryDirectory() as tmp:

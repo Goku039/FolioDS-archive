@@ -63,8 +63,22 @@ bananads_vm() {
     boot bananads
     wait_for "Folio: session ready" 30 "BananaDS test: Folio ready"
     wait_ssh bananads
-    sleep 3; launch_ds bananads 'BananaDS Test'
-    sleep 20; shot bananads-game
+    if [ "${FOLIO_READY:-}" != events ]; then sleep 3; fi
+    launch_ds bananads 'BananaDS Test'
+    observation_end=$(( $(date +%s%N) + 20000000000 ))
+    # Require real display output. Retain the play interval and CPU sample.
+    if [ "${FOLIO_READY:-}" = events ]; then
+        vm 'for i in $(seq 1 90); do
+            if pidof bananads >/dev/null && grep -q "frames shown in" /data/banana/logs/bananads/bananads.log; then
+                exit 0
+            fi
+            sleep 1
+        done
+        exit 1'
+    fi
+    remaining=$(( (observation_end - $(date +%s%N) + 999999999) / 1000000000 ))
+    if [ "$remaining" -gt 0 ]; then sleep "$remaining"; fi
+    shot bananads-game
     measure bananads-game
     vm 'pidof bananads' && ok "BananaDS is running" || bad "no BananaDS process during the game"
     key f1-s

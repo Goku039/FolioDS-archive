@@ -18,7 +18,7 @@ pad_exit() (
     resume=off
     [ "$1" != resume ] || resume=on
     saved_card=$CARD
-    CARD=$(mktemp "$OUT/pad-card.XXXXXX")
+    CARD=$(mktemp "${FOLIO_MEDIA:-$OUT}/pad-card.XXXXXX")
     trap 'cleanup; rm -f "$CARD"' EXIT
     cp --reflink=auto --sparse=always "$saved_card" "$CARD"
     with_data pad_fixture
@@ -30,7 +30,10 @@ pad_exit() (
         chmod +x /tmp/pad
         mkfifo /tmp/keys
         (exec 3<>/tmp/keys; exec /tmp/pad <&3) >/tmp/pad.log 2>&1 </dev/null &
-        sleep 2
+        for i in $(seq 1 15); do
+            if grep -q "pad ready" /tmp/pad.log && grep -q "Folio QA pad" /proc/bus/input/devices; then break; fi
+            sleep 1
+        done
         grep -q "pad ready" /tmp/pad.log
         grep -q "Folio QA pad" /proc/bus/input/devices'
     launch_ds "$name" 'Boot Test'
@@ -70,5 +73,6 @@ pad_exit() (
     sleep 2; shot "$name-after"
     key backspace; sleep 2
     shutdown_folio "$name"
+    # shellcheck disable=SC2154  # qemu-lib.sh owns the failure count
     [ "$fail" = 0 ]
 )

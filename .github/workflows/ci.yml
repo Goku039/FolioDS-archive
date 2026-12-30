@@ -85,8 +85,8 @@ jobs:
           /usr/bin/python3 tools/folio/test-ci.py
           /usr/bin/python3 tools/folio/test-dev-build.py
           /usr/bin/python3 tools/folio/developer/test-ci-build.py
-          bash -n tools/folio/developer/ci-build.sh
-          for script in tools/qemu-boot.sh tools/qemu-lib.sh tools/folio/pad-worker.sh; do sh -n "$script"; done
+          for script in tools/folio/developer/{ci-build,boot-host,boot-run}.sh; do bash -n "$script"; done
+          for script in tools/qemu-boot.sh tools/qemu-lib.sh tools/folio/{pad-worker,qemu-backend,emulator-vm,superdrastic-pad}.sh; do sh -n "$script"; done
       - name: banana-ui and its helpers (headless test, both panel sizes; Files' servers; archives, the session, the runner)
         run: make test-ci-ui
 
@@ -288,7 +288,9 @@ jobs:
           persist-credentials: false
       - name: Free disk space (the toolchain, the kernel, Mesa and RetroArch)
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          # Independent trees on the disposable runner. Wait for all removals before restoring data.
+          printf '%s\n' /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost |
+            xargs -n1 -P4 sudo rm -rf --
           df -h /
       - name: Select the weekly tool snapshot
         id: week
@@ -313,8 +315,9 @@ jobs:
         with:
           path: output/rgds-plus
           key: folio-deps-${{ steps.tools.outputs.key }}
-      # Save complete downloads once per input key. Keep compiler hits across attempts.
+      # The prebuilt tree already contains the compiled packages. Reuse compiler hits for the launcher.
       - name: Restore downloads
+        if: steps.deps.outputs.cache-hit != 'true'
         id: downloads
         uses: actions/cache/restore@v5
         with:
@@ -378,13 +381,15 @@ jobs:
       - name: Executable bits in the image and the update package
         run: sh tools/check-artifact-exec.sh output/${{ matrix.board }}/images
       - name: Save downloads
-        if: success() && steps.downloads.outputs.cache-hit != 'true'
+        if: success() && steps.downloads.outcome == 'success' && steps.downloads.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         with:
           path: dl
           key: ${{ steps.downloads.outputs.cache-primary-key }}
+      # One copy per dependency build. Duplicating this on every warm run
+      # evicts the exact tool image needed to read the dependency cache.
       - name: Save compiler cache
-        if: ${{ !cancelled() }}
+        if: success() && steps.validate.outputs.warm != 'yes'
         uses: actions/cache/save@v5
         with:
           path: ~/.buildroot-ccache
@@ -403,21 +408,56 @@ jobs:
             output/${{ matrix.board }}/images/banana-${{ matrix.board }}.img.gz
             output/${{ matrix.board }}/images/banana-${{ matrix.board }}-*.update.tar
 
-  # the whole image booted in QEMU: the first boot makes the data partition, the menu comes up on both panels, a
-  # game is started from the library and the menu comes back, a shutdown from the settings powers the VM off; the
-  # screenshots and the card's logs are kept as an artifact
+  # Pre-fetch signed Ubuntu packages during the build. Only the ARM job sets
+  # the native output. Probe again on the actual boot runners before use.
+  boot-host:
+    if: ((github.event_name == 'workflow_dispatch' && inputs.image) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/folio/candidate/'))) || (github.event_name == 'workflow_dispatch' && inputs.retest != '')
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 15
+    outputs:
+      native: ${{ steps.probe.outputs.native }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/boot-debs
+          key: folio-boot-v2-${{ runner.arch }}-${{ hashFiles('tools/folio/developer/boot-host.sh') }}
+      - name: Prepare fallback packages
+        if: runner.arch == 'X64'
+        run: bash tools/folio/developer/boot-host.sh download
+      - name: Probe the ARM64 guest before choosing runners
+        if: runner.arch == 'ARM64'
+        id: probe
+        run: |
+          if [ -c /dev/kvm ]; then
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm || echo "::warning::Could not grant KVM access. Testing existing permissions."
+            bash tools/folio/developer/boot-host.sh install
+          fi
+          source tools/folio/qemu-backend.sh
+          qemu_backend
+          echo "native=$QEMU_ACCEL" >> "$GITHUB_OUTPUT"
+
+  # Both runners cold boot the same freshly verified artifact.
   boot:
-    if: always() && !cancelled() && ((((github.event_name == 'workflow_dispatch' && inputs.image) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/folio/candidate/'))) && needs.image.result == 'success') || (github.event_name == 'workflow_dispatch' && !inputs.image && inputs.retest != ''))
+    if: always() && !cancelled() && needs.boot-host.result == 'success' && ((((github.event_name == 'workflow_dispatch' && inputs.image) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/folio/candidate/'))) && needs.image.result == 'success') || (github.event_name == 'workflow_dispatch' && !inputs.image && inputs.retest != ''))
     permissions:
       contents: read
       actions: read
-    needs: image
-    # Use the hosted ARM label only when enabled for this repository.
-    runs-on: ${{ vars.FOLIO_ARM64_BOOT == 'true' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    needs: [image, boot-host]
+    name: ${{ matrix.lane == 'system' && 'boot (rgds-plus)' || 'controls (rgds-plus)' }}
+    runs-on: ${{ needs.boot-host.outputs.native == 'kvm' && vars.FOLIO_ARM64_BOOT != 'false' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 45
     strategy:
+      fail-fast: false
       matrix:
         board: [rgds-plus]
+        lane: [system, controls]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -439,31 +479,28 @@ jobs:
           else
             python3 tools/folio/developer/ci-image.py verify image
           fi
-      - name: Cache boot dependencies
-        uses: actions/cache@v5
+      - name: Restore prepared boot packages
+        uses: actions/cache/restore@v5
         with:
           path: ${{ runner.temp }}/boot-debs
-          key: folio-boot-debs-v1-${{ runner.arch }}-${{ hashFiles('.github/workflows/ci.yml') }}
+          key: folio-boot-v2-${{ runner.arch }}-${{ hashFiles('tools/folio/developer/boot-host.sh') }}
       - name: Install current authenticated boot packages
         run: |
-          mkdir -p "$RUNNER_TEMP/boot-debs"
-          compiler=gcc
-          if [ "$(uname -m)" != aarch64 ]; then compiler="gcc-aarch64-linux-gnu libc6-dev-arm64-cross"; fi
-          sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get -o Acquire::Retries=3 -o Dir::Cache::archives="$RUNNER_TEMP/boot-debs" install -y \
-            qemu-system-arm qemu-utils mtools exfatprogs exfat-fuse lz4 fdisk python3-cryptography $compiler
-          sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/boot-debs"
+          bash tools/folio/developer/boot-host.sh install
+          if [ "$(uname -m)" = aarch64 ] && [ -c /dev/kvm ]; then
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm || echo "::warning::Could not grant KVM access. Testing existing permissions."
+          fi
       - name: Boot the image in QEMU
         env:
-          FOLIO_PAD_TESTS: parallel
-        run: sh tools/qemu-boot.sh image/banana-${{ matrix.board }}.img.gz qemu-out
+          FOLIO_PAD_TESTS: ${{ matrix.lane }}
+        run: bash tools/folio/developer/boot-run.sh sh tools/qemu-boot.sh image/banana-${{ matrix.board }}.img.gz
       - name: Serial log on failure
         if: failure()
         run: tail -n 80 qemu-out/serial.log
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: qemu-boot-${{ matrix.board }}
+          name: qemu-boot-${{ matrix.board }}-${{ matrix.lane }}
           path: |
             qemu-out/*.png
             qemu-out/*.log
@@ -473,7 +510,7 @@ jobs:
   candidate:
     name: RG DS Plus candidate checks
     if: always() && ((github.event_name == 'workflow_dispatch' && inputs.image) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/folio/candidate/')))
-    needs: [checks, sync, studio, platform, folio-regression, image, boot]
+    needs: [checks, sync, studio, platform, folio-regression, image, boot-host, boot]
     runs-on: ubuntu-24.04
     steps:
       - name: Require every dependency to succeed on this commit
@@ -485,7 +522,7 @@ jobs:
           results = json.loads(os.environ['RESULTS'])
           for job, info in results.items():
               print(job, info['result'])
-          required = {'checks', 'sync', 'studio', 'platform', 'folio-regression', 'image', 'boot'}
+          required = {'checks', 'sync', 'studio', 'platform', 'folio-regression', 'image', 'boot-host', 'boot'}
           if results.keys() != required or any(info['result'] != 'success' for info in results.values()):
               raise SystemExit('Candidate incomplete or failed')
           print('GitHub checks passed. Verify the private download separately.')

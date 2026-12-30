@@ -18,7 +18,7 @@ repo = here.parents[2]
 pinned = ['buildroot','system','VERSION','ui/assets','ui/Makefile','tools/folio-theme.py',
           'tools/folio/preview','store/apps']
 package_files = [here.parent/name for name in ('classic-image.py','package.py','preflight.html','developer/folio-dev')]
-harness = [repo/'tools/qemu-lib.sh', here.parent/'setup-vm.sh', here.parent/'qemu-snapshot.sh',
+harness = [repo/'tools/qemu-lib.sh', here.parent/'qemu-backend.sh', here.parent/'setup-vm.sh', here.parent/'qemu-snapshot.sh',
            here.parent/'emulator-vm.sh', here/'guest.py', here/'parallel-vm.sh', repo/'tools/test-roms/ds2dtest.nds']
 
 

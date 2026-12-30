@@ -16,6 +16,11 @@
 SSH_PORT=${SSH_PORT:-$((2200 + $$ % 800))}      # the VM's SSH, on the host: ssh -p $SSH_PORT root@127.0.0.1
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 CARD=$OUT/card.img
+if [ -n "${FOLIO_MEDIA:-}" ]; then
+    # Only a dedicated empty scratch path may replace this VM's card.
+    CARD=$FOLIO_MEDIA/card.img
+    [ ! -e "$CARD" ] && [ ! -L "$CARD" ] || { echo 'Refusing to reuse a virtual card' >&2; exit 1; }
+fi
 case $IMG in *.gz) gunzip -c "$IMG" > "$CARD" ;; *) cp "$IMG" "$CARD" ;; esac
 qemu-img resize -q -f raw "$CARD" 2G          # the card is bigger than the image: the first boot takes the rest (an
                                               # update package, about the size of the root, must fit in it)
@@ -43,29 +48,11 @@ pick_kernel() {
     echo "booting label $LABEL: $KERNEL, $ROOT"
 }
 pick_kernel
-# (exec, so that started with & the pid in $! is QEMU's own, and a kill stops the VM and not only the shell around it;
-# called in the foreground, it is the shell's last command)
-# Probe the actual four-vCPU machine before attaching any writable media.
-# Never retry a failed guest on a different backend.
-qemu_backend() {
-    case "${FOLIO_QEMU_ACCEL:-auto}" in
-        auto|tcg|kvm) ;;
-        *) echo "Unknown QEMU acceleration mode" >&2; return 2 ;;
-    esac
-    QEMU_ACCEL=tcg QEMU_CPU=cortex-a55
-    if [ "${FOLIO_QEMU_ACCEL:-auto}" != tcg ] && [ "$(uname -m)" = aarch64 ] &&
-       [ -r /dev/kvm ] && [ -w /dev/kvm ] &&
-       printf 'quit\n' | timeout 12 qemu-system-aarch64 -M virt,accel=kvm -cpu host -smp 4 -m 1024 \
-           -nodefaults -display none -monitor stdio -S >/dev/null 2>&1; then
-        QEMU_ACCEL=kvm QEMU_CPU=host
-    elif [ "${FOLIO_QEMU_ACCEL:-auto}" = kvm ]; then
-        echo "ARM64 KVM unavailable" >&2
-        return 1
-    fi
-    echo "QEMU backend $QEMU_ACCEL, CPU $QEMU_CPU"
-}
+. "$HERE/tools/folio/qemu-backend.sh"
 qemu_backend
 
+# (exec, so that started with & the pid in $! is QEMU's own, and a kill stops the VM and not only the shell around it;
+# called in the foreground, it is the shell's last command)
 run_qemu() {    # run_qemu <display and serial arguments>
     run_qemu_drive "$CARD" raw "$@"
 }
@@ -98,7 +85,7 @@ bad() { fail=$((fail + 1)); echo "  FAIL: $*"; }
 MON=$OUT/monitor
 mon() {     # a monitor command, its reply
     python3 - "$MON" "$*" <<'PY'
-import socket, sys, time
+import socket, sys
 s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); s.settimeout(5)
 def drain():
     out = b""
@@ -112,8 +99,10 @@ def drain():
     return out
 drain()
 s.sendall((sys.argv[2] + "\n").encode())
-time.sleep(0.2)
-sys.stdout.write(drain().decode(errors="replace"))
+reply = drain()
+if not reply.rstrip().endswith(b"(qemu)"):
+    sys.exit("QEMU monitor did not acknowledge " + sys.argv[2])
+sys.stdout.write(reply.decode(errors="replace"))
 PY
 }
 key() { for k in "$@"; do mon "sendkey $k" > /dev/null; sleep 0.6; done; }
@@ -134,7 +123,17 @@ boot() {    # boot <name>: start the VM (with the kernel and root the card's ext
     QEMU=$!
     for i in $(seq 50); do [ -S "$MON" ] && break; sleep 0.2; done
     wait_for "banana-ui: the menu" 240 "$1: the menu is up" || { cat "$OUT/serial.log" | tail -n 30; kill $QEMU 2>/dev/null; return 1; }
-    sleep 3
+    if [ "${FOLIO_READY:-}" = events ]; then
+        # The menu log precedes the first usable Folio frame.
+        ready=0
+        for i in $(seq 300); do
+            if grep -q "Folio: session ready" "$OUT/serial.log"; then ready=1; break; fi
+            sleep 0.2
+        done
+        [ "$ready" = 1 ] || { bad "$1: no ready frame"; return 1; }
+    else
+        sleep 3
+    fi
 }
 # the first-time setup after the arrival on a first boot: START skips the arrival, then each slide (seven: Language
 # to the summary), the last START finishes it (setup-done on the card), the Welcome and the iris into the menu
