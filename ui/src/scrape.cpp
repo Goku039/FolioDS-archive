@@ -46,6 +46,8 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <fcntl.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <thread>
 #include <unistd.h>
@@ -871,6 +873,17 @@ int main(int argc, char** argv)
 		printf("OK%s\n", title.empty() ? " cover" : " cover title");
 		return 0;
 	}
+	bool cards = (argc == 2 || argc == 3) && !strcmp(argv[1], "--cards");
+	// Keep a second launch from replacing the active scan's status, awake
+	// PID or partially written index. The OS releases this lock on exit.
+	if (cards) {
+		int lock = open((RUN + "/cards.lock").c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+		if (lock < 0 || flock(lock, LOCK_EX | LOCK_NB)) {
+			if (lock >= 0 && errno == EWOULDBLOCK) return 0;
+			status("error card cache");
+			return 1;
+		}
+	}
 	// bananad doesn't put the handheld to sleep for idleness while a scrape runs (its pid in /run/banana/awake.pid; not
 	// for --search and --match above, which are short and would take the file away from a scrape running beside them)
 	if (FILE* f = fopen((RUN + "/awake.pid").c_str(), "w")) { fprintf(f, "%d\n", (int)getpid()); fclose(f); }
@@ -878,7 +891,6 @@ int main(int argc, char** argv)
 	if (!cu.load()) { status("error libcurl is missing"); return 1; }
 	// the site's root answers even with an empty listing; when even that fails, GitHub's API says whether there is a
 	// connection at all (the collections' repositories serve the index and pictures then)
-	bool cards = (argc == 2 || argc == 3) && !strcmp(argv[1], "--cards");
 	if (!cards && !reachable()) { status("error no connection"); return 1; }
 	bool indexFailed = false;
 	std::map<std::string, std::string> matches;	// the games' own matches (--match): "<system>/<stem>" -> name

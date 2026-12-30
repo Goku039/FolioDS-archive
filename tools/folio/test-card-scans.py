@@ -3,6 +3,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
+import fcntl
 import os
 import re
 import runpy
@@ -15,6 +16,7 @@ import zlib
 repo = Path(__file__).resolve().parents[2]
 binary = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else repo/'ui/banana-scrape'
 requests = []
+pause_after_two = False
 replies = {}
 fronts = dict(re.findall(r'\{"(....)","([^"]+)"\}', (repo/'ui/src/folio_fronts.inc').read_text()))
 assert list(fronts) == sorted(fronts)
@@ -42,7 +44,11 @@ png = (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 160, 172, 8
 class Fronts(BaseHTTPRequestHandler):
     def do_GET(self):
         requests.append(self.path)
-        if self.path in replies:
+        if self.path.startswith('/US/Q0') and pause_after_two and len(requests) == 3:
+            self.send_error(429)
+        elif self.path == '/US/Q99E.png' and requests.count(self.path) == 1:
+            self.send_error(502)
+        elif self.path in replies:
             code, body = replies[self.path]
             self.send_response(code)
             self.end_headers()
@@ -86,6 +92,46 @@ with TemporaryDirectory() as tmp, HTTPServer(('127.0.0.1', 0), Fronts) as server
         assert before == (snapshot(first), snapshot(second))
         assert not (root/'awake.pid').exists()
         return (root/'scrape.status').read_text().strip()
+
+    # Reproduce the two-front pause in either directory order. Resume from
+    # the verified local count and never request either saved front again.
+    codes = ['Q01E', 'Q02E', 'Q03E', 'Q04E']
+    assert not set(codes + ['Q99E']).intersection(fronts)
+    for code in codes:
+        (second/(code+'.nds')).write_bytes(header(code))
+    # A competing process must leave the owner's progress and PID alone.
+    with (root/'cards.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        (root/'scrape.status').write_text('running 2 4 DS cards|GameTDB')
+        (root/'awake.pid').write_text('123')
+        subprocess.run([binary, '--cards'], env=env, check=True, timeout=5)
+        assert (root/'scrape.status').read_text() == 'running 2 4 DS cards|GameTDB'
+        assert (root/'awake.pid').read_text() == '123' and not requests
+        (root/'awake.pid').unlink()
+    pause_after_two = True
+    assert scan() == 'done 2 4 cards paused'
+    assert len(requests) == 3
+    saved = set(requests[:2])
+    cards = data/'cache/nds-cards'
+    assert len((cards/'index.tsv').read_text().splitlines()) == 2
+    stamps = {f: f.stat().st_mtime_ns for f in cards.glob('*.png')}
+    assert len(stamps) == 2
+    pause_after_two = False
+    requests.clear()
+    result = subprocess.run([binary, '--cards'], env=dict(env, BANANA_SCRAPE_VERBOSE='1'),
+                            check=True, text=True, capture_output=True, timeout=25)
+    progress = re.findall(r'^running (\d+) 4 DS cards', result.stderr, re.M)
+    assert progress == ['2','3'], result.stderr
+    assert (root/'scrape.status').read_text().strip() == 'done 4 4 cards'
+    assert len(requests) == 2 and saved.isdisjoint(requests)
+    assert all(f.stat().st_mtime_ns == stamp for f,stamp in stamps.items())
+    (second/'Retry.nds').write_bytes(header('Q99E'))
+    assert scan() == 'done 5 5 cards'
+    assert requests == ['/US/Q99E.png'] * 2
+    assert scan() == 'done 5 5 cards' and not requests
+    for f in second.glob('*.nds'):
+        f.unlink()
+    print('Passed two-front pause, cache-first resume, transient retry and offline cache reuse.')
 
     (first/'Trial.nds').write_bytes(header('AMCE'))
     (first/'Dup.nds').write_bytes(header('AMCE'))

@@ -229,7 +229,18 @@ void Settings::dsListDraw()
 	const bool scans=cur.key=="folio_cards";
 	std::string title=scans?"Cartridge scans":editing?cur.label:cur.section;
 	std::string desc=cur.key=="sys_boxart"?"Find DS cartridge fronts over Wi-Fi.":helpOf(sel);
-	if(scans && !dsInfo) desc=message.empty()?"Find missing DS cartridge fronts over Wi-Fi.":message;
+	if(scans && !dsInfo) {
+		if(!message.empty()) desc=message;
+		else if(scrapeLine=="error DS cards paused")
+			desc="Check Wi-Fi and press A to try again later.";
+		else if(scrapeLine.find("cards paused")!=std::string::npos)
+			desc="Scans kept. Press A later to retry missing fronts.";
+		else if(scrapeLine.find("DS cards|Checking")!=std::string::npos)
+			desc="Checking saved cartridge fronts.";
+		else if(scrapeLine.find("DS cards|Reconnecting")!=std::string::npos)
+			desc="Connection interrupted. Trying again.";
+		else desc="Find missing DS cartridge fronts over Wi-Fi.";
+	}
 	bool recovery=cur.section=="Recovery";
 	if(recovery && dsInfo && !message.empty() && (cur.key=="folio_check" || cur.key=="folio_report")) desc=message;
 	int at=editing?dsChoice:cur.at;

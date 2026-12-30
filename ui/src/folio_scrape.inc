@@ -73,16 +73,19 @@ struct CardSource
 {
 	std::string base;
 	int errors = 0;
+	bool interrupted = false;
 	std::chrono::steady_clock::time_point next{};
 	bool paused() const { return errors >= 3; }
 
 	std::string fetch(const std::string& path, bool allowJpeg = false)
 	{
+		interrupted = false;
 		if (paused()) return {};
 		std::this_thread::sleep_until(next);
 		next = std::chrono::steady_clock::now() + std::chrono::milliseconds(600);
 		long code = 0;
 		auto body = request(base + "/" + path, {}, nullptr, &code, true);
+		interrupted = !code || code == 502 || code == 504;
 		if (code == 429 || code == 403) errors = 3;
 		else if (!code || code >= 500) ++errors;
 		else errors = 0;
@@ -116,58 +119,84 @@ static int scrapeCards(const std::string& conf, const std::vector<std::string>& 
 	}
 	CardSource tdb{envOr("BANANA_SCRAPE_GAMETDB", "https://art.gametdb.com/ds/cart")};
 	CardSource lb{envOr("BANANA_SCRAPE_LAUNCHBOX_CARDS", "https://images.launchbox-app.com")};
-	std::set<std::string> tried, ready;
-	size_t done = 0, found = 0;
+	std::map<std::string, std::vector<std::string>> keys;
+	std::vector<std::string> ids, missing;
+	size_t found = 0;
 	bool incomplete = false;
 	auto save = [&]() {
 		std::string out;
 		for (const auto& pair : cache.codes) out += pair.second + "\t" + pair.first + "\n";
 		return writeScanFile(cache.dir + "index.tsv", out);
 	};
+	// Rebuild the work list from the current cards. A saved front may be
+	// shared by multiple games or recovered after an interrupted index write.
+	status("running 0 0 DS cards|Checking");
 	for (const auto& game : games)
 	{
-		std::string progress = "running " + std::to_string(done++) + " " + std::to_string(games.size()) + " DS cards|";
-		status(progress + (tdb.paused() ? "Cache" : "GameTDB"));
-		std::string k = key(game.file, game.rel);
-		if (k.empty()) continue;
+		auto k = key(game.file, game.rel);
 		uint8_t header[512];
-		if (!banana::nds::romHeader(game.file, header)) continue;
+		if (k.empty() || !banana::nds::romHeader(game.file, header)) continue;
 		std::string id((const char*)header + 12, 4);
-		if (!valid(id) || id == "####" || id == "AAAA" || id == "PASS") continue;
-		std::string region = cardRegion(id[3]);
-		if (region.empty()) continue;
+		if (!valid(id) || id == "####" || id == "AAAA" || id == "PASS" || cardRegion(id[3]).empty()) continue;
+		auto& group = keys[id];
+		if (group.empty()) ids.push_back(id);
+		group.push_back(k);
+	}
+	auto record = [&](const std::string& id) {
+		for (const auto& k : keys.at(id)) cache.codes[k] = id;
+		found += keys.at(id).size();
+	};
+	for (const auto& id : ids)
+	{
 		std::string file = cache.dir + id + ".png";
-		if (tried.insert(id).second)
+		struct stat st{};
+		if (!stat(file.c_str(), &st) && S_ISREG(st.st_mode) && st.st_size > 0 && st.st_size <= 4*1024*1024)
 		{
-			struct stat st{};
-			if (!stat(file.c_str(), &st) && st.st_size > 0 && st.st_size <= 4*1024*1024)
-			{
-				std::ifstream in(file, std::ios::binary);
-				std::string body((std::istreambuf_iterator<char>(in)), {});
-				if (cardPng(body)) ready.insert(id);
-			}
-			if (!ready.count(id))
-			{
-				auto body = tdb.fetch(region + "/" + id + ".png");
-				const char* alt = launchBoxFront(id);
-				if (body.empty() && alt && !lb.paused())
-				{
-					status(progress + "LaunchBox");
-					body = lb.fetch(alt, true);
-				}
-				if (body.empty())
-				{
-					if (tdb.paused() || (alt && lb.paused())) incomplete = true;
-					continue;
-				}
-				if (!writeScanFile(file, body)) { status("error card cache"); return 1; }
-				ready.insert(id);
-			}
+			std::ifstream in(file, std::ios::binary);
+			std::string body((std::istreambuf_iterator<char>(in)), {});
+			if (cardPng(body)) { record(id); continue; }
 		}
-		if (ready.count(id))
+		missing.push_back(id);
+	}
+	// Publish verified matches before waiting on Wi-Fi. Only missing or
+	// corrupt fronts enter the network queue, even on an explicit retry.
+	if (found && !missing.empty() && !save()) { status("error card cache"); return 1; }
+	size_t checked = found, downloaded = 0;
+	for (const auto& id : missing)
+	{
+		const auto progress = "running " + std::to_string(checked) + " " + std::to_string(games.size()) + " DS cards|";
+		const auto path = cardRegion(id[3]) + "/" + id + ".png";
+		const char* alt = launchBoxFront(id);
+		if (!tdb.paused()) status(progress + "GameTDB");
+		auto body = tdb.fetch(path);
+		if (body.empty() && alt && !lb.paused())
 		{
-			cache.codes[k] = id;
-			if (++found % 32 == 0 && !save()) { status("error card cache"); return 1; }
+			status(progress + "LaunchBox");
+			body = lb.fetch(alt, true);
+		}
+		// A dropped connection can recover. Retry that provider only once
+		// after trying the alternative. Never retry refusal or rate limits.
+		auto retry = [&](CardSource& source, const std::string& url, bool jpeg) {
+			if (!body.empty() || !source.interrupted || source.paused()) return;
+			status(progress + "Reconnecting");
+			std::this_thread::sleep_for(std::chrono::seconds(1));
+			body = source.fetch(url, jpeg);
+		};
+		retry(tdb, path, false);
+		if (alt) retry(lb, alt, true);
+		if (body.empty())
+		{
+			if (tdb.paused() || tdb.interrupted || (alt && (lb.paused() || lb.interrupted))) incomplete = true;
+			else checked += keys.at(id).size();
+			continue;
+		}
+		if (!writeScanFile(cache.dir + id + ".png", body)) { status("error card cache"); return 1; }
+		record(id);
+		checked += keys.at(id).size();
+		// Checkpoint early matches immediately, then batch large libraries.
+		if (++downloaded <= 2 || downloaded % 32 == 0)
+		{
+			if (!save()) { status("error card cache"); return 1; }
 		}
 	}
 	if (!save()) { status("error card cache"); return 1; }
