@@ -5,9 +5,13 @@ on:
   workflow_dispatch:
     inputs:
       image:
-        description: "Build and boot-test the RG DS Plus SD card image (an hour or more)"
+        description: "Full RG DS Plus candidate including extended tests and a two-hour soak"
         type: boolean
         default: false
+      retest:
+        description: "Boot-only diagnostic using a completed CI run ID on this branch. Leave image unchecked."
+        type: string
+        default: ""
 
 # (the jobs only read the repository and keep artifacts and caches: no more than that for the token)
 permissions:
@@ -21,13 +25,14 @@ concurrency:
 
 jobs:
   checks:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && !inputs.image && inputs.retest != '') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0  # tools/systems-history.sh --check reads every earlier systems.conf from git
       - name: Packages
-        run: sudo apt-get update && sudo apt-get install -y libfreetype-dev libdrm-dev libasound2-dev zlib1g-dev imagemagick g++-aarch64-linux-gnu libcurl4-openssl-dev libssh2-1-dev libssl-dev cmake shellcheck python3-jsonschema python3-cryptography
+        run: sudo apt-get update && sudo apt-get install -y libfreetype-dev libdrm-dev libasound2-dev zlib1g-dev imagemagick g++-aarch64-linux-gnu libcurl4-openssl-dev libssh2-1-dev libssl-dev cmake shellcheck python3-jsonschema python3-cryptography python3-yaml
       # ui/tests/scrape-test.sh and ui/tests/run.sh read a picture to raw rgb with ImageMagick 7's `magick`. Ubuntu
       # 24.04's `imagemagick` package is ImageMagick 6, which has no `magick` binary: the probe raises
       # FileNotFoundError and `make test` fails before any later step runs (main has been red since 2026-11-24).
@@ -75,10 +80,45 @@ jobs:
           fi
           sudo cp -a /tmp/ci-tools/libsmb2-prefix/. /usr/local/ && sudo ldconfig
           pkg-config --modversion libsmb2
+      - name: Check build dependencies and failure handling
+        run: |
+          /usr/bin/python3 tools/folio/test-ci.py
+          /usr/bin/python3 tools/folio/test-dev-build.py
       - name: banana-ui and its helpers (headless test, both panel sizes; Files' servers; archives, the session, the runner)
-        run: make test
+        run: make test-ci-ui
+
+  # These fixtures start independent local servers. Each has its own runner and
+  # filesystem. The normal local make test command still includes both suites.
+  sync:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && !inputs.image && inputs.retest != '') }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [sync, sync-slots]
+    env:
+      BANANA_FAKE_NOW: "1767225600"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install fixture dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ make pkg-config libfreetype-dev libdrm-dev zlib1g-dev imagemagick curl openssl
+          if ! command -v magick >/dev/null; then
+            sudo ln -s "$(command -v convert)" /usr/local/bin/magick
+          fi
+      - name: Build the host launcher for pairing and UI tests
+        if: matrix.suite == 'sync'
+        run: |
+          make -j"$(nproc)" -C ui host
+          test -x ui/banana-ui
+      - name: Run isolated save tests
+        run: ui/tests/${{ matrix.suite }}.sh
 
   studio:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && !inputs.image && inputs.retest != '') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -115,6 +155,7 @@ jobs:
           if-no-files-found: error
 
   platform:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && !inputs.image && inputs.retest != '') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -223,12 +264,14 @@ jobs:
           done
 
   folio-regression:
-    if: github.event_name == 'workflow_dispatch' && inputs.image
+    if: ${{ !(github.event_name == 'workflow_dispatch' && !inputs.image && inputs.retest != '') && (startsWith(github.ref, 'refs/heads/folio/') || github.event_name == 'pull_request' || inputs.image) }}
     uses: ./.github/workflows/folio-source-checks.yml
+    with:
+      extended: ${{ ((github.event_name == 'workflow_dispatch' && inputs.image) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/folio/candidate/'))) }}
 
   image:
-    if: github.event_name == 'workflow_dispatch' && inputs.image
-    needs: [checks, studio, platform, folio-regression]
+    if: ((github.event_name == 'workflow_dispatch' && inputs.image) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/folio/candidate/')))
+    # Compile alongside the tests. The candidate job below requires every result.
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     strategy:
@@ -244,21 +287,23 @@ jobs:
           df -h /
       - name: Packages
         run: sudo apt-get update && sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev unzip rsync cpio file wget python3-dev swig libgnutls28-dev
-      # downloads and the compiler cache, kept even when the build fails (the next attempt starts from them)
+      # Save complete downloads once per input key. Keep compiler hits across attempts.
       - name: Restore downloads
+        id: downloads
         uses: actions/cache/restore@v5
         with:
           path: dl
-          key: dl-${{ hashFiles('buildroot/configs/*', 'buildroot/package/**') }}
-          restore-keys: dl-
+          key: dl-${{ hashFiles('buildroot/configs/*', 'buildroot/package/**', 'Makefile') }}-${{ matrix.board }}
+          restore-keys: |
+            dl-${{ hashFiles('buildroot/configs/*', 'buildroot/package/**') }}-${{ matrix.board }}-
+            dl-
       - name: Restore compiler cache
         uses: actions/cache/restore@v5
         with:
           path: ~/.buildroot-ccache
-          key: ccache-${{ matrix.board }}-${{ github.run_id }}
+          key: ccache-${{ matrix.board }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ccache-${{ matrix.board }}-
-            ccache-
       # The source overlay otherwise starts the upstream dark menu. Use the public
       # Classic audit assets for CI only. Never stage a private theme or signing key.
       - name: Stage Folio Classic for the RG DS Plus boot test
@@ -291,24 +336,28 @@ jobs:
       - name: Executable bits in the image and the update package
         run: sh tools/check-artifact-exec.sh output/${{ matrix.board }}/images
       - name: Save downloads
-        if: always()
+        if: success() && steps.downloads.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         with:
           path: dl
-          key: dl-${{ hashFiles('buildroot/configs/*', 'buildroot/package/**') }}-${{ matrix.board }}-${{ github.run_id }}
+          key: ${{ steps.downloads.outputs.cache-primary-key }}
       - name: Save compiler cache
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/cache/save@v5
         with:
           path: ~/.buildroot-ccache
-          key: ccache-${{ matrix.board }}-${{ github.run_id }}
+          key: ccache-${{ matrix.board }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Build log on failure
         if: failure()
         run: tail -n 200 output/${{ matrix.board }}/build/*/.stamp_* 2>/dev/null | tail -n 50; ls -t output/${{ matrix.board }}/build | head -5
+      - name: Record the checked image digest and origin
+        run: python3 tools/folio/developer/ci-image.py write output/rgds-plus/images
       - uses: actions/upload-artifact@v6
         with:
+          compression-level: 0
           name: banana-${{ matrix.board }}
           path: |
+            output/rgds-plus/images/folio-ci-image.json
             output/${{ matrix.board }}/images/banana-${{ matrix.board }}.img.gz
             output/${{ matrix.board }}/images/banana-${{ matrix.board }}-*.update.tar
 
@@ -316,7 +365,10 @@ jobs:
   # game is started from the library and the menu comes back, a shutdown from the settings powers the VM off; the
   # screenshots and the card's logs are kept as an artifact
   boot:
-    if: github.event_name == 'workflow_dispatch' && inputs.image
+    if: always() && !cancelled() && ((((github.event_name == 'workflow_dispatch' && inputs.image) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/folio/candidate/'))) && needs.image.result == 'success') || (github.event_name == 'workflow_dispatch' && !inputs.image && inputs.retest != ''))
+    permissions:
+      contents: read
+      actions: read
     needs: image
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -325,10 +377,25 @@ jobs:
         board: [rgds-plus]
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@v7
         with:
+          github-token: ${{ github.token }}
+          run-id: ${{ !inputs.image && inputs.retest || github.run_id }}
           name: banana-${{ matrix.board }}
           path: image
+      - name: Verify downloaded image and reject stale firmware
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RETEST: ${{ !inputs.image && inputs.retest || '' }}
+        run: |
+          if [ -n "$RETEST" ]; then
+            python3 tools/folio/developer/ci-image.py retest image
+          else
+            python3 tools/folio/developer/ci-image.py verify image
+          fi
       - name: Packages
         run: sudo apt-get update && sudo apt-get install -y qemu-system-arm qemu-utils mtools exfatprogs exfat-fuse lz4 fdisk python3-cryptography
       - name: Boot the image in QEMU
@@ -343,3 +410,24 @@ jobs:
           path: |
             qemu-out/*.png
             qemu-out/*.log
+
+  candidate:
+    name: RG DS Plus candidate checks
+    if: always() && ((github.event_name == 'workflow_dispatch' && inputs.image) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/folio/candidate/')))
+    needs: [checks, sync, studio, platform, folio-regression, image, boot]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every dependency to succeed on this commit
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          results = json.loads(os.environ['RESULTS'])
+          for job, info in results.items():
+              print(job, info['result'])
+          required = {'checks', 'sync', 'studio', 'platform', 'folio-regression', 'image', 'boot'}
+          if results.keys() != required or any(info['result'] != 'success' for info in results.values()):
+              raise SystemExit('Candidate incomplete or failed')
+          print('GitHub checks passed. Verify the private download separately.')
+          PY

@@ -38,6 +38,8 @@ fi
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${OUT:-$HERE/tests/out}
 FX=$OUT/fixture
+# Later checks use set --, so capture the shard before they replace the arguments.
+ci_shard=${1:-}
 rm -rf "$OUT"; mkdir -p "$OUT"
 "$HERE/tests/fixture.sh" "$FX" >/dev/null
 fail=0
@@ -1381,7 +1383,9 @@ OUT="$OUT" sh "$HERE/tests/achievements.sh" || fail=1
 python3 "$HERE/../tools/folio/test-ota-contract.py" || fail=1
 OUT="$OUT" bash "$HERE/tests/boot-guard.sh" || fail=1
 # home server sync (banana-sync) against a stand-in RomM and, when its source is here, the real Romhost
-OUT="$OUT" "$HERE/tests/sync.sh" || fail=1
+if [ "$ci_shard" != --ci-ui ]; then
+    OUT="$OUT" "$HERE/tests/sync.sh" || fail=1
+fi
 # the flight recorder's part in banana-ui: with /run/banana/recording there, its events go to the recorder's socket
 # (a stand-in for bananad here): Settings opened, a group, a setting changed (old -> new), closed, a library
 # (closed with START, from wherever the presses before it got to: two presses of B no longer leave Settings from
@@ -1499,7 +1503,9 @@ OUT="$OUT" FX="$FX" sh "$HERE/tests/pick-test.sh" || fail=1
 # ColecoVision & Game & Watch discovery, menu launch and systems.history upgrade
 OUT="$OUT" sh "$HERE/tests/coleco-gw-test.sh" || fail=1
 # RomM's slotted saves, which the save sync is built on: the stand-in checked against what a real RomM 5.4.1 does
-OUT="$OUT" "$HERE/tests/sync-slots.sh" || fail=1
+if [ "$ci_shard" != --ci-ui ]; then
+    OUT="$OUT" "$HERE/tests/sync-slots.sh" || fail=1
+fi
 OUT="$OUT" "$HERE/tests/romm-interop.sh" || fail=1
 [ $fail = 0 ] && echo "banana-ui: all checks passed ($OUT)"
 exit $fail

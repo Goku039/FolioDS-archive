@@ -1,7 +1,7 @@
 """Build an RG DS Plus test image from the pinned private Alpha 1.2.1 base.
 
 Arguments: directory containing alpha.img, staging directory, output directory,
-private signing key. Stage bin/{banana-ui,banana-scrape,folio-manager,folio-unpack,
+private signing key (or --development / --developer for a local image without a signed update). Stage bin/{banana-ui,banana-scrape,folio-manager,folio-unpack,
 libsuperdrastic.so} and the generated themes directory. See docs/FOLIO-NATIVE.md.
 """
 import gzip
@@ -20,10 +20,14 @@ if not __debug__:
 repo = Path(__file__).resolve().parents[2]
 private = len(sys.argv)==7 and sys.argv[5]=='--private-books'
 if len(sys.argv)!=5 and not private:
-    raise ValueError('expected base work dst key [--private-books directory]')
-base, work, dst, key = (Path(x).resolve() for x in sys.argv[1:5])
-if private and (dst.exists() or (work/'payload').exists()):
-    raise ValueError('private image requires fresh output and payload directories')
+    raise ValueError('expected base work dst key [--private-books directory] or base work dst --developer/--development')
+base, work, dst = (Path(x).resolve() for x in sys.argv[1:4])
+developer = sys.argv[4] == '--developer'
+development = developer or sys.argv[4] == '--development'
+if private and development:
+    raise ValueError('Development images cannot include private books')
+if (private or development) and (dst.exists() or (work/'payload').exists()):
+    raise ValueError('Use fresh output and payload directories for private or development images')
 old = base/'alpha.img'
 assert digest(old).hexdigest() == '24ea5867de74174db2e09f5f255486393483ae0348e6a6f9ac07746ebb9f6bcd'
 start, stop = 163840*512, 688128*512
@@ -37,7 +41,13 @@ if private:
     import os
     os.umask(0o077)
     stem += '-Private'
-dst.mkdir(exist_ok=not private)
+elif developer:
+    stage = 'Developer Mode (unverified)'
+    stem = 'FolioDS-Developer-RG-DS-Plus'
+elif development:
+    stage = 'Development (unverified)'
+    stem = 'FolioDS-Dev-RG-DS-Plus'
+dst.mkdir(exist_ok=not (private or development))
 payload = work/'payload'
 meta = work/'meta'
 for d in (payload, meta, work/'boot/a', work/'boot/extlinux'):
@@ -119,6 +129,17 @@ for name in ('usr/libexec/banana/folio-unpack','usr/libexec/banana/folio-manager
             if marker not in data:
                 raise ValueError(f'Rebuild {name} with slot and screen controls (missing {marker!r})')
     mods[name] = data
+if developer:
+    # No extra network service. This helper exists only in private preview images.
+    assert b'Folio developer v1:' in mods['usr/bin/banana-ui']
+    mods['usr/libexec/banana/folio-dev'] = (Path(__file__).parent/'developer/folio-dev').read_bytes()
+    session = 'usr/bin/banana-ui-session'
+    normal = b'exec /usr/bin/banana-ui >> "$LOG" 2>&1'
+    assert mods[session].count(normal) == 1
+    hook = b'if [ -f "$R/dev/approved" ]; then exec /usr/libexec/banana/folio-dev start >> "$LOG" 2>&1; fi\n'
+    mods[session] = mods[session].replace(normal, hook + normal)
+else:
+    assert b'Folio developer v1:' not in mods['usr/bin/banana-ui'], 'Use a normal launcher for non-developer images'
 themes = work/'themes'
 assert (themes/'folio-blue.json').is_file()
 for theme in themes.glob('folio-*.json'):
@@ -167,7 +188,7 @@ with tempfile.TemporaryDirectory() as temp:
         offset=source.stat().st_size-f.tell()
         for name,data in mods.items():
             assert not any(c.isspace() for c in name)
-            mode=modes.get(name,'644')
+            mode=modes.get(name,'755' if name == 'usr/libexec/banana/folio-dev' else '644')
             if name.startswith(('usr/bin/','usr/libexec/','etc/init.d/')):
                 assert mode=='755',name
             out.write(f'{name} R {stamp} {mode} 0 0 {len(data)} {offset} 0\n'.encode())
@@ -224,5 +245,5 @@ checker=checker.replace('219949779',str(img.stat().st_size)).replace('be73d9ae18
 assert checksum in checker and str(img.stat().st_size) in checker
 (dst/'Check-Folio.html').write_text(checker)
 print('Verified compressed image',checksum,flush=True)
-if not private:
-    print(pack(payload,key,dst))
+if not (private or development):
+    print(pack(payload, Path(sys.argv[4]).resolve(), dst))

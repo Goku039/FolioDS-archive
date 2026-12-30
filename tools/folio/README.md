@@ -1,5 +1,7 @@
 # Folio DS private release tools
 
+See [RG DS Plus developer tools](developer/README.md) for temporary launcher testing, native visual comparisons, profiling, incremental builds and reusable QEMU setup.
+
 The RG DS Plus Alpha 1.2 overlay is derived from the private Test 1 image. Its upstream base is BananaOS v0.8.1. This directory contains only source and tests. A retail game, user save or key is never required for the tests of save handling.
 
 ## Creating a subsequent update
@@ -58,8 +60,57 @@ Keep the return captures as `snap`. A regular `shot` redraws after image loading
 
 ## RG DS Plus regression checks
 
-Run `bash tools/folio/check-source.sh` in a clean Linux checkout. Use a native launcher build on the host. Run `python3 tools/folio/audit.py NEW_OUTPUT_DIRECTORY` with Chromium, Pillow and Playwright to exercise the exported Classic theme. The manual GitHub image workflow requires the source workflow, then tests the staged AArch64 SuperDrastic libraries before the upload. Repeat the ARM test for a separate private build with its own trusted extracted root.
+Run `bash tools/folio/check-source.sh` in a clean Linux checkout. Use a native launcher build on the host. Run `python3 tools/folio/audit.py NEW_OUTPUT_DIRECTORY` with Chromium, Pillow and Playwright to exercise the exported Classic theme. The manual GitHub image workflow compiles alongside source checks and tests the staged AArch64 SuperDrastic libraries before the upload. Require the final candidate job to pass. Repeat the ARM test for a separate private build with its own trusted extracted root.
 
 To replay navigation, use `FOLIO_STRESS_SEED=12013 python3 tools/folio/test-stress.py ui/banana-ui`. The source workflow prints its run ID as the seed. Each resolution gets 2,048 left/right inputs with varied pauses, 64 artwork samples, 16 immediate two-panel Home comparisons, and a 2,880-frame rendering loop. X, chip movement and close are sampled at 17 ms intervals using the simulated clock. The timeout, memory growth and p95 thresholds detect large host regressions. Physical panel timing, audio and sustained hardware play still need device checks.
 
 The SuperDrastic probe uses synthetic v14 states for eight independent menu slots, reads them in a different order and checks interrupted writes. A separate save manager fixture verifies slot preservation across restores and transfers. Neither test needs a game or a personal save.
+
+### Fast RG DS Plus development
+
+Use a separate worktree and branch for each active candidate. A new push supersedes
+the previous push run on that work branch. Manual image jobs keep running on the
+commit that was dispatched. Standard GitHub-hosted Linux runners suffice.
+
+- For immediate feedback run `python3 tools/folio/dev-build.py host --smoke` in a
+  trusted Linux checkout with make, GCC, pkg-config, freetype, libdrm, zlib,
+  ImageMagick and Pillow. It builds the launcher and scraper outside the source
+  tree. The smoke pass uses disposable cartridges at both resolutions.
+- Pushing a `folio/*` branch runs the normal short stress suite plus randomized
+  navigation and broken artwork recovery. Two isolated runners exercise sync
+  and sync-slots at the same time as the rest of the native tests. Local
+  `make test` continues to run all three parts. Use `make test-ci-ui` only in the
+  split workflow.
+- For a full candidate, dispatch `ci.yml` once with `image=true`. The extended
+  navigation and two-hour rendering jobs run alongside compilation, platform,
+  studio and source checks. Boot consumes this run's image. No separate stress
+  dispatch is necessary. A standalone `folio-source-checks.yml` dispatch with
+  `extended=true` is still available for diagnostics.
+- Wait for **RG DS Plus candidate checks**. An image artifact can exist before
+  the checks finish. A failed or skipped dependency blocks the candidate. Check
+  a separately packaged private build and its exact compressed and raw bytes,
+  and run its VM checks independently. A VM cannot validate the real panels,
+  lid switch, speakers or SD card timings.
+
+#### Local incremental builds
+
+The default cache is under `~/.cache/folio-ds` per checkout. Use a dedicated
+`FOLIO_DEV_CACHE` directory on persistent storage for a trusted workspace.
+Never share that directory with untrusted pull requests. No listener, hosted
+runner registration, signing credentials or paid VM are required. The build
+uses content comparisons and Make header dependencies. A changed file set,
+compiler, flags, SDK identifier or interrupted build forces a clean rebuild.
+Only consume the outputs after the command succeeds. The mode's `ready.json`
+records the input and binary checksums.
+
+For ARM64, configure the board SDK's CC, CXX, CFLAGS, CXXFLAGS, LDFLAGS and
+PKG_CONFIG, then run `python3 tools/folio/dev-build.py arm64`. Set
+`FOLIO_SDK_ID` to the SDK revision and change it when the sysroot changes.
+UI_INC and UI_LIB can supply the full include and link arguments for a
+nonstandard sysroot. Use the same SDK as the base image. For a local preview
+only, copy the resulting banana-ui and banana-scrape into a fresh trusted
+Classic stage and pass `--development` in place of the key argument to
+`classic-image.py`. Choose a new destination. This reuses the pinned system,
+marks the image as development, verifies its contents and emits no update
+package. Refresh other staged dependencies when they change. Kernel, driver,
+toolchain or Buildroot changes require the full build.

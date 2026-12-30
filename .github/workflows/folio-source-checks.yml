@@ -1,14 +1,20 @@
 name: Folio DS source checks
 on:
-  push:
-    branches: [folio/ds-first-run]
   workflow_dispatch:
     inputs:
       extended:
         description: Run extended launcher stress and a two-hour rendering check
         type: boolean
         default: false
+      replay:
+        description: "Optional 432,000-frame replay across eight runners. Does not replace the soak."
+        type: boolean
+        default: false
   workflow_call:
+    inputs:
+      extended:
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -28,6 +34,11 @@ jobs:
           FOLIO_STRESS_SEED: ${{ github.run_id }}
         run: bash tools/folio/check-source.sh
 
+      - name: Quick random navigation and artwork recovery
+        if: ${{ !cancelled() }}
+        env:
+          FOLIO_STRESS_SEED: ${{ github.run_id }}
+        run: /usr/bin/python3 -u tools/folio/test-stress.py ui/banana-ui smoke
       - name: Exercise signed Plus releases, UI, interrupted installs and rollback
         if: ${{ !cancelled() }}
         run: /usr/bin/python3 tools/folio/test-ota-contract.py
@@ -51,14 +62,54 @@ jobs:
           path: audit/
           if-no-files-found: error
 
+      - name: Developer Mode guardrails and visual fault injection
+        if: ${{ !cancelled() }}
+        run: |
+          /usr/bin/python3 tools/folio/developer/test-tools.py
+          /usr/bin/python3 tools/folio/developer/test-quick.py
+          bash -n tools/folio/developer/parallel-vm.sh
+          for f in tools/folio/developer/folio-dev tools/folio/developer/check-visual.sh tools/folio/developer/profile.sh tools/folio/{setup-vm,emulator-vm,qemu-snapshot}.sh; do sh -n "$f"; done
+      - name: Check out reviewed visual baseline separately
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: 011b28886cc7b307e4219eb651f9e4f1fd0c2977
+          path: visual-base
+          persist-credentials: false
+      - name: Compare dual-screen launcher frames
+        run: |
+          source "$RUNNER_TEMP/folio/bin/activate"
+          tools/folio/developer/check-visual.sh visual-base visual-results
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: folio-visual-diff
+          path: visual-results/
+          retention-days: 5
+          if-no-files-found: error
+
+  sanitizer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Check generated DS inputs under ASan and UBSan
+        env:
+          FUZZ_SECONDS: ${{ inputs.extended && '30' || '4' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang pkg-config libdrm-dev libfreetype-dev zlib1g-dev
+          sh ui/fuzz/run.sh json expr cardfiles romicon layout ndsrom gamecomp
+
   endurance:
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.extended == 'true'
+    if: inputs.extended
     runs-on: ubuntu-24.04
     timeout-minutes: 165
     strategy:
       fail-fast: false
       matrix:
-        mode: [extended, soak]
+        mode: [soak, extended-640-0, extended-640-1, extended-1024-0, extended-1024-1]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
@@ -72,3 +123,35 @@ jobs:
         env:
           FOLIO_STRESS_SEED: ${{ github.run_id }}
         run: /usr/bin/python3 -u tools/folio/test-stress.py ui/banana-ui "${{ matrix.mode }}"
+
+  replay:
+    if: github.event_name == 'workflow_dispatch' && inputs.replay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Build native renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick g++ make pkg-config libasound2-dev libdrm-dev libfreetype-dev zlib1g-dev python3-pil
+          make -s -C ui -j4 CXXFLAGS=-O1 host
+      - name: Render 54000 frames in one process
+        run: /usr/bin/python3 -u tools/folio/test-stress.py ui/banana-ui replay-${{ matrix.worker }}
+
+  require-extended:
+    if: always() && inputs.extended
+    needs: [source, sanitizer, endurance]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Reject incomplete long runs
+        env:
+          SOURCE: ${{ needs.source.result }}
+          SANITIZER: ${{ needs.sanitizer.result }}
+          ENDURANCE: ${{ needs.endurance.result }}
+        run: test "$SOURCE" = success && test "$SANITIZER" = success && test "$ENDURANCE" = success

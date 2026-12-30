@@ -1,5 +1,9 @@
 """Seeded RG DS Plus renderer stress. Only disposable cartridge and card data."""
 import json
+from stress_plan import NAVIGATION, BATCHES, REPLAY_WORKERS, WIDTHS, replay_range
+
+if not __debug__:
+    raise RuntimeError('Stress tests require assertions')
 import os
 from pathlib import Path
 import random
@@ -140,7 +144,9 @@ def soak(root,width):
           f'peak RSS {max(rss):.1f} MiB, late growth {growth:.1f} MiB')
 
 
-def extended(root, width, batches):
+def extended(root, width, batches, selected=None):
+    if selected is None:
+        selected = range(batches)
     from PIL import Image
     # Tap inside the two 50x90 arrow hit boxes of the Classic library.
     rng = random.Random(seed+width)
@@ -164,6 +170,10 @@ def extended(root, width, batches):
                     script.append('wait '+str(rng.choice([1,9,17,40,70])))
             positions.append(pos)
             script+=['wait 160', f'shot card{i}','press b',f'snap home{i}','wait 400',f'lib nds {pos}','wait 700','frame']
+        # Consume exactly the original RNG stream. Each batch starts fresh
+        # launcher processes. Do not restart the seed at the split point.
+        if batch not in selected:
+            continue
         text,_=run(root,width,script)
         actual=[int(x) for x in re.findall(r'press (?:left|right): used, view 1 sys \d+ game (\d+)',text)]
         assert actual==expected,(width,batch,len(actual),[(i,a,b) for i,(a,b) in enumerate(zip(actual,expected)) if a!=b][:4],text[-400:])
@@ -218,6 +228,7 @@ def extended(root, width, batches):
                 assert (root/f'v-back{i}-{side}.png').read_bytes()==ref
         if (batch+1)%5==0:
             print('Progress',width,batch+1,'of',batches,flush=True)
+    batches=len(selected)
     print('PASS',width,batches*1000,'random buttons,',batches*200,'taps,',batches*50,
           'Home returns and carts,',batches*20,'lids,',batches*10,'switches and Settings cycles',flush=True)
 
@@ -243,7 +254,24 @@ def artwork_failures(root,width):
     print('PASS missing, empty, invalid and truncated artwork recovery',width,flush=True)
 
 
-def timed_soak(root,width,seconds):
+def virtual_time(root,width):
+    # These waits move only the launcher's synthetic frame clock. Compare
+    # settled and post-idle frames, then require responsive controls.
+    script=['home 0','wait 750','shot start','wait 7200000','shot idle',
+            'lib nds 0','wait 750','shot shelf','press right','frame',
+            'wait 86400000','shot after','press left','frame','wait 750',
+            'shot back','press b','wait 750','shot home']
+    text,_=run(root,width,script)
+    def pair(name):
+        return tuple((root/f'v-{name}-{side}.png').read_bytes() for side in ('top','bot'))
+    assert pair('start')==pair('idle')==pair('home'), text[-500:]
+    assert pair('shelf')==pair('back') and pair('after')[0]!=pair('shelf')[0]
+    assert 'press b: used, view 0 ' in text
+    print('PASS virtual clock',width,'two hours idle and one day during scroll')
+
+
+def render_run(root,width,*,seconds=None,blocks=None):
+    assert (seconds is None) != (blocks is None)
     # One process for the full wall-clock duration. Feed work through a pipe,
     # sampling resident memory and checking completed frame timings throughout.
     import select
@@ -257,7 +285,10 @@ def timed_soak(root,width,seconds):
             def send(command):
                 proc.stdin.write(command.encode())
                 proc.stdin.flush()
-            send('lib nds 0;wait 750;shot warm;bench 600 2 right;')
+            # Replay workers use different starting cartridges. The continuous
+            # release soak always starts at zero in a single process.
+            initial=0 if blocks is None else blocks.start%count
+            send(f'lib nds {initial};wait 750;shot warm;bench 600 2 right;')
             pending=b''
             finishing=False
             while True:
@@ -279,7 +310,8 @@ def timed_soak(root,width,seconds):
                     assert rss[-1]<256 and samples[-1]<50,(elapsed,rss[-1],samples[-1])
                     if len(samples)%500==0:
                         print('Soak',int(elapsed),'s, RSS',round(rss[-1],1),'MiB',flush=True)
-                    if elapsed>=seconds and len(samples)>=12:
+                    done = (elapsed>=seconds and len(samples)>=12) if blocks is None else len(samples)>=len(blocks)
+                    if done:
                         send('shot final;')
                         proc.stdin.close()
                         finishing=True
@@ -289,11 +321,20 @@ def timed_soak(root,width,seconds):
         finally:
             if proc.poll() is None:
                 proc.kill()
-        assert time.monotonic()-start>=seconds and (root/'v-final-top.png').is_file()
-        assert len(samples)>=seconds//10
+        assert all((root/f'v-final-{side}.png').stat().st_size>0 for side in ('top','bot'))
+        if blocks is None:
+            assert time.monotonic()-start>=seconds
+            assert len(samples)>=seconds//10
+        else:
+            assert len(samples)==len(blocks)
         q=len(rss)//4
         assert q>=3 and median(rss[-q:])-median(rss[q:2*q])<24
-        print('PASS',seconds,'seconds,',600*len(samples),'frames, peak RSS',round(max(rss),2),'MiB',flush=True)
+        if blocks is None:
+            print('PASS',seconds,'seconds,',600*len(samples),'frames, peak RSS',round(max(rss),2),'MiB',flush=True)
+        else:
+            print('PASS frame replay only, blocks',blocks.start,'to',blocks.stop-1,
+                  len(samples)*600,'frames, elapsed',round(time.monotonic()-start,2),
+                  's, peak RSS',round(max(rss),2),'MiB, worst batch p95',max(samples),'ms',flush=True)
 
 
 print('FOLIO_STRESS_SEED',seed,flush=True)
@@ -315,18 +356,26 @@ with tempfile.TemporaryDirectory() as tmp:
                  screens=dict(library=dict(top=[card],bottom=panel('#784321')),
                               home=dict(top=panel('#5678ab'),bottom=panel('#2345cd'))))
     mode=sys.argv[2] if len(sys.argv)>2 else 'normal'
-    assert mode in ('normal','extended','soak','smoke')
-    if mode in ('extended','smoke'):
+    assert len(sys.argv)<=3
+    shard=NAVIGATION.get(mode)
+    replay={f'replay-{i}':replay_range(i) for i in range(REPLAY_WORKERS)}
+    replay['replay']=replay_range(0,1)
+    assert mode in ('normal','extended','soak','smoke','clock') or shard or mode in replay
+    if mode in ('extended','smoke') or shard:
         for x,key in [(10,'left'),(580,'right')]:
             theme['screens']['library']['bottom'].append(dict(x=x,y=193,w=50,h=90,onTap=key))
     (root/'test.json').write_text(json.dumps(theme))
-    for w in (640,1024):
+    for w in ([shard[0]] if shard else WIDTHS):
+        if mode in ("clock","smoke"):
+            virtual_time(root,w)
         if mode=='normal':
             exercise(root,w)
             motion(root,w)
             soak(root,w)
-        if mode in ('extended','smoke'):
+        if mode in ('extended','smoke') or shard:
             artwork_failures(root,w)
-            extended(root,w,50 if mode=='extended' else 1)
+            extended(root,w,1 if mode=='smoke' else BATCHES,shard[1] if shard else None)
     if mode in ('soak','smoke'):
-        timed_soak(root,1024,7200 if mode=='soak' else 3)
+        render_run(root,1024,seconds=7200 if mode=='soak' else 3)
+    if mode in replay:
+        render_run(root,1024,blocks=replay[mode])

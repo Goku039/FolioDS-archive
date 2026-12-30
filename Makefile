@@ -62,9 +62,10 @@ ui:
 		$(MAKE) $(UI_MAKE_JOBS) -C ui banana-fetch SMB=$$(pkg-config --exists libsmb2 && echo 1 || echo 0); \
 	else echo "banana-fetch not built (libcurl's, libssh2's and OpenSSL's dev packages): Files' servers' tests are skipped"; fi
 
-test: ui
+# Only the split GitHub workflow runs the two sync suites on their own runners.
+test test-ci-ui: ui
 	python3 ui/tests/folio.py
-	ui/tests/run.sh
+	ui/tests/run.sh$(if $(filter test-ci-ui,$@), --ci-ui,)
 	@sh store/apps/randomizer/tests/run.sh
 	@if [ -x ui/banana-bshare ]; then sh ui/tests/bshare-test.sh; fi
 	@if [ -x ui/banana-fetch ]; then sh ui/tests/fetch-test.sh; fi
@@ -92,4 +93,4 @@ clean:
 both: rgds-plus
 	sh tools/assemble-board.sh $(OUT)/rgds-plus $(OUT)/rgds rgds
 
-.PHONY: $(BOARDS) both help ui test fuzz theme-studio theme-studio-desktop clean
+.PHONY: $(BOARDS) both help ui test test-ci-ui fuzz theme-studio theme-studio-desktop clean
