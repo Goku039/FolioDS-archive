@@ -15,11 +15,23 @@ SHARED = {f'ui/src/{name}.{ext}' for name in ('bcomp', 'bovl') for ext in ('c', 
 # These host tests run outside Buildroot. Keep the build scripts, external
 # tree, workflow, image tools and all shared emulator inputs in the key.
 TEST_ONLY = {'tools/qemu-boot.sh', 'tools/qemu-lib.sh', 'tools/folio/pad-worker.sh',
-             'tools/folio/superdrastic-pad.sh', 'tools/folio/test-ds-pad.c',
+             'tools/folio/superdrastic-pad.sh', 'tools/folio/stress_plan.py',
              'tools/folio/setup-vm.sh', 'tools/folio/emulator-vm.sh', 'tools/folio/qemu-backend.sh',
              'tools/folio/developer/boot-run.sh', 'tools/folio/developer/boot-host.sh',
-             'tools/folio/developer/README.md', 'tools/folio/developer/test-ci-build.py',
-             'tools/folio/test-ci.py'}
+             'tools/folio/developer/README.md', 'tools/folio/developer/test-ci-build.py'}
+
+
+def dependency_input(path):
+    # Only the packages built by folio-ci-deps can be restored. Host tests
+    # still run on this checkout and banana-ui is compiled after the restore.
+    if path in TEST_ONLY or path == 'VERSION' or path.startswith(('docs/', 'ui/tests/')):
+        return False
+    if path.startswith(('ui/src/', 'ui/rnds/')):
+        return path in SHARED
+    parent, _, name = path.rpartition('/')
+    if parent == 'tools/folio' and name.startswith('test-'):
+        return not name.endswith(('.py', '.c', '.cpp', '.sh', '.mjs'))
+    return True
 
 
 def key(records, image):
@@ -28,9 +40,8 @@ def key(records, image):
         if not record:
             continue
         path = os.fsdecode(record.split(b'\t', 1)[1])
-        if path in TEST_ONLY or path == 'VERSION' or (path.startswith(('ui/src/', 'ui/rnds/')) and path not in SHARED):
-            continue
-        h.update(record+b'\0')
+        if dependency_input(path):
+            h.update(record+b'\0')
     return h.hexdigest()
 
 

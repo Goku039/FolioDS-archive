@@ -8,6 +8,12 @@ bundle=$RUNNER_TEMP/folio-tools
 tag=folio-plus:build
 out=output/rgds-plus
 
+report_cache() {
+    if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then
+        printf 'RG DS Plus dependencies — **%s** (%ds)\n' "$1" "$SECONDS" >> "$GITHUB_STEP_SUMMARY"
+    fi
+}
+
 container() {
     mkdir -p "$HOME/.buildroot-ccache" "$RUNNER_TEMP/folio-home/.buildroot-ccache" dl
     docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work \
@@ -42,6 +48,7 @@ tools)
         echo "key=$key" >> "$GITHUB_OUTPUT"
     else
         echo "::warning::Prebuilt environment unavailable. Building from scratch on this runner."
+        report_cache 'Cache disabled because the build environment was unavailable'
         sudo apt-get -o Acquire::Retries=3 update
         sudo apt-get -o Acquire::Retries=3 install -y build-essential bc bison flex libssl-dev libelf-dev unzip \
             rsync cpio file wget python3-dev swig libgnutls28-dev qemu-user gcc-aarch64-linux-gnu libc6-dev-arm64-cross
@@ -52,15 +59,19 @@ deps)
     : "${FOLIO_DEPS_KEY:?}"
     if python3 "$here/ci-cache.py" verify "$FOLIO_DEPS_KEY"; then
         echo 'Verified complete pre-launcher dependency tree'
+        report_cache 'Cache hit verified'
         echo 'warm=yes' >> "$GITHUB_OUTPUT"
     else
         # Never merge an interrupted restore with fresh build files.
+        reason='Cache miss'
         if [[ -e "$out" || -L "$out" ]]; then
+            reason='Restored files failed verification'
             echo "::warning::Invalid dependency cache. Starting clean."
             mv -T "$out" "$(mktemp -d "$RUNNER_TEMP/rejected.XXXXXXXX")/tree"
         fi
         run make folio-ci-deps-rgds-plus
         python3 "$here/ci-cache.py" seal "$FOLIO_DEPS_KEY"
+        report_cache "$reason. Built clean dependencies"
         echo 'warm=no' >> "$GITHUB_OUTPUT"
     fi
     ;;
@@ -69,6 +80,7 @@ image)
     if ! run make rgds-plus; then
         [[ ${FOLIO_WARM:-} == yes ]] || exit 1
         echo "::warning::Incremental build failed. Rebuild the entire target once."
+        report_cache 'Incremental build failed. Retrying from scratch'
         mv -T "$out" "$(mktemp -d "$RUNNER_TEMP/rejected.XXXXXXXX")/tree"
         run make rgds-plus
     fi

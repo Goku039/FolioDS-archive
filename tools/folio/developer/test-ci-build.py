@@ -16,11 +16,35 @@ class PlusTests(unittest.TestCase):
     def test_key(self):
         def key(name, version, image='a'):
             return cache['key'](f'100644 blob {version}\t{name}\0'.encode(), image)
-        for name in (*cache['TEST_ONLY'], 'ui/src/main.cpp','ui/rnds/RndsUI.cpp','VERSION'):
+        for name in (*cache['TEST_ONLY'], 'ui/src/main.cpp','ui/rnds/RndsUI.cpp','VERSION',
+                     'tools/folio/test-ci.py', 'tools/folio/test-ds-pad.c'):
             self.assertEqual(key(name, 1), key(name, 2))
-        for name in (*cache['SHARED'], 'tools/folio/unpack.c', 'tools/folio/developer/ci-build.sh', 'buildroot/external.mk','system/bananad/main.c','ui/Makefile'):
+        self.assertTrue({'ui/src/bcomp.c', 'ui/src/bcomp.h', 'ui/src/bovl.c', 'ui/src/bovl.h'}
+                        <= cache['SHARED'])
+        for name in (*cache['SHARED'],
+                     'tools/folio/unpack.c', 'tools/folio/developer/ci-build.sh',
+                     'tools/folio/developer/ci-cache.py', 'tools/folio/developer/ci.Dockerfile',
+                     'buildroot/external.mk', 'buildroot/package/test-demo/test-demo.mk',
+                     'tools/folio/test-package.mk', 'tools/folio/test-folder/runtime.c',
+                     'system/bananad/main.c', 'ui/Makefile', 'Makefile', '.github/workflows/ci.yml'):
             self.assertNotEqual(key(name, 1), key(name, 2))
         self.assertNotEqual(key('VERSION',1),key('VERSION',1,'b'))
+
+    def test_cartridge_scan_change(self):
+        # CI #83 through #88 changed only launcher code, docs and host tests.
+        # Adding or removing a test must be as safe as editing one.
+        paths = ('docs/FOLIO-NATIVE.md', 'tools/folio/test-card-scans.py',
+                 'tools/folio/test-stress.py', 'tools/folio/test-visual-path.py',
+                 'ui/src/folio_pages.inc', 'ui/src/folio_scrape.inc', 'ui/src/folio_settings.inc',
+                 'ui/src/scrape.cpp', 'ui/src/settings.cpp', 'ui/tests/folio.py')
+        def snapshot(version, mode='100644'):
+            records = [f'{mode} blob fixed\tbuildroot/external.mk\0']
+            if version:
+                records.extend(f'100644 blob {version}\t{name}\0' for name in paths)
+            return cache['key'](''.join(records).encode(), 'same-container')
+        self.assertEqual(snapshot(1), snapshot(2))
+        self.assertEqual(snapshot(1), snapshot(None))
+        self.assertNotEqual(snapshot(1), snapshot(1, '100755'))
 
     def test_manifest_compatibility(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -66,18 +90,22 @@ rgds-plus:
 	@touch packaged
 """)
             output=root/'outputs'
+            summary=root/'summary'
             def run(mode='deps', **opts):
                 env=dict(os.environ, GITHUB_ACTIONS='true', RUNNER_TEMP=tmp, GITHUB_WORKSPACE=tmp,
+                         GITHUB_STEP_SUMMARY=str(summary),
                          GITHUB_OUTPUT=str(output), FOLIO_CONTAINER='no', FOLIO_DEPS_KEY='fixture', **opts)
                 return subprocess.run(['bash',here/'ci-build.sh',mode],cwd=root,env=env,
                                       capture_output=True,text=True)
-            def deps(warm):
+            def deps(warm, reason):
                 output.write_text('')
+                summary.write_text('')
                 result=run()
                 self.assertEqual(result.returncode,0,result.stderr)
                 self.assertEqual(output.read_text().strip(),'warm='+warm)
-            deps('no')
-            deps('yes')
+                self.assertIn(reason,summary.read_text())
+            deps('no', 'Cache miss')
+            deps('yes', 'Cache hit verified')
             self.assertFalse(cache['valid'](tree,'different'))
             for mutation in ('content','mode','link','missing','extra','final','marker'):
                 kernel=tree/'images/Image'
@@ -90,10 +118,11 @@ rgds-plus:
                 if mutation=='extra': (tree/'other').touch()
                 if mutation=='marker': (tree/'.folio-deps').unlink()
                 if mutation=='final': (tree/'images/rootfs.squashfs').touch()
-                deps('no')
+                deps('no', 'Restored files failed verification')
             (tree/'bad').touch()
             self.assertNotEqual(run('image',FOLIO_WARM='no').returncode,0)
             self.assertEqual(run('image',FOLIO_WARM='yes').returncode,0)
+            self.assertIn('Retrying from scratch',summary.read_text())
             self.assertEqual(len((root/'attempts').read_text().splitlines()),3)
             self.assertTrue((root/'packaged').exists())
 
