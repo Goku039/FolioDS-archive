@@ -1,4 +1,4 @@
-"""Independent jobs for full navigation coverage and optional frame replays."""
+"""Independent jobs for full navigation coverage and frame replays."""
 WIDTHS = (640, 1024)
 BATCHES = 50
 NAVIGATION = {f'extended-{width}-{part}': (width, range(part*25, (part+1)*25))

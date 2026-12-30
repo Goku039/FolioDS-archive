@@ -6,13 +6,15 @@ from pathlib import Path
 import subprocess
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from stress_plan import NAVIGATION
+from stress_plan import NAVIGATION, REPLAY_WORKERS
 
 project='Goku039/FolioDS'
 repo=Path(__file__).resolve().parents[3]
 required={'checks','studio','platform','sync (sync)','sync (sync-slots)',
           'image (rgds-plus)','boot (rgds-plus)','folio-regression / source',
           'folio-regression / sanitizer',*(f'folio-regression / endurance ({mode})' for mode in NAVIGATION),
+          'folio-regression / leaks','folio-regression / renderer',
+          *(f'folio-regression / replay ({i})' for i in range(REPLAY_WORKERS)),
           'folio-regression / endurance (soak)','folio-regression / require-extended',
           'RG DS Plus candidate checks'}
 

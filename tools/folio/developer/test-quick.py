@@ -118,12 +118,15 @@ class FastChecks(unittest.TestCase):
                   started_at='2026-01-01T00:00:00Z',completed_at='2026-01-01T02:00:00Z')
         jobs=[dict(name=name,head_sha=sha,run_id=25,conclusion='success',steps=[step])
               for name in sorted(candidate.required)]
+        self.assertTrue({'folio-regression / renderer','folio-regression / leaks',
+                         *(f'folio-regression / replay ({i})' for i in range(8))} <= candidate.required)
         verdict=candidate.verdict
         self.assertEqual(verdict(run,jobs,sha),'verified')
         self.assertEqual(verdict(run,jobs,'2'*40),'unrelated')
         self.assertEqual(verdict(dict(run,status='in_progress'),jobs,sha),'pending')
         self.assertEqual(verdict(dict(run,conclusion='failure'),jobs,sha),'failed')
         for i,job in enumerate(jobs):
+            self.assertEqual(verdict(run,jobs[:i]+jobs[i+1:],sha),'incomplete')
             for change in [dict(conclusion='skipped'),dict(head_sha='0'*40),dict(run_id=24)]:
                 other=jobs.copy()
                 other[i]=dict(job,**change)

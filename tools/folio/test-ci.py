@@ -1,9 +1,11 @@
 """Check Folio's GitHub job graph and exercise the actual candidate shell gates offline."""
 from itertools import product
+import hashlib
 import json
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 import yaml
 from stress_plan import NAVIGATION, WIDTHS, REPLAY_WORKERS, replay_range
 
@@ -15,9 +17,9 @@ def workflow(name):
     return yaml.load(f.read_text(), Loader=yaml.BaseLoader)
 
 
-def exercise(script, env, expect):
+def exercise(script, env, expect, cwd=None):
     output = subprocess.run(['bash', '-eo', 'pipefail', '-c', script],
-                            env=dict(os.environ, **env), capture_output=True, text=True)
+                            cwd=cwd, env=dict(os.environ, **env), capture_output=True, text=True)
     assert (output.returncode == 0) == expect, (env, output.stdout, output.stderr)
 
 
@@ -47,12 +49,32 @@ for w in WIDTHS:
 workers=[int(x) for x in jobs['replay']['strategy']['matrix']['worker']]
 assert workers==list(range(REPLAY_WORKERS))
 assert [i for worker in workers for i in replay_range(worker)]==list(replay_range(0,1))==list(range(720))
-assert 'inputs.replay' in jobs['replay']['if']
+assert jobs['renderer']['if'] == "inputs.extended || (github.event_name == 'workflow_dispatch' && inputs.replay)"
+assert jobs['replay']['needs'] == 'renderer' and 'if' not in jobs['replay']
+assert jobs['replay']['strategy']['fail-fast'] == 'false'
+worker_step = jobs['replay']['steps'][-1]
+assert worker_step['env']['DIGEST'] == '${{ needs.renderer.outputs.sha256 }}'
+assert worker_step['run'].index('sha256sum -c -') < worker_step['run'].index('test-stress.py replay-bin/banana-ui replay-${{ matrix.worker }}')
+# Exercise the actual checksum command without installing packages or starting a renderer.
+verify_renderer = worker_step['run'].split('chmod +x', 1)[0]
+with tempfile.TemporaryDirectory() as tmp:
+    binary = Path(tmp)/'replay-bin/banana-ui'
+    binary.parent.mkdir()
+    binary.write_bytes(b'renderer')
+    digest = hashlib.sha256(binary.read_bytes()).hexdigest()
+    exercise(verify_renderer, {'DIGEST':digest}, True, tmp)
+    exercise(verify_renderer, {'DIGEST':''}, False, tmp)
+    binary.write_bytes(b'renderer!')
+    exercise(verify_renderer, {'DIGEST':digest}, False, tmp)
+    binary.unlink()
+    exercise(verify_renderer, {'DIGEST':digest}, False, tmp)
+assert jobs['leaks']['if'] == 'inputs.extended'
+assert 'tools/folio/test-launcher-leaks.sh' in jobs['leaks']['steps'][-1]['run']
 assert 'replay' not in jobs['endurance']['if']
 assert jobs['endurance']['if'] == 'inputs.extended'
 assert any('test-stress.py ui/banana-ui smoke' in s.get('run','') for s in jobs['source']['steps'])
 long_gate = jobs['require-extended']
-assert set(long_gate['needs']) == {'source', 'sanitizer', 'endurance'}
+assert set(long_gate['needs']) == {'source', 'sanitizer', 'endurance', 'leaks', 'renderer', 'replay'}
 assert long_gate['steps'][0]['env'] == {
     name.upper(): '${{ needs.' + name + '.result }}' for name in long_gate['needs']
 }
@@ -83,7 +105,9 @@ for job in required:
     for outcome in ('skipped', 'cancelled', 'failure'):
         check({**good, job: outcome}, False)
 outcomes = ('success', 'skipped', 'cancelled', 'failure')
-for results in product(outcomes, repeat=3):
-    env = dict(zip(('SOURCE', 'SANITIZER', 'ENDURANCE'), results))
+names = tuple(long_gate['steps'][0]['env'])
+for results in product(outcomes, repeat=len(names)):
+    env = dict(zip(names, results))
     exercise(long_gate['steps'][0]['run'], env, all(r == 'success' for r in results))
-print('PASS Plus job graph, local and CI targets, 29 candidate and 64 endurance outcomes')
+print('PASS Plus job graph, local and CI targets, 29 candidate and',
+      len(outcomes)**len(names), 'endurance outcomes')

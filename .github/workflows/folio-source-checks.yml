@@ -3,11 +3,11 @@ on:
   workflow_dispatch:
     inputs:
       extended:
-        description: Run extended launcher stress and a two-hour rendering check
+        description: Run full stress, leak checks, parallel replay and the two-hour soak
         type: boolean
         default: false
       replay:
-        description: "Optional 432,000-frame replay across eight runners. Does not replace the soak."
+        description: "Run replay alone with source checks. Full stress already includes replay."
         type: boolean
         default: false
   workflow_call:
@@ -124,8 +124,49 @@ jobs:
           FOLIO_STRESS_SEED: ${{ github.run_id }}
         run: /usr/bin/python3 -u tools/folio/test-stress.py ui/banana-ui "${{ matrix.mode }}"
 
+  leaks:
+    if: inputs.extended
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Check real launcher lifecycles with ASan, LeakSanitizer and UBSan
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick g++ make pkg-config libdrm-dev libfreetype-dev zlib1g-dev
+          tools/folio/test-launcher-leaks.sh
+
+  # Compile once per run. Every replay worker must verify the same executable.
+  renderer:
+    if: inputs.extended || (github.event_name == 'workflow_dispatch' && inputs.replay)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      artifact: ${{ steps.bundle.outputs.artifact-id }}
+      sha256: ${{ steps.build.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Build native renderer
+        id: build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ make pkg-config libdrm-dev libfreetype-dev zlib1g-dev
+          make -s -C ui -j4 ALSA=0 CXXFLAGS=-O1 banana-ui
+          echo "sha256=$(sha256sum ui/banana-ui | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v6
+        id: bundle
+        with:
+          name: folio-renderer-${{ github.run_attempt }}
+          path: ui/banana-ui
+          retention-days: 1
+          if-no-files-found: error
+
   replay:
-    if: github.event_name == 'workflow_dispatch' && inputs.replay
+    needs: renderer
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -136,17 +177,24 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
-      - name: Build native renderer
+      - uses: actions/download-artifact@v7
+        with:
+          artifact-ids: ${{ needs.renderer.outputs.artifact }}
+          merge-multiple: true
+          path: replay-bin
+      - name: Verify renderer and run 54000 frames in one process
+        env:
+          DIGEST: ${{ needs.renderer.outputs.sha256 }}
         run: |
+          echo "$DIGEST  replay-bin/banana-ui" | sha256sum -c -
+          chmod +x replay-bin/banana-ui
           sudo apt-get update
-          sudo apt-get install -y imagemagick g++ make pkg-config libasound2-dev libdrm-dev libfreetype-dev zlib1g-dev python3-pil
-          make -s -C ui -j4 CXXFLAGS=-O1 host
-      - name: Render 54000 frames in one process
-        run: /usr/bin/python3 -u tools/folio/test-stress.py ui/banana-ui replay-${{ matrix.worker }}
+          sudo apt-get install -y imagemagick libdrm2 libfreetype6 zlib1g
+          /usr/bin/python3 -u tools/folio/test-stress.py replay-bin/banana-ui replay-${{ matrix.worker }}
 
   require-extended:
     if: always() && inputs.extended
-    needs: [source, sanitizer, endurance]
+    needs: [source, sanitizer, endurance, leaks, renderer, replay]
     runs-on: ubuntu-24.04
     steps:
       - name: Reject incomplete long runs
@@ -154,4 +202,10 @@ jobs:
           SOURCE: ${{ needs.source.result }}
           SANITIZER: ${{ needs.sanitizer.result }}
           ENDURANCE: ${{ needs.endurance.result }}
-        run: test "$SOURCE" = success && test "$SANITIZER" = success && test "$ENDURANCE" = success
+          LEAKS: ${{ needs.leaks.result }}
+          RENDERER: ${{ needs.renderer.result }}
+          REPLAY: ${{ needs.replay.result }}
+        run: |
+          for result in "$SOURCE" "$SANITIZER" "$ENDURANCE" "$LEAKS" "$RENDERER" "$REPLAY"; do
+            test "$result" = success || exit 1
+          done

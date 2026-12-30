@@ -63,7 +63,9 @@ def run(root, width, script):
                     proc.kill()
         log.seek(0)
         text = log.read()
-        assert proc.returncode == 0, (proc.returncode, text[-900:])
+        if proc.returncode != 0:
+            print(text[-12000:], file=sys.stderr)
+            raise RuntimeError(f'Launcher exited {proc.returncode} at {width}, seed {seed}')
         return text, rss
 
 
@@ -254,6 +256,30 @@ def artwork_failures(root,width):
     print('PASS missing, empty, invalid and truncated artwork recovery',width,flush=True)
 
 
+def lifecycle(root, width):
+    # Repeatedly allocate and release the cartridge and Settings views in a
+    # single instrumented launcher, then let LeakSanitizer inspect normal exit.
+    cycles = 12
+    script = ['home 0', 'shot ref']
+    for i in range(cycles):
+        script += [f'lib nds {i}', 'wait 750', 'press right', 'wait 160',
+                   'press x', 'wait 1', 'wait 440', 'shot opened',
+                   'press right', 'wait 1', 'wait 230', 'press a',
+                   'wait 1', 'wait 420', 'press b', 'wait 400',
+                   'press start', 'shot settings', 'press b', f'snap back{i}']
+    text, _ = run(root, width, script)
+    for event in ('press x: game page for ', 'press b: used, view 0 ', 'press start: settings open'):
+        assert text.count(event) == cycles, (event, text[-1000:])
+    conf = root/'data/nds-per-game.conf'
+    settings = conf.read_text().splitlines()
+    for i in range(cycles):
+        assert f'Card{i+1:02}.nds = bananads' in settings, settings
+        for side in ('top', 'bot'):
+            assert (root/f'v-back{i}-{side}.png').read_bytes() == (root/f'v-ref-{side}.png').read_bytes()
+    conf.unlink()
+    print('PASS launcher lifecycle', width, cycles, 'chip switches, Home returns and Settings cycles')
+
+
 def virtual_time(root,width):
     # These waits move only the launcher's synthetic frame clock. Compare
     # settled and post-idle frames, then require responsive controls.
@@ -360,7 +386,7 @@ with tempfile.TemporaryDirectory() as tmp:
     shard=NAVIGATION.get(mode)
     replay={f'replay-{i}':replay_range(i) for i in range(REPLAY_WORKERS)}
     replay['replay']=replay_range(0,1)
-    assert mode in ('normal','extended','soak','smoke','clock') or shard or mode in replay
+    assert mode in ('normal','extended','soak','smoke','clock','lifecycle') or shard or mode in replay
     if mode in ('extended','smoke') or shard:
         for x,key in [(10,'left'),(580,'right')]:
             theme['screens']['library']['bottom'].append(dict(x=x,y=193,w=50,h=90,onTap=key))
@@ -368,6 +394,9 @@ with tempfile.TemporaryDirectory() as tmp:
     for w in ([shard[0]] if shard else WIDTHS):
         if mode in ("clock","smoke"):
             virtual_time(root,w)
+        if mode=='lifecycle':
+            artwork_failures(root,w)
+            lifecycle(root,w)
         if mode=='normal':
             exercise(root,w)
             motion(root,w)

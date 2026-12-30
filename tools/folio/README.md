@@ -82,8 +82,9 @@ commit that was dispatched. Standard GitHub-hosted Linux runners suffice.
   `make test` continues to run all three parts. Use `make test-ci-ui` only in the
   split workflow.
 - For a full candidate, dispatch `ci.yml` once with `image=true`. The extended
-  navigation and two-hour rendering jobs run alongside compilation, platform,
-  studio and source checks. Boot consumes this run's image. No separate stress
+  navigation, leak detection, eight parallel replay workers and continuous
+  two-hour rendering check run alongside the image and other checks. All eight
+  workers verify the same host renderer before running 54,000 frames each. Boot consumes this run's image. No separate stress
   dispatch is necessary. A standalone `folio-source-checks.yml` dispatch with
   `extended=true` is still available for diagnostics.
 - Wait for **RG DS Plus candidate checks**. An image artifact can exist before
