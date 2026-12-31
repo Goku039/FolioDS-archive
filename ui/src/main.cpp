@@ -3058,6 +3058,7 @@ int main(int argc, char** argv)
 		logf("speaker EQ: %s can't be written", speakereq::livePath().c_str());
 
 	Sound sound(o.assets + "/sounds");
+	if (rnds::themeFiles.folioDS) sound.powerSounds(o.data);
 	FrameStats fstat;
 	ClockBoost boost;
 	sound.enabled = settings["sounds"] != "off"; sound.gain = settings["sounds"] == "quiet" ? 0.4f : 1.0f;
@@ -3074,6 +3075,7 @@ int main(int argc, char** argv)
 		{
 			applyTheme(theme, settings["accent"]);
 			auto* menu = new LayoutMenu(&lib, &be, layout, sc, o.assets + "/fonts", o.banana + "/fonts");
+			menu->attachSound(&sound);
 			menu->loadProfile(o.data);
 			return menu;
 		}
@@ -3145,6 +3147,7 @@ int main(int argc, char** argv)
 		if (!setupNow) folioContinue(input, sound, sigPipe[0], disp, be, *folioBoot);
 		folioBoot->keepMark();
 	}
+	if (!recovery && !setupNow && rnds::themeFiles.folioDS) sound.background(o.data);
 	float scale = disp.height() / 480.0f;
 	Settings settingsView(&be, o.assets, o.data, scale, variant);
 	settingsView.batteryReading = [&lib] { return lib.power(); };
@@ -4428,6 +4431,7 @@ int main(int argc, char** argv)
 			if (c >= 0 && ms > 50 && (c - stormIrqs) * 1000 / ms > 20000) disp.stormCheck();	// (calm: ~120 a second)
 		}
 		gameEnded = nowMs();
+		if (!shuttingDown && rnds::themeFiles.folioDS) sound.background(o.data);
 		// a DS game: its saves as it left them, told to nds-saves, which drops a resume state the next start finds over
 		// another save (one put there by hand since) instead of loading it
 		if (gamesync::gamePlayed(sd.id, rom)) logf("game end: nds-saves told");
@@ -5007,6 +5011,7 @@ int main(int argc, char** argv)
 		settingsView.closeServers();	// (banana-fetch's session first: its answers wake the loop through the worker's eventfd)
 	}
 	worker.finish();
+	sound.stream(nullptr);
 	// not straight after a game: a shutdown from it (the power button held) gives rcK's 6 s to its saves instead
 	if (shuttingDown && disp.isOpen() && settings["splash"] != "off" && nowMs() - gameEnded > 2000)
 	{

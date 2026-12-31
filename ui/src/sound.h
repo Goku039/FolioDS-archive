@@ -20,6 +20,7 @@
 
 namespace banana
 {
+	namespace folio { class Mp3; }
 	class Sound
 	{
 	public:
@@ -31,6 +32,10 @@ namespace banana
 		// close the device now (a game is starting); wait: until it is closed, else the close goes on in the sound thread
 		// (a game opening the device meanwhile waits in the kernel for it, while everything before its open goes on)
 		void release(bool wait = true);
+		void powerSounds(const std::string& dir);
+		void previewPower(int event,const std::vector<int16_t>& clip);
+		void background(const std::string& dir);
+		void stream(std::shared_ptr<folio::Mp3> song, bool repeat=false);
 		bool enabled = true;
 		std::atomic<float> gain{ 1.0f };	// Settings > Look & sound > Sound > Menu sounds: 1 Normal, less Quiet
 
@@ -41,6 +46,9 @@ namespace banana
 		std::mutex m;
 		std::condition_variable cv;
 		std::shared_ptr<const Clip> queued;
+		std::shared_ptr<folio::Mp3> music;
+		bool looping=false;
+		std::map<std::string, std::shared_ptr<const Clip>> power;
 		bool queuedClock = false;
 		bool stop = false, closeNow = false, closeAfterQueued = false;
 		void run();

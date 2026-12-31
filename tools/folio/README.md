@@ -115,3 +115,17 @@ Classic stage and pass `--development` in place of the key argument to
 marks the image as development, verifies its contents and emits no update
 package. Refresh other staged dependencies when they change. Kernel, driver,
 toolchain or Buildroot changes require the full build.
+
+## Music and Sound Studio
+
+On TF2, create `Folio/Sound Studio` and put your personal MP3 files directly in it. The Classic Music tile on Home page three lists files by name. A plays or pauses the selected track, X stops and Y toggles sequential playback and repeating one track. Use Up and Down for songs and Left and Right for pages. B returns to Home and restores the menu track.
+
+L and R cycle through Music, Startup, Shutdown and Background. Select a file and press Y or tap a row to preview it. A applies it. Default is always first. This restores the theme sound for startup and shutdown, or silence for background music. The menu track loops at one quarter amplitude, stops when starting a game and restarts on return. Menu sound effects retain their own volume setting.
+
+Startup and shutdown use the first 650 ms with a short fade. Put the desired sound at the start of the file. The two excerpts and the menu filename are saved separately under `banana/folio-{start,stop,menu}.sound` on TF1. Background playback needs TF2. No MP3 files are bundled. The software uses the RG DS Plus image's libmpg123 and mixes into its existing ALSA device.
+
+## Collections
+
+In Game Library choose Collections, then New collection. Type a name with the stylus or D-pad and A, then press R. Toggle games with A. Each change saves immediately. B shows the members. Select a member to see its cartridge. X edits a collection and Y offers deletion with Cancel selected first. The separate `banana/folio-collections.tsv` on TF1 references library paths. Hidden and missing titles are omitted from the display. Originals, Favorites and saves stay in place.
+
+Host tests require FFmpeg, libmpg123 and ALSA development files. Run `bash tools/folio/test-media.sh` with a null ALSA sink and `python3 tools/folio/test-media-ui.py ui/banana-ui path/to/folio-blue.json` with a regenerated Classic pack. Both generate temporary noise for their MP3 fixtures. Check amplifier timing, jack routing, lid wake and both emulator handoffs on an RG DS Plus before release.

@@ -19,6 +19,7 @@ namespace banana
 	// a user theme's JSON file with a "screens" member (theme.cpp's pathFor): a layout theme
 	bool isLayoutTheme(const std::string& path);
 
+	class Sound;
 	class LayoutMenu : public Menu
 	{
 	public:
@@ -45,6 +46,7 @@ namespace banana
 		void update(double nowMs) override;
 		void render() override;
 		void renderFolioClock();
+		void attachSound(Sound* sound);
 		void loadProfile(const std::string& dataDir);
 		int nextWake() const override;
 		bool workOnce() override;

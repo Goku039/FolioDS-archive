@@ -206,6 +206,7 @@ namespace banana
 		std::string core, profile;
 		folio::Birthday birthday;
 		folio::PlayLog play;
+		folio::Media::Page drawnPage=folio::Media::Player;
 		folio::PlayLog::Mode drawnMode = folio::PlayLog::Home;
 		bool clockPass = false;
 		int folioFocus = 0;
@@ -1769,7 +1770,8 @@ namespace banana
 		{
 			clockPass = clockOnly;
 			if (!clockOnly && m->mView == rnds::UI::HOME) homeKeys.clear();
-			if (!clockOnly && drawnMode != play.mode) {
+			if (!clockOnly && (drawnMode != play.mode || drawnPage!=play.media.page)) {
+				drawnPage=play.media.page;
 				// A held stylus must not land on the next page at release.
 				m->touchCancel();
 				drawnMode = play.mode;
@@ -1968,6 +1970,8 @@ namespace banana
 		mLog = log;
 	}
 
+	void LayoutMenu::attachSound(Sound* sound) { d->play.media.sound=sound; }
+
 	void LayoutMenu::setHome(int sys)
 	{
 		mView = rnds::UI::HOME;
@@ -2141,6 +2145,12 @@ namespace banana
 			const bool footer = d->input["home"]["down"] == "deck:down";
 			if (arg=="back") {
 				if (log.mode==Log::Switch && !log.fromTime) { setLibrary(mSys,mGame); return true; }
+				if (log.mode==Log::Sheet) {
+					if (log.media.back(log.all)) return true;
+					if (log.media.music()) { log.mode=Log::Third; f=1; }
+					else setLibrary(mSys,mGame);
+					return true;
+				}
 				if (log.mode==Log::Third) { log.mode=Log::More; f=2; return true; }
 				if (log.mode==Log::Lab) inputCue="back";
 				if (log.listing()) log.back();
@@ -2150,7 +2160,13 @@ namespace banana
 			}
 			if (log.listing()) {
 				if (arg=="x" && log.mode<=Log::Recent && !supportsSwitcher()) return false;
-				const auto id = log.jump(arg);
+				if (log.mode==Log::Sheet && log.media.page==folio::Media::Groups && (arg=="prev" || arg=="next")) {
+					setLibrary(mSys,mGame);
+					runAction(arg=="prev"?"shelf:recently-played":"shelf:nds");
+					return true;
+				}
+				const auto id = log.mode==Log::Sheet ? log.media.move(arg,log.all,inputCue) : log.jump(arg);
+				if (log.mode==Log::Sheet && id.empty()) return true;
 				if (id.empty()) {
 					bool changed=log.move(arg,inputCue);
 					if (changed && log.mode==Log::Replay) d->movedAt=d->now;
@@ -2191,6 +2207,10 @@ namespace banana
 				log.mode=Log::Third; f=0; return true;
 			}
 			if (log.mode==Log::Third) {
+				bool music=d->input["home"]["music"]=="deck:1";
+				if (music && (arg=="1" || (f==1 && arg=="open"))) {
+					f=1; log.mode=Log::Sheet; log.media.enterMusic(log.dir); return true;
+				}
 				if ((arg=="left" && f==0) || arg=="6" || (f==6 && arg=="open")) return runAction("deck:back");
 				if (f>=4 && (arg=="left" || arg=="right")) {
 					f=std::clamp(f+(arg=="left"?-1:1),4,6); return f!=old;
@@ -2200,8 +2220,8 @@ namespace banana
 					d->tapKey=f==4 ? "deck-search" : "deck-settings";
 					return true;
 				}
-				if (arg=="up" || arg=="prev") { f=0; return old!=f; }
-				if (arg=="down" || arg=="next") { f=6; return old!=f; }
+				if (arg=="up" || arg=="prev") { f=music && f>=4?1:0; return old!=f; }
+				if (arg=="down" || arg=="next") { f=music && f==0?1:6; return old!=f; }
 				if (arg!="open" && arg!="0") return false;
 				f=0; log.mode=Log::Replay;
 				auto local=Library::localClock();
@@ -2440,8 +2460,8 @@ namespace banana
 		if (act == "shelf" && mView == rnds::UI::LIBRARY && rnds::themeFiles.folioDS)
 		{
 			// Collection indices can change after a search or a favorite edit.
-			const char* ids[] = {"nds", "favorites", "recently-played"};
-			constexpr int tabs = 3;
+			const char* ids[] = {"nds", "favorites", "recently-played", "collections"};
+			const int tabs = d->input["library"]["collections"]=="shelf:collections"?4:3;
 			int direction = arg == "prev" ? -1 : 1;
 			if (arg == "next" || arg == "prev")
 			{
@@ -2449,6 +2469,14 @@ namespace banana
 				for (int i = 0; i < 3; ++i)
 					if (mSys >= 0 && mSys < (int)d->systems.size() && d->systems[mSys].id == ids[i]) current = i;
 				arg = ids[(current + direction + tabs) % tabs];
+			}
+			if (tabs==4 && arg==ids[3]) {
+				auto& log=d->play;
+				log.load(dynamic_cast<Library*>(src));
+				log.media.enterGroups(log.dir,log.all);
+				log.mode=folio::PlayLog::Sheet;
+				mView=rnds::UI::HOME;
+				return true;
 			}
 			if (arg != ids[0] && arg != ids[1] && arg != ids[2]) return false;
 			for (int i = 0; i < (int)d->systems.size(); ++i)
@@ -2488,7 +2516,7 @@ namespace banana
 	{
 		// A button and a tap can arrive before the next draw. The old
 		// list rows and the Home tiles reuse the same numbered actions.
-		if (d->drawnMode != d->play.mode) { touchCancel(); return false; }
+		if (d->drawnMode != d->play.mode || d->drawnPage!=d->play.media.page) { touchCancel(); return false; }
 		if (d->launchAt >= 0) return false;
 		if (down)
 		{
@@ -2610,6 +2638,7 @@ namespace banana
 	void LayoutMenu::update(double t)
 	{
 		double dt = d->last > 0 ? std::max(0.0, t - d->last) : 16;	// (a long gap: nothing moved meanwhile, it arrives)
+		if (d->play.mode==folio::PlayLog::Sheet) d->play.media.tick();
 		d->last = t;
 		d->now = t;
 		if (d->start < 0) d->start = t;
@@ -2689,6 +2718,8 @@ namespace banana
 			if (!d->done.empty()) return 0;
 		}
 		if (d->usedTime) return std::max(0, (int)(d->lastFrame + 1000.0 / d->fps - monoMs()));
+		if (d->play.mode==folio::PlayLog::Sheet && d->play.media.track && !d->play.media.track->paused)
+			return std::max(0,(int)(d->lastFrame+200-monoMs()));
 		int wake = d->usedGlint ? std::max(0, (int)(Impl::GLINT_PERIOD - d->glintPhase())) : -1;
 		if (d->usesSeconds)
 		{

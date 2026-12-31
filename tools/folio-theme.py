@@ -121,6 +121,7 @@ def play_log(theme):
         dict(deck[0], x="=play.more?0:640", src=theme["icons"]["classic-home-extra"])])
     theme["input"]["home"]["b"] = "deck:back"
     theme["input"]["home"]["switcher"] = "deck:third"
+    theme["input"]["home"]["music"] = "deck:1"
     ink, muted, accent = "#24242a", "#475763", "=profileInk"
 
     def rect(x, y, w, h, fill, **kw):
@@ -140,6 +141,7 @@ def play_log(theme):
         return [rect(x+j*unit, y+i*unit, unit, unit, accent if v=="+" else ink)
                 for i,row in enumerate(pattern.split("/")) for j,v in enumerate(row) if v!="."]
 
+    note = "......+++++/...+++++++#/...#......#/...#......#/...#......#/...#...####/####..#####/####...###./###........"
     clock = "....#####..../..##.....##../.#....#....#./.#....#....#./#.....#.....#/#.....#.....#/#.....#+++..#/#...........#/#...........#/.#.........#./.#.........#./..##.....##../....#####...."
     for i, node in enumerate(deck[1:5]):
         w = node["w"]
@@ -163,7 +165,9 @@ def play_log(theme):
         if i == 0:
             chart = "#############/#...........#/#........+++#/#........+++#/#....+++.+.+#/#....+++.+.+#/#.++.+.+.+.+#/#.++.+.+.+.+#/#.++.+.+.+.+#/#############"
             third = pixel(23,31,chart,5)+[text("Year in Review",110,9,348,54,42),
-                                         text("Monthly and yearly highlights",92,59,370,42,29,muted)]
+                                         text("By month or year",92,59,370,42,29,muted)]
+        if i == 1:
+            third = pixel(89,13,note,5)+[text("Music",5,58,w-10,46,32)]
         node["children"] = [group(normal,"=!play.more"), group(face,"=play.more && !play.third"),
                             group(third,"=play.third"), focus]
     # Only the lower-right direction changes. The original two footer actions stay put.
@@ -391,11 +395,67 @@ def play_log(theme):
              group([rect(0,0,640,480,"#101014"),
                     dict(src="=play.shotBottom",x=0,y=0,w=640,h=480,fit="contain",onTap="do:deck:y")],
                    "=play.full")]
+    # Shared DS list, with a separate touch keyboard for naming collections.
+    folder = "######......./#++++#######./#+++++++++++#/#############/#...........#/#...........#/#...........#/#...........#/#############"
+    def control(x,w,label,key):
+        b = button(x,426,w,label,key)
+        b["children"][-1]["size"]=28
+        return b
+    media_top = [dict(use="paper"),rect(0,0,640,55,accent),
+                 text("=play.m.heading",16,0,450,55,35,"#ffffff","left"),
+                 text("=play.m.music?'Sound Studio':'Game Library'",405,0,220,55,30,"#ffffff","right"),
+                 *panel(35,87,570,290),
+                 group(pixel(285,114,note,6),"=play.m.music"),
+                 group(pixel(281,114,folder,6),"=!play.m.music"),
+                 text("=play.m.title",53,183,534,68,40),
+                 rect(63,254,514,2,"#a5a9ae"),
+                 text("=play.m.status",53,269,534,63,34,muted),
+                 bevel(0,412,640,68),rect(0,412,640,2,"#767a80"),
+                 text("=play.m.music?'TF2   /   Folio   /   Sound Studio':play.m.page==7?'R   Finish name':'Your saves stay in place.'",0,417,640,55,31)]
+    media_bot=[dict(use="paper"),rect(0,0,640,55,accent),rect(0,420,640,60,accent),
+               group([button(12,3,88,"L","prev"),button(540,3,88,"R","next"),
+                      text("=play.m.heading",110,0,420,55,35,"#ffffff")],"=play.m.music"),
+               text("=play.m.heading",15,0,610,55,35,"#ffffff",visible="=!play.m.music")]
+    media_rows=[]
+    for i in range(5):
+        name=f"play.m.{i}n"
+        row=panel(0,0,580,58)
+        row += [text("="+name,19,0,440,58,32,ink,"left"),
+                text(f"=play.m.{i}s",460,0,101,58,28,muted,"right")]
+        corners=[]
+        for x in (0,561):
+            for y in (0,39):
+                corners.extend([rect(x,y+(14 if y else 0),19,5,accent),rect(x+(14 if x else 0),y,5,19,accent)])
+        row.append(group(corners,f"=play.m.index=={i}"))
+        media_rows.append(dict(x=30,y=65+i*64,w=580,h=58,children=row,
+                               onTap=f"do:deck:{i}",visible="="+name+"!=''"))
+    media_rows += [text("=play.m.music?'Add MP3 files to the folder above.':'No games here.'",15,162,610,90,33,visible="=play.m.empty"),
+                   button(155,383,90,"<","left"),button(395,383,90,">","right"),
+                   text("=play.m.number",248,380,144,42,29)]
+    for b in media_rows[-3:-1]:
+        b["y"]=382
+        b["h"]=36
+        b["children"]=panel(0,0,90,36)+[text(b["children"][-1]["text"],0,0,90,36,28)]
+    media_rows[-3:]=[group(media_rows[-3:],"=play.m.paged")]
+    media_bot += [group(media_rows,"=play.m.page!=7"),control(10,135,"B  Back","back"),
+                  group([control(157,135,"X  Stop","x"),control(303,168,"=play.m.page==0?(play.m.repeat?'Y  One':'Y  List'):'Y  Preview'","y")],"=play.m.music"),
+                  group([control(160,140,"X  Edit","x"),control(315,150,"Y  Delete","y")],"=play.m.page==5"),
+                  group([control(483,147,"='A  '+play.m.action","open")],"=play.m.page!=7")]
+    typing=[control(157,145,"Y  Case","y"),control(314,150,"X  Erase","x"),control(477,153,"R  Done","next")]
+    for i,c in enumerate("QWERTYUIOPASDFGHJKL-ZXCVBNM  .0123456789"):
+        x,y=12+62*(i%10),80+82*(i//10)
+        if i==28: continue
+        width=120 if i==27 else 58
+        label=("=play.m.lower?'"+c.lower()+"':'"+c+"'") if c.isalpha() else ("Space" if c==" " else "é" if i==29 else c)
+        typing.append(dict(x=x,y=y,w=width,h=71,onTap=f"do:deck:k{i:02d}",
+                           children=[*panel(0,0,width,71),rect(4,4,width-8,63,accent,visible=f"=play.m.key=={i}"),
+                                     text(label,0,0,width,71,35,f"=play.m.key=={i}?'#ffffff':'#24242a'")]))
+    media_bot.append(group(typing,"=play.m.page==7"))
     for side, nodes, lab, review_nodes, switch in (("top",top,page,recap,upper),("bottom",bottom,keys,nav,lower)):
         home[side] = [group(home[side],"=!play.list"),
-                      group(nodes,"=play.list && !play.lab && !play.review && !play.switcher"),
+                      group(nodes,"=play.list && !play.lab && !play.review && !play.switcher && !play.sheet"),
                       group(lab,"=play.list && play.lab"),group(review_nodes,"=play.review"),
-                      group(switch,"=play.switcher")]
+                      group(switch,"=play.switcher"),group(media_top if side=="top" else media_bot,"=play.sheet")]
 
 
 def cartridge_library(theme, root, classic):
@@ -438,13 +498,15 @@ def cartridge_library(theme, root, classic):
     bottom = [dict(use="paper"), *bar, text("L", 0, 0, 50, 60, 35, "#ffffff", onTap="l"),
               text("R", 525, 0, 50, 60, 35, "#ffffff", onTap="r"),
               image("hardware/search", 578, 5, 50, 50, onTap="select")]
-    tabs = (("All games", "nds", 160), ("Favorites", "favorites", 160),
-            ("Recent", "recently-played", 155))
+    tabs = (("All", "nds", 76), ("Favorites", "favorites", 140),
+            ("Recent", "recently-played", 107), ("Collections", "collections", 152))
+    if not classic:
+        tabs = (("All games", "nds", 160), ("Favorites", "favorites", 160), ("Recent", "recently-played", 155))
     x = 50
     for name, shelf, width in tabs:
         active = "=sys.id=='" + shelf + "'"
         bottom += [plate(x, 6, width-2, 48, visible=active),
-                   text(name, x, 6, width-2, 48, 30, active+"?'#222222':'#ffffff'", onTap="do:shelf:"+shelf)]
+                   text(name, x, 6, width-2, 48, 27 if classic else 30, active+"?'#222222':'#ffffff'", onTap="do:shelf:"+shelf)]
         x += width
     panel = plate(72, 85, 496, 310, visible="=!empty")
     panel["children"].extend([
@@ -476,6 +538,8 @@ def cartridge_library(theme, root, classic):
     theme["screens"]["launch"] = dict(top=[*top, dim(0.875)], bottom=[*bottom, dim(0.62)])
     theme["icons"]["classic-card"] = "folio-card.png"
     theme["icons"].update({"classic-board": "folio-board.png", "classic-board-ir": "folio-board-ir.png"})
+    if classic:
+        theme["input"]["library"]["collections"]="shelf:collections"
     theme["input"]["library"].update(left="prev", right="next", l="shelf:prev", r="shelf:next",
                                      swipeLeft="next", swipeRight="prev", up="prevLetter", down="nextLetter")
     theme["behavior"].update(scrollMs=65, wrap=True, launchMs=620, cues={"insert": 420}, fps=60)

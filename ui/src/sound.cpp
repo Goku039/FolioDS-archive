@@ -1,4 +1,5 @@
 #include "sound.h"
+#include "folio_audio.h"
 #include "../rnds/RndsUI.h"
 #include <algorithm>
 #include <chrono>
@@ -189,6 +190,45 @@ namespace banana
 		clips.swap(got);
 	}
 
+	void Sound::powerSounds(const std::string& dir)
+	{
+		decltype(power) custom;
+		for (int event=0;event<2;event++) {
+			folio::AudioChoice c;
+			if (c.load(dir,event) && !c.clip.empty())
+				custom[event?"shutdown":"boot"]=std::make_shared<Clip>(Clip{std::move(c.clip),48000,2});
+		}
+		std::lock_guard<std::mutex> l(m);
+		power.swap(custom);
+	}
+
+	void Sound::previewPower(int event,const std::vector<int16_t>& clip)
+	{
+		std::lock_guard<std::mutex> l(m);
+		if (clip.empty()) {
+			auto it=clips.find(event?"shutdown":"boot");
+			if (it==clips.end()) return;
+			queued=it->second;
+		} else queued=std::make_shared<Clip>(Clip{clip,48000,2});
+		queuedClock=closeAfterQueued=false;
+		cv.notify_all();
+	}
+
+	void Sound::background(const std::string& dir)
+	{
+		folio::AudioChoice c;
+		c.load(dir,2);
+		stream(folio::Mp3::openSong(c.name),true);
+	}
+
+	void Sound::stream(std::shared_ptr<folio::Mp3> song,bool repeat)
+	{
+		std::lock_guard<std::mutex> l(m);
+		music=std::move(song);
+		looping=repeat;
+		cv.notify_all();
+	}
+
 	Sound::~Sound()
 	{
 		{
@@ -201,15 +241,16 @@ namespace banana
 
 	void Sound::play(const std::string& name, bool closeAfter)
 	{
+		if (closeAfter) stream(nullptr);
 		if (!enabled) return;
 		{
 			std::lock_guard<std::mutex> l(m);
 			auto it = clips.find(name);
-			if (it == clips.end()) return;
+			if (it == clips.end() && !power.count(name)) return;
 			bool clock = name == "clockTick";
 			if (clock && (queued || closeNow)) return;
 			queuedClock = clock;
-			queued = it->second;
+			queued = power.count(name) ? power.at(name) : it->second;
 			closeAfterQueued = closeAfter;
 		}
 		cv.notify_all();
@@ -219,6 +260,7 @@ namespace banana
 	{
 		{
 			std::lock_guard<std::mutex> l(m);
+			music.reset();
 			closeNow = true;
 			queued.reset();
 		}
@@ -275,9 +317,11 @@ namespace banana
 		for (;;)
 		{
 			std::shared_ptr<const Clip> next;
+			std::shared_ptr<folio::Mp3> track;
+			bool repeat=false;
 			{
 				std::unique_lock<std::mutex> l(m);
-				if (!pcm) cv.wait(l, [this] { return stop || closeNow || queued; });	// closed: nothing to do
+				if (!pcm) cv.wait(l, [this] { return stop || closeNow || queued || (music && !music->paused); });	// closed: nothing to do
 				if (stop) break;
 				if (closeNow)	// a game is starting: the device closed, after the sound still playing (the chime)
 				{
@@ -285,6 +329,7 @@ namespace banana
 					else { closeDev(); cur = under = nullptr; tail = -1; closeAfter = closing = false; closeNow = false; continue; }
 				}
 				if (queuedClock && (cur || under || closing || closeNow || tail >= 0)) queued.reset();
+				if (music && !music->paused && !closeNow && !closing) { track=music; repeat=looping; }
 				next = std::move(queued);
 				if (next) { closeAfter = closeAfterQueued; tail = -1; }
 			}
@@ -298,9 +343,16 @@ namespace banana
 				continue;
 			}
 			auto now = std::chrono::steady_clock::now();
-			if (next)
+			if (next || (track && !pcm))
 			{
-				const Clip& c = *next;
+				const Clip stereo{{},48000,2};
+				const Clip& c = next ? *next : stereo;
+				auto failed=[&] {
+					if (!track) return;
+					track->failed=true;
+					std::lock_guard<std::mutex> l(m);
+					if (music==track) music.reset();
+				};
 				// (only a launch's cue plays over the sound before it; any other cuts it, as a held direction's scroll must)
 				bool keep = closeAfter && cur && pcm && openRate == c.rate && openCh == c.channels;
 				if (keep) { under = cur; underAt = at; }
@@ -309,10 +361,10 @@ namespace banana
 				if (!pcm)
 				{
 					if (long long r = routeId(); r != routeLoaded) { snd_config_update_free_global(); routeLoaded = r; }
-					if (snd_pcm_open(&pcm, "default", SND_PCM_STREAM_PLAYBACK, 0) < 0) { pcm = nullptr; continue; }
+					if (snd_pcm_open(&pcm, "default", SND_PCM_STREAM_PLAYBACK, 0) < 0) { pcm = nullptr; failed(); continue; }
 					if (snd_pcm_set_params(pcm, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, c.channels, c.rate, 1, 30000) < 0)
 					{
-						snd_pcm_close(pcm); pcm = nullptr; continue;
+						snd_pcm_close(pcm); pcm = nullptr; failed(); continue;
 					}
 					openRate = c.rate; openCh = c.channels;
 					silence.assign((size_t)(openRate / 100) * openCh, 0);
@@ -321,7 +373,7 @@ namespace banana
 				at = 0;
 				lastSound = now;
 			}
-			else if (!cur && !under && now - lastSound >= QUIET) { closeDev(); continue; }
+			else if (!track && !cur && !under && now - lastSound >= QUIET) { closeDev(); continue; }
 			// the jack changed while the stream runs (every 250 ms): the next sound opens where sound plays now
 			if (++routeCheck >= 25) { routeCheck = 0; if (routeId() != routeLoaded) { closeDev(); cur = under = nullptr; continue; } }
 			// the next 10 ms: the sound's, or silence
@@ -365,10 +417,41 @@ namespace banana
 				if (!cur && !under) { lastSound = now; if (closeAfter || closing) tail = TAIL; }
 			}
 			else if (tail > 0) tail--;
+			// Mix the local stream with cues on the existing device. A mono
+			// theme still gets both music channels, averaged into one.
+			int16_t block[960]{};
+			if (track && frames>0) {
+				const size_t count=track->pull(block,(size_t)frames,repeat);
+				if (!count) {
+					track->done=true;
+					std::lock_guard<std::mutex> l(m);
+					if (music==track) music.reset();
+				} else {
+					lastSound=now;
+					if (p!=mixed.data()) mixed.assign(p,p+frames*openCh);
+					for (size_t i=0;i<count;i++) for (int ch=0;ch<openCh;ch++) {
+						int v=openCh==1 ? (int(block[i*2])+block[i*2+1])/2 : block[i*2+(ch%2)];
+						auto& sample=mixed[i*openCh+ch];
+						sample=std::clamp(sample+v/(repeat?4:1),-32768,32767);
+					}
+					p=mixed.data();
+				}
+			}
 			while (frames > 0)
 			{
 				snd_pcm_sframes_t w = snd_pcm_writei(pcm, p, (snd_pcm_uframes_t)frames);	// blocks while the buffer is full
-				if (w < 0) { if (snd_pcm_recover(pcm, (int)w, 1) < 0) { closeDev(); cur = under = nullptr; break; } continue; }
+				if (w < 0) {
+					if (snd_pcm_recover(pcm, (int)w, 1) < 0) {
+						closeDev(); cur = under = nullptr;
+						if (track) {
+							track->failed=true;
+							std::lock_guard<std::mutex> l(m);
+							if (music==track) music.reset();
+						}
+						break;
+					}
+					continue;
+				}
 				frames -= w; p += w * openCh;
 			}
 		}

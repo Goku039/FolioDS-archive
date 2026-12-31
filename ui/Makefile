@@ -63,7 +63,7 @@ $(RC_DIR)/%.o: $(RC)/src/%.c $(wildcard $(RC)/include/*.h $(RC)/src/*.h $(RC)/sr
 	$(CC) $(CFLAGS) -O2 -I$(RC)/include -w -c -o $@ $<
 
 banana-ui: $(UI_OBJ) $(RC_OBJ)
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(UI_OBJ) $(RC_OBJ) $(UI_LIBS) $(LDLIBS)
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(UI_OBJ) $(RC_OBJ) $(UI_LIBS) $(LDLIBS) -ldl
 
 # box art, title screens, genres and years from libretro's free collections, TwilightBoxart and IGDB (Settings and the
 # first-time setup)

@@ -136,9 +136,11 @@ assert (themes/'folio-blue.json').is_file()
 for theme in themes.glob('folio-*.json'):
     theme_data = json.loads(theme.read_bytes())
     assert theme_data['input']['home'].get('switcher')=='deck:third',theme
+    assert theme_data['input']['home'].get('music')=='deck:1',theme
+    assert theme_data['input']['library'].get('collections')=='shelf:collections',theme
     tabs = [node['onTap'] for node in theme_data['screens']['library']['bottom']
             if node.get('onTap', '').startswith('do:shelf:')]
-    assert tabs == ['do:shelf:nds', 'do:shelf:favorites', 'do:shelf:recently-played'], theme
+    assert tabs == ['do:shelf:nds', 'do:shelf:favorites', 'do:shelf:recently-played','do:shelf:collections'], theme
     for view in ('library','launch'):
         nodes=theme_data['screens'][view]['top']
         rail=next(node for node in nodes if node.get('source')=='games')

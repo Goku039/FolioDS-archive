@@ -19,6 +19,7 @@ run() {
 }
 run c++ -std=c++17 -O2 -Wall -Wextra tools/folio/test-home.cpp -o "$work/home"
 run "$work/home"
+run bash tools/folio/test-media.sh
 run c++ -std=c++17 -Wall -Wextra -Iui/src tools/folio/test-shelf.cpp -o "$work/shelf"
 run "$work/shelf" "$work"
 run c++ -std=c++17 -Wall -Wextra -Iui/src -Ibuildroot/package tools/folio/test-switch.cpp -o "$work/switch"
