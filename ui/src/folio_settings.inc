@@ -133,8 +133,11 @@ void Settings::dsCenter(const std::string& value,float cx,float cy,float width,f
 		size=std::max(15.f,std::min(size-1,std::floor(size*width/w)));
 		w=text(value,true,size,0,0,ink,false,0,true);
 	}
-	if(w>width) textFit(value,true,size,cx-width/2,cy-size*.54f,width,ink,false);
-	else text(value,true,size,cx-w/2,cy-size*.54f,ink);
+	if(w>width) {
+		auto clipped=fit(value,true,size,width);
+		w=text(clipped,true,size,0,0,ink,false,0,true);
+		text(clipped,true,size,cx-w/2,cy,ink,false,0,false,true);
+	} else text(value,true,size,cx-w/2,cy,ink,false,0,false,true);
 }
 
 void Settings::dsBars(const std::string& title,const std::string& back,const std::string& next)

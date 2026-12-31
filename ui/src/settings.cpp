@@ -2889,7 +2889,7 @@ namespace banana
 		be->draw(c.tex, std::round(X(x)) - c.ox, std::round(X(y)) - c.oy, (float)c.tex->w, (float)c.tex->h, Color(1, 1, 1, 1));
 	}
 
-	float Settings::text(const std::string& t, bool medium, float size, float x, float top, const Color& c, bool upper, float ls, bool measureOnly)
+	float Settings::text(const std::string& t, bool medium, float size, float x, float top, const Color& c, bool upper, float ls, bool measureOnly, bool centerY)
 	{
 		if (t.empty()) return 0;
 		rnds::TextStyle st;
@@ -2915,13 +2915,17 @@ namespace banana
 				rnds::TextBitmap tb = rnds::renderLine(l, st, s, asc + std::floor((lh - (asc + desc)) / 2));
 				if (!tb.bmp.empty()) cc.tex = be->upload(tb.bmp, true);
 				cc.ox = tb.padX; cc.oy = tb.padY;
+				cc.inkY = folio::inkCenterY(tb.bmp);
 				cc.drawn = true;
 				cc.bytes += bytesOf(tb.bmp);
 				cacheBytes += bytesOf(tb.bmp);
 			}
 		}
 		if (!measureOnly && cc.tex)
-			be->draw(cc.tex, std::floor(X(x)) - cc.ox, std::floor(X(top)) - cc.oy, (float)cc.tex->w, (float)cc.tex->h, c);
+		{
+			float y = centerY ? std::round(X(top) - cc.inkY) : std::floor(X(top)) - cc.oy;
+			be->draw(cc.tex, std::floor(X(x)) - cc.ox, y, (float)cc.tex->w, (float)cc.tex->h, c);
+		}
 		return cc.w;
 	}
 

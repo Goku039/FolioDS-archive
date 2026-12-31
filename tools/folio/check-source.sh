@@ -79,6 +79,7 @@ run python3 ui/tests/folio.py
 run python3 tools/folio/test-game-options.py ui/banana-ui
 if [[ $# == 2 ]]; then
     run python3 tools/folio/test-launcher.py ui/banana-ui "$1" "$2"
+    run python3 tools/folio/test-alignment.py ui/banana-ui "$2"
 elif [[ $# != 0 ]]; then
     echo 'Expected both an extracted root and generated theme.' >&2
     exit 2

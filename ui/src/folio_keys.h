@@ -1,9 +1,24 @@
 #pragma once
 #include "../rnds/RndsUI.h"
+#include <algorithm>
 #include <cmath>
 
 namespace banana::folio
 {
+	// The DS font has asymmetric leading. Measure visible ink in device pixels
+	// once per raster, including padding, so descenders and scaled fonts work.
+	inline float inkCenterY(const rnds::Bitmap& b)
+	{
+		if (b.empty() || !b.alpha) return b.h * .5f;
+		auto visible = [](uint8_t a) { return a >= 128; };
+		auto first = std::find_if(b.px.begin(), b.px.end(), visible);
+		if (first == b.px.end()) return b.h * .5f;
+		auto last = std::find_if(b.px.rbegin(), b.px.rend(), visible);
+		int top = (first - b.px.begin()) / b.w;
+		int bottom = b.h - (last - b.px.rbegin()) / b.w;
+		return (top + bottom) * .5f;
+	}
+
 	// Draw the disk and 5x7 letter about the same pixel centre. Text advance
 	// includes a side bearing that otherwise offsets the very narrow DS font.
 	inline void keycap(rnds::Backend& be, char key, float x, float y, float scale, float alpha=1, bool inverse=false)

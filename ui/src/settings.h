@@ -817,7 +817,7 @@ namespace banana
 		// line's width. A line only measured (a value's width, a name too long for its row, which fit() cuts) is laid out,
 		// not drawn: its bitmap is made when something draws it. After each frame (render(), gameRender()) the least
 		// recently used go while the cache holds more than its budget (evict): Files lists any number of names
-		struct Cached { rnds::TexPtr tex; int ox = 0, oy = 0; float w = 0; bool drawn = false; size_t bytes = 0; uint64_t used = 0; };
+		struct Cached { rnds::TexPtr tex; int ox = 0, oy = 0; float w = 0; bool drawn = false; size_t bytes = 0; uint64_t used = 0; float inkY = 0; };
 		std::map<std::string, Cached> cache;
 		uint64_t frame = 0;					// render()'s count: an entry's used is the last frame that drew or measured it
 		size_t cacheBytes = 0, budget = 0;	// what the entries hold; CACHE_1X at this scale
@@ -1149,7 +1149,7 @@ namespace banana
 		// the screen being drawn (a Glass theme's panels show their screen's picture)
 		int scr = 0;
 		void beginScreen(int n) { scr = n; be->beginScreen(n); }
-		float text(const std::string& t, bool medium, float size, float x, float top, const rnds::Color& c, bool upper = false, float ls = 0, bool measureOnly = false);
+		float text(const std::string& t, bool medium, float size, float x, float top, const rnds::Color& c, bool upper = false, float ls = 0, bool measureOnly = false, bool centerY = false);
 		void wrapped(const std::string& t, float size, float x, float top, float width, int maxLines, const rnds::Color& c);
 		// text in a box of `width`: as it is when it fits, else cut with "...", or scrolling while picked (a marquee);
 		// right: against the box's right edge

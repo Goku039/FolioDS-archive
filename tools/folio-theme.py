@@ -195,7 +195,7 @@ def play_log(theme):
 
     def button(x,y,w,label,key):
         return dict(x=x,y=y,w=w,h=48,onTap="do:deck:"+key,
-                    children=panel(0,0,w,48)+[text(label,0,0,w,48)])
+                    children=panel(0,0,w,48)+[text(label,0,0,w,48,folioButton=True)])
 
     head = [dict(use="paper"), rect(0,0,640,55,accent), text("=play.heading",16,0,460,55,35,"#ffffff","left")]
     top = [*head, text("Nintendo DS",440,0,180,55,30,"#ffffff","right")]

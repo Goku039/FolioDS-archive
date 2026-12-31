@@ -131,3 +131,14 @@ Startup and shutdown use the first 650 ms with a short fade. Put the desired sou
 In Game Library choose Collections, then New collection. Type a name with the stylus or D-pad and A, then press R. Toggle games with A. Each change saves immediately. B shows the members. Select a member to see its cartridge. X edits a collection and Y offers deletion with Cancel selected first. The separate `banana/folio-collections.tsv` on TF1 references library paths. Hidden and missing titles are omitted from the display. Originals, Favorites and saves stay in place.
 
 Host tests require FFmpeg, libmpg123 and ALSA development files. Run `bash tools/folio/test-media.sh` with a null ALSA sink and `python3 tools/folio/test-media-ui.py ui/banana-ui path/to/folio-blue.json` with a regenerated Classic pack. Both generate temporary noise for their MP3 fixtures. Check amplifier timing, jack routing, lid wake and both emulator handoffs on an RG DS Plus before release.
+
+### Classic button alignment
+
+The staged check in `check-source.sh` runs this automatically. To run it alone after generating the Classic theme, use
+`python3 tools/folio/test-alignment.py ui/banana-ui path/to/folio-blue.json`
+with Pillow installed. The test uses disposable storage and the headless launcher.
+It checks the visible edges of English labels against their key disks or button
+centres at 640 × 480 and 1024 × 768. A missing label or a vertical difference
+greater than one physical pixel fails the check. Regenerate the theme before
+testing changes to deck buttons. Check translated text and device overlays
+separately on the handheld.

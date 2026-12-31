@@ -222,7 +222,7 @@ void Settings::dsHeader(const std::string& title,const std::string& subtitle,con
 		while(w>width-40 && size>15) w=text(caption,true,--size,0,0,Color(),false,0,true);
 		w=std::min(w,width-40);
 		folio::keycap(*be,key,X(cx-(w+10)/2),X(cy),s,1,true);
-		dsCenter(caption,cx+20,cy+2,width-40,size,0xffffff);
+		dsCenter(caption,cx+20,cy,width-40,size,0xffffff);
 	};
 	if(expanded) {
 		hint('Y',"Close",380,y+100,466);

@@ -259,7 +259,7 @@ namespace banana
 		float dragFrom = 0;				// where it stood then, in lines
 
 		// textures
-		struct TextTex { rnds::TexPtr tex; int padX = 0, padY = 0; float w = 0; uint64_t used = 0; };
+		struct TextTex { rnds::TexPtr tex; int padX = 0, padY = 0; float w = 0, inkY = 0; uint64_t used = 0; };
 		std::map<std::string, TextTex> texts;
 		struct ShapeTex { rnds::TexPtr tex; uint64_t used = 0; size_t bytes = 0; };
 		std::map<std::string, ShapeTex> shapes;
@@ -938,7 +938,7 @@ namespace banana
 			return L;
 		}
 
-		void drawLine(const rnds::TextLine& l, const rnds::TextStyle& st, float asc, float x, float y, const rnds::Color& col)
+		void drawLine(const rnds::TextLine& l, const rnds::TextStyle& st, float asc, float x, float y, const rnds::Color& col, bool centerY = false)
 		{
 			if (l.text.empty()) return;
 			// the cache's key (printf'd numbers) worked out once for the same values as they are (bytes)
@@ -965,12 +965,13 @@ namespace banana
 				TextTex tt;
 				if (!tb.bmp.empty()) tt.tex = m->be->upload(tb.bmp, true);
 				tt.padX = tb.padX; tt.padY = tb.padY; tt.w = l.width;
+				tt.inkY = folio::inkCenterY(tb.bmp);
 				if (texts.size() > 800) evictOldest(texts, 600);
 				it = texts.emplace(key, tt).first;
 			}
 			it->second.used = ++useTick;
 			const TextTex& tt = it->second;
-			if (tt.tex) m->be->draw(tt.tex, std::floor(x * s) - tt.padX, std::floor(y * s) - tt.padY, (float)tt.tex->w, (float)tt.tex->h, col);
+			if (tt.tex) m->be->draw(tt.tex, std::floor(x * s) - tt.padX, centerY ? std::round(y * s - tt.inkY) : std::floor(y * s) - tt.padY, (float)tt.tex->w, (float)tt.tex->h, col);
 		}
 
 		// a rounded box's pixels: fill (a colour or a gradient), border, and a soft shadow, by its signed distance
@@ -1222,9 +1223,11 @@ namespace banana
 			uint32_t col = 0xffffffff;
 			color(c, K("color"), col);
 			std::string align = str(c, K("align"), "left"), valign = str(c, K("valign"), "top");
+			bool centerInk = rnds::themeFiles.folioDS && L.lines.size()==1 && has(c,K("folioButton"));
 			if (rnds::themeFiles.folioDS && has(c,K("folioKey")) && L.lines.size()==1) {
 				const std::string key = str(c,K("folioKey"));
 				if (key.size()==1) {
+					centerInk = true;
 					float left = x+(w-L.lines[0].width-40*f.k)/2;
 					folio::keycap(*m->be,key[0],(left+15*f.k)*s,(y+h/2)*s,f.k*s,f.opacity);
 					x += 40*f.k;
@@ -1246,15 +1249,15 @@ namespace banana
 				float lx = x;
 				if (w > 0 && align == "center") lx = x + (w - l.width) / 2;
 				else if (w > 0 && align == "right") lx = x + w - l.width;
-				float ly = top + i * L.lineH + (L.lineH - L.st.font->normalLineHeight(L.st.size)) / 2;
+				float ly = centerInk ? y + h/2 : top + i * L.lineH + (L.lineH - L.st.font->normalLineHeight(L.st.size)) / 2;
 				if (outline)
 					for (int k = 0; k < 8; k++)
 					{
 						static const int ox[8] = { -1, 0, 1, -1, 1, -1, 0, 1 }, oy[8] = { -1, -1, -1, 0, 0, 1, 1, 1 };
-						drawLine(l, L.st, L.asc, lx + ox[k] * ow, ly + oy[k] * ow, colorFrom(olc, f.opacity));
+						drawLine(l, L.st, L.asc, lx + ox[k] * ow, ly + oy[k] * ow, colorFrom(olc, f.opacity), centerInk);
 					}
-				if (shadow) drawLine(l, L.st, L.asc, lx + sx, ly + sy, colorFrom(shc, f.opacity));
-				drawLine(l, L.st, L.asc, lx, ly, colorFrom(col, f.opacity));
+				if (shadow) drawLine(l, L.st, L.asc, lx + sx, ly + sy, colorFrom(shc, f.opacity), centerInk);
+				drawLine(l, L.st, L.asc, lx, ly, colorFrom(col, f.opacity), centerInk);
 			}
 		}
 

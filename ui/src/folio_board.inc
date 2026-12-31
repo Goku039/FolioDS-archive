@@ -225,7 +225,7 @@ void Settings::drawBoard(const std::string& global)
 	paper.rect(0,440,640,40,rnds::accent.base);
 	paper.rect(0,440,640,2,0x404348);
 	if(pgBoard==SHUT || pgBoard==OPTIONS) {
-		dsCenter(pgBoard==OPTIONS?"Game options":label(pgEmu),320,463,600,28,0xffffff);
+		dsCenter(pgBoard==OPTIONS?"Game options":label(pgEmu),320,461,600,28,0xffffff);
 		return;
 	}
 	auto arrow=[&](float cx,int dx,int dy) {
@@ -239,13 +239,13 @@ void Settings::drawBoard(const std::string& global)
 	if(!options) {
 		arrow(19,-1,0); arrow(204,1,0);
 	}
-	dsCenter(options?"Game options":label(pgPreview),112,463,157,28,0xffffff);
+	dsCenter(options?"Game options":label(pgPreview),112,461,157,28,0xffffff);
 	arrow(246,0,options?-1:1);
-	dsCenter(options?"Emulators":"Options",322,463,122,27,0xffffff);
+	dsCenter(options?"Emulators":"Options",322,461,122,27,0xffffff);
 	for(int i=0;i<2;++i) {
 		float x=418+122*i;
 		folio::keycap(*be,i?'A':'B',X(x),X(461),s);
-		dsCenter(i?(options?"Open":"Set"):"Back",x+54,463,71,28,0xffffff);
+		dsCenter(i?(options?"Open":"Set"):"Back",x+54,461,71,28,0xffffff);
 	}
 }
 

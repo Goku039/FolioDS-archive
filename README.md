@@ -21,6 +21,8 @@ Folio DS is a Linux firmware built on [BananaOS](https://github.com/Bananalinux/
 
 Press **X** in Game Library. The lid lifts off the cartridge and the two small chips let you choose **SuperDrastic** or **BananaDS** for that game. Select the large chip to change game settings on the touch screen. Press **B** to leave without confirming a change.
 
+Thanks to the [SLOT CFW team](https://github.com/slot-cfw/slot) for inspiring the cartridge opening and chip animations, and for the [insert and eject sounds](CREDITS.md).
+
 Save a favourite with **Y**, group games into collections or scan for cartridge fronts over Wi-Fi. Once a front is saved, it stays available offline.
 
 ## Pick up where you left off
