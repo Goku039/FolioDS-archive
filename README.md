@@ -1,3 +1,15 @@
+# Folio DS
+
+An independent Nintendo DS-inspired project for the **Anbernic RG DS Plus**, built on [BananaOS](https://github.com/Bananalinux/BananaLinux).
+
+**[Credits and licenses](CREDITS.md)** · [Asset index](docs/folio-assets.csv) · [Folio development branch](https://github.com/Goku039/FolioDS/tree/folio/ds-first-run)
+
+Thanks to the BananaOS team, emulator developers, artists, translators and testers who made Folio possible. The credits page lists their contributions and identifies assets whose original authors we are still tracing.
+
+> The documentation, media and download links below belong to upstream BananaOS. They do not install Folio DS.
+
+---
+
 <p align="center">
   <img src="docs/img/readme/banner.png" width="100%" alt="BananaOS on an RG DS Plus, showing play statistics above the system library">
 </p>
