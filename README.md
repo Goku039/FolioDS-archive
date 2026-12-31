@@ -27,14 +27,14 @@ Press **Y** to star a favourite, or make a collection for that series you keep c
 
 ## Halfway through two games?
 
-Look for the **Home** button below the analog stick. It’s the one on the left, next to Back. Hold it for half a second and let go to open Game Switcher.
+The **Anbernic** button is the one with the logo below the analog stick, just left of Back. Hold it for half a second and let go to open Game Switcher.
 
 | While you’re playing | What happens |
 | --- | --- |
-| Tap **Home** | Open the emulator menu |
-| Hold **Home** for half a second, then release | Save your spot and open Game Switcher |
-| Double-tap **Home** | Go back to the previous game. Only got one? You’ll see Game Switcher |
-| **Home + Start** | Save your spot and quit with Quick Resume |
+| Tap **Anbernic** | Open the emulator menu |
+| Hold **Anbernic** for half a second, then release | Save your spot and open Game Switcher |
+| Double-tap **Anbernic** | Go back to the previous game. Only got one? You’ll see Game Switcher |
+| **Anbernic + Start** | Save your spot and quit with Quick Resume |
 
 Changing emulators for the same game? **Save inside the game first.** The two emulators share in-game saves, but each keeps its own save states.
 
