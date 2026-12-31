@@ -1,6 +1,6 @@
 # Folio DS gallery
 
-[Back to Folio DS](../../README.md) · [Visit the website](https://goku039.github.io/FolioDS/) · [Test 16a source](https://github.com/Goku039/FolioDS/tree/b2b11cd5a04dd61644f0a3df44579079271ef7d8)
+[Back to Folio DS](../../README.md) · [Visit the website](https://goku039.github.io/FolioDS/) · [Launcher source for these captures](https://github.com/Goku039/FolioDS/tree/7d02a53a962a3d2561faa53ba5cea74161c3bc96)
 
 Want a closer look? Open any picture to see both screens at full size.
 
@@ -11,6 +11,8 @@ Want a closer look? Open any picture to see both screens at full size.
 | ![Clock, calendar and Home menu](home.png) | ![Cartridge carousel with Coral Coast selected](library.png) | ![Emulator chips and the large Options chip](open.png) |
 
 [Watch the cartridge open](cart.gif)
+
+Thanks to the [SLOT CFW team](https://github.com/slot-cfw/slot) for inspiring the cartridge opening and chip animations, and for the [insert and eject sounds](../../CREDITS.md).
 
 ## Where did the weekend go?
 
@@ -43,4 +45,4 @@ Curious how much power a game uses? Open **Settings → Folio → Device → Rec
 
 We made it up for the screenshots! The other games, play times, awards and track names are examples too.
 
-Folio’s desktop launcher drew both screens at 640 × 480. Recovery comes from Test 17, and the rest comes from Test 16a. We paused between button presses in the GIFs so you can follow along. They won’t tell you how fast the handheld runs.
+Folio’s desktop launcher drew both screens at 640 × 480. We paused between button presses in the GIFs so you can follow along. They won’t tell you how fast the handheld runs.

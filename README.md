@@ -23,6 +23,8 @@ Remember the clock, the calendar and PictoChat? We missed that little menu. So w
 
 Yep. Press **X** in Game Library. See those two little chips? One’s **SuperDrastic** and the other’s **BananaDS**. Pick whichever works best for that game. The big chip opens the game’s settings on the bottom screen. Just looking? Press **B** to put the lid back on.
 
+Thanks to the [SLOT CFW team](https://github.com/slot-cfw/slot) for inspiring the cartridge opening and chip animations, and for the [insert and eject sounds](CREDITS.md).
+
 Press **Y** to star a favourite, or make a collection for that series you keep coming back to. You can scan for cartridge artwork over Wi-Fi once and take it with you offline.
 
 ## Halfway through two games?
