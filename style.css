@@ -25,12 +25,12 @@ h1,h2,h3,p,dl,dd{margin:0}h1,h2,h3{line-height:1.06;letter-spacing:-.048em}
 
 .primary{text-align:center;background:#136baa;color:white;border-radius:6px;box-shadow:0 4px #104876;padding:13px 16px;min-width:206px}
 .primary:hover{background:#09568e}.primary:active{transform:translateY(2px);box-shadow:0 2px #104876}
-.exhibit{display:grid;justify-items:center}
-/* 240 × 260 shell. The two 128 × 96 openings show the original paired capture. */
-.handheld{position:relative;width:min(100%,480px);aspect-ratio:240/260;background:url(rg-ds-plus.svg?v=indigo) center/100% 100% no-repeat;filter:drop-shadow(0 6px #24488624)}
-.display{position:absolute;left:23.333333%;width:53.333333%;aspect-ratio:4/3;overflow:hidden;background:#121d3d}
-.display.top{top:6.153846%}
-.display.bottom{top:56.923077%}
+.exhibit{display:flex;justify-content:center}
+/* 160 × 174 shell. The two 84 × 63 openings show the original paired capture. */
+.handheld{position:relative;flex:none;width:480px;aspect-ratio:160/174;background:url(rg-ds-plus.svg?v=grid) center/100% 100% no-repeat;filter:drop-shadow(0 6px #24488624)}
+.display{position:absolute;left:23.75%;width:52.5%;aspect-ratio:4/3;overflow:hidden;background:#121d3d}
+.display.top{top:6.321839%}
+.display.bottom{top:56.896552%}
 .display img{position:absolute;display:block;width:100%;height:auto}
 .top img{top:0}
 .bottom img{bottom:0}
@@ -67,6 +67,7 @@ body:has(dialog[open]){overflow:hidden}
 .viewer button:hover{background:var(--mint)}
 .close{position:absolute;top:14px;right:14px}
 [hidden]{display:none!important}
+@media(max-width:1030px){.handheld{width:320px}}
 @media(max-width:1000px){
  .tiles{grid-template-columns:repeat(4,1fr)}
  .two{grid-template-columns:48% 48%;gap:4%;min-height:540px}
@@ -83,7 +84,7 @@ body:has(dialog[open]){overflow:hidden}
  .intro p,.intro p.lead{margin-inline:auto}
  .intro p.lead{font-size:21px}
  .actions{justify-content:center;gap:18px;margin-top:24px}
- .handheld{width:min(100%,384px)}
+ .handheld{width:min(320px,100vw)}
  .gallery,.columns{padding-block:50px}
  .tiles{grid-template-columns:repeat(3,1fr)}
  dl,.result{margin-top:26px}
