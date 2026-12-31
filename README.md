@@ -3,7 +3,7 @@
 </p>
 <p align="center">
   <strong>Custom Linux firmware for the Anbernic RG DS Plus</strong><br>
-  <a href="https://goku039.github.io/FolioDS/">Try the menu</a> &nbsp; · &nbsp;
+  <a href="https://goku039.github.io/FolioDS/">Visit the website</a> &nbsp; · &nbsp;
   <a href="docs/folio/README.md">Screenshots</a> &nbsp; · &nbsp;
   <a href="https://github.com/Goku039/FolioDS/tree/folio/ds-first-run">Source code</a> &nbsp; · &nbsp;
   <a href="CREDITS.md">Credits</a>
@@ -11,7 +11,7 @@
 
 Remember flipping through a pile of DS cartridges trying to decide what to play? That’s the idea behind **Folio DS**. The clock’s up top, your games are a tap away, and this time you can actually open a cartridge without getting in trouble.
 
-**Can I download it?** We’re still testing it on the RG DS Plus, so there’s no public download just yet. You can [play with the menu in your browser](https://goku039.github.io/FolioDS/) in the meantime. Try pressing **X**.
+**Can I download it?** We’re still testing it on the RG DS Plus, so there’s no public download just yet. In the meantime, [take a look at both screens](https://goku039.github.io/FolioDS/#screens).
 
 <p align="center">
   <img src="docs/folio/home.png" width="32%" alt="Home with the clock, calendar and Continue tile">

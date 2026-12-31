@@ -1,8 +1,8 @@
 # Folio DS gallery
 
-[Back to Folio DS](../../README.md) · [Open the interactive tour](https://goku039.github.io/FolioDS/) · [Test 16a source](https://github.com/Goku039/FolioDS/tree/b2b11cd5a04dd61644f0a3df44579079271ef7d8)
+[Back to Folio DS](../../README.md) · [Visit the website](https://goku039.github.io/FolioDS/) · [Test 16a source](https://github.com/Goku039/FolioDS/tree/b2b11cd5a04dd61644f0a3df44579079271ef7d8)
 
-Want a closer look? Open any picture to see both screens at full size. Or [press X in the tour](https://goku039.github.io/FolioDS/) to pop a cartridge open yourself.
+Want a closer look? Open any picture to see both screens at full size.
 
 ## What’s inside a cartridge?
 
