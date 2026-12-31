@@ -15,7 +15,11 @@ BOARD=$([ "$DEV" = plus ] && echo rgds-plus || echo rgds)
 BF_BIN=${BF_BIN:-$R/build/$BOARD/bananafront}
 BF_LAUNCHER=${BF_LAUNCHER:-$HOME/ovn-front-bl/system/rootfs/usr/libexec/banana/run-bananafront}
 BF_UI=${BF_UI:-$HOME/ovn-front-kit/xb/ui/banana-ui}
-DS=~/.claude/skills/banana-device-test/scripts
+DS=${BANANA_DEVICE_SCRIPTS:-${XDG_DATA_HOME:-$HOME/.local/share}/banana-device-test/scripts}
+if [ ! -x "$DS/deploy.sh" ]; then
+  echo "Set BANANA_DEVICE_SCRIPTS to the folder containing executable deploy.sh" >&2
+  exit 2
+fi
 dev() { ~/bananaos-0.4.3/dev.sh "$DEV" "$@"; }
 B=$(basename "$ROM")
 OUT=$HOME/bf-runs/abc-${B%.*}/$(date +%Y%m%d-%H%M%S)-$DEV-$TAG; mkdir -p "$OUT"
@@ -89,10 +93,10 @@ run_one() {  # run_one <ra|bf> <round>
     true
 }
 # banana-ui with the lease for run-bananafront (bind-mounted for the whole A/B: the RetroArch runs use it too)
-[ -n "$UIARG" ] && $DS/deploy.sh "$DEV" --restart ui $UIARG > /dev/null
+[ -n "$UIARG" ] && "$DS/deploy.sh" "$DEV" --restart ui $UIARG > /dev/null
 for rd in $(seq "$ROUNDS"); do run_one ra $rd; run_one bf $rd; done
 dev 'umount -l /etc/banana/systems.conf 2>/dev/null; grep -q " /data/banana/systems.conf " /proc/mounts && umount -l /data/banana/systems.conf'
-$DS/deploy.sh "$DEV" undo > /dev/null
+"$DS/deploy.sh" "$DEV" undo > /dev/null
 [ $NEWROM = 1 ] && dev "rm -f '$DROM'"
 dev 'rm -rf /run/bdev/bf'
 cat "$OUT/results.tsv"; echo "-> $OUT"

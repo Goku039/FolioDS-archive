@@ -24,3 +24,17 @@ the .srm on quit. Build-vs-build exactness = identical .srm + identical video/au
 | 6 | loads | scene changes / fades in any game | rendering off, bulk nametable upload (2 KiB), code copied to PRG-RAM and executed from $6100, SRAM writes, 4-step palette fade |
 
 Evidence per scene and calibration against fingerprints: see CALIBRATION.md.
+
+## External test helpers
+
+The handheld scripts use two external helper directories. If you already have
+the helpers, point these variables at your existing directories. No files need
+to move.
+
+| Variable | Default under `$XDG_DATA_HOME` or `~/.local/share` | Helpers |
+| --- | --- | --- |
+| `BANANA_DEVICE_SCRIPTS` | `banana-device-test/scripts` | `locked.sh`, `deploy.sh`, `common.sh` |
+| `BANANA_STRESS_SCRIPTS` | `stress-test-roms/scripts` | `collect.sh`, `summarize.py` |
+
+Export both variables before running the tests under the device lock. The
+build script itself needs neither directory.

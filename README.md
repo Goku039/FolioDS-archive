@@ -518,7 +518,7 @@ Thanks to:
 
 ### Development and AI
 
-Much of the code, tests and documentation was developed with Claude as a coding assistant. The maintainer directs, reviews and tests the work on real hardware. Bug reports and contributions are welcome.
+The BananaOS maintainer used AI assistance for code, tests and documentation, reviewed the work and tested it on real hardware. Bug reports and contributions are welcome.
 
 ### Licenses
 
