@@ -1,15 +1,16 @@
 <p align="center">
-  <img src="docs/folio/folio.png" width="100%" alt="Folio DS — Dual-screen firmware for the Anbernic RG DS Plus">
+  <a href="https://goku039.github.io/FolioDS/"><img src="docs/folio/folio.png" width="100%" alt="Folio DS — Open the dual-screen firmware tour for the Anbernic RG DS Plus"></a>
 </p>
 
 <p align="center">
   <strong>Private alpha</strong> &nbsp; · &nbsp; RG DS Plus only &nbsp; · &nbsp;
+  <a href="https://goku039.github.io/FolioDS/"><strong>Interactive tour</strong></a> &nbsp; · &nbsp;
   <a href="docs/folio/README.md">Screenshots</a> &nbsp; · &nbsp;
   <a href="https://github.com/Goku039/FolioDS/tree/folio/ds-first-run">Source</a> &nbsp; · &nbsp;
   <a href="CREDITS.md">Credits</a>
 </p>
 
-Folio DS is a Linux firmware built on [BananaOS](https://github.com/Bananalinux/BananaLinux) for people who want to open the lid and get back to a DS game. Browse cartridges on the top screen, pick a game with the stylus and carry on from your last save.
+**Folio DS** is a DS-focused Linux firmware for the **Anbernic RG DS Plus**, built on [BananaOS](https://github.com/Bananalinux/BananaLinux). Browse cartridges on the top screen, choose a game with the stylus and pick up where you left off.
 
 <p align="center">
   <img src="docs/folio/home.png" width="32%" alt="Home with the clock, calendar and Continue tile">
@@ -56,10 +57,14 @@ The second Home page keeps your **Play Time**, **Game Tracker** and **Play Calen
 - **Sound Studio** lets you preview and choose startup, shutdown and background sounds. Select Default to restore the original setting.
 - **Achievement Hall** shows earned, pending and locked achievements for supported games. Offline sync is experimental. A pending award still needs server confirmation.
 
-## Development
+## Test 17 · Private alpha
 
-The first public image is still in testing. **There is no Folio DS firmware download yet.** Development happens on [folio/ds-first-run](https://github.com/Goku039/FolioDS/tree/folio/ds-first-run). [Test 16a’s automated checks](https://github.com/Goku039/FolioDS/actions/runs/52976483130) passed for the RG DS Plus.
+**There’s no public firmware download yet.** [Explore the screens](https://goku039.github.io/FolioDS/#screens) or [browse the development branch](https://github.com/Goku039/FolioDS/tree/folio/ds-first-run).
 
-The [gallery](docs/folio/README.md) uses the native launcher with a sample library and fictional play records. These are software captures. The games and music shown are examples.
+All [28 automated checks](https://github.com/Goku039/FolioDS/actions/runs/53011917296) passed on [c3b17d19](https://github.com/Goku039/FolioDS/commit/c3b17d19c2d4712dacecbf12bac4fcc7420eab62), including the RG DS Plus image, virtual boot, controls and endurance tests. Hardware testing continues on battery readings, audio, lid sleep and real-world achievement syncing.
 
-Thanks to the BananaOS team and the developers, artists and testers behind Folio. See the [credits and licenses](CREDITS.md) and [asset index](docs/folio-assets.csv).
+Test 17 adds two optional tools on the second page of **Settings → Folio → Device → Recovery**. Run diagnostics saves a local report. Battery log records readings once a minute while awake and switches off at restart. [Read the diagnostics guide](https://github.com/Goku039/FolioDS/blob/c3b17d19c2d4712dacecbf12bac4fcc7420eab62/docs/FOLIO-DIAGNOSTICS.md).
+
+The [gallery](docs/folio/README.md) uses the native launcher with a sample library and fictional play records. The games and track names are examples.
+
+Thanks to the [BananaOS team](https://github.com/Bananalinux/BananaLinux) and the developers, artists and testers behind Folio. See the [credits and licenses](CREDITS.md) and [asset index](docs/folio-assets.csv).
