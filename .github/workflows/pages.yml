@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   deploy:
+    # Folio serves its own site from gh-pages. Editing archived web tools must not publish this site.
+    if: github.repository != 'Goku039/FolioDS'
     runs-on: ubuntu-24.04
     environment:
       name: github-pages

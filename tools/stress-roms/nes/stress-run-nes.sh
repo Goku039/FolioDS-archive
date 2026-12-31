@@ -5,7 +5,18 @@
 # Pushes the ROM + collector to /run/stress, starts the ROM through the menu (/run/banana/launch, the real launcher),
 # collects while it plays, quits it (SIGTERM), and saves everything to ~/stress-runs/<rom>/<date>-<dev>-<tag>/.
 set -u
-S=$HOME/.claude/skills/stress-test-roms/scripts; H=$S; . "$HOME/.claude/skills/banana-device-test/scripts/common.sh"
+DS=${BANANA_DEVICE_SCRIPTS:-${XDG_DATA_HOME:-$HOME/.local/share}/banana-device-test/scripts}
+S=${BANANA_STRESS_SCRIPTS:-${XDG_DATA_HOME:-$HOME/.local/share}/stress-test-roms/scripts}
+H=$S
+if [ ! -r "$DS/common.sh" ]; then
+  echo "Set BANANA_DEVICE_SCRIPTS to the folder containing common.sh" >&2
+  exit 2
+fi
+if [ ! -r "$H/collect.sh" ] || [ ! -r "$H/summarize.py" ]; then
+  echo "Set BANANA_STRESS_SCRIPTS to the folder containing collect.sh and summarize.py" >&2
+  exit 2
+fi
+. "$DS/common.sh" || exit 2
 # NES variant: the menu launches only games in its library, so the ROM goes to /data/roms/nes for the run and is removed after.
 # EMU_ENV (optional): a remote shell snippet run before the launch (e.g. selecting another core in settings.conf)
 D=$1; ROM=$2; SEC=$3; TAG=${4:-run}; US=100000; [ "${5:-}" = --interval-us ] && US=$6
