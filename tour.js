@@ -26,3 +26,29 @@ modal.onkeydown = event => {
   if (event.key === 'ArrowLeft') select(active - 1);
   if (event.key === 'ArrowRight') select(active + 1);
 };
+
+// Load a GIF only on request. Keep the direct link usable without JavaScript.
+const clips = [...document.querySelectorAll('.clip')];
+let stopClip;
+for (const clip of clips) {
+  const image = clip.querySelector('img');
+  const still = image.src;
+  const label = clip.querySelector('strong');
+  function stop() {
+    stopClip = undefined;
+    clip.classList.remove('playing');
+    image.src = still;
+    label.textContent = 'Play';
+  }
+  image.onerror = () => { if (clip.classList.contains('playing')) stop(); };
+  clip.onclick = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (clip.classList.contains('playing')) return stop();
+    if (stopClip) stopClip();
+    stopClip = stop;
+    clip.classList.add('playing');
+    image.src = clip.href;
+    label.textContent = 'Stop';
+  };
+}

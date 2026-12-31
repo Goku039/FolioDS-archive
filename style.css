@@ -115,3 +115,18 @@ h1 img{display:block;max-width:100%;width:438px;height:auto;margin:0 0 25px -9px
 @media(max-width:760px){h1 img{width:min(325px,90%);margin:0 auto 15px}#hint{margin:14px auto 0;min-height:38px}.two{padding-top:26px}.intro p.lead{margin-bottom:8px}.actions{margin-top:16px}.intro{padding-bottom:0;margin-bottom:26px}}
 
 @media(max-width:480px){dl>div{grid-template-columns:1fr;gap:9px}}
+
+.motion{border-top:1px solid var(--edge);margin-top:60px;padding-top:55px}
+.motion .desc{max-width:750px}
+.clips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,3vw,42px);max-width:952px;margin:36px auto}
+.clip{display:grid;grid-template-columns:1fr auto;gap:16px 6px;align-items:center;font-size:16px;font-weight:700;text-decoration:none}
+.clip img{grid-column:1/-1;display:block;width:100%;height:auto;aspect-ratio:640/972;border-radius:6px;box-shadow:0 3px 9px #10283e1b,0 0 0 1px #c4d0db}
+.clip strong{border-radius:6px;background:var(--ink);color:white;padding:6px 12px;font-size:14px}
+.clip strong:before{content:"";display:inline-block;border:5px solid transparent;border-right:0;border-left:8px solid var(--mint);margin-right:8px}
+.clip.playing strong:before{border:0;width:9px;height:9px;background:var(--mint)}
+.clip:hover strong,.clip:focus-visible strong{background:#126c74}
+.motion .fine{margin-top:15px}
+@media(max-width:760px){
+ .clips{grid-template-columns:minmax(0,300px);justify-content:center;gap:36px}
+ .motion{margin-top:38px;padding-top:38px}
+}

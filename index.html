@@ -7,8 +7,8 @@
 <meta name="description" content="Remember the clock, the calendar and PictoChat? Folio DS is custom Linux firmware for the Anbernic RG DS Plus.">
 <meta name="theme-color" content="#10283e">
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css?v=grid">
-<script src="tour.js?v=gallery" defer></script>
+<link rel="stylesheet" href="style.css?v=motion">
+<script src="tour.js?v=motion" defer></script>
 </head>
 <body id="top">
 <header><nav class="wrap" aria-label="Main"><a class="brand" href="#top"><img src="mark.svg" width="25" height="31" alt="">Folio<span>DS</span></a>
@@ -47,7 +47,18 @@
 <a class="tile" href="screens/settings.png" data-description="Forgot what an icon does? Highlight it and look up. The top screen gives you a hand on both the DS and Folio tabs."><img loading="lazy" src="screens/settings.png" width="640" height="972" alt=""><span>Settings</span></a>
 <a class="tile" href="screens/recovery.png" data-description="Curious how your battery’s doing? Head to page two of Recovery and turn on Battery log. It takes a reading every minute while you play and stops when you restart. You can save a report here, too."><img loading="lazy" src="screens/recovery.png" width="640" height="972" alt=""><span>Diagnostics</span></a>
 </div>
-<p class="fine">We made up the games and play times for these screenshots. Folio’s desktop launcher drew the screens. Diagnostics comes from Test 17 and the rest from Test 16a.</p>
+<div class="motion" id="clips">
+<div class="eyebrow">Folio in motion</div>
+<h2>Wait, you can open the cartridge?</h2>
+<p class="desc">Press X in the library and take a peek inside. Those two little chips let you switch emulators. The big one opens the game’s settings.</p>
+<div class="clips">
+<a class="clip" href="screens/cart.gif"><img loading="lazy" src="screens/open.png" width="640" height="972" alt=""><span>Inside a cartridge</span><strong>Play</strong></a>
+<a class="clip" href="screens/log.gif"><img loading="lazy" src="screens/sorted.png" width="640" height="972" alt=""><span>Play Time</span><strong>Play</strong></a>
+<a class="clip" href="screens/stats.gif"><img loading="lazy" src="screens/review.png" width="640" height="972" alt=""><span>Year in Review</span><strong>Play</strong></a>
+</div>
+<p class="desc">Thanks to the <a href="https://github.com/slot-cfw/slot">SLOT CFW team</a> for the inspiration behind the cartridge opening and chip animations, and for the insert and eject sounds. <a href="https://github.com/Goku039/FolioDS/blob/main/CREDITS.md">Full credits</a></p>
+<p class="fine">These screenshots and GIFs come from Folio’s desktop launcher. We made up the games and play times, and paused between button presses so you can follow along.</p>
+</div>
 </section>
 <section class="guide" id="controls"><div class="wrap columns">
 <div><div class="eyebrow">In-game controls</div><h2>Fancy a change of game?</h2><p>The <strong>Anbernic</strong> button is the one with the logo below the analog stick, just left of Back. Switching emulators for the same game? Use the game’s own save menu first. The two emulators keep separate save states.</p></div>
