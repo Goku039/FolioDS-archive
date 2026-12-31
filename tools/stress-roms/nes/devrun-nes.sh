@@ -1,8 +1,7 @@
 #!/bin/bash
 # devrun.sh <plus|rgds> <system> <core.so|core-name> <rom> <seconds> [tag]
-# A core in BananaFront on a handheld, through the real menu launcher (banana-ui's lease, the game panel), for the
-# Banana* emulator agents. Run it under banana-device-test's lock:
-#   ~/.claude/skills/banana-device-test/scripts/locked.sh rgds -w 1800 -- devrun.sh rgds gba ./mgba_libretro.so stress.gba 120 base
+# Run a core through the handheld's menu launcher under the device lock.
+#   "$BANANA_DEVICE_SCRIPTS/locked.sh" plus -w 1800 -- ./devrun-nes.sh plus nes ./core.so stress.nes 120 base
 # - Stages bananafront (BF_BIN, default this repo's build for the board), run-bananafront (BF_LAUNCHER) and the core
 #   in /run/bdev/bf (tmpfs); the system's run line goes to run-bananafront by a bind-mounted systems.conf;
 #   banana-ui with the lease for run-bananafront (BF_UI, default ~/ovn-front-kit/xb/ui/banana-ui) bind-mounted too.
@@ -18,7 +17,11 @@ BOARD=$([ "$DEV" = plus ] && echo rgds-plus || echo rgds)
 BF_BIN=${BF_BIN:-$R/build/$BOARD/bananafront}
 BF_LAUNCHER=${BF_LAUNCHER:-$HOME/ovn-front-bl/system/rootfs/usr/libexec/banana/run-bananafront}
 BF_UI=${BF_UI:-$HOME/ovn-front-kit/xb/ui/banana-ui}
-DS=~/.claude/skills/banana-device-test/scripts
+DS=${BANANA_DEVICE_SCRIPTS:-${XDG_DATA_HOME:-$HOME/.local/share}/banana-device-test/scripts}
+if [ ! -x "$DS/deploy.sh" ]; then
+  echo "Set BANANA_DEVICE_SCRIPTS to the folder containing executable deploy.sh" >&2
+  exit 2
+fi
 dev() { ~/bananaos-0.4.3/dev.sh "$DEV" "$@"; }
 B=$(basename "$ROM")
 OUT=$HOME/bf-runs/${B%.*}/$(date +%Y%m%d-%H%M%S)-$DEV-$TAG; mkdir -p "$OUT"
@@ -45,7 +48,7 @@ NEWROM=0
 if dev "[ -e '$DROM' ]"; then echo "using the device's $DROM"; else
     dev "mkdir -p /data/roms/$SYS && cat > '$DROM'" < "$ROM" && NEWROM=1; fi
 UIARG=; [ -f "$BF_UI" ] && UIARG="$BF_UI=/usr/bin/banana-ui"
-$DS/deploy.sh "$DEV" --restart ui "$K/systems.conf=/etc/banana/systems.conf" "$K/systems.run=/run/banana/systems.conf" $UIARG || exit 1
+"$DS/deploy.sh" "$DEV" --restart ui "$K/systems.conf=/etc/banana/systems.conf" "$K/systems.run=/run/banana/systems.conf" $UIARG || exit 1
 sleep 12
 dev "echo '$DROM' > /run/banana/launch; for i in \$(seq 40); do pidof bananafront >/dev/null && break; sleep 0.5; done; pidof bananafront || echo 'bananafront did not start'"
 [ -n "${PIN_KHZ:-}" ] && dev "for c in /sys/devices/system/cpu/cpu[0-3]/cpufreq; do echo \"\$c \$(cat \$c/scaling_min_freq) \$(cat \$c/scaling_max_freq)\"; done > /run/bdev/pin.sav; for c in /sys/devices/system/cpu/cpu[0-3]/cpufreq; do echo 408000 > \$c/scaling_min_freq; echo $PIN_KHZ > \$c/scaling_max_freq; echo $PIN_KHZ > \$c/scaling_min_freq; done; cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq"
@@ -58,7 +61,7 @@ dev 'cat /run/bdev/bf/stats.txt' > "$OUT/stats.txt" 2>/dev/null
 dev 'cat /run/bdev/bf/prof.txt' > "$OUT/prof.txt" 2>/dev/null
 dev 'cat /run/bdev/bf/nesstats.csv' > "$OUT/nesstats.csv" 2>/dev/null
 [ -n "${PIN_KHZ:-}" ] && dev 'while read c mn mx; do echo 408000 > $c/scaling_min_freq; echo $mx > $c/scaling_max_freq; echo $mn > $c/scaling_min_freq; done < /run/bdev/pin.sav; rm -f /run/bdev/pin.sav'
-$DS/deploy.sh "$DEV" undo
+"$DS/deploy.sh" "$DEV" undo
 [ $NEWROM = 1 ] && dev "rm -f '$DROM'"
 dev 'rm -rf /run/bdev/bf'
 grep -E "kms:|audio:|running|END" "$OUT/bananafront.log" | head -8
