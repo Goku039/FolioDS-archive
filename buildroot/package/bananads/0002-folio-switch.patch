@@ -1,0 +1,124 @@
+--- a/bananads/src/frontend_kms.cpp
++++ b/bananads/src/frontend_kms.cpp
+@@ -73,6 +73,7 @@
+ #endif
+ #include "cheats.h"
+ #include "screenshot.h"
++#include "folio-switch.h"
+ #include "menu.h"
+ #include "prof.h"
+ #include "ra.h"
+@@ -1622,7 +1623,7 @@
+         {"R2", "Fast-forward (held)"}, {"F + X", "Fast-forward on / off"}, {"F + L2", "Screenshot"},
+         {"F + SELECT", "Swap the screens"}, {"F + START", nullptr}, {"VOL + / -", "Volume"}, {"F + VOL + / -", "Brightness"}};
+     if (i < 0 || i >= (int)(sizeof k / sizeof k[0])) return 0;
+-    *keys = k[i][0];
++    *keys = i==0 && getenv("FOLIO_SWITCH_RESULT") ? "Hold F / L3 / HOME" : k[i][0];
+     *what = k[i][1] ? k[i][1] : g_quit_saves ? "Save your spot and quit" : "Quit";
+     return 1;
+ }
+@@ -2053,6 +2054,7 @@
+     std::atomic<bool> in_lid{false};  // the handheld's lid shut: the DS's too (the emulator's thread passes it on)
+     bool lid = false;
+     std::atomic<int> in_touch{-1};  // y << 16 | x, -1 released
++    std::atomic<int> switch_request{0};
+     std::atomic<int> in_save{0}, in_load{0};
+     std::atomic<bool> run{true};
+     // the in-game menu (kms.menu, on): L3 pauses the game at its next frame and opens it on both panels
+@@ -2266,6 +2268,16 @@
+                 continue;
+             }
+             // F + R / F + L: a pop-up once the state is written or read, as the menu's own say it
++            if (int action = switch_request.exchange(0)) {
++                cpugov_boost(5000);
++                if (emu.save_state(0)) {
++                    fs_saved("bananads", action);
++                    g_nosave = true;
++                    g_quit = true;
++                    break;
++                }
++                bmenu_popup("Could not switch games", "Check free space on TF1", 2500);
++            }
+             if (int s = in_save.exchange(0)) {
+                 cpugov_boost(3000);
+                 char l1[64];
+@@ -2502,6 +2514,10 @@
+     ev.page_flip_handler2 = on_flip;  // one event per CRTC: a frame is on screen once both panels' have come
+     uint32_t keys = 0;
+     bool ff_held = false;  // fast-forward from R2 held down (off again when it's let go)
++    const bool folio_switch = getenv("FOLIO_SWITCH_RESULT") != nullptr;
++    FolioButton folio_button{};
++    long long folio_down = 0;
++
+     bool hot = false, menu_down = false;
+     bool hot_used = false;      // a button went down while F was held (F + something, not F alone)
+     bool home_down = false, home_used = false;  // HOME held, and a key (a volume key: a modifier) pressed meanwhile
+@@ -2713,10 +2729,22 @@
+                     if (is_hotkey(x.code)) {
+                         // F pressed and let go on its own opens the menu, as SuperDrastic's does; F + a button is a
+                         // hotkey and opens nothing
+-                        if (x.value) { hot = true; hot_used = false; }
++                        if (x.value) {
++                            hot = true; hot_used = false;
++                            folio_down = now_us()/1000;
++                            fs_press(&folio_button, folio_down);
++                        }
+                         else {
++                            if (!hot) continue;
+                             hot = false;
+-                            if (!hot_used && menu_on) open_menu(0);
++                            if (hot_used || !menu_on) continue;
++                            if (!folio_switch) open_menu(0);
++                            else {
++                                long long now = now_us()/1000;
++                                int folio_action = fs_release(&folio_button, now, now - folio_down, 0);
++                                if (folio_action == FS_MENU) open_menu(0);
++                                else if (folio_action == FS_PREVIOUS) switch_request = folio_action;
++                            }
+                         }
+                         continue;
+                     }
+@@ -2734,6 +2762,8 @@
+                 }
+             }
+         }
++        if (!g_quit && folio_button.deadline && fs_tick(&folio_button, now_us()/1000) == FS_BROWSE)
++            switch_request = FS_BROWSE;
+         in_keys = hot ? 0 : keys | stick_keys;  // while F is held the game sees no buttons
+         if (menu_test > 0 && !menu_tested && now_us() - t_start > 3000000) {
+             menu_tested = true;
+@@ -2817,7 +2847,7 @@
+     // the resume state at the top clock (a save at 2x takes a visible moment at a low one), then the rest
+     if (g_save || (cfg.flag("resume.on_quit", true) && !g_nosave)) {
+         cpugov_boost(5000);
+-        emu.save_state(0);
++        if (emu.save_state(0)) fs_saved("bananads", FS_NONE);
+     } else if (g_nosave)
+         Log(LogLevel::Info, "[kms] quit without saving: the resume state left as it was\n");
+     cpugov_stop();
+--- a/bananads/src/emu.cpp
++++ b/bananads/src/emu.cpp
+@@ -1706,7 +1706,8 @@
+             pic[y * 256 + x] = p16 ? px565(t16[i]) : top()[i];
+             pic[(192 + y) * 256 + x] = p16 ? px565(b16[i]) : bottom()[i];
+         }
+-    write_file_atomic(p + ".pic", pic.data(), pic.size() * 4);
++    if (!write_file_atomic(p + ".pic", pic.data(), pic.size() * 4) && slot == 0)
++        unlink((p + ".pic").c_str());  // never present an older session's picture
+     Log(LogLevel::Info, "[emu] state saved: %s\n", p.c_str());
+     return true;
+ }
+--- a/bananads/src/main.cpp
++++ b/bananads/src/main.cpp
+@@ -110,6 +110,11 @@
+         if (cfg.flag("resume.on_start", true) && emu.load_state(0))
+             Log(LogLevel::Info, "[resume] resumed where the last session quit\n");
+
++        else if (getenv("FOLIO_SWITCH_CORE")) {
++            Log(LogLevel::Error, "[resume] selected session unavailable, cancelling switch\n");
++            return 1;
++        }
++
+         // the default: a window where there is a display server, the panels where there isn't (a handheld's console)
+         const bool display = getenv("WAYLAND_DISPLAY") || getenv("DISPLAY");
+         std::string def = "headless";

@@ -39,7 +39,7 @@ The Classic theme requests a launch at 620 ms. During travel a Linux worker hint
 
 ### Changes after Test 12a (source only)
 
-SuperDrastic keeps its eight menu slots. F with either shoulder no longer saves or loads. BananaDS controls are unchanged. Test the menu slots with disposable progress on the next device build. Recheck cold Settings entry, setup completion and fast carousel reversals on hardware.
+SuperDrastic keeps its eight menu slots. F with either shoulder no longer saves or loads. See the Game Switcher controls below. Test the menu slots with disposable progress on the next device build. Recheck cold Settings entry, setup completion and fast carousel reversals on hardware.
 
 ### Cartridge library and chip picker
 
@@ -151,7 +151,7 @@ c++ -std=c++17 -Iui/src ui/tests/folio-alarm.cpp -o "$OUT/test-alarm"
 
 ## Building a private image
 
-Use the pinned private Alpha 1.2.1 directory with its original `alpha.img`. Supply a clean staging directory containing the generated `themes` folder and ARM64 binaries under `bin` named `banana-ui`, `libsuperdrastic.so`, `folio-manager` and `folio-unpack`. Keep signing material outside the repository. The builder requires Python cryptography, mtools, gzip and SquashFS tools with zstd and pseudo-file support. Use an empty output directory.
+Use the pinned private Alpha 1.2.1 directory with its original `alpha.img`. Supply a clean staging directory containing the generated `themes` folder and ARM64 binaries under `bin` named `banana-ui`, `banana-scrape`, `bananads`, `libsuperdrastic.so`, `libsuperdrastic-vm.so`, `folio-manager` and `folio-unpack`. Keep signing material outside the repository. The builder requires Python cryptography, mtools, gzip and SquashFS tools with zstd and pseudo-file support. Use an empty output directory.
 
 ```sh
 python3 tools/folio/classic-image.py "$BASE" "$STAGE" "$DIST" "$KEY"
@@ -161,3 +161,15 @@ python3 tools/folio/test-update.py "$STAGE" "$DIST"/banana-rgds-plus-*.update.ta
 The image builder checks the base digest, extracts the board boot files, installs the new launcher and themes, and compares all replaced files after compression. It verifies the decompressed download against the expected root and unchanged regions. The separate update TAR is signed. Test 1 passed full-size package verification, a loopback download and file-backed tests of rejection, installation, confirmation and rollback. No public OTA release was made.
 
 For first hardware testing use a spare TF1 and leave TF2 out. Windows format prompts must be declined. Retain both original cards and a verified backup. Complete setup, shut down, restart and use a disposable game before considering a migration. An updated existing data partition may retain older user themes, so this build targets a clean TF1.
+
+
+## Classic session controls and Year in Review
+
+Regenerate the Classic theme pack and rebuild both emulators, the SuperDrastic VM variant and the launcher together. The generated pack opts in through its Home input map. A previous pack retains its existing emulator controls.
+
+* Tap F during play. After a 225 ms double-tap window, the emulator writes its own resume state and exits to Game Switcher. Tap F twice to go directly to the previous available session. With only one session the browser opens. Hold F for half a second and release to open the emulator menu. F with Start, Select or volume keeps its existing job.
+* From Play Time use X to open the same history. Use Left and Right or the arrows to browse. A, F or the lower preview resumes the selected session through the existing parental, sync and save checks. B goes back. X hides a session without deleting any save. Y toggles full-screen previews. Select toggles the emulator label and title playtime.
+* The twelve-entry list in folio-switch.tsv stores successful resume references. Each entry has a library key, emulator and size/mtime fingerprints. Only visible games with a unique state filename and matching files are eligible. The emulator can reject a corrupt state even if its size and timestamp match. No sessions are held in RAM. In-game saves, Quick Resume and the eight manual slots remain separate.
+* SuperDrastic uses the existing 120-present startup guard. To test a shorter delay, compile resume.c with -DFOLIO_TEST_RESUME_FRAME=30 on a disposable developer build. Compare 30 and 120 across cold and warm launches, checking both the logged state open and the actual restored screen and inputs. An open by itself does not prove a successful restore. Verify both emulators with disposable progress before trying a valued save.
+* On Home page two tap the right arrow or move right from Play Calendar. The upper tile on page three opens Year in Review. Left and Right browse panels, X toggles month and year, L and R change the period and B goes back. The remaining tiles are inactive.
+* folio-review.tsv records session seconds on the local end date and manual Game Tracker transitions to Cleared. Multiple clears count once per title per period. Top game share is a fraction of recorded playtime. Previous periods show recorded totals over the whole previous calendar period. Earlier undated totals stay in Play Time. Removed or restricted games are excluded.

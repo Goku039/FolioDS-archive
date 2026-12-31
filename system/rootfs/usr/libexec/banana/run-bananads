@@ -199,6 +199,10 @@ esac
     exit 74
 }
 G=${1##*/}; G=${G%.*}
+if [ "$FOLIO_SWITCH_CORE" = bananads ]; then
+    [ -s "/data/states/nds/$G.resume.mst" ] || exit 1
+    export BANANADS_RESUME_ON_START=on
+fi
 [ -f "/data/states/nds/$G.resume.mst" ] && [ "${BANANADS_RESUME_ON_START:-on}" = off ] && rm -f "/data/states/nds/$G.resume.mst"
 # a zipped or 7z'd game: BananaDS opens files only (nds-unpack)
 . /usr/libexec/banana/nds-unpack

@@ -1506,6 +1506,8 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 				long secs = 0;
 				if (cs >> secs) recordPlay(lib, o.data, lastLaunch, secs, -1, 0);
 				backFromGame(lib, ui, lastLaunch);
+				std::string action;
+				if (cs>>action && (action=="switch" || action=="previous")) ui.showSwitcher(action=="previous");
 				ui.update(now);
 				logf("gameend: view %d sys %d game %d (%s)", (int)ui.view(), ui.systemIndex(), ui.gameIndex(),
 					ui.systemIndex() >= 0 && ui.systemIndex() < lib.systemCount() ? lib.shelf(ui.systemIndex()).def.id.c_str() : "-");
@@ -1556,6 +1558,7 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 			// (as the handheld's own loop: no search and no settings while a game is being started, and X only on a game
 			// that is there - a search with no result has none; a script that did either crashed the test run)
 			if (!settings.isOpen() && ui.view() == rnds::UI::LAUNCH && (it->second == Key::SELECT || it->second == Key::START)) { logf("press %s: ignored (launching)", b.c_str()); continue; }
+			if (!settings.isOpen() && it->second == Key::SELECT && ui.pressNamed("folioSelect",&namedUsed)) continue;
 			if (!settings.isOpen() && it->second == Key::SELECT) { settings.openSearch(lib.searchQuery()); logf("press select: search open"); continue; }
 			if (!settings.isOpen() && it->second == Key::X && lib.parentalOn()) { logf("press x: parental controls, no game page"); continue; }
 			if (!settings.isOpen() && it->second == Key::X && ui.view() == rnds::UI::LIBRARY && lib.shelf(lib.currentShelf()).apps) { logf("press x: an app, no game page"); continue; }
@@ -3508,6 +3511,16 @@ int main(int argc, char** argv)
 				return;
 			}
 		}
+		if (ev.type == InputEvent::PRESS && (ev.key == Key::SELECT || ev.key == Key::MENU)) {
+			std::lock_guard<std::mutex> l(worker.uiLock);
+			bool used=false;
+			if (ui->pressNamed(ev.key==Key::MENU?"folioMenu":"folioSelect",&used)) {
+				ui->touchCancel();
+				rep.key=Key::NONE;
+				dirty=true;
+				return;
+			}
+		}
 		if (ev.type == InputEvent::PRESS && ev.key == Key::SELECT)
 		{
 			// SELECT: the keyboard, to search the games
@@ -3858,6 +3871,8 @@ int main(int argc, char** argv)
 
 	auto runGame = [&](int game)
 	{
+		auto selected=lib.pendingResume;
+		lib.pendingResume={};
 		// Parental controls: today's play time used up (bananad counts it): no game until tomorrow
 		if (parental::playLeft(o.data) == 0)
 		{
@@ -3872,6 +3887,13 @@ int main(int argc, char** argv)
 		}
 		const SystemDef& sd = lib.systemOf(game);
 		std::string rom = lib.gameAt(game).path;
+		const auto switchId=lib.gameAt(game).rel;
+		if (!selected.id.empty() && (sd.id!="nds" || selected.id!=switchId || !selected.resolve(o.data,rom))) {
+			std::lock_guard<std::mutex> l(worker.uiLock);
+			events.show("Session changed", "Open the cartridge in Game Library.", 2, 0xffb340, nowMs());
+			dirty=true;
+			return;
+		}
 		gameRomPath = rom;
 		gameSysId = sd.id;
 		// the system's run line, or the one its pick named for this game (the panels and the rest go by it);
@@ -4139,6 +4161,9 @@ int main(int argc, char** argv)
 			gameLogFd = ::open(gameLog.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
 		}
 		if (gameLogFd < 0) logf("game log: %s: the launcher's words stay in the menu's log only", strerror(errno));
+		char resultPath[]="/run/banana/folio-switch-XXXXXX";
+		int resultFd=(sd.id=="nds" && lib.dsOnly && ui->supportsSwitcher()) ? mkstemp(resultPath) : -1;
+		if (resultFd>=0) close(resultFd);
 		pid_t pid = fork();
 		// The parent lets go of its copy of the lease right away, whether the fork worked or not: the child has its own
 		// through the fd table it inherited, and a fork that failed (pid < 0) would otherwise leak the lease fd, which
@@ -4161,6 +4186,10 @@ int main(int argc, char** argv)
 			sigset_t none;
 			sigemptyset(&none);
 			sigprocmask(SIG_SETMASK, &none, nullptr);
+			unsetenv("FOLIO_SWITCH_RESULT");
+			unsetenv("FOLIO_SWITCH_CORE");
+			if (resultFd>=0) setenv("FOLIO_SWITCH_RESULT",resultPath,1);
+			if (!selected.id.empty()) setenv("FOLIO_SWITCH_CORE",selected.core.c_str(),1);
 			setenv("BANANA_ROM", rom.c_str(), 1);
 			setenv("BANANA_SYSTEM", sd.id.c_str(), 1);
 			setenv("BANANA_RA_PROGRESS", PROGRESS, 1);
@@ -4380,6 +4409,17 @@ int main(int argc, char** argv)
 		}
 		ui->dataChanged();
 		backFromGame(lib, *ui, game);
+		if (resultFd>=0) {
+			int action=0;
+			std::string core;
+			if (pid>0 && WIFEXITED(status) && !WEXITSTATUS(status) &&
+				(std::ifstream(resultPath)>>core>>action)) {
+				if (folio::Resume::record(o.data,switchId,rom,core)) {
+					if (action==2 || action==3) ui->showSwitcher(action==3);
+				} else if (action) events.show("Session saved", "Could not update Game Switcher.",2,0xffb340,nowMs());
+			}
+			unlink(resultPath);
+		}
 		if (disp.isOpen()) irisFromGame(disp, be, *ui);
 		if (!forceStorm && stormIrqs >= 0 && disp.isOpen())
 		{
@@ -4613,7 +4653,7 @@ int main(int argc, char** argv)
 		{
 			g = gateGame;
 			gateGame = -1;
-			if (gate.backed()) { dirty = true; continue; }
+			if (gate.backed()) { lib.pendingResume={}; dirty = true; continue; }
 			runGame(g);
 			continue;
 		}

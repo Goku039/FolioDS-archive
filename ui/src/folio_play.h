@@ -2,6 +2,7 @@
 #include "library.h"
 #include "expr.h"
 #include "folio_shelf.h"
+#include "folio_review.h"
 #include "folio_letters.h"
 #include <algorithm>
 #include <ctime>
@@ -13,10 +14,13 @@ namespace folio {
 // Favorites never contribute a second time. No card access while paging.
 struct PlayLog
 {
-	enum Mode { Home, More, Time, Ranking, Count, Recent, Tracker, Calendar, Lab };
+	enum Mode { Home, More, Third, Time, Ranking, Count, Recent, Tracker, Calendar, Lab, Replay, Switch };
+	Review review;
+	std::vector<Resume> resumes;
+	bool fromTime=false, full=false, showTime=false;
 	Mode mode = Home;
 	static constexpr int rows = 5;
-	struct Entry { std::string title; long seconds; int plays; time_t last; int order; std::string id; };
+	struct Entry { std::string title; long seconds; int plays; time_t last; int order; std::string id, cart={}, path={}; };
 	std::vector<Entry> games, all;
 	std::string dir;
 	Choices choices;
@@ -50,7 +54,7 @@ struct PlayLog
 	void reset()
 	{
 		mode = Home; lab.tutorial=false; games.clear(); all.clear(); cursor = 0; total = 0;
-		choices = {}; dates.clear(); records.clear();
+		choices = {}; dates.clear(); records.clear(); resumes.clear(); review={};
 	}
 
 	void sort()
@@ -73,7 +77,7 @@ struct PlayLog
 			const auto& shelf = lib->shelf(i);
 			if (shelf.def.id != "nds" || shelf.favorites || shelf.apps) continue;
 			for (const auto& g : shelf.games) {
-				all.push_back({g.title, std::max(0L,g.seconds), std::max(0,g.plays), g.last, (int)all.size(),g.rel});
+				all.push_back({g.title, std::max(0L,g.seconds), std::max(0,g.plays), g.last, (int)all.size(),g.rel,g.cart,g.path});
 				total += all.back().seconds;
 			}
 		}
@@ -81,6 +85,7 @@ struct PlayLog
 		writable = choices.read(dir);
 		if (!writable) choices = {};
 		if (mode==Calendar) calendar();
+		if (mode==Replay) review.error=!review.journal.read(dir);
 		refresh();
 	}
 	void calendar()
@@ -106,7 +111,20 @@ struct PlayLog
 	void refresh()
 	{
 		games.clear();
-		if (mode==Tracker) {
+		if (mode==Switch) {
+			std::vector<Resume> entries;
+			resumes.clear();
+			if (Resume::read(dir,entries)) {
+				std::map<std::string,int> names;
+				for (auto& g : all) ++names[Resume::stem(g.path)];
+				for (auto& r : entries) for (auto& g : all) {
+					if (g.id==r.id && names[Resume::stem(g.path)]==1 && r.resolve(dir,g.path)) {
+						resumes.push_back(r); games.push_back(g); break;
+					}
+				}
+			}
+		} else if (mode==Replay) review.update(all);
+		else if (mode==Tracker) {
 			for (const auto& g : all) if (!filter || choices.status(g.id)==filter) games.push_back(g);
 		} else if (mode==Calendar) {
 			first=lastDay=0;
@@ -139,7 +157,7 @@ struct PlayLog
 	void back()
 	{
 		if (mode==Lab && lab.tutorial) { lab.move("back"); return; }
-		mode=More; cursor=0;
+		mode=mode==Replay ? Third : mode==Switch && fromTime ? Time : More; cursor=0;
 		failed=false;
 		refresh();
 	}
@@ -155,7 +173,7 @@ struct PlayLog
 	}
 	std::string jump(const std::string& arg) const
 	{
-		if (size() && ((arg=="open" && mode==Calendar) || (mode==Tracker && arg=="y")))
+		if (size() && ((arg=="open" && (mode==Calendar || mode==Switch)) || (mode==Tracker && arg=="y")))
 			return games[cursor].id;
 		return {};
 	}
@@ -179,6 +197,29 @@ struct PlayLog
 			cue=lab.move(arg);
 			return cue!=nullptr;
 		}
+		if (mode==Replay) {
+			if (!review.move(arg)) return false;
+			review.update(all);
+			return true;
+		}
+		if (mode==Switch) {
+			if (!size()) return false;
+			if (arg=="y") { full=!full; return true; }
+			if (arg=="select") { showTime=!showTime; full=false; return true; }
+			if (arg=="x") {
+				failed=!Resume::dismiss(dir,resumes[cursor]);
+				refresh(); full=false;
+				return true;
+			}
+			if (size()<2) return false;
+			if (arg=="left" || arg=="prev") cursor=(cursor+size()-1)%size();
+			else if (arg=="right" || arg=="next") cursor=(cursor+1)%size();
+			else return false;
+			return true;
+		}
+		if (mode<=Recent && arg=="x") {
+			mode=Switch; full=showTime=false; fromTime=true; cursor=0; refresh(); return true;
+		}
 		if (mode==Tracker && arg=="x") {
 			filter=(filter+1)%4; cursor=0; refresh(); return true;
 		}
@@ -196,7 +237,11 @@ struct PlayLog
 				int changed=(status()+1)%4;
 				if (changed) next.marks[id]=changed;
 				else next.marks.erase(id);
-				return commit(next);
+				commit(next);
+				auto local=Library::localClock();
+				if (!failed && changed==3 && !Journal{}.record(dir,id,localDay(std::mktime(&local)),0,true))
+					failed=true;
+				return true;
 			}
 			if (mode>Recent) return false;
 			mode = mode==Time ? Ranking : mode==Ranking ? Count : mode==Count ? Recent : Time;
@@ -217,9 +262,47 @@ struct PlayLog
 		cursor = std::clamp(cursor, 0, size()-1);
 		return old != cursor;
 	}
+	bool reviewRead(const std::string& k, EV& out) const
+	{
+		const auto& v=review;
+		const int first=v.ranking.empty() ? -1 : v.ranking.front();
+		if (k=="period") out=EV(v.period());
+		else if (k=="page") out=EV(v.page);
+		else if (k=="heading") out=EV(v.page==0?"Top five":v.page==1?"Highlights":v.page==2?"January - June":"July - December");
+		else if (k=="toggle") out=EV(v.month?"Year":"Month");
+		else if (k=="empty") out=EV(v.error?"Could not read play history":!v.total?"No play recorded":"");
+		else if (k=="total") out=EV(duration(v.total));
+		else if (k=="previous") out=EV(v.previous ? duration(v.previous) : "No play recorded");
+		else if (k=="cleared") out=EV(std::to_string(v.cleared));
+		else if (k=="busy") out=EV(v.busiest>0 ? Review::label(v.busiest/100%100)+" "+std::to_string(v.busiest%100)+"  "+duration(v.days.at(v.busiest)):"-");
+		else if (k=="favorite") out=EV(first<0?"-":std::to_string(100*v.scores.at(first)/v.total)+"%  "+all[first].title);
+		else if (k.size()>1 && k[0]>='0' && k[0]<='5') {
+			int i=k[0]-'0', m=i+(v.page==3?6:0);
+			bool months=v.page>=2;
+			int j=months?Review::leader(v.monthly[m]):i<(int)v.ranking.size()?v.ranking[i]:-1;
+			auto field=k.substr(1);
+			if (field=="rank") out=EV(months ? Review::label(m+1) : j<0?"":std::to_string(i+1));
+			else if (field=="bar") out=EV(j<0?0.:double(v.scores.at(j))/v.scores.at(first));
+			else if (j<0) out=EV("");
+			else if (field=="cart") out=EV(all[j].cart);
+			else if (field=="name") out=EV(all[j].title);
+			else if (field=="time") out=EV(duration(months?v.monthly[m].at(j):v.scores.at(j)));
+			else return false;
+		} else return false;
+		return true;
+	}
 	bool read(const std::string& key, EV& out) const
 	{
-		if (key=="tracker") out=EV(mode==Tracker);
+		if (key=="third") out=EV(mode==Third);
+		else if (key=="review") out=EV(mode==Replay);
+		else if (key=="full") out=EV(full && size()>0);
+		else if (key=="showTime") out=EV(showTime);
+		else if (key=="switcher") out=EV(mode==Switch);
+		else if (key=="shotTop" || key=="shotBottom") out=EV(mode==Switch && size() ? resumes[cursor].image(key=="shotBottom") : "");
+		else if (key=="engine") out=EV(mode==Switch && size() ? (resumes[cursor].core=="bananads"?"BananaDS":"SuperDrastic") : "");
+		else if (key=="position") out=EV(std::to_string(size()?cursor+1:0)+" / "+std::to_string(size()));
+		else if (key.compare(0,2,"r.")==0) return reviewRead(key.substr(2),out);
+		else if (key=="tracker") out=EV(mode==Tracker);
 		else if (key=="calendar") out=EV(mode==Calendar);
 		else if (key=="lab") out=EV(mode==Lab);
 		else if (key.compare(0,5,"word.")==0) return lab.read(key.substr(5),out);

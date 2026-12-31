@@ -1,0 +1,125 @@
+--- a/src/menu.c
++++ b/src/menu.c
+@@ -967,7 +967,7 @@
+     nkeys = 0;
+     ctl_keys("MENU", k, sizeof k);
+     if (lid_home_on()) { size_t l = strlen(k); snprintf(k + l, sizeof k - l, "%sHOME", l ? " / " : ""); }
+-    key_add(k, "This menu");
++    key_add(k, getenv("FOLIO_SWITCH_RESULT") ? "Hold F for menu, tap to switch" : "This menu");
+     ctl_keys("SAVE_STATE", k, sizeof k); key_add(k, "Save state");
+     ctl_keys("LOAD_STATE", k, sizeof k); key_add(k, "Load state");
+     ctl_keys("FAST_FORWARD", k, sizeof k); key_add(k, "Fast-forward");
+@@ -1770,6 +1770,9 @@
+
+ /* SDL_PollEvent (dsflip.c) shows this each event DraStic would get: 1 = swallow it. The menu button opens the menu
+  * when it is released with nothing else pressed meanwhile (so "menu + start" still quits, resume.c). */
++#include "folio-switch.h"
++static FolioButton folio_button;
++int folio_resume_switch(int action);
+ static int pending, other; static long long pending_ms;
+ int menu_event(void *ev) {
+     if (enabled < 0) {
+@@ -1801,10 +1804,14 @@
+     int b = e[12], down = type == 0x603;
+     if (is_menu_btn(b)) {
+         if (dsflip_drastic_menu() || resume_menu_busy()) return 0;   /* DraStic's own menu is up: its button */
+-        if (down) { pending = 1; other = 0; pending_ms = lid_wall_ms(); return 1; }
++        if (down) { pending = 1; other = 0; pending_ms = lid_wall_ms(); fs_press(&folio_button, pending_ms); return 1; }
+         int go = pending && !other; pending = 0;
+         if (go && lid_vol_since(pending_ms)) { go = 0; dsflip_log("[menu] menu button let go after a volume key (F + volume: brightness): no menu\n"); }
+-        if (go) menu_run(SC_MAIN);
++        if (go && b == 10 && getenv("FOLIO_SWITCH_RESULT")) {
++            long long now = lid_wall_ms();
++            int action = fs_release(&folio_button, now, now - pending_ms, 0);
++            if (action == FS_MENU || (action == FS_PREVIOUS && !folio_resume_switch(action))) menu_run(SC_MAIN);
++        } else if (go) menu_run(SC_MAIN);
+         return 1;
+     }
+     if (pending && down) other = 1;
+@@ -1827,6 +1834,8 @@
+     static int test = -1; static int frames;
+     if (test < 0) { const char *t = getenv("DSFLIP_MENU_TEST"); test = t ? atoi(t) + 1 : 0; }
+     if (!frames++) session_t0 = now_ms();
++    if (folio_button.deadline && fs_tick(&folio_button, lid_wall_ms()) == FS_BROWSE &&
++        !folio_resume_switch(FS_BROWSE)) menu_home();
+     if (mic_until && now_ms() >= mic_until) { mic_until = 0; dsflip_mic_key(0); }
+
+     if (test && frames == 180) {
+--- a/src/resume.c
++++ b/src/resume.c
+@@ -118,7 +118,10 @@
+     if (!reading || !is_slot(p)) return;
+     /* access/stat and failed opens must not consume the only resume file. */
+     if (m_loading) { m_redirs = 1; return; }
+-    if (loading) { load_redirects = 1; return; }
++    if (loading) {
++        if (!load_redirects) dsflip_log("[resume] state opened %lld presents after load command\n", frames - loaded_frame);
++        load_redirects = 1; return;
++    }
+     if (frames - hk_load_at > 300) return;
+     if (hk_load_slot < 0) { hk_load_slot = slot_digit(p); hk_load_seen = frames; }
+ }
+@@ -302,16 +305,34 @@
+     else if (!combo_since) combo_since = now_ms();
+ }
+
++#include "folio-switch.h"
++static int folio_action;
++int folio_resume_switch(int action) {
++    if (!resume_path[0] || btn_save < 0 || saving || loading || want_load || want_save) return 0;
++    folio_action = action;
++    want_save = 1;
++    return 1;
++}
++
+ /* ---- quitting with a save ---- */
+ static void *save_thread(void *a) {
+     (void)a;
+     long long t0 = now_ms();
+     while (!saved && now_ms() - t0 < 5000) usleep(20000);
+     if (saved == 1) {
++        fs_saved("superdrastic", folio_action);
+         dsflip_log("[resume] saved in %lld ms: quitting\n", now_ms() - t0);
+         quit_ok();
+     }
+-    else dsflip_log("[resume] %s: quitting without one%s\n",
++    if (folio_action && saved < 0) {
++        dsflip_log("[resume] switch cancelled: state write failed\n");
++        folio_action = saved = 0;
++        audio_mute(0);
++        dsflip_toast("Could not switch games", "Check free space on TF1", 0xffaa00, 2500);
++        saving = 0;
++        return 0;
++    }
++    dsflip_log("[resume] %s: quitting without one%s\n",
+                     saved ? "the resume state couldn't be written" : "no savestate within 5 s",
+                     resume_path[0] && access(resume_path, R_OK) == 0 ? " (previous resume state kept)" : "");
+     quit_kill();
+@@ -348,6 +369,7 @@
+         pthread_setname_np(t, "dsf-resume");
+     }
+     if (want_load && frames >= load_at_frame && !loading) {
++        dsflip_log("[resume] load command at present %lld\n", frames);
+         loading = 1; want_load = 0; loaded_frame = frames;
+         resume_press(btn_load);
+     }
+@@ -456,7 +478,18 @@
+     const char *l = getenv("DSFLIP_RESUME_LOAD");
+     int have = access(resume_path, R_OK) == 0;
+     if (l && *l == '1' && have && btn_load >= 0) {
+-        if (state_readable(resume_path)) { want_load = 1; load_at_frame = 120; }
++        if (state_readable(resume_path)) {
++            want_load = 1;
++            load_at_frame = 120;
++            /* Instrumented builds only, on disposable media. A present
++             * doesn't guarantee that DraStic accepts the load control. */
++#ifdef FOLIO_TEST_RESUME_FRAME
++#if FOLIO_TEST_RESUME_FRAME < 1 || FOLIO_TEST_RESUME_FRAME > 120
++#error "Test present must be in 1..120"
++#endif
++            load_at_frame = FOLIO_TEST_RESUME_FRAME;
++#endif
++        }
+         else dsflip_log("[resume] skipped damaged or unreadable state: %s\n", resume_path);
+     }   /* 2 s in: the game runs */
+     dsflip_log("[resume] quit-with-save on SIGUSR1%s (save = button %d, load = button %d)%s\n",

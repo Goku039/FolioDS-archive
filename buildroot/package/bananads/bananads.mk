@@ -60,6 +60,12 @@ endif
 # only the emulator (not the host tests and benchmarks)
 BANANADS_MAKE_OPTS = bananads
 
+BANANADS_SWITCH_HEADER = $(BR2_EXTERNAL_BANANA_PATH)/package/folio-switch.h
+define BANANADS_COPY_SWITCH_HEADER
+	cp $(BANANADS_SWITCH_HEADER) $(@D)/bananads/src/
+endef
+BANANADS_PRE_CONFIGURE_HOOKS += BANANADS_COPY_SWITCH_HEADER
+
 define BANANADS_INSTALL_TARGET_CMDS
 	$(INSTALL) -D -m 0755 $(BANANADS_BUILDDIR)/bananads $(TARGET_DIR)/usr/bin/bananads
 endef

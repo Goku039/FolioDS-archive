@@ -40,6 +40,7 @@ define SUPERDRASTIC_BUILD_VM
 endef
 
 define SUPERDRASTIC_BUILD_CMDS
+	cp $(BR2_EXTERNAL_BANANA_PATH)/package/folio-switch.h $(@D)/src/
 	cp $(BR2_EXTERNAL_BANANA_PATH)/../ui/src/bcomp.[ch] $(BR2_EXTERNAL_BANANA_PATH)/../ui/src/bovl.[ch] \
 		$(BR2_EXTERNAL_BANANA_PATH)/package/superdrastic/folio_companion.[ch] $(@D)/src/
 	cd $(@D) && $(HOST_DIR)/bin/python3 src/rast/kerngen.py src/rast/rast_kern.S

@@ -4,6 +4,7 @@
 // folders, names and art from an EmulationStation gamelist.xml when there is one (a card scraped on ROCKNIX keeps
 // its art) or from media/<kind>/<rom name>.png, and play counts, play time and favourites from Banana's own files.
 #include "parental.h"
+#include "folio_switch.h"
 #include "folio_battery.h"
 #include "boxart_pick.h"
 #include "../rnds/RndsUI.h"
@@ -118,6 +119,7 @@ namespace banana
 		bool takeRowMoved() { bool r = moved; moved = false; return r; }
 		// the place on the home row the menu comes back to at the next start (last-system): inside a group, its tile's
 		int homePlace(int at) const { return inGroup.empty() ? at : tileAt; }
+		folio::Resume pendingResume;
 		int pendingLaunch() const { return launchGame; }
 		void clearLaunch() { launchGame = -1; }
 		const Shelf& shelf(int i) const { return shelves[i]; }

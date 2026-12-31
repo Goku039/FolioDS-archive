@@ -15,6 +15,8 @@ namespace banana
 		using Button = rnds::UI::Button;
 		virtual ~Menu() {}
 		virtual void setHome(int sys) = 0;
+		virtual bool supportsSwitcher() const { return false; }
+		virtual void showSwitcher(bool) {}
 		virtual void setLibrary(int sys, int game) = 0;
 		virtual void dataChanged() = 0;
 		virtual View view() const = 0;

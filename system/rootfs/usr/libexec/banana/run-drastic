@@ -166,6 +166,10 @@ ONCE=0
 G=${1##*/}; G=${G%.*}
 R=$D/savestates/$G.resume.dss
 mkdir -p $D/savestates
+if [ "$FOLIO_SWITCH_CORE" = superdrastic ]; then
+    [ -s "$R" ] || exit 1
+    ONCE=1
+fi
 QR=0; grep -q '^ *quick_resume *= *on' /data/banana/settings.conf 2>/dev/null && QR=1
 RLOAD=0
 if [ -f "$R" ]; then

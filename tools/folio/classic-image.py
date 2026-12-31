@@ -3,7 +3,7 @@
 Arguments: directory containing alpha.img, staging directory, output directory,
 private signing key with optional --private to omit update packaging
 (or --development / --developer for a local image without a signed update). Stage bin/{banana-ui,banana-scrape,folio-manager,folio-unpack,
-libsuperdrastic.so} and the generated themes directory. See docs/FOLIO-NATIVE.md.
+bananads,libsuperdrastic.so,libsuperdrastic-vm.so} and the generated themes directory. See docs/FOLIO-NATIVE.md.
 """
 import gzip
 import json
@@ -78,7 +78,7 @@ assert stage.encode() in mods['usr/lib/os-release']
 config = original('etc/banana/settings.conf')
 assert b'theme = user:folio-blue' in config and b'nds_companion = off' in config
 mods['etc/banana/settings.conf'] = config
-helpers = 'boot-guard firstboot folio-save nds-saves run-bananads run-drastic sd2 update'.split()
+helpers = 'boot-guard firstboot folio-save nds-saves run-nds run-bananads run-drastic sd2 update'.split()
 # Only the nine Pokémon guides belong in the runtime image. The generic
 # guide catalogue remains available to the archived Companion host tests.
 pokemon = src/'usr/share/banana/companions/nds-pokemon'
@@ -105,9 +105,12 @@ with tempfile.TemporaryDirectory(dir=work) as tmp:
     mods[runner] = path.read_bytes()
 for name in ('usr/libexec/banana/folio-unpack','usr/libexec/banana/folio-manager',
              'usr/lib/superdrastic/libsuperdrastic.so','usr/lib/superdrastic/libsuperdrastic-vm.so',
-             'usr/bin/banana-ui','usr/bin/banana-scrape'):
+             'usr/bin/banana-ui','usr/bin/bananads','usr/bin/banana-scrape'):
     data = (work/'bin'/Path(name).name).read_bytes()
     assert data[:5] == b'\x7fELF\x02' and data[18:20] == b'\xb7\x00', name
+    if name.startswith('usr/lib/superdrastic/') or name in ('usr/bin/banana-ui','usr/bin/bananads'):
+        if b'FOLIO_SWITCH_RESULT' not in data:
+            raise ValueError(f'Rebuild {name} with Game Switcher support')
     if name.startswith('usr/lib/superdrastic/'):
         # A private build may stage old binaries even with a current patch tree.
         # Reject old shortcut-enabled builds while requiring slot and swap controls.
@@ -132,6 +135,7 @@ themes = work/'themes'
 assert (themes/'folio-blue.json').is_file()
 for theme in themes.glob('folio-*.json'):
     theme_data = json.loads(theme.read_bytes())
+    assert theme_data['input']['home'].get('switcher')=='deck:third',theme
     tabs = [node['onTap'] for node in theme_data['screens']['library']['bottom']
             if node.get('onTap', '').startswith('do:shelf:')]
     assert tabs == ['do:shelf:nds', 'do:shelf:favorites', 'do:shelf:recently-played'], theme

@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include "folio_shot.h"
 #include <fstream>
 #ifdef __linux__
 #include <fcntl.h>
@@ -701,6 +702,11 @@ namespace banana
 			}
 			if (pre("play.", rest)) {
 				if (clockPass && rest=="list") { out=EV(0.0); return true; }
+				if (rest=="growth") {
+					double v=m->src->topMotion() ? std::clamp((now-movedAt)/350.,0.,1.) : 1.;
+					if (v<1) usedTime=true;
+					out=EV(v*(2-v)); return true;
+				}
 				return play.read(rest,out);
 			}
 			if (n == "folioFocus") { out = EV(double(folioFocus)); return true; }
@@ -1254,7 +1260,7 @@ namespace banana
 		std::string imageSrc(const Ctx& c, const Key& k)
 		{
 			std::string v = str(c, k);
-			if (v.empty() || v.compare(0, 8, "romicon:") == 0 || v[0] == '/') return v;
+			if (v.empty() || v.compare(0,11,"folio-shot:")==0 || v.compare(0, 8, "romicon:") == 0 || v[0] == '/') return v;
 			// the theme's own files are next to it; a hook's path (relative only in a test run) is the host's
 			std::string t = file(v);
 			return std::ifstream(t) ? t : v;
@@ -1851,7 +1857,8 @@ namespace banana
 				j = jobs.back();	// the newest first: what the cursor is on now
 				jobs.pop_back();
 			}
-			rnds::Bitmap src = j.src.compare(0, 8, "romicon:") == 0 ? rnds::romIcon(j.src.substr(8)) : rnds::decodeFile(j.src);
+			rnds::Bitmap src = j.src.compare(0,11,"folio-shot:")==0 ? folio::shot(j.src) :
+				j.src.compare(0, 8, "romicon:") == 0 ? rnds::romIcon(j.src.substr(8)) : rnds::decodeFile(j.src);
 			ImgTex it;
 			if (!src.empty())
 			{
@@ -1982,6 +1989,30 @@ namespace banana
 		d->launchAt = -1;
 	}
 
+	bool LayoutMenu::supportsSwitcher() const
+	{
+		return rnds::themeFiles.folioDS && d->input["home"]["switcher"]=="deck:third";
+	}
+
+	void LayoutMenu::showSwitcher(bool previous)
+	{
+		auto* lib=dynamic_cast<Library*>(src);
+		if (!supportsSwitcher() || !lib) return;
+		mView=rnds::UI::HOME;
+		auto& log=d->play;
+		log.mode=folio::PlayLog::Switch;
+		log.full=log.showTime=log.failed=log.fromTime=false;
+		log.cursor=0;
+		log.load(lib);
+		d->enteredAt=d->now;
+		d->launchAt=-1;
+		if (previous && log.size()>1 && mGame>=0 && mGame<lib->gameCount() &&
+			log.games[0].id==lib->gameAt(mGame).rel) {
+			log.cursor=1;
+			runAction("deck:open");
+		}
+	}
+
 	void LayoutMenu::trim()
 	{
 		d->shapes.clear();
@@ -2045,6 +2076,10 @@ namespace banana
 	bool LayoutMenu::pressNamed(const std::string& name, bool* used)
 	{
 		*used = false;
+		if (mView==rnds::UI::HOME && d->play.mode==folio::PlayLog::Switch && (name=="folioSelect" || name=="folioMenu")) {
+			*used=runAction(name=="folioSelect" ? "deck:select" : "deck:open");
+			return true;
+		}
 		auto& map = d->input[mView == rnds::UI::HOME ? "home" : "library"];
 		auto it = map.find(name);
 		if (it == map.end()) return false;
@@ -2105,6 +2140,8 @@ namespace banana
 			const int old = f;
 			const bool footer = d->input["home"]["down"] == "deck:down";
 			if (arg=="back") {
+				if (log.mode==Log::Switch && !log.fromTime) { setLibrary(mSys,mGame); return true; }
+				if (log.mode==Log::Third) { log.mode=Log::More; f=2; return true; }
 				if (log.mode==Log::Lab) inputCue="back";
 				if (log.listing()) log.back();
 				else if (log.mode==Log::More) { log.reset(); f=6; }
@@ -2112,8 +2149,13 @@ namespace banana
 				return true;
 			}
 			if (log.listing()) {
+				if (arg=="x" && log.mode<=Log::Recent && !supportsSwitcher()) return false;
 				const auto id = log.jump(arg);
-				if (id.empty()) return log.move(arg, inputCue);
+				if (id.empty()) {
+					bool changed=log.move(arg,inputCue);
+					if (changed && log.mode==Log::Replay) d->movedAt=d->now;
+					return changed;
+				}
 				// Resolve again on the live, restricted shelf. Jump to the
 				// cartridge, never the emulator or an index from an old scan.
 				auto* lib = dynamic_cast<Library*>(src);
@@ -2123,6 +2165,15 @@ namespace banana
 					if (shelf.def.id!="nds" || shelf.favorites || shelf.apps) continue;
 					for (int j=0; j<(int)shelf.games.size(); ++j) {
 						if (shelf.games[j].rel!=id) continue;
+						if (log.mode==Log::Switch) {
+							auto entry=log.resumes[log.cursor];
+							if (!entry.resolve(log.dir,shelf.games[j].path)) { log.refresh(); return true; }
+							lib->pendingResume=entry;
+							mSys=i; src->selectSystem(i); src->openLibrary(i);
+							mGame=j; src->selectGame(j);
+							src->launch(j);
+							return true;
+						}
 						mSys=i; src->selectSystem(i); src->openLibrary(i);
 						mGame=j; src->selectGame(j);
 						f=3;
@@ -2136,6 +2187,28 @@ namespace banana
 				return false;
 			}
 			const bool more = log.mode==Log::More;
+			if (more && supportsSwitcher() && (arg=="third" || (arg=="right" && f==2))) {
+				log.mode=Log::Third; f=0; return true;
+			}
+			if (log.mode==Log::Third) {
+				if ((arg=="left" && f==0) || arg=="6" || (f==6 && arg=="open")) return runAction("deck:back");
+				if (f>=4 && (arg=="left" || arg=="right")) {
+					f=std::clamp(f+(arg=="left"?-1:1),4,6); return f!=old;
+				}
+				if (arg=="4" || arg=="5" || (arg=="open" && (f==4 || f==5))) {
+					if (arg!="open") f=arg[0]-'0';
+					d->tapKey=f==4 ? "deck-search" : "deck-settings";
+					return true;
+				}
+				if (arg=="up" || arg=="prev") { f=0; return old!=f; }
+				if (arg=="down" || arg=="next") { f=6; return old!=f; }
+				if (arg!="open" && arg!="0") return false;
+				f=0; log.mode=Log::Replay;
+				auto local=Library::localClock();
+				log.review.start(log.dir,folio::localDay(std::mktime(&local)));
+				log.refresh(); d->movedAt=d->now;
+				return true;
+			}
 			if (arg == "resume") {
 				if (!d->hasCard()) return false;
 				bool used = runAction("folio:card");

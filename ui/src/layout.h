@@ -27,6 +27,8 @@ namespace banana
 			const std::string& pixelFonts, const std::string& interFonts);
 		~LayoutMenu();
 		void setHome(int sys) override;
+		bool supportsSwitcher() const override;
+		void showSwitcher(bool previous) override;
 		void setLibrary(int sys, int game) override;
 		void dataChanged() override;
 		void trim() override;

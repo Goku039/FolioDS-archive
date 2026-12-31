@@ -236,3 +236,63 @@ with tempfile.TemporaryDirectory(prefix="folio-play-") as folder:
     print("PASS Session threshold, prior play, local days, duplicates and invalid history")
     print("PASS Tracker stamp/filter, play days, word puzzle controls, tutorial and results, cancellation, persistence, invalid data, library jumps")
     print("PASS Home geometry, play totals, four sort orders, touch, D-pad, paging, Back, empty and restricted libraries")
+
+    # Real image worker, generated Classic controls and launcher dispatch.
+    # No emulator or copyrighted game data. Red and green identify DSS panels.
+    import zlib
+    def fingerprint(path):
+        info=path.stat()
+        return f"{info.st_size}-{info.st_mtime_ns//10**9}-{info.st_mtime_ns%10**9}"
+    def session(core,title,state):
+        game=roms/(title+".nds")
+        return f"{core}\t{fingerprint(game)}_{fingerprint(state)}\t{game.name}\n"
+    def pixel(name,side,x,y):
+        with Image.open(root/f'v-{name}-{side}.png') as im:
+            return im.convert("RGB").getpixel((x*w//640,y*w//640))
+    mst=root/"states/nds/A.resume.mst"
+    dss=root/"drastic/savestates/B.resume.dss"
+    for p in (mst,dss): p.parent.mkdir(exist_ok=True,parents=True)
+    mst.write_bytes(b"fixture")
+    pic=Path(str(mst)+".pic")
+    pic.write_bytes((b'\xff\x00\x00\x00'*49152+b'\x00\xff\xff\x00'*49152))
+    dss.write_bytes(b'DraStic-SaveState'.ljust(68,b'\0')+zlib.compress(b'\x00\xf8'*49152+b'\xe0\x07'*49152))
+    sessions=data/"folio-switch.tsv"
+    journal=data/"folio-review.tsv"
+    journal.write_text("20260101\t3600\t1\tA.nds\n20251231\t30\t0\tB.nds\n20260101\t99\t0\t.Hidden.nds\n")
+    more="touch 1 600 450;frame;"
+    browse=more+"press a;frame;press x;frame;"
+    for i,c in enumerate(("play.third","play.review && play.r.total=='1h 0m' && play.r.cleared=='1'",
+                          "play.r.page==1 && play.r.previous=='30s'","play.r.period=='Dec 2025' && play.r.total=='30s'",
+                          "play.switcher && play.engine=='BananaDS' && play.size==2",
+                          "play.switcher && play.size==0","play.showTime && play.switcher")):
+        home["top"].append(dict(x=12*i,y=12,w=10,h=10,fill="=("+c+")?'#00ff00':'#ff0000'"))
+    (root/"fixture.json").write_text(json.dumps(layout))
+    for w in (640,1024):
+        run(more+"press down;press right;press right;shot third;press a;wait 500;shot review;"
+            "press right;shot highlights;press x;press l;shot dec;press b;shot thirdBack;"
+            "press b;frame;touch 1 590 236;shot thirdTouch;touch 1 177 110;wait 500;shot reviewTouch")
+        for i,n in enumerate(("third","review","highlights","dec")):
+            assert pixel(n,"top",i*12+4,16)==(0,255,0),(w,n)
+        assert shot("third")==shot("thirdBack")==shot("thirdTouch")
+        assert shot("review")==shot("reviewTouch")
+        sessions.write_text(session("bananads","A",mst)+session("superdrastic","B",dss))
+        out=run(browse+"shot games;press select;shot times;press right;shot red;press y;shot full;"
+                "press y;frame;touch 1 69 201;shot tapGame;press b;shot playBack")
+        assert "search open" not in out and "launch 0:" not in out
+        for name,i in (("games",4),("times",6),("tapGame",4)):
+            assert pixel(name,"top",12*i+4,16)==(0,255,0),(w,name)
+        for name,upper,lower in (("games",(0,0,255),(255,255,0)),("red",(255,0,0),(0,255,0))):
+            assert pixel(name,"top",320,190)==upper and pixel(name,"bot",320,190)==lower,(w,name)
+        assert pixel("full","bot",12,12)==(0,255,0)
+        out=run(browse+"press right;press a")
+        assert "launch 1:" in out and "/B.nds (system nds)" in out,out
+        out=run(f"launchpath {roms/'A.nds'};gameend 0 previous;frame")
+        assert "launch 1:" in out,out
+        run(browse+"press x;shot removed;press x;shot noGames")
+        assert pixel("noGames","top",64,16)==(0,255,0)
+        assert not sessions.read_bytes() and mst.exists() and dss.exists() and pic.exists()
+        sessions.write_text(session("bananads","A",mst)+session("superdrastic",".Hidden",dss))
+        mst.write_bytes(mst.read_bytes()+b'X')
+        run(browse+"shot staleGame")
+        assert pixel("staleGame","top",64,16)==(0,255,0)
+    print("PASS third page, review periods, two-core previews, fullscreen, resume, previous, hide and stale games")

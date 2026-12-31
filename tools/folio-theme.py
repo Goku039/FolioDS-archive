@@ -120,6 +120,7 @@ def play_log(theme):
         dict(deck[0], x="=play.more?-640:0"),
         dict(deck[0], x="=play.more?0:640", src=theme["icons"]["classic-home-extra"])])
     theme["input"]["home"]["b"] = "deck:back"
+    theme["input"]["home"]["switcher"] = "deck:third"
     ink, muted, accent = "#24242a", "#475763", "=profileInk"
 
     def rect(x, y, w, h, fill, **kw):
@@ -158,11 +159,21 @@ def play_log(theme):
             face += pixel(23, 24, book, 5)
             face += [text("Wordle",110,9,348,54,42),
                      text("Five-letter puzzles",110,59,348,42,31,muted)]
-        node["children"] = [group(normal, "=!play.more"), group(face, "=play.more"), focus]
+        third = []
+        if i == 0:
+            chart = "#############/#...........#/#........+++#/#........+++#/#....+++.+.+#/#....+++.+.+#/#.++.+.+.+.+#/#.++.+.+.+.+#/#.++.+.+.+.+#/#############"
+            third = pixel(23,31,chart,5)+[text("Year in Review",110,9,348,54,42),
+                                         text("Monthly and yearly highlights",92,59,370,42,29,muted)]
+        node["children"] = [group(normal,"=!play.more"), group(face,"=play.more && !play.third"),
+                            group(third,"=play.third"), focus]
     # Only the lower-right direction changes. The original two footer actions stay put.
     arrow = deck[-1]["children"]
     arrow[0]["visible"] = "=!play.more"
     arrow.insert(1, group(pixel(146, 14, "#.....#/#....#./#...#../#..#.../#...#../#....#./#.....#", 4), "=play.more"))
+
+    deck.append(dict(x=566,y=201,w=66,h=74,visible="=play.more && !play.third",
+                     children=pixel(20,9,"++.../.++../..++./...++/..++./.++../++...",7),
+                     onTap="do:deck:third"))
 
     def panel(x, y, w, h):
         return [rect(x,y,w,h,"#50545b"), rect(x+2,y+2,w-4,h-4,"#ffffff"),
@@ -326,9 +337,65 @@ def play_log(theme):
                     rect(0,408,640,72,accent),button(148,420,344,"B   Close tutorial","back")]
     keys += [group(controls,"=!play.word.help && !play.word.done"),
              group(review,"=!play.word.help && play.word.done"),group(instructions,"=play.word.help")]
-    for side, nodes, lab in (("top",top,page),("bottom",bottom,keys)):
-        home[side] = [group(home[side],"=!play.list"), group(nodes,"=play.list && !play.lab"),
-                      group(lab,"=play.list && play.lab")]
+    bottom.append(group([button(244,3,208,"X  Switcher","x")],"=play.stats"))
+    # Dated statistics are independent of lifetime totals.
+    recap = [dict(use="paper"), rect(0,0,640,55,accent),
+             text("=play.r.heading",18,0,372,55,37,"#ffffff","left"),
+             text("=play.r.period",390,0,231,55,34,"#ffffff","right")]
+    for months in (False,True):
+        chart = []
+        for i in range(6 if months else 5):
+            field = f"=play.r.{i}"
+            y, h = 65+i*(68 if months else 81), 63 if months else 76
+            chart += [*panel(12,y,616,h), text(field+"rank",16,y,65,h,30,muted),
+                      dict(src=field+"cart",x=84,y=y+6,w=55,h=h-12,fit="contain"),
+                      text(field+"name",149,y,347,h if months else 56,32,ink,"left"),
+                      text(field+"time",496,y,116,h if months else 56,30,muted,"right")]
+            if not months:
+                chart.append(rect(149,y+54,"=round(460*play.growth*play.r."+str(i)+"bar)",9,accent,
+                                  visible=field+"bar>0"))
+        recap.append(group(chart,"=play.r.page>=2" if months else "=play.r.page==0 && play.r.empty==''"))
+    recap.append(text("=play.r.empty",0,196,640,80,36,visible="=play.r.page==0"))
+    stats = panel(21,79,598,370)
+    for i,(label,field) in enumerate([("Played","total"),("Previous period","previous"),
+                                      ("Marked cleared","cleared"),("Busiest day","busy"),("Top game","favorite")]):
+        y=89+i*70
+        stats += [text(label,40,y,221,66,32,muted,"left"),
+                  text("=play.r."+field,266,y,334,66,32,ink,"right")]
+        if i<4:
+            stats.append(rect(40,y+67,560,2,"#acafb3"))
+    recap.append(group(stats,"=play.r.page==1"))
+    nav = [dict(use="paper"),rect(0,0,640,55,accent),text("Year in Review",0,0,640,55,38,"#ffffff"),
+           button(29,86,128,"L  <","prev"),button(483,86,128,">  R","next"),
+           text("=play.r.period",160,75,320,70,45),*panel(97,177,446,127),
+           text("=play.r.heading",105,182,430,61,39),text("=play.r.total+' played'",105,242,430,53,32,muted),
+           button(16,216,67,"<","left"),button(557,216,67,">","right"),
+           text("=play.r.toggle=='Month'?'Yearly view':'Monthly view'",0,321,640,58,33,muted),
+           *footer,button(171,420,256,"='X   '+play.r.toggle","x"),button(438,420,190,"A   Next","open")]
+    # Keep both previews at 4:3. Names and buttons stay outside the picture.
+    upper = [rect(0,0,640,480,"#101014"),
+             dict(src="=play.shotTop",x=0,y=0,w=640,h=480,fit="contain",visible="=play.size>0"),
+             text("Game Switcher",0,170,640,90,48,"#ffffff",visible="=play.size==0")]
+    lower = [dict(use="paper"),rect(0,0,640,55,accent),text("Game Switcher",14,0,265,55,36,"#ffffff","left"),
+             button(279,3,157,"Y  Full","y"),
+             text("=play.position",426,0,194,55,32,"#ffffff","right"),*footer,
+             group([*panel(131,64,378,286),
+                    dict(src="=play.shotBottom",x=136,y=69,w=368,h=276,fit="contain",onTap="do:deck:open"),
+                    button(24,184,85,"<","left"),button(531,184,85,">","right"),
+                    button(12,288,109,"X  Hide","x"),
+                    text("=play.title",15,351,610,52,36),text("=play.showTime?play.time:play.engine",166,418,225,51,30,"#ffffff",onTap="do:deck:select"),
+                    button(399,420,229,"A   Resume","open")],"=play.size>0"),
+             group([*panel(35,129,570,182),text("No saved sessions",44,145,552,71,39),
+                    text("Tap F in a game to save your place.",44,215,552,61,32,muted)],"=play.size==0")]
+    lower = [group(lower,"=!play.full"),
+             group([rect(0,0,640,480,"#101014"),
+                    dict(src="=play.shotBottom",x=0,y=0,w=640,h=480,fit="contain",onTap="do:deck:y")],
+                   "=play.full")]
+    for side, nodes, lab, review_nodes, switch in (("top",top,page,recap,upper),("bottom",bottom,keys,nav,lower)):
+        home[side] = [group(home[side],"=!play.list"),
+                      group(nodes,"=play.list && !play.lab && !play.review && !play.switcher"),
+                      group(lab,"=play.list && play.lab"),group(review_nodes,"=play.review"),
+                      group(switch,"=play.switcher")]
 
 
 def cartridge_library(theme, root, classic):
