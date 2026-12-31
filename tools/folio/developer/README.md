@@ -24,12 +24,12 @@ OUT="$(mktemp -d)" FUZZ_SECONDS=4 sh ui/fuzz/run.sh json expr cardfiles romicon 
 
 The source workflow renders the reference commit and the candidate with the same clock, browser and synthetic cartridges. It compares decoded pixels on 296 panels across 640×480 and 1024×768. It checks both Home pages, Play Time, Settings, opening the cart, switching chips, closing, scrolling and the first four frames back at Home. Motion is sampled in 17 ms steps on the simulated clock. A missing frame, wrong dimensions, unstable return or one changed pixel fails the gate. See the folio-visual-diff artifact for both sets, results.json and up to twelve highlighted changes. Review intentional changes before updating the pinned commit in folio-source-checks.yml.
 
-The reviewed reference at `6f9dd09e` includes the cartridge control strip and centered library buttons. Against `011b2888`, the 120 changed upper panels and 10 changed lower panels were confined to those controls. The comparison still allows zero changed pixels.
+The reviewed reference at `5ae4366a` adds the page-three arrow on Home page two and the Switcher control in Play Time. Against `6f9dd09e`, only those two lower panels changed at each resolution. The other 292 frames matched exactly. The comparison still allows zero changed pixels. Separate native fixtures exercise the third page and both resume preview formats in test-play-log.py.
 To reproduce the public comparison install Playwright, Pillow and Chromium on PATH. Build the candidate first and use clean, disposable output paths.
 
 ```sh
 make -C ui -j4 ALSA=0 CXXFLAGS=-O1 banana-ui
-git worktree add --detach ../visual-reference 6f9dd09ef268ee7642b5959faa559978a155178e
+git worktree add --detach ../visual-reference 5ae4366a081ff27e18705b399892e33836971794
 tools/folio/developer/check-visual.sh ../visual-reference ../visual-results
 ```
 
