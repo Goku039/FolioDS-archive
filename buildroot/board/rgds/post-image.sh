@@ -31,6 +31,8 @@ rm -rf "$BUILD_DIR/genimage.tmp"
 genimage --rootpath "$TARGET_DIR" --tmppath "$BUILD_DIR/genimage.tmp" --inputpath "$BINARIES_DIR" \
     --outputpath "$BINARIES_DIR" --config genimage.cfg
 # genimage 19 counts the raw Rockchip loader towards FirstUsableLBA (#528, #582).
+# Normalize both GUID partition table headers before compression so a partition
+# table refresh keeps the entries at sectors 2 through 33, clear of U-Boot at sector 64.
 python3 -I "$HERE/../../../tools/banana-gpt.py" "banana-$BOARD.img" --build-loader u-boot-rockchip.bin
 gzip -kf9 "banana-$BOARD.img"
 # the same system as an update package (Settings > System > Update reads it from banana/updates/ on the card)

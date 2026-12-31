@@ -23,7 +23,8 @@ SUDO=; [ "$(id -u)" = 0 ] || SUDO=sudo
 # no root and no sudo without a password (a session nobody types into): the data partition through udisks instead,
 # which lets the desktop's user map and mount it (udisksctl loop-setup/mount, as a file manager would)
 UDISKS=0; [ -n "$SUDO" ] && ! sudo -n true 2>/dev/null && command -v udisksctl >/dev/null && UDISKS=1
-# the partitions' offsets, from the image's GPT
+# Read offsets and sizes from the image's GUID partition table in 512-byte sectors.
+# U-Boot sits outside the table, so partition 1 is the FAT boot volume.
 part_offset() { sfdisk -J "$CARD" | python3 -c "import json,sys; p=json.load(sys.stdin)['partitiontable']['partitions']; print(p[$1-1]['start']*512)"; }
 part_size() { sfdisk -J "$CARD" | python3 -c "import json,sys; p=json.load(sys.stdin)['partitiontable']['partitions']; print(p[$1-1]['size']*512)"; }
 BOOT_AT=$(part_offset 1)
