@@ -8,7 +8,7 @@ pad_fixture() {
 }
 
 pad_press() {
-    vm "timeout 5 sh -c 'echo $1 1 -1 125 $1 0 >/tmp/keys'"
+    vm "timeout 5 sh -c 'echo $1 1 -1 ${2:-125} $1 0 >/tmp/keys'"
     sleep 1
 }
 
@@ -50,8 +50,10 @@ pad_exit() (
         select) vm 'timeout 5 sh -c "echo 9 1 8 1 -1 1500 8 0 9 0 >/tmp/keys"' ;;
         resume) vm 'timeout 5 sh -c "echo 10 1 9 1 -1 1700 9 0 10 0 >/tmp/keys"' ;;
         menu)
-            pad_press 10
+            # A tap saves a switch state. Hold F past the 500 ms menu threshold.
+            pad_press 10 900
             sleep 2; shot "$name-open"
+            vm 'pidof drastic >/dev/null && grep -F "[menu] open" /data/banana/logs/superdrastic/superdrastic.log'
             pad_press 16; pad_press 16; pad_press 14
             shot "$name-selected"
             pad_press 1; sleep 1; shot "$name-confirm"
