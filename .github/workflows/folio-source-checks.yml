@@ -28,7 +28,7 @@ jobs:
       - name: Install host build libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y imagemagick g++ make pkg-config libasound2-dev libdrm-dev libfreetype-dev libssl-dev zlib1g-dev python3-cryptography python3-pil
+          sudo apt-get install -y imagemagick g++ make pkg-config libasound2-dev libdrm-dev libfreetype-dev libssl-dev zlib1g-dev python3-cryptography python3-pil squashfs-tools
       - name: Test native launcher, control routing, PCM and storage fixtures
         env:
           FOLIO_STRESS_SEED: ${{ github.run_id }}
@@ -39,6 +39,9 @@ jobs:
         env:
           FOLIO_STRESS_SEED: ${{ github.run_id }}
         run: /usr/bin/python3 -u tools/folio/test-stress.py ui/banana-ui smoke
+      - name: Prepare a signed update from a disposable Buildroot archive
+        if: ${{ !cancelled() }}
+        run: /usr/bin/python3 tools/folio/test-ota-preparation.py
       - name: Exercise signed Plus releases, UI, interrupted installs and rollback
         if: ${{ !cancelled() }}
         run: /usr/bin/python3 tools/folio/test-ota-contract.py

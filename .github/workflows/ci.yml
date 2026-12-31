@@ -315,6 +315,7 @@ jobs:
           shopt -s nullglob
           updates=(banana-rgds-plus-*.update.tar)
           (( ${#updates[@]} > 0 ))
+          sha256sum "${updates[@]}"  # pin the reviewed unsigned input for offline Folio signing
           test -f rootfs.squashfs
           test -f banana-rgds-plus.img.gz
           pids=()

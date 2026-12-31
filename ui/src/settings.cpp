@@ -209,43 +209,31 @@ namespace banana
 	// ---- palette: ROCKNIXDS Pixel's (RndsUI.cpp darkPal / lightPal), the colours this screen uses (settings_draw.h) ---
 	// Update's row: a download going on, a newer version the last check found, or how many update packages wait in
 	// banana/updates on the card ("" for none); looked at once every 2 s at most (the list is drawn on every change)
-	static std::string updatesWaiting(const std::string& updates, const std::string& run, const std::string& running)
+	std::string Settings::updatesWaiting() const
 	{
 		static time_t at = 0;
 		static std::string v;
 		time_t now = time(nullptr);
-		if (now - at < 2 && at) return v;
+		if (now >= at && now - at < 2 && at) return v;
 		at = now;
 		{
 			long long a = 0, t = 0;
 			int pid = 0;
-			std::ifstream(run + "/update-download.pid") >> pid;
-			if (pid > 0 && kill(pid, 0) == 0 && sscanf(readLine(run + "/update-download").c_str(), "downloading %lld %lld", &a, &t) == 2 && t > 0)
+			std::ifstream(runDir + "/update-download.pid") >> pid;
+			if (pid > 0 && kill(pid, 0) == 0 && sscanf(readLine(runDir + "/update-download").c_str(), "downloading %lld %lld", &a, &t) == 2 && t > 0)
 				return v = "Downloading " + std::to_string((int)(a * 100 / t)) + "%";
-			std::string state, last, current, latest;
-			std::ifstream f(updates + "/.check");
-			for (std::string ln; std::getline(f, ln);)
-			{
-				if (ln.compare(0, 6, "state=") == 0) state = ln.substr(6);
-				else if (ln.compare(0, 11, "last_state=") == 0) last = ln.substr(11);
-				else if (ln.compare(0, 8, "current=") == 0) current = ln.substr(8);
-				else if (ln.compare(0, 7, "latest=") == 0) latest = ln.substr(7);
-			}
-			// (a check made by the version before an update isn't this one's)
-			if ((state == "newer" || (state == "error" && last == "newer")) && !latest.empty() && (running.empty() || current == running))
-				return v = latest + " available";
+			const Online o = cachedUpdate();
+			if (o.state == "newer" || (o.state == "error" && o.lastState == "newer"))
+				return v = o.latest + " available";
 		}
 		int n = 0;
-		if (DIR* d = opendir(updates.c_str()))
+		if (DIR* d = opendir(updatesDir.c_str()))
 		{
 			while (dirent* e = readdir(d))
 			{
-				// what `update list` lists (the page's packages): banana/updates/*.update.tar and *.update, not hidden
-				// files: a Mac copying to the card leaves "._<name>.update.tar" beside each file (QA: "2 packages" here, 1
-				// on the page)
-				size_t l = strlen(e->d_name);
-				if (e->d_name[0] == '.') continue;
-				if ((l > 11 && !strcmp(e->d_name + l - 11, ".update.tar")) || (l > 7 && !strcmp(e->d_name + l - 7, ".update"))) n++;
+				const std::string name = e->d_name;
+				if (name.rfind("banana-rgds-plus-0.9.0-folio.", 0) == 0 &&
+					name.compare(name.size() - 11, 11, ".update.tar") == 0) n++;
 			}
 			closedir(d);
 		}
@@ -1055,7 +1043,7 @@ namespace banana
 			add(UP, "gear", "Update", "Signed Folio DS releases from GitHub or the card. Restart to activate.", "", "update", {}, {}, Item::PAGE);
 			add(UP, "gear", "Test versions", "Whether the update check counts test versions.",
 				menu, "update_prerelease", { "Included", "Left out" }, { "on", "off" });
-			items.back().hints = { "Test versions count. Every release so far is one.", "Only stable versions." };
+			items.back().hints = { "Include Folio test releases.", "Only stable versions." };
 			add(UP, "gear", "Update check", "When Folio DS looks for a new version. Nothing downloads without you.",
 				menu, "update_daily", { "When asked", "Daily" }, { "off", "on" });
 			items.back().hints = { "Only when you choose Check for updates.", "Also once a day, when Wi-Fi connects." };
@@ -3590,7 +3578,7 @@ namespace banana
 		}
 		else if (it.kind == Item::PAGE && it.key == "network") { AsNamed named(*this, wstat.connected); v = wstat.connected ? fit(wstat.ssid, true, 19, 300) : (wifiOn() ? "Choose" : ""); nameValue = wstat.connected; }
 		else if (it.kind == Item::PAGE && it.key == "bt_devices") v = btRow();
-		else if (it.kind == Item::PAGE && (it.key == "update" || it.key == "sys_updates")) v = updatesWaiting(updatesDir, runDir, version);	// (and on its page's row)
+		else if (it.kind == Item::PAGE && (it.key == "update" || it.key == "sys_updates")) v = updatesWaiting();	// (and on its page's row)
 		else if (it.kind == Item::PAGE && it.key == "share_account") v = fit(shareUser(), true, 19, 300);
 		else if (it.kind == Item::PAGE && it.key == "igdb_account") v = account("igdb_client_id").empty() || account("igdb_client_secret").empty() ? "Not set" : "Set";
 		else if (it.kind == Item::PAGE && it.key == "ds_name") { v = dsName().empty() ? "Not set" : dsName(); nameValue = v != "Not set"; }
@@ -5115,9 +5103,10 @@ namespace banana
 	}
 
 	// ---- over the air (#69): the update script's check and download -------------------------------------------------
-	void Settings::readOnline()
+	Settings::Online Settings::cachedUpdate() const
 	{
 		Online o;
+		std::string repo, tag;
 		std::ifstream f(updatesDir + "/.check");
 		for (std::string ln; std::getline(f, ln);)
 		{
@@ -5127,6 +5116,8 @@ namespace banana
 			if (k == "state") o.state = v;
 			else if (k == "last_state") o.lastState = v;
 			else if (k == "current") o.current = v;
+			else if (k == "repo") repo = v;
+			else if (k == "tag") tag = v;
 			else if (k == "latest") o.latest = v;
 			else if (k == "file") o.file = v;
 			else if (k == "notes") o.notes = v;
@@ -5138,15 +5129,21 @@ namespace banana
 			else if (k == "size") o.size = atoll(v.c_str());
 			else if (k == "checked") o.checked = atoll(v.c_str());
 		}
-		// an answer for the version before an update, another handheld's card, or with Test versions set the other
-		// way since: as if never asked
-		std::string pre = getConfValue(data + "/settings.conf", "update_prerelease", "on");
-		// (or from the other channel: GitHub's answer when the beta channel is on, or the other way)
-		std::string chan = o.channel.empty() ? "github" : o.channel;
-		if (!o.state.empty() && ((!version.empty() && o.current != version) || (!board.empty() && o.board != board) || o.preSetting != pre ||
-			chan != (betaOn() ? "beta" : "github")))
-			o = Online();
-		online = o;
+		// A shared or upgraded card can still have another feed's cached answer.
+		if (repo != "Goku039/FolioDS" || o.channel != "github" || board != "rgds-plus" ||
+			o.board != board || version.empty() || o.current != version ||
+			o.preSetting != getConfValue(data + "/settings.conf", "update_prerelease", "on"))
+			return {};
+		if (o.state == "newer" || (o.state == "error" && o.lastState == "newer"))
+		{
+			const std::string base = "0.9.0-folio.";
+			if (o.latest.rfind(base, 0) != 0 || o.latest.size() <= base.size() || o.latest.size() > base.size() + 7 ||
+				o.latest[base.size()] == '0' || o.latest.find_first_not_of("0123456789", base.size()) != std::string::npos ||
+				tag != "v" + o.latest || o.file != "banana-rgds-plus-" + o.latest + ".update.tar" ||
+				(o.pre && o.preSetting != "on") || versionCmp(o.latest, version) <= 0 || o.size <= 0 || o.size > 290LL * 1024 * 1024)
+				return {};
+		}
+		return o;
 	}
 
 	bool Settings::onlineNewer() const
@@ -5305,7 +5302,7 @@ namespace banana
 		{
 			if (onlinePkg() >= 0)
 			{
-				tag = armed == 2000 ? "Press A again" : "Downloaded";
+				tag = armed == 2000 ? "Press A again" : "On TF1";
 				act = armed == 2000 ? "Confirm" : "Install";
 				return "Install Folio DS " + online.latest;
 			}
@@ -5891,7 +5888,7 @@ namespace banana
 
 	Settings::Result Settings::pressUpdates(Key k)
 	{
-		int n = 2 + (int)pkgs.size();	// the online row, the beta channel, then the packages on the card
+		int n = 2 + (int)pkgs.size();	// the online row, refresh, then the packages on the card
 		if (installView)
 		{
 			// the install's screen: nothing to do while it writes; then A restarts (written) and B goes back to the list
@@ -5916,12 +5913,14 @@ namespace banana
 			if (updated) return REBOOT;			// "Restart": the new version runs from the next boot
 			if (applying) return NONE;
 			if (usel == 0) return pressOnline();
-			if (usel == 1) {
-                listPkgs();
-                message = pkgs.empty() ? "No Folio DS packages on the card." : "Package list refreshed.";
-                return MOVED;
-            }
+			if (usel == 1)
+			{
+				listPkgs();
+				message = pkgs.empty() ? "No Folio DS packages on the card." : "Package list refreshed.";
+				return MOVED;
+			}
 			int i = usel - 2;
+			if (i >= (int)pkgs.size() || downloading || checkJob.running() || pkgOld(pkgs[i])) { armed = -1; return NONE; }
 			if (armed != 1000 + i) { armed = 1000 + i; return MOVED; }	// A again to go ahead
 			armed = -1;
 			startApply(i);
@@ -5992,7 +5991,7 @@ namespace banana
 		box("hero", false, 18, 20, 604, 436);
 		icon("gear", 50, 56, 3);
 		text("System", true, 17, 170, 62, p.muted, true, 1.4f);
-		text("Update", true, 30, 170, 88, p.ink);
+		text("Folio DS Update", true, 30, 170, 88, p.ink);
 		std::string st = applying ? "Writing the update: " + ustatus : updated ? "Written: restart to run it" : ustatus.compare(0, 6, "failed") == 0 ? "Failed" : "Running " + (version.empty() ? std::string("dev") : version) + (slot.empty() ? "" : ", slot " + slot);
 		text(fit(st, true, 22, 420), true, 22, 170, 130, p.accent);
 		// what the last check found
@@ -6013,27 +6012,27 @@ namespace banana
 		else if (usel == 0)
 		{
 			if (checkJob.running()) help = betaOn() ? "Asking the beta server (bananaos-cfw.dev) which test build is the newest for this handheld..." : "Asking GitHub which version is the newest for this handheld...";
-			else if (downloading && dlLine == "verifying") help = "Checking the download against the release's SHA-256...";
+			else if (downloading && dlLine == "verifying") help = "Checking the download and Folio signature...";
 			else if (downloading) help = "Downloading to banana/updates on the card. B goes back and the download carries on (this page shows how far it is); A cancels it, and the next Download carries on from where it stopped.";
 			else if (failedDl) help = "The download failed: " + dlLine.substr(8) + ".";
 			else if (!message.empty()) help = message;
 			else if (online.state == "error") help = "The check failed: " + online.error + ".";
-			else if (onlineNewer() && onlinePkg() >= 0) help = "Folio DS signature and checksum verified. A, then A again, writes it to the other slot; this version stays as it is until the restart.";
+			else if (onlineNewer() && onlinePkg() >= 0) help = "Press A twice to install. Folio checks the signature and files before writing the other slot. Keep power connected.";
 			else if (onlineNewer())
 			{
-				help = "A downloads it (" + mb(online.size) + " MB) to banana/updates on the card and checks it; nothing is installed until you choose Install. X checks again.";
+				help = "Download to TF1 (" + mb(online.size) + " MB). You choose when to install. X checks again.";
 				notes = online.notes;
 			}
 			else if (online.state == "current") help = "This handheld has the newest version. A checks again.";
 			else if (online.state == "none" && betaOn()) help = "The beta server has no test build for this handheld.";
-			else if (online.state == "none") help = "No matching release on Goku039/FolioDS. With Settings > System > Updates > Test versions left out, only stable versions count, and there are none yet.";
+			else if (online.state == "none") help = "No compatible Folio DS release is available for these settings. Press A to check again.";
 			else if (betaOn()) help = "A asks the beta server (bananaos-cfw.dev, Wi-Fi needed) whether a newer test build is out for this handheld. Nothing is downloaded until you choose Download.";
-			else help = "A checks Goku039/FolioDS on GitHub over Wi-Fi whether a newer version is out for this handheld. Nothing is downloaded until you choose Download.";
+			else help = "Check GitHub for a Folio DS release over Wi-Fi. You choose when to download and install it.";
 		}
 		else if (usel == 1)
 		{
 			if (!message.empty()) help = message;
-            else help = "Copy a signed Folio DS package to banana/updates on TF1 over File sharing. Press A to refresh. Connect power before installing.";
+			else help = "Copy a signed Folio DS package to banana/updates on TF1 over File sharing. Press A to refresh. Connect power before installing.";
 		}
 		else if (pkgs.empty()) help = "No update packages found. Put a banana-" + (board.empty() ? std::string("<board>") : board) + "-<version>.update.tar from a release in banana/updates on the card (File sharing can copy it over Wi-Fi), then come back here.";
 		else
@@ -6043,18 +6042,25 @@ namespace banana
 			if (armed >= 4000 && armed < 5000) help = "Y again deletes this package from banana/updates on the card (the installed versions aren't touched). Any other button keeps it.";
 			else if (armed == 5000) help = "X again removes " + (on == 1 ? std::string("1 package") : std::to_string(on) + " packages") + " (" + mb(ob) + " MB) not newer than the version running now from banana/updates. Any other button keeps them.";
 			else if (!message.empty()) help = message;
+			else if (usel < 2 || usel - 2 >= (int)pkgs.size()) help = "Package list changed. Refresh the list on TF1.";
+			else if (pkgOld(pkgs[usel - 2])) help = "This version is already installed or older. Only newer versions can be installed.";
+			else if (checkJob.running() || downloading) help = "Wait for the check or download to finish before installing.";
 			else help = "A on a package writes it to the other slot and checks it; the running version stays until the restart. Y deletes the package from the card" +
 				(on > 0 ? "; X removes every package not newer than this version (" + (on == 1 ? std::string("1 package, ") : std::to_string(on) + " packages, ") + mb(ob) + " MB)." : ".");
 		}
 		float hy = found.empty() ? 196 : 214;
 		wrapped(help, 20, 50, hy, 540, notes.empty() ? 7 : 4, p.muted);
-		if (!notes.empty()) wrapped(notes, 18, 50, hy + 4 * 28 + 6, 540, 4, p.ink);
+		if (!notes.empty())
+		{
+			text("What's new", true, 20, 50, 302, p.accent);
+			wrapped(notes, 18, 50, 332, 540, 4, p.ink);
+		}
 		be->endScreen();
 
 		beginScreen(1);
 		box("screen", false, 0, 0, 640, 480);
 		box("bubble", false, 18, 14, 604, 54);
-		text("Update packages", true, 22, 38, 28, p.ink);
+		text("Folio DS Update", true, 22, 38, 28, p.ink);
 		std::string count = std::to_string(pkgs.size()) + (pkgs.size() == 1 ? " package" : " packages");
 		float cw = text(count, true, 17, 0, 0, p.muted, false, 0, true);
 		text(count, true, 17, 602 - cw, 31, p.muted);
@@ -6073,8 +6079,8 @@ namespace banana
 			else if (i == 1)
 			{
 				name = "Packages on TF1";
-                hot = false;
-                tag = "Refresh";
+				hot = false;
+				tag = "Refresh";
 			}
 			else
 			{
@@ -6087,12 +6093,13 @@ namespace banana
 			text(fit(name, true, rnds::themeFiles.folioDS ? 25 : 20, 560 - tw - 24), true, rnds::themeFiles.folioDS ? 25 : 20, 38, y + (rnds::themeFiles.folioDS ? 13 : 16), c);
 			if (!tag.empty()) text(tag, true, 17, 586 - tw, y + 18, hot ? (on ? p.onPickAccent : p.accent) : c);
 		}
-		if (pkgs.empty() && utop == 0) text("Nothing in banana/updates on the card.", true, 20, 38, 226, p.muted);
+		if (pkgs.empty() && utop == 0) text("No update files on TF1.", true, 20, 38, 226, p.muted);
 		float bw = faceWidth("B", "Back");
 		if (!applying) face("B", "Back", 18, bw);
 		std::string act = updated ? "Restart" : applying ? "" : usel == 0 ? oact
 			: usel == 1 ? "Refresh"
-			: armed == 1000 + usel - 2 ? "Confirm" : "Update";
+			: usel - 2 >= (int)pkgs.size() || downloading || checkJob.running() || pkgOld(pkgs[usel - 2]) ? ""
+			: armed == 1000 + usel - 2 ? "Confirm" : "Install";
 		if (!act.empty())
 		{
 			float aw = faceWidth("A", act);
@@ -7699,7 +7706,7 @@ namespace banana
 		else if (ustatus == "verifying") { pct = 94; step = "Checking what was written"; }
 		else { pct = 3; step = "Unpacking and checking the package"; }
 		const std::string title = updated ? "Update ready" : failed ? "Update failed" : "Installing update";
-		const std::string ver = "Banana " + (installVersion.empty() ? std::string("update") : installVersion);
+		const std::string ver = "Folio DS " + (installVersion.empty() ? std::string("update") : installVersion);
 		auto centred = [&](const std::string& t, bool medium, float size, float top, const Color& c)
 		{
 			float w = text(t, medium, size, 0, 0, c, false, 0, true);
@@ -7725,7 +7732,7 @@ namespace banana
 			centred(std::to_string(pct) + "%", true, 22, 238, p.ink);
 		}
 		std::string note = applying ? "Don't turn the handheld off. Your games, saves and settings stay; the running version isn't touched until the restart. It takes a minute or two."
-			: updated ? "A restarts into the new version now. If it ever fails to start, Settings > System > Updates > Previous version brings this one back."
+			: updated ? "Press A to restart. If the new system fails its startup check, Folio can return to the previous version."
 			: (ustatus.size() > 8 ? ustatus.substr(8) : std::string("no reason given")) + ". This version is untouched.";
 		wrapped(note, 20, 60, failed ? 200 : 300, 520, 4, failed ? p.ink : p.muted);
 		if (!applying)

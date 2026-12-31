@@ -742,7 +742,9 @@ namespace banana
 	public:
 		std::string levelsLine() const;	// the Volume and brightness rows' steps, for the test script's "levels"
 	private:
-		void readOnline();
+		Online cachedUpdate() const;
+		void readOnline() { online = cachedUpdate(); }
+		std::string updatesWaiting() const;
 		void pollDownload();
 		void startCheck();
 		bool checkDone();				// the check's answer taken (true when there was one)

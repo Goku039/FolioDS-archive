@@ -251,8 +251,8 @@ net_error() {
 case $1 in
 list)
     mkdir -p $UPDATES 2>/dev/null
-    for p in $UPDATES/*.update.tar $UPDATES/*.update; do
-        [ -f "$p" ] && valid_name "${p##*/}" || continue
+    for p in $UPDATES/*.update.tar; do
+        [ ! -L "$p" ] && [ -f "$p" ] && valid_name "${p##*/}" || continue
         n=$(basename "$p" .tar); n=${n%.update}; n=${n#banana-}
         # banana-<board>-<version>: the board is the part up to the first "-" (rgds, rgds-plus comes with "-")
         case $n in
@@ -372,6 +372,9 @@ check)
         # Wi-Fi's hook, when it connects: only with Settings' "Check once a day" on, and a day since the last answer
         [ "$(conf_get update_daily off)" = on ] || exit 0
         last=$(num "$(field checked)")
+        [ "$(field repo)" = "$REPO" ] && [ "$(field channel)" = "$CHANNEL" ] &&
+            [ "$(field board)" = "$BOARD" ] && [ "$(field current)" = "$VERSION" ] &&
+            [ "$(field prerelease_setting)" = "$(conf_get update_prerelease on)" ] || last=
         [ -n "$last" ] && [ $(( $(date +%s) - last )) -lt 72000 ] && [ $(( $(date +%s) - last )) -ge 0 ] && exit 0
     fi
     mkdir -p $UPDATES $RUN 2>/dev/null
@@ -429,7 +432,9 @@ check)
         { printf 'state=error\nerror=%s\nboard=%s\ncurrent=%s\nprerelease_setting=%s\nchannel=%s\nrepo=%s\n' "$err" "$BOARD" "$VERSION" "$(conf_get update_prerelease on)" $CHANNEL "$REPO"
           [ -n "$checked" ] && printf 'checked=%s\n' "$checked"
           [ -n "$fetched" ] && printf 'fetched=%s\n' "$fetched"
-          [ "$(lastchan)" = $CHANNEL ] && [ "$(field repo)" = "$REPO" ] &&      # (what the other channel or repository found doesn't count)
+          [ "$(field channel)" = "$CHANNEL" ] && [ "$(field repo)" = "$REPO" ] &&
+          [ "$(field board)" = "$BOARD" ] && [ "$(field current)" = "$VERSION" ] &&
+          [ "$(field prerelease_setting)" = "$pre" ] &&
           awk -F= '$1 == "state" && $2 != "error" { print "last_state=" $2; next }
               $1 ~ /^(last_state|latest|tag|prerelease|file|url|size|sums|notes)$/' $CHECK 2>/dev/null
           :
@@ -486,6 +491,7 @@ check)
         if (draft == "true") { tag = ""; return }
         if (prerel == "true" && pre != "on") { skippedpre++; tag = ""; return }
         if (pkg == "") { if (other) wrong++; tag = ""; return }
+        if (psize <= 0 || psize > 304087040) { tag = ""; return }
         if (sums == "") { nosums++; tag = ""; return }
         if (tag != "v" ver || pkg != "banana-" board "-" ver ".update.tar" ||
             url != "https://github.com/" repo "/releases/download/" tag "/" pkg ||
@@ -534,10 +540,24 @@ download)
     cpid=
     F=$(field file); URL=$(field url); SUMS=$(field sums); TOTAL=$(num "$(field size)"); TOTAL=${TOTAL:-0}
     valid_name "$F" || dfail "invalid Folio release filename"
-    [ "$(field state)" = newer ] || [ "$(field last_state)" = newer ] || dfail "there is no newer version to download: Check for updates first"
+    [ "$(field state)" = newer ] || { [ "$(field state)" = error ] && [ "$(field last_state)" = newer ]; } || dfail "there is no newer version to download: Check for updates first"
     [ "$(field board)" = "$BOARD" ] || dfail "that check was for the $(field board), this is the $BOARD"
     case $F in banana-"$BOARD"-*.update.tar) ;; *) dfail "the release's package has an odd name ($F)" ;; esac
     case $F in */*|.*) dfail "the release's package has an odd name ($F)" ;; esac
+    # Validate the entire cached offer before touching partial files or the network.
+    [ "$(lastchan)" = $CHANNEL ] || dfail "the update channel changed since the check: Check for updates again"
+    [ "$(field repo)" = "$REPO" ] || dfail "the update repository changed since the check: Check for updates again"
+    tag=$(field tag)
+    [ "$tag" = "v$(field latest)" ] && [ "$F" = "banana-$BOARD-${tag#v}.update.tar" ] ||
+        dfail "invalid Folio release version"
+    prefix="https://github.com/$REPO/releases/download/$tag"
+    [ "$URL" = "$prefix/$F" ] && [ "$SUMS" = "$prefix/SHA256SUMS-$BOARD.txt" ] ||
+        dfail "unexpected release location"
+    [ "$BOARD" = rgds-plus ] && [ "$(field current)" = "$VERSION" ] &&
+        [ "$(field prerelease_setting)" = "$(conf_get update_prerelease on)" ] &&
+        { [ "$(field prerelease)" = 0 ] || [ "$(conf_get update_prerelease on)" = on ]; } &&
+        [ "$TOTAL" -gt 0 ] && [ "$TOTAL" -le 304087040 ] &&
+        [ "${tag##*.}" -gt "${VERSION##*.}" ] || dfail "release changed, check for updates again"
     # what an earlier download of another version left goes
     for f in "$PARTIAL"/*; do [ -e "$f" ] && [ "${f##*/}" != "$F" ] && rm -f "$f"; done
     T=$PARTIAL/$F
@@ -551,24 +571,14 @@ download)
     [ "${free:-0}" -lt "$need" ] &&
         dfail "not enough space on the card: the update needs $(( need / 1024 )) MB free (the download, and its unpacked copy while it installs); there are $(( free / 1024 )) MB"
     dl "downloading $have $TOTAL"
-    # the release's checksum first (small): the package isn't fetched if it can't be checked
-    [ "$(lastchan)" = $CHANNEL ] || dfail "the update channel changed since the check: Check for updates again"
-    [ "$(field repo)" = "$REPO" ] || dfail "the update repository changed since the check: Check for updates again"
-    valid_name "$F" || dfail "invalid Folio release filename"
-    tag=$(field tag)
-    [ "$tag" = "v$(field latest)" ] && [ "$F" = "banana-$BOARD-${tag#v}.update.tar" ] ||
-        dfail "invalid Folio release version"
-    prefix="https://github.com/$REPO/releases/download/$tag"
-    [ "$URL" = "$prefix/$F" ] && [ "$SUMS" = "$prefix/SHA256SUMS-$BOARD.txt" ] ||
-        dfail "unexpected release location"
-    sum=$(net $CURL -fL $BANANA_UPDATE_CURL "$SUMS") || dfail "$(net_error $? "$SRC") (fetching SHA256SUMS-$BOARD.txt)"
+    sum=$(net $CURL -fL --max-filesize 1048576 $BANANA_UPDATE_CURL "$SUMS") || dfail "$(net_error $? "$SRC") (fetching SHA256SUMS-$BOARD.txt)"
     sum=$(printf '%s\n' "$sum" | awk -v f="$F" '$2 == f || $2 == "*" f { print $1; exit }')
     [ ${#sum} = 64 ] || dfail "the release's SHA256SUMS-$BOARD.txt doesn't list $F"
     trap 'trap - TERM INT HUP; [ -n "$cpid" ] && kill $cpid 2>/dev/null; dl "cancelled $(size_of "$T") $TOTAL"; rm -f $DL.pid; unawake; exit 130' TERM INT HUP
     if [ "$TOTAL" = 0 ] || [ "$have" -lt "$TOTAL" ]; then
         for again in 1 2; do
             # resumed from what is there (-C -): GitHub's file host answers ranges
-            $CURL -fL $BANANA_UPDATE_CURL -C - -o "$T" "$URL" 2>/dev/null &
+            $CURL -fL --max-filesize "$TOTAL" $BANANA_UPDATE_CURL -C - -o "$T" "$URL" 2>/dev/null &
             cpid=$!
             while kill -0 $cpid 2>/dev/null; do dl "downloading $(size_of "$T") $TOTAL"; awake; sleep 1; done
             wait $cpid; rc=$?; cpid=

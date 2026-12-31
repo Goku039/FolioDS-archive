@@ -119,10 +119,18 @@ with tempfile.TemporaryDirectory() as td:
         settings.write_text('update_prerelease = off\n')
         assert 'skipped_prerelease=1' in run_cmd('check')
         settings.write_text('update_daily = on\n')
+        assert 'state=newer' in run_cmd('check','--daily')  # changed release preference
         assert not run_cmd('check','--daily')
+        settings.write_text('update_daily = off\n')
+        assert not run_cmd('check','--daily')
+        settings.write_text('update_prerelease = off\n')
+        assert 'release changed' in run_cmd('download',ok=False)
         settings.write_text('')
         env['BANANA_UPDATE_REUSE']='0'
         for mutation,reason in [
+            (dict(assets=[dict(asset(package.name),size=size),asset(sums)]),'state=none')
+            for size in (0,304087041)
+        ] + [
             (dict(draft=True),'state=none'),(dict(tag_name=tag+'9'),'state=none'),
             (dict(assets=feed[0]['assets'][:1]),'skipped_no_sums=1'),
             (dict(assets=[dict(size=1,browser_download_url='https://github.com/'+release+'/banana-rgds-'+version+'.update.tar')]),'skipped_other_board=1'),
@@ -133,12 +141,20 @@ with tempfile.TemporaryDirectory() as td:
         assert 'state=newer' in run_cmd('check')
         Server.failure=429
         assert '60 checks' in run_cmd('check',ok=False) and 'last_state=newer' in check.read_text()
+        settings.write_text('update_prerelease = off\n')
+        run_cmd('check',ok=False)
+        assert 'last_state=' not in check.read_text() and 'file=' not in check.read_text()
+        settings.write_text('')
         Server.failure=0
         env.pop('BANANA_UPDATE_REUSE')
         assert 'state=newer' in run_cmd('check')
-        for field in ('repo','url','sums','tag','board','file'):
+        sentinel=updates/'.partial'/'prior-partial'
+        sentinel.parent.mkdir(exist_ok=True)
+        sentinel.write_text('keep')
+        for field in ('repo','url','sums','tag','board','file','size','current','prerelease_setting'):
             check.write_text(re.sub('^'+field+'=.*', field+'=unexpected',good,flags=re.M))
             run_cmd('download',ok=False)
+            assert sentinel.read_text()=='keep'
         check.write_text(good)
         env['BANANA_UPDATE_FREE_KB']='2'
         assert 'not enough space' in run_cmd('download',ok=False)
@@ -225,13 +241,21 @@ with tempfile.TemporaryDirectory() as td:
             exe.chmod(0o700)
             (root/'roms').mkdir()
             script_ui='home nds; press start; row System sys_updates; press a; press a; upstate; press a; upstate; press b'
-            result=subprocess.run([launcher,'--headless',str(root/'ui-'),'--size','640x480','--assets',repo/'ui/assets/rnds',
-                '--systems',repo/'system/rootfs/etc/banana/systems.conf','--roms',root/'roms','--data',data,'--script',script_ui],
-                env=dict(env,BANANA_UPDATE=str(exe)),capture_output=True,text=True,check=True,timeout=35)
-            lines='\n'.join(x for x in result.stderr.splitlines() if 'upstate' in x)
-            assert 'Install Folio DS '+version in lines and 'act "Confirm"' in lines,lines
+            def probe(width):
+                result=subprocess.run([launcher,'--headless',str(root/'ui-'),'--size',f'{width}x{width*3//4}','--assets',repo/'ui/assets/rnds',
+                    '--systems',repo/'system/rootfs/etc/banana/systems.conf','--roms',root/'roms','--data',data,'--script',script_ui],
+                    env=dict(env,BANANA_UPDATE=str(exe)),capture_output=True,text=True,check=True,timeout=35)
+                return '\n'.join(x for x in result.stderr.splitlines() if 'upstate' in x)
+            for width in (640,1024):
+                lines=probe(width)
+                assert 'Install Folio DS '+version in lines and 'act "Confirm"' in lines,lines
+            script_ui=script_ui.split('; upstate')[0]+'; upstate; press b'
+            for field in ('repo','tag','current','board','channel','size','prerelease_setting','file'):
+                check.write_text(re.sub('^'+field+'=.*',field+'=unexpected',good,flags=re.M))
+                assert 'act "Check"' in probe(640),field
+            check.write_text(good)
             assert dest.read_bytes()==b'b'
-            print('PASS native Install, Confirm and Back with no writes')
+            print('PASS both native sizes, Install, Confirm, Back and stale cache rejection without writes')
     if interruptions:
         cfg=boot/'extlinux/extlinux.conf'
         active=root/'dev/mmcblk0p2'
