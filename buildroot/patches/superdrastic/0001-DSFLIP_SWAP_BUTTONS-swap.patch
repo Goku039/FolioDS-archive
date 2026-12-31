@@ -35,7 +35,7 @@ diff --git a/src/menu.c b/src/menu.c
 @@ -918,10 +934,13 @@ static void make_keys(void) {
      ctl_keys("MENU", k, sizeof k);
      if (lid_home_on()) { size_t l = strlen(k); snprintf(k + l, sizeof k - l, "%sHOME", l ? " / " : ""); }
-     key_add(k, "This menu");
+     key_add(k, getenv("FOLIO_SWITCH_RESULT") ? "Hold F for menu, tap to switch" : "This menu");
 -    ctl_keys("SAVE_STATE", k, sizeof k); key_add(k, "Save state");
 -    ctl_keys("LOAD_STATE", k, sizeof k); key_add(k, "Load state");
 -    ctl_keys("FAST_FORWARD", k, sizeof k); key_add(k, "Fast-forward");
