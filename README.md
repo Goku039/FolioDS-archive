@@ -1,16 +1,17 @@
 <p align="center">
-  <a href="https://goku039.github.io/FolioDS/"><img src="docs/folio/folio.png" width="100%" alt="Folio DS — Open the dual-screen firmware tour for the Anbernic RG DS Plus"></a>
+  <a href="https://goku039.github.io/FolioDS/"><img src="docs/folio/folio.svg" width="360" alt="Folio DS"></a>
 </p>
-
 <p align="center">
-  <strong>Private alpha</strong> &nbsp; · &nbsp; RG DS Plus only &nbsp; · &nbsp;
-  <a href="https://goku039.github.io/FolioDS/"><strong>Interactive tour</strong></a> &nbsp; · &nbsp;
+  <strong>Custom Linux firmware for the Anbernic RG DS Plus</strong><br>
+  <a href="https://goku039.github.io/FolioDS/">Try the menu</a> &nbsp; · &nbsp;
   <a href="docs/folio/README.md">Screenshots</a> &nbsp; · &nbsp;
-  <a href="https://github.com/Goku039/FolioDS/tree/folio/ds-first-run">Source</a> &nbsp; · &nbsp;
+  <a href="https://github.com/Goku039/FolioDS/tree/folio/ds-first-run">Source code</a> &nbsp; · &nbsp;
   <a href="CREDITS.md">Credits</a>
 </p>
 
-**Folio DS** is a DS-focused Linux firmware for the **Anbernic RG DS Plus**, built on [BananaOS](https://github.com/Bananalinux/BananaLinux). Browse cartridges on the top screen, choose a game with the stylus and pick up where you left off.
+Remember flipping through a pile of DS cartridges trying to decide what to play? That’s the idea behind **Folio DS**. The clock’s up top, your games are a tap away, and this time you can actually open a cartridge without getting in trouble.
+
+**Can I download it?** We’re still testing it on the RG DS Plus, so there’s no public download just yet. You can [play with the menu in your browser](https://goku039.github.io/FolioDS/) in the meantime. Try pressing **X**.
 
 <p align="center">
   <img src="docs/folio/home.png" width="32%" alt="Home with the clock, calendar and Continue tile">
@@ -18,24 +19,26 @@
   <img src="docs/folio/review.png" width="32%" alt="Year in Review with play time for the five most played games">
 </p>
 
-## Open a cartridge
+## Wait, you can open the cartridge?
 
-Press **X** in Game Library. The lid lifts off the cartridge and the two small chips let you choose **SuperDrastic** or **BananaDS** for that game. Select the large chip to change game settings on the touch screen. Press **B** to leave without confirming a change.
+Yep. Press **X** in Game Library. See those two little chips? One’s **SuperDrastic** and the other’s **BananaDS**. Pick whichever works best for that game. The big chip opens the game’s settings on the bottom screen. Just looking? Press **B** to put the lid back on.
 
-Save a favourite with **Y**, group games into collections or scan for cartridge fronts over Wi-Fi. Once a front is saved, it stays available offline.
+Press **Y** to star a favourite, or make a collection for that series you keep coming back to. You can scan for cartridge artwork over Wi-Fi once and take it with you offline.
 
-## Pick up where you left off
+## Halfway through two games?
 
-Game Switcher saves a resume point when you leave a game. Pick another recent session to load it. Each emulator keeps its own states, so use an in-game save when changing emulators.
+Hold **F** and let go. Game Switcher saves your spot so you can pick up the other game. Double-tap **F** when you want to go back.
 
-| While playing | What happens |
+| While you’re playing | What happens |
 | --- | --- |
 | Tap **F** | Open the emulator menu |
-| Hold **F** for half a second, then release | Save a resume point and open Game Switcher |
-| Double-tap **F** | Return to the previous eligible session, or open the switcher if there’s only one |
-| **F + Start** | Exit with Quick Resume |
+| Hold **F** for half a second, then release | Save your spot and open Game Switcher |
+| Double-tap **F** | Go back to the previous game. Only got one? You’ll see Game Switcher |
+| **F + Start** | Save your spot and quit with Quick Resume |
 
-## A little history of your games
+Changing emulators for the same game? **Save inside the game first.** The two emulators share in-game saves, but each keeps its own save states.
+
+## “Just five more minutes.”
 
 <p align="center">
   <img src="docs/folio/log.gif" width="32%" alt="Opening Play Time and sorting the library by time, play count and recent activity">
@@ -43,9 +46,11 @@ Game Switcher saves a resume point when you leave a game. Pick another recent se
   <img src="docs/folio/stats.gif" width="32%" alt="Opening Year in Review and moving from the top five to highlights">
 </p>
 
-The second Home page keeps your **Play Time**, **Game Tracker** and **Play Calendar** together. Mark a game Next Up, Playing or Cleared. Pick a day on the calendar to revisit its cartridges. At the end of the month or year, open **Year in Review** on page three to see your top five, busiest day and how your play time changed. All of this works offline.
+**Play Time** will tell you how long those five minutes really lasted. **Play Calendar** remembers what you played on Saturday. And when you finally beat that game you started six months ago, **Game Tracker** lets you stamp it **Cleared**.
 
-## On the third Home page
+Flip over to page three for **Year in Review**. See your top five, your busiest day and the game that took over your summer. It all works offline.
+
+## Got a few MP3s lying around?
 
 <p align="center">
   <img src="docs/folio/music.png" width="32%" alt="Music with previous, play and next controls on the lower screen">
@@ -53,18 +58,22 @@ The second Home page keeps your **Play Time**, **Game Tracker** and **Play Calen
   <img src="docs/folio/wayfinder.png" width="32%" alt="Achievement Hall showing example earned, pending and locked awards">
 </p>
 
-- **Music** plays your MP3s from `TF2/Folio/Sound Studio/`. Use the touch screen to skip tracks or change playback order.
-- **Sound Studio** lets you preview and choose startup, shutdown and background sounds. Select Default to restore the original setting.
-- **Achievement Hall** shows earned, pending and locked achievements for supported games. Offline sync is experimental. A pending award still needs server confirmation.
+Drop them into `TF2/Folio/Sound Studio/` and open **Music**. You can play, pause and skip tracks right from the touch screen.
 
-## Test 17 · Private alpha
+**Don’t like the startup and shutdown sounds?** No worries, you can change them! Open **Sound Studio**, preview a few tracks and pick one for each. You can even add music to the menu. Miss the originals? Pick **Default**.
 
-**There’s no public firmware download yet.** [Explore the screens](https://goku039.github.io/FolioDS/#screens) or [browse the development branch](https://github.com/Goku039/FolioDS/tree/folio/ds-first-run).
+Still chasing that last achievement? **Achievement Hall** shows what you’ve earned and what’s left. Offline syncing is experimental. **Pending** means the server hasn’t confirmed the award yet.
 
-All [28 automated checks](https://github.com/Goku039/FolioDS/actions/runs/53011917296) passed on [c3b17d19](https://github.com/Goku039/FolioDS/commit/c3b17d19c2d4712dacecbf12bac4fcc7420eab62), including the RG DS Plus image, virtual boot, controls and endurance tests. Hardware testing continues on battery readings, audio, lid sleep and real-world achievement syncing.
+## How’s testing going?
 
-Test 17 adds two optional tools on the second page of **Settings → Folio → Device → Recovery**. Run diagnostics saves a local report. Battery log records readings once a minute while awake and switches off at restart. [Read the diagnostics guide](https://github.com/Goku039/FolioDS/blob/c3b17d19c2d4712dacecbf12bac4fcc7420eab62/docs/FOLIO-DIAGNOSTICS.md).
+Test 17 passed [all 28 automated checks](https://github.com/Goku039/FolioDS/actions/runs/53011917296), including a virtual boot. We’re still checking sound, battery readings, lid sleep and achievement syncing on the handheld.
 
-The [gallery](docs/folio/README.md) uses the native launcher with a sample library and fictional play records. The games and track names are examples.
+Helping us test? [Here’s how to save a report or log your battery readings](https://github.com/Goku039/FolioDS/blob/c3b17d19c2d4712dacecbf12bac4fcc7420eab62/docs/FOLIO-DIAGNOSTICS.md). If you’re here for the code, [the Folio branch is over here](https://github.com/Goku039/FolioDS/tree/folio/ds-first-run).
 
-Thanks to the [BananaOS team](https://github.com/Bananalinux/BananaLinux) and the developers, artists and testers behind Folio. See the [credits and licenses](CREDITS.md) and [asset index](docs/folio-assets.csv).
+Wondering where to get Coral Coast? We made it up for the [screenshots](docs/folio/README.md)! The other games, track names and play times are examples too.
+
+## A big thank you
+
+Folio DS started as a fork of [BananaOS](https://github.com/Bananalinux/BananaLinux). Thanks to everyone who built it, made the artwork, translated the menus and put their handhelds through yet another test build.
+
+[Meet the people behind it](CREDITS.md) · [Browse the asset list](docs/folio-assets.csv)
