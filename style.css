@@ -26,7 +26,14 @@ h1,h2,h3,p,dl,dd{margin:0}h1,h2,h3{line-height:1.06;letter-spacing:-.048em}
 .primary{text-align:center;background:#136baa;color:white;border-radius:6px;box-shadow:0 4px #104876;padding:13px 16px;min-width:206px}
 .primary:hover{background:#09568e}.primary:active{transform:translateY(2px);box-shadow:0 2px #104876}
 .exhibit{display:grid;justify-items:center}
-.home-capture{display:block;width:min(100%,320px);height:auto;box-shadow:0 0 0 5px #182b3a,0 0 0 6px #829bad,0 12px 22px #19365326}
+/* 240 × 260 shell. The two 128 × 96 openings show the original paired capture. */
+.handheld{position:relative;width:min(100%,480px);aspect-ratio:240/260;background:url(rg-ds-plus.svg) center/100% 100% no-repeat;filter:drop-shadow(0 6px #24488624)}
+.display{position:absolute;left:23.333333%;width:53.333333%;aspect-ratio:4/3;overflow:hidden;background:#121d3d}
+.display.top{top:6.153846%}
+.display.bottom{top:56.923077%}
+.display img{position:absolute;display:block;width:100%;height:auto}
+.top img{top:0}
+.bottom img{bottom:0}
 .gallery,.columns{padding-block:80px}
 h2{font-size:clamp(34px,4vw,51px);margin:14px 0 18px}
 .desc,.fine,.columns p,dd,.viewer p{color:var(--text)}
@@ -39,9 +46,9 @@ h2{font-size:clamp(34px,4vw,51px);margin:14px 0 18px}
 .columns{display:grid;grid-template-columns:42% 50%;gap:8%;align-items:center}
 .columns p{max-width:450px}
 .columns a{color:#126c74;font-weight:600}
-dl>div{display:grid;grid-template-columns:36% 64%;gap:0;padding:16px 0;border-top:1px solid #c3d7dc}
+dl>div{display:grid;grid-template-columns:max(36%,166px) 1fr;gap:0;padding:16px 0;border-top:1px solid #c3d7dc}
 dl>div:last-child{border-bottom:1px solid #c3d7dc}
-dt{font-weight:bold}kbd{padding:3px 7px;background:#fff;border:1px solid #b1c8d2;border-bottom-width:3px;border-radius:5px;font-weight:bold}
+dt{font-weight:bold;padding-right:10px}kbd{padding:3px 7px;background:#fff;border:1px solid #b1c8d2;border-bottom-width:3px;border-radius:5px;font-weight:bold}
 .result{padding:28px;border-radius:14px;border:1px solid var(--edge);background:white}
 .result h3{font-size:24px;flex-wrap:wrap;gap:12px;justify-content:space-between}
 .result span{font-size:14px;font-weight:700;letter-spacing:0;color:#196353;background:#d9f6e9;padding:7px 10px;border-radius:6px}
@@ -76,7 +83,7 @@ body:has(dialog[open]){overflow:hidden}
  .intro p,.intro p.lead{margin-inline:auto}
  .intro p.lead{font-size:21px}
  .actions{justify-content:center;gap:18px;margin-top:24px}
- .home-capture{width:min(94%,280px)}
+ .handheld{width:min(100%,384px)}
  .gallery,.columns{padding-block:50px}
  .tiles{grid-template-columns:repeat(3,1fr)}
  dl,.result{margin-top:26px}
@@ -94,7 +101,7 @@ body:has(dialog[open]){overflow:hidden}
  nav{gap:11px;font-size:13px}.github span{display:none}
  .two{padding-top:34px}.actions{font-size:14px}
 
- dl>div{font-size:15px;grid-template-columns:42% 58%}
+ dl>div{font-size:15px;grid-template-columns:150px 1fr}
  footer .brand{flex-basis:100%}
 }
 @media(max-width:365px){nav a[href="#controls"]{display:none}.actions{gap:10px}.primary{min-width:115px}.brand{font-size:18px}}
@@ -105,3 +112,5 @@ h1 img{display:block;max-width:100%;width:438px;height:auto;margin:0 0 25px -9px
 #hint{font-size:14px;min-height:44px;max-width:434px;margin:18px 0 0}
 @media(max-width:1000px){.actions{gap:14px}.primary{min-width:172px;padding:12px 10px}.actions{font-size:14px}h1 img{width:94%;margin-left:0}}
 @media(max-width:760px){h1 img{width:min(325px,90%);margin:0 auto 15px}#hint{margin:14px auto 0;min-height:38px}.two{padding-top:26px}.intro p.lead{margin-bottom:8px}.actions{margin-top:16px}.intro{padding-bottom:0;margin-bottom:26px}}
+
+@media(max-width:400px){dl>div{grid-template-columns:1fr;gap:9px}}
