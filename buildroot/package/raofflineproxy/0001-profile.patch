@@ -1,0 +1,12 @@
+Subject: [PATCH] Limit reconnect to the active Folio profile
+
+--- a/linux/raofflineproxy/auth.py
++++ b/linux/raofflineproxy/auth.py
+@@ -31,4 +31,7 @@
+ ) -> dict | None:
+     config_data = config_data or {}
++    if config_data.get("folio"):
++        # Only this Folio profile. Never borrow a RetroArch or system login.
++        return storage.load_login_credentials()
+     cfg_path = str(config_data.get("retroarch_cfg") or detect_retroarch_cfg())
+     # Also check the cheevos appendconfig — muOS stores credentials there

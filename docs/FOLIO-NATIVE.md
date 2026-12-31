@@ -154,6 +154,8 @@ c++ -std=c++17 -Iui/src ui/tests/folio-alarm.cpp -o "$OUT/test-alarm"
 Use the pinned private Alpha 1.2.1 directory with its original `alpha.img`. Supply a clean staging directory containing the generated `themes` folder and ARM64 binaries under `bin` named `banana-ui`, `banana-scrape`, `bananads`, `libsuperdrastic.so`, `libsuperdrastic-vm.so`, `folio-manager` and `folio-unpack`. Keep signing material outside the repository. The builder requires Python cryptography, mtools, gzip and SquashFS tools with zstd and pseudo-file support. Use an empty output directory.
 
 ```sh
+curl -fL https://codeload.github.com/misantronic/RAOfflineProxy/tar.gz/v3.3.0-alpha1 -o "$STAGE/raofflineproxy-3.3.0-alpha1.tar.gz"
+python3 tools/folio/hall_package.py "$STAGE/raofflineproxy-3.3.0-alpha1.tar.gz" ui/banana-ui
 python3 tools/folio/classic-image.py "$BASE" "$STAGE" "$DIST" "$KEY"
 python3 tools/folio/test-update.py "$STAGE" "$DIST"/banana-rgds-plus-*.update.tar
 ```
@@ -171,5 +173,31 @@ Regenerate the Classic theme pack and rebuild both emulators, the SuperDrastic V
 * From Play Time use X to open the same history. Use Left and Right or the arrows to browse. A, F or the lower preview resumes the selected session through the existing parental, sync and save checks. B goes back. X hides a session without deleting any save. Y toggles full-screen previews. Select toggles the emulator label and title playtime.
 * The twelve-entry list in folio-switch.tsv stores successful resume references. Each entry has a library key, emulator and size/mtime fingerprints. Only visible games with a unique state filename and matching files are eligible. The emulator can reject a corrupt state even if its size and timestamp match. No sessions are held in RAM. In-game saves, Quick Resume and the eight manual slots remain separate.
 * SuperDrastic uses the existing 120-present startup guard. To test a shorter delay, compile resume.c with -DFOLIO_TEST_RESUME_FRAME=30 on a disposable developer build. Compare 30 and 120 across cold and warm launches, checking both the logged state open and the actual restored screen and inputs. An open by itself does not prove a successful restore. Verify both emulators with disposable progress before trying a valued save.
-* On Home page two tap the right arrow or move right from Play Calendar. The upper tile on page three opens Year in Review. Left and Right browse panels, X toggles month and year, L and R change the period and B goes back. The remaining tiles are inactive.
+* On Home page two tap the right arrow or move right from Play Calendar. The upper tile on page three opens Year in Review. Left and Right browse panels, X toggles month and year, L and R change the period and B goes back. The middle tiles open Music and Sound Studio. The bottom tile opens Achievement Hall.
 * folio-review.tsv records session seconds on the local end date and manual Game Tracker transitions to Cleared. Multiple clears count once per title per period. Top game share is a fraction of recorded playtime. Previous periods show recorded totals over the whole previous calendar period. Earlier undated totals stay in Play Time. Removed or restricted games are excluded.
+
+
+## Achievement Hall
+
+Sign in during setup or in Folio Settings → Device → System → RetroAchievements account.
+Signing in enables automatic caching. While connected, leave the launcher open with TF2 inserted.
+Open page three and select Achievement Hall. Choose a game by touch or with A. Up and Down browse
+badges, Left and Right turn pages, X cycles the filters, and B goes back. The Hall reuses local
+cartridge and badge art with DS-style fallback icons.
+
+The RG DS Plus package pins [RAOfflineProxy](https://github.com/misantronic/RAOfflineProxy/releases/tag/v3.3.0-alpha1).
+The service uses a private Unix socket. With an account configured it sends DS game hashes to
+RetroAchievements for the visible library on both cards. The launcher hashes NDS, DSi and ZIP
+files locally. Unsupported formats, unknown hashes and missing sets cannot earn offline awards.
+The worker pauses bulk caching during gameplay and respects the proxy's persistent request budget.
+A successful online login and a cached set are required before offline play.
+
+BananaDS and SuperDrastic evaluate their own Softcore triggers. Pending awards survive restarts
+in the proxy database on TF1. Reconnect with the same account for automatic retries. Each queued
+unlock is subject to server acceptance. Keep /data/folio-ra private and back it up with TF1
+before reflashing. It contains account tokens and pending awards. Never attach it to a bug report.
+
+For a hardware check, cache a supported game, disconnect Wi-Fi, restart, and earn a new achievement.
+Check Pending, reboot offline again, then reconnect and compare the Hall with your online profile.
+Repeat with the other emulator using a different badge. Check that a different account cannot see
+the previous account's pending unlocks. Host fixtures never submit awards to the live service.

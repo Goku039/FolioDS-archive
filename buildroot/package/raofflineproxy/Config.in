@@ -1,0 +1,10 @@
+config BR2_PACKAGE_RAOFFLINEPROXY
+	bool "Folio DS offline RetroAchievements"
+	depends on BR2_PACKAGE_PYTHON3
+	select BR2_PACKAGE_PYTHON3_SSL
+	select BR2_PACKAGE_PYTHON3_SQLITE
+	select BR2_PACKAGE_PYTHON3_ZLIB
+	select BR2_PACKAGE_CA_CERTIFICATES
+	help
+	  Softcore offline caching and reconnect queue for Achievement Hall.
+	  https://github.com/misantronic/RAOfflineProxy

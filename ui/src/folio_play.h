@@ -4,6 +4,7 @@
 #include "folio_shelf.h"
 #include "folio_review.h"
 #include "folio_media.h"
+#include "folio_hall.h"
 #include "folio_letters.h"
 #include <algorithm>
 #include <ctime>
@@ -15,7 +16,8 @@ namespace folio {
 // Favorites never contribute a second time. No card access while paging.
 struct PlayLog
 {
-	enum Mode { Home, More, Third, Time, Ranking, Count, Recent, Tracker, Calendar, Lab, Replay, Switch, Sheet };
+	enum Mode { Home, More, Third, Time, Ranking, Count, Recent, Tracker, Calendar, Lab, Replay, Switch, Sheet, Awards };
+	Hall hall;
 	Media media;
 	Review review;
 	std::vector<Resume> resumes;
@@ -56,7 +58,7 @@ struct PlayLog
 	void reset()
 	{
 		if (mode==Sheet && media.music() && media.track) media.silence();
-		mode = Home; lab.tutorial=false; games.clear(); all.clear(); cursor = 0; total = 0;
+		hall={}; mode = Home; lab.tutorial=false; games.clear(); all.clear(); cursor = 0; total = 0;
 		choices = {}; dates.clear(); records.clear(); resumes.clear(); review={};
 	}
 
@@ -89,6 +91,7 @@ struct PlayLog
 		if (!writable) choices = {};
 		if (mode==Sheet && !media.music() && (media.page==Media::Edit || media.page==Media::Members))
 			media.show(media.page,all,media.pos);
+		if (mode==Awards) { hall.load(all,dir); return; }
 		if (mode==Calendar) calendar();
 		if (mode==Replay) review.error=!review.journal.read(dir);
 		refresh();
@@ -298,7 +301,9 @@ struct PlayLog
 	}
 	bool read(const std::string& key, EV& out) const
 	{
-		if (key=="sheet") out=EV(mode==Sheet);
+		if (key=="hall") out=EV(mode==Awards);
+		else if (key.compare(0,2,"h.")==0) return hall.read(key.substr(2),out);
+		else if (key=="sheet") out=EV(mode==Sheet);
 		else if (key.compare(0,2,"m.")==0) return media.read(key.substr(2),out);
 		else if (key=="third") out=EV(mode==Third);
 		else if (key=="review") out=EV(mode==Replay);

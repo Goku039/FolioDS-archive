@@ -1,0 +1,31 @@
+Subject: [PATCH] Connect achievement requests to the private Folio socket
+
+--- a/bananads/src/ra.c
++++ b/bananads/src/ra.c
+@@ -136,9 +136,15 @@
+     void* hdrs = 0;
+     if (h) {
+-        c_setopt(h, CURLOPT_URL, r->url);
++        /* Only rcheevos API posts. Keep the online path on systems without Folio. */
++        const char *endpoint = "/run/banana/hall/ra.sock";
++        struct stat st;
++        int local = r->post && stat(endpoint, &st) == 0 && S_ISSOCK(st.st_mode)
++            && c_setopt(h, 10231 /* CURLOPT_UNIX_SOCKET_PATH */, endpoint) == 0;
++        if (local) c_setopt(h, 10177 /* CURLOPT_NOPROXY */, "*");
++        c_setopt(h, CURLOPT_URL, local ? "http://localhost/dorequest.php" : r->url);
+         c_setopt(h, CURLOPT_USERAGENT, user_agent);
+         c_setopt(h, CURLOPT_NOSIGNAL, 1L);
+         c_setopt(h, CURLOPT_TIMEOUT, 30L);
+-        c_setopt(h, CURLOPT_FOLLOWLOCATION, 1L);
++        c_setopt(h, CURLOPT_FOLLOWLOCATION, local ? 0L : 1L);
+         c_setopt(h, CURLOPT_WRITEFUNCTION, on_body);
+         c_setopt(h, CURLOPT_WRITEDATA, &body);
+@@ -455,5 +461,7 @@
+         fclose(tf);
+     }
+-    if (*tok && !strcasecmp(tu, user)) rc_client_begin_login_with_token(rc, user, tok, on_login_token, 0);
++    const char *account_token = getenv("BANANADS_RA_TOKEN");
++    if (!*pass && account_token && *account_token) rc_client_begin_login_with_token(rc, user, account_token, on_login_token, 0);
++    else if (*tok && !strcasecmp(tu, user)) rc_client_begin_login_with_token(rc, user, tok, on_login_token, 0);
+     else if (*pass) rc_client_begin_login_with_password(rc, user, pass, on_login_password, 0);
+     else popup_push("RetroAchievements", "No password: enter it in Settings", 0, 0xff7a4a, 4000);

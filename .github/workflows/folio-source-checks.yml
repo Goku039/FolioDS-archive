@@ -34,6 +34,11 @@ jobs:
           FOLIO_STRESS_SEED: ${{ github.run_id }}
         run: bash tools/folio/check-source.sh
 
+      - name: Check pinned offline cache and queued unlocks with a simulated server
+        if: ${{ !cancelled() }}
+        run: |
+          curl --fail --location --retry 2 --max-time 90 https://codeload.github.com/misantronic/RAOfflineProxy/tar.gz/v3.3.0-alpha1 -o "$RUNNER_TEMP/proxy.tar.gz"
+          python3 tools/folio/hall_package.py "$RUNNER_TEMP/proxy.tar.gz" ui/banana-ui
       - name: Quick random navigation and artwork recovery
         if: ${{ !cancelled() }}
         env:

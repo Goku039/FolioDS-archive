@@ -15,6 +15,7 @@ import tempfile
 import time
 from pathlib import Path
 from package import pack, digest
+from hall_package import stage as stage_proxy
 
 if not __debug__:
     raise RuntimeError("Image checks require assertions")
@@ -78,7 +79,9 @@ assert stage.encode() in mods['usr/lib/os-release']
 config = original('etc/banana/settings.conf')
 assert b'theme = user:folio-blue' in config and b'nds_companion = off' in config
 mods['etc/banana/settings.conf'] = config
-helpers = 'boot-guard firstboot folio-save nds-saves run-nds run-bananads run-drastic sd2 update'.split()
+helpers = 'boot-guard firstboot folio-save nds-saves run-nds run-bananads run-drastic share sftp-session sd2 update'.split()
+for name, body in stage_proxy(work/'raofflineproxy-3.3.0-alpha1.tar.gz').items():
+    mods['usr/lib/folio-ra/'+name] = body
 # Only the nine Pokémon guides belong in the runtime image. The generic
 # guide catalogue remains available to the archived Companion host tests.
 pokemon = src/'usr/share/banana/companions/nds-pokemon'
@@ -109,6 +112,9 @@ for name in ('usr/libexec/banana/folio-unpack','usr/libexec/banana/folio-manager
     data = (work/'bin'/Path(name).name).read_bytes()
     assert data[:5] == b'\x7fELF\x02' and data[18:20] == b'\xb7\x00', name
     if name.startswith('usr/lib/superdrastic/') or name in ('usr/bin/banana-ui','usr/bin/bananads'):
+        marker = b'--folio-ra-hash' if name=='usr/bin/banana-ui' else b'/run/banana/hall/ra.sock'
+        if marker not in data:
+            raise ValueError(f'Rebuild {name} with offline achievement support')
         if b'FOLIO_SWITCH_RESULT' not in data:
             raise ValueError(f'Rebuild {name} with Game Switcher support')
     if name.startswith('usr/lib/superdrastic/'):
@@ -136,6 +142,7 @@ assert (themes/'folio-blue.json').is_file()
 for theme in themes.glob('folio-*.json'):
     theme_data = json.loads(theme.read_bytes())
     assert theme_data['input']['home'].get('switcher')=='deck:third',theme
+    assert theme_data['input']['home'].get('hall')=='deck:3',theme
     assert theme_data['input']['home'].get('music')=='deck:1',theme
     assert theme_data['input']['library'].get('collections')=='shelf:collections',theme
     assert theme_data['input']['home'].get('studio')=='deck:2',theme

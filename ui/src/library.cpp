@@ -934,6 +934,16 @@ namespace banana
 			if (launchable || (!kids && (def.always || mode == "show"))) shelves.push_back(sh);
 		}
 		if (!apps.games.empty()) shelves.push_back(apps);
+		// Publish only games the launcher actually exposes, after parental and hidden filters.
+		const char* run = getenv("BANANA_RUN");
+		std::string hall = std::string(run?run:"/run/banana")+"/hall";
+		if (access(hall.c_str(),W_OK)==0) {
+			std::string games;
+			for (const auto& shelf:shelves) if (shelf.def.id=="nds" && !shelf.apps)
+				for (const auto& g:shelf.games) if (folio::validKey(g.rel) && folio::validKey(g.path))
+					games+=g.rel+"\t"+g.path+"\n";
+			folio::replaceFile(hall+"/library",games);
+		}
 		arrange();
 		if (lib >= (int)shelves.size()) lib = 0;
 	}

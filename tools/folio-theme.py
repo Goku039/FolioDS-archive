@@ -123,6 +123,7 @@ def play_log(theme):
     theme["input"]["home"]["switcher"] = "deck:third"
     theme["input"]["home"]["music"] = "deck:1"
     theme["input"]["home"]["studio"] = "deck:2"
+    theme["input"]["home"]["hall"] = "deck:3"
     ink, muted, accent = "#24242a", "#475763", "=profileInk"
 
     def rect(x, y, w, h, fill, **kw):
@@ -142,6 +143,8 @@ def play_log(theme):
         return [rect(x+j*unit, y+i*unit, unit, unit, accent if v=="+" else ink)
                 for i,row in enumerate(pattern.split("/")) for j,v in enumerate(row) if v!="."]
 
+    cup = "...#########.../####+++++++####/#..#+++++++#..#/#..#+++#+++#..#/.#.#++###++#.#./..##+++#+++##../....#+++++#..../.....#+++#...../......###....../......#+#....../.....##+##...../....#+++++#..../...#########..."
+    lock = "...#######.../..##.....##../.##.......##./.##.......##./.##.......##./#############/##+++++++++##/##+++###+++##/##+++###+++##/##++++#++++##/##++++#++++##/##+++++++++##/#############"
     mixer = "..#..#..#../.+++.#..#../.+++.#..#../..#..#..#../..#..#.+++./..#..#.+++./..#.+++.#../..#.+++.#../..#..#..#.."
     note = "......+++++/...+++++++#/...#......#/...#......#/...#......#/...#...####/####..#####/####...###./###........"
     clock = "....#####..../..##.....##../.#....#....#./.#....#....#./#.....#.....#/#.....#.....#/#.....#+++..#/#...........#/#...........#/.#.........#./.#.........#./..##.....##../....#####...."
@@ -172,6 +175,9 @@ def play_log(theme):
             third = pixel(89,13,note,5)+[text("Music",5,58,w-10,46,32)]
         if i == 2:
             third = pixel(89,13,mixer,5)+[text("Sound Studio",5,58,w-10,46,32)]
+        if i == 3:
+            third = pixel(18,22,cup,5)+[text("Achievement Hall",110,9,348,54,41),
+                                        text("Games and badges",92,59,370,42,29,muted)]
         node["children"] = [group(normal,"=!play.more"), group(face,"=play.more && !play.third"),
                             group(third,"=play.third"), focus]
     # Only the lower-right direction changes. The original two footer actions stay put.
@@ -519,9 +525,48 @@ def play_log(theme):
                            children=[*panel(0,0,width,71),rect(4,4,width-8,63,accent,visible=f"=play.m.key=={i}"),
                                      text(label,0,0,width,71,35,f"=play.m.key=={i}?'#ffffff':'#24242a'")]))
     media_bot.append(group(typing,"=play.m.page==7"))
+    hall_top=[dict(use="paper"),rect(0,0,640,55,accent),
+              text("Achievement Hall",16,0,396,55,37,"#ffffff","left"),
+              text("Nintendo DS",423,0,197,55,31,"#ffffff","right"),
+              *panel(26,73,588,322),
+              text("=play.h.title",41,79,558,57,38),
+              rect(50,137,540,2,"#a8a9aa"),
+              group(pixel(84,157,cup,6),"=play.h.cart==''"),
+              dict(src="=play.h.cart",fit="contain",x=70,y=149,w=115,h=115,visible="=play.h.cart!=''"),
+              text("=play.h.count",211,145,359,50,39),
+              rect(221,198,339,17,"#73767a"),rect(223,200,335,13,"#ffffff"),
+              rect(223,200,"=round(335*play.h.progress)",13,accent,visible="=play.h.progress>0"),
+              text("=play.h.points",211,218,359,45,31,muted),rect(50,269,540,2,"#a8a9aa"),
+              text("=play.h.badge",42,270,556,44,34,visible="=play.h.detail"),
+              dict(text("=play.h.description",46,309,548,78,29,muted,visible="=play.h.detail"),wrap=True,maxLines=2),
+              text("=play.h.hint",36,283,568,85,31,muted,visible="=!play.h.detail"),
+              bevel(0,412,640,68),rect(0,412,640,2,"#767a80"),text("=play.h.status",7,417,626,54,30)]
+    hall_bot=[dict(use="paper"),rect(0,0,640,55,accent),
+              text("=play.h.detail?'Achievements':'My games'",16,0,286,55,35,"#ffffff","left"),
+              button(314,3,80,"<","left"),text("=play.h.pages",396,0,146,55,30,"#ffffff"),
+              button(544,3,80,">","right"),rect(0,420,640,60,accent),
+              text("=play.h.detail?'No matches. Press X to filter.':'No DS games found.'",12,138,616,92,34,visible="=play.h.empty"),
+              music_key(43,242,"B","Back"),group([music_key(355,242,"A","Select")],"=!play.h.detail"),
+              group([music_key(355,242,"X","='Filter   '+play.h.filter")],"=play.h.detail")]
+    for i in range(4):
+        k=f"play.h.{i}"
+        corner=[]
+        for x in (0,559):
+            for y in (0,59):
+                corner += [rect(x,y+(15 if y else 0),21,6,accent),rect(x+(15 if x else 0),y,6,21,accent)]
+        row=[*panel(0,0,580,80),
+             dict(src="="+k+"i",x=18,y=12,w=56,h=56,fit="contain",visible=f"={k}i!=''"),
+             group(pixel(20,14,cup,3),f"={k}i=='' && {k}s!='Locked'"),
+             group(pixel(25,16,lock,3),f"={k}i=='' && {k}s=='Locked'"),
+             text("="+k+"n",92,"=play.h.detail?2:12",348,54,32,ink,"left"),
+             text("="+k+"p",93,44,320,30,25,muted,"left"),
+             text("="+k+"s",440,0,121,80,27,f"={k}s=='Earned'?'#16633a':({k}s=='Pending'?'#8c4c11':'#475763')","right"),
+             group(corner,f"=play.h.index=={i}")]
+        hall_bot.append(dict(x=30,y=65+i*88,w=580,h=80,children=row,onTap=f"do:deck:{i}",visible=f"={k}n!=''"))
     for side, nodes, lab, review_nodes, switch in (("top",top,page,recap,upper),("bottom",bottom,keys,nav,lower)):
         home[side] = [group(home[side],"=!play.list"),
-                      group(nodes,"=play.list && !play.lab && !play.review && !play.switcher && !play.sheet"),
+                      group(nodes,"=play.list && !play.lab && !play.review && !play.switcher && !play.sheet && !play.hall"),
+                      group(hall_top if side=="top" else hall_bot,"=play.hall"),
                       group(lab,"=play.list && play.lab"),group(review_nodes,"=play.review"),
                       group(switch,"=play.switcher"),group(media_top if side=="top" else media_bot,"=play.sheet && !play.m.player"),
                       group(player_top if side=="top" else player_bot,"=play.sheet && play.m.player")]

@@ -2143,6 +2143,10 @@ namespace banana
 			int& f = d->folioFocus;
 			const int old = f;
 			const bool footer = d->input["home"]["down"] == "deck:down";
+			if (log.mode==Log::Awards) {
+				if (!log.hall.move(arg)) { log.hall={}; log.mode=Log::Third; f=3; }
+				return true;
+			}
 			if (arg=="back") {
 				if (log.mode==Log::Switch && !log.fromTime) { setLibrary(mSys,mGame); return true; }
 				if (log.mode==Log::Sheet) {
@@ -2207,6 +2211,13 @@ namespace banana
 				log.mode=Log::Third; f=0; return true;
 			}
 			if (log.mode==Log::Third) {
+				const bool hall=d->input["home"]["hall"]=="deck:3";
+				if (hall && (arg=="3" || (arg=="open" && f==3))) {
+					f=3; log.mode=Log::Awards; log.hall.load(log.all,log.dir); return true;
+				}
+				if (hall && ((arg=="down" && (f==1 || f==2)) || (arg=="next" && f==2) ||
+							 ((arg=="up" || arg=="prev") && f>=4))) { f=3; return true; }
+				if (hall && f==3 && (arg=="up" || arg=="prev")) { f=arg=="prev"?2:1; return true; }
 				const bool music=d->input["home"]["music"]=="deck:1";
 				const bool studio=d->input["home"]["studio"]=="deck:2";
 				const int tile=arg=="open"?f:arg=="1"?1:arg=="2"?2:-1;
@@ -2648,6 +2659,10 @@ namespace banana
 	void LayoutMenu::update(double t)
 	{
 		double dt = d->last > 0 ? std::max(0.0, t - d->last) : 16;	// (a long gap: nothing moved meanwhile, it arrives)
+		if (d->play.mode==folio::PlayLog::Awards && t>=d->play.hall.nextRead) {
+			d->play.hall.load(d->play.all,d->play.dir);
+			d->play.hall.nextRead=t+3000;
+		}
 		if (d->play.mode==folio::PlayLog::Sheet) d->play.media.tick();
 		d->last = t;
 		d->now = t;
@@ -2728,6 +2743,7 @@ namespace banana
 			if (!d->done.empty()) return 0;
 		}
 		if (d->usedTime) return std::max(0, (int)(d->lastFrame + 1000.0 / d->fps - monoMs()));
+		if (d->play.mode==folio::PlayLog::Awards) return std::max(0,(int)(d->play.hall.nextRead-monoMs()));
 		if (d->play.mode==folio::PlayLog::Sheet && d->play.media.track && !d->play.media.track->paused)
 			return std::max(0,(int)(d->lastFrame+200-monoMs()));
 		int wake = d->usedGlint ? std::max(0, (int)(Impl::GLINT_PERIOD - d->glintPhase())) : -1;

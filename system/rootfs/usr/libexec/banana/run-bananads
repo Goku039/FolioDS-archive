@@ -170,6 +170,9 @@ A=/data/banana/accounts.conf
 if [ -f $A ]; then
     u=$(sed -n '/^ra_user=/{s///p;q}' $A); w=$(sed -n '/^ra_password=/{s///p;q}' $A)
     [ -n "$u" ] && export BANANADS_RA_USER="$u" BANANADS_RA_PASSWORD="$w"
+    if [ -n "$u" ] && [ -z "$w" ]; then
+        export BANANADS_RA_TOKEN="$(sed -n '/^ra_retroarch_token=/{s///p;q}' $A)"
+    fi
 fi
 # the DS's user name: Settings > Nintendo DS > DS name's (bananads.conf's firmware.nickname, #30), else the handheld's
 grep -q '^ *firmware\.nickname *= *[^ ]' $D/bananads.conf 2>/dev/null || export BANANADS_FIRMWARE_NICKNAME=${BANANADS_FIRMWARE_NICKNAME:-Banana}

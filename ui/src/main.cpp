@@ -94,6 +94,7 @@
 #include <unistd.h>
 #include <vector>
 
+#include "achievements.h"
 using namespace banana;
 
 static double nowMs()
@@ -2909,6 +2910,12 @@ struct FrameStats
 
 int main(int argc, char** argv)
 {
+	if (argc==4 && !strcmp(argv[1],"--folio-ra-hash")) {
+		auto hash=ach::hashRom(argv[2],ach::consoleFor("nds"),argv[3]);
+		if (hash.size()!=32) return 1;
+		puts(hash.c_str());
+		return 0;
+	}
 	Options o;
 	o.assets = envOr("BANANA_ASSETS", o.assets);
 	o.systems = envOr("BANANA_SYSTEMS", o.systems);

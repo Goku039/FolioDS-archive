@@ -91,6 +91,9 @@ A=/data/banana/accounts.conf
 if [ -f $A ]; then
     u=$(sed -n '/^ra_user=/{s///p;q}' $A); w=$(sed -n '/^ra_password=/{s///p;q}' $A)
     [ -n "$u" ] && export DSFLIP_RA_USER="$u" DSFLIP_RA_PASSWORD="$w"
+    if [ -n "$u" ] && [ -z "$w" ]; then
+        export DSFLIP_RA_TOKEN="$(sed -n '/^ra_retroarch_token=/{s///p;q}' $A)"
+    fi
 fi
 # Follow the Folio launcher. Keep the upstream overlay for alternate themes.
 folio=/usr/share/banana/themes/folio-blue

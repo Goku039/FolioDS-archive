@@ -180,6 +180,10 @@ if [ -e /run/banana/data-ready ] && [ ! -e /run/banana/folio-recovery ] &&
    grep -qx 'folio_tf2_write = on' /data/banana/settings.conf; then
     : > /run/banana/sd2-write
 fi
+if [ -f /usr/lib/folio-ra/hall.py ]; then
+    mkdir -p /run/banana/hall
+    chmod 700 /run/banana/hall
+fi
 bananad &
 # the power and volume keys live before the menu's boot animation (#87): bananad creates bananad-ready once its loop
 # hears them (a few ms: the sound's slow setup runs beside it, a volume step waits for it); at most 1 s, so a bananad
@@ -206,6 +210,9 @@ fi
     # module by itself (bananad loads USB devices' drivers as they come)
     modprobe -a panfrost rtw88_8821cs 2>/dev/null
     [ ! -e /run/banana/folio-recovery ] && [ -e /run/banana/data-ready ] || exit 0
+    if [ -f /usr/lib/folio-ra/hall.py ] && mkdir -p /data/folio-ra; then
+        python3 -E -s -B /usr/lib/folio-ra/hall.py >/dev/null 2>&1 &
+    fi
     # Wi-Fi when there is a network to join and the settings screen didn't switch it off (Settings > Network
     # starts it to search when there is none yet)
     if [ -f /data/banana/wifi.conf ] && ! grep -q '^ *wifi *= *off' /data/banana/settings.conf 2>/dev/null; then
