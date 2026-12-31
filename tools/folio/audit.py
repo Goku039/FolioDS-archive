@@ -94,6 +94,7 @@ with tempfile.TemporaryDirectory(prefix='folio-audit-') as tmp:
     subprocess.run([sys.executable, here/"test-play-log.py", launcher, theme], check=True)
     subprocess.run([sys.executable, here/"test-media-ui.py", launcher, theme], check=True)
     subprocess.run([sys.executable, here/"test-hall.py", launcher, theme], check=True)
+    subprocess.run([sys.executable, here/"test-diagnostic-ui.py", launcher, theme], check=True)
     for d in ('roms/nds','data','ds','run','usr/share'):
         (root/d).mkdir(parents=True)
     (root/'usr/share/banana').symlink_to(ui/'assets',target_is_directory=True)

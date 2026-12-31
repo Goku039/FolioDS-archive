@@ -58,6 +58,21 @@ int main(int argc,char** argv) {
 	assert(Resume::read(data,history) && history.size()==1);
 	assert(Resume::dismiss(data,history[0]) && std::filesystem::file_size(state)==9);
 	assert(!Resume::record(data,"A.nds",rom,"unknown"));
+	// Replace generations across both cores. Re-read from disk on every
+	// transition and reject stale references even for the same game.
+	history.clear();
+	for(int i=0;i<512;++i) {
+		const bool sd=i%2;
+		const auto path=sd ? root+"/drastic/savestates/A.resume.dss" : state;
+		std::ofstream(path)<<std::string(i+1,'x');
+		if(i>=2) assert(!history[sd].resolve(data,rom));
+		assert(Resume::record(data,"A.nds",rom,sd?"superdrastic":"bananads"));
+		std::vector<Resume> disk;
+		assert(Resume::read(data,disk) && disk.size()==1 && disk.front().resolve(data,rom));
+		if(i<2) history.push_back(disk.front());
+		else history[sd]=disk.front();
+	}
+	std::cout<<"PASS 512 alternating emulator generations and stale resume rejection\n";
 	for (int i=0;i<14;i++) {
 		auto name="Test"+std::to_string(i);
 		std::ofstream(root+"/"+name+".nds")<<"fixture";

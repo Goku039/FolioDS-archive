@@ -1,3 +1,4 @@
+#include "folio_diagnostics.h"
 #include "folio_alarm.h"
 #include "nds/romfile.h"
 #include "soft.h"
@@ -1031,6 +1032,10 @@ namespace banana
 		add(F, "gear", "Export diagnostics", "Write a basic health report to banana/logs/folio-health.txt on TF1.", "", "folio_report", {}, {}, Item::PAGE);
 		add(F, "gear", "Restart", "Press A twice. Release Start and Select to boot normally.", "", "folio_restart", { "" }, { "" }, Item::ACTION);
 		add(F, "gear", "Shut down", "Press A twice before removing either card.", "", "folio_off", { "" }, { "" }, Item::ACTION);
+		if (board_()=="rgds-plus") {
+			add(F, "gear", "Run diagnostics", "Check hardware and save a local report on TF1.", "", "folio_diagnose", {}, {}, Item::PAGE);
+			add(F, "gear", "Battery log", "Record charge and load each minute until stopped or restarted.", "", "folio_battery_log", {}, {}, Item::PAGE);
+		}
 		add(S, "gear", "Updates", "Check for signed Folio DS updates or return to a previous installation.", "", "sys_updates", {}, {}, Item::PAGE);
 		add(D, "picture", "Scrape artworks", "Covers, logos and title screens: fetch them, for the systems you pick.", "", "sys_boxart", {}, {}, Item::PAGE);
 		// the account the first-time setup asks for, here too (#56: skipped there, logging in meant the whole setup again):
@@ -1852,6 +1857,12 @@ namespace banana
 				return MOVED;
 			}
 			if (it.key == "folio_files") { openFiles(); return MOVED; }
+			if (it.key=="folio_diagnose" || it.key=="folio_battery_log") {
+				message=it.key=="folio_diagnose" ? diagnostics::diagnose(data) : diagnostics::recorder.toggle(data);
+				if(dsClassic()) dsInfo=true;
+				else toast("Diagnostics",message,0x73a5cd,1,6500);
+				return MOVED;
+			}
 			if (it.key == "folio_check" || it.key == "folio_report")
 			{
 				bool report = it.key == "folio_report";
@@ -3567,6 +3578,7 @@ namespace banana
 		}
 		else if (it.kind == Item::INFO) v = it.key == "hk" && !it.names.empty() ? it.names[0] : "";	// (Hotkeys: what it does)
 		// a page's row: Network the network it is on; Update the packages waiting on the card; the others nothing
+		else if (it.key=="folio_battery_log") v=diagnostics::recorder.state();
 		else if (it.kind == Item::PAGE && it.key == "art_systems")	// how many systems get artworks
 		{
 			int on = 0, all = 0;

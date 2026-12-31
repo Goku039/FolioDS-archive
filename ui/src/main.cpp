@@ -25,6 +25,7 @@
 #include "folio_boot.h"
 #include "folio_shutdown.h"
 #include "folio_tick.h"
+#include "folio_diagnostics.h"
 #include "folio_alarm.h"
 #include "splash.h"
 #include "arrival.h"
@@ -4387,6 +4388,11 @@ int main(int argc, char** argv)
 				events.show("The game didn't start", why, 2, 0xffb340, nowMs());
 			}
 		}
+		if (sd.id=="nds") {
+			++banana::diagnostics::counts.sessions;
+			if(pid<=0 || !WIFEXITED(status) || WEXITSTATUS(status)!=0)
+				++banana::diagnostics::counts.abnormal;
+		}
 		if (pid > 0 && sd.id == "nds" && secs >= 3 && (WIFSIGNALED(status) ||
             (WIFEXITED(status) && WEXITSTATUS(status) != 0 && WEXITSTATUS(status) != 74))) {
             std::lock_guard<std::mutex> l(worker.uiLock);
@@ -4790,7 +4796,9 @@ int main(int argc, char** argv)
 					return since>0;
 				})) sound.play("clockTick");
 			}
-			fstat.draw(t0, nowMs() - t0);
+			const double elapsedDraw=nowMs()-t0;
+			banana::diagnostics::counts.draw(elapsedDraw);
+			fstat.draw(t0, elapsedDraw);
 			drawn = true;
 			dirty = false;
 		}

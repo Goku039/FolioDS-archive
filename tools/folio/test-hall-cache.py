@@ -126,14 +126,29 @@ with tempfile.TemporaryDirectory() as tmp, patch('socket.create_connection', net
                 post(agent,'login2',user='Other',status=403)
             assert len(cache.db.get_pending_awards())==1
             assert 2 in post(agent,'unlocks',g=42,h=0)['UserUnlocks']
+        # Power cycles while an award is queued. Repeated requests from both
+        # emulators must never create a second pending record.
+        for reboot in range(3):
+            with local() as cache:
+                cache.scan()
+                for client in ('BananaDS/fixture','SuperDrastic/fixture'):
+                    assert post(client,'awardachievement',a=2,m=digest,h=0)['Success']
+                assert len(cache.db.get_pending_awards())==1
+                assert 'Pending' in (hall.RUN/digest).read_text()
         with local() as cache:
             cache.scan()
             assert cache.stats[digest]==('ready','2 3 10 15 1'), cache.stats
             assert 'Pending' in (hall.RUN/digest).read_text()
             cache.server.is_online = lambda: True
-            with patch.object(flusher,'http_post',return_value=(503,'Unavailable','')):
-                cache.reconnect()
-                assert cache.db.get_pending_awards()
+            for status in (503,401,503):
+                cache.next_flush=0
+                with patch.object(flusher,'http_post',return_value=(status,'Unavailable','')) as failed:
+                    cache.reconnect()
+                    assert failed.called and len(cache.db.get_pending_awards())==1
+                    attempts=failed.call_count
+                    cache.reconnect()
+                    assert failed.call_count==attempts and not delivered
+            print("PASS three offline reboots, duplicate requests, expired token and reconnect backoff")
             cache.next_flush = 0
             with patch.object(flusher,'http_post',send):
                 # Run one automatic worker iteration after reconnection. End by

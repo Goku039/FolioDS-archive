@@ -308,7 +308,8 @@ void Settings::dsListDraw()
 		else desc="Find missing DS cartridge fronts over Wi-Fi.";
 	}
 	bool recovery=cur.section=="Recovery";
-	if(recovery && dsInfo && !message.empty() && (cur.key=="folio_check" || cur.key=="folio_report")) desc=message;
+	if(recovery && dsInfo && !message.empty() && (cur.key=="folio_check" || cur.key=="folio_report" ||
+	    cur.key=="folio_diagnose" || cur.key=="folio_battery_log")) desc=message;
 	int at=editing?dsChoice:cur.at;
 	if(at>=0 && at<(int)cur.hints.size() && !cur.hints[at].empty()) desc=cur.hints[at]+" "+desc;
 	bool more=dsInfo || armed==sel;
@@ -354,8 +355,14 @@ void Settings::dsListDraw()
 			const auto& row=items[idx];
 			const auto& k=row.key;
 			std::string layer=k=="folio_check"?"child-7-0":k=="folio_restore"?"child-7-2":k=="folio_theme"?"child-5-2":
-				k=="folio_reset"?"badge-0":k=="folio_previous"?"child-7-4":k=="folio_report"?"child-6-2":"child-7-5";
+				k=="folio_reset"?"badge-0":k=="folio_previous"?"child-7-4":k=="folio_report"?"child-6-2":
+				k=="folio_diagnose"?"child-7-3":k=="folio_battery_log"?"child-7-1":"child-7-5";
 			dsArt(layer,x+12,y+18,54,54);
+			if(k=="folio_battery_log") {
+				dsCenter(row.label,x+73+(w-85)/2,y+29,w-85,28);
+				dsCenter(diagnostics::recorder.state(),x+73+(w-85)/2,y+60,w-85,28,0x234568);
+				continue;
+			}
 			const std::string label=idx==armed?"Press A again":k=="folio_theme"?"Restore theme":row.label;
 			auto split=label.find(' ');
 			const auto color=row.kind==Item::ACTION?0x97233c:0x222222;
