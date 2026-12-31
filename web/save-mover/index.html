@@ -689,16 +689,26 @@ select.sys { font: 14px var(--body); background: var(--screen); color: var(--tex
     return files;
   }
 
-  // ---- saving a file: the page's download permission inside Claude, a normal download anywhere else ----
-  const inFrame = (() => { try { return window.self !== window.top; } catch { return true; } })();
-  const downloadsP = window.claude && window.claude.use ? window.claude.use("downloads").catch(() => null) : Promise.resolve(null);
+  // Embedded hosts may provide a saveMoverDownloads object (or a promise for one).
+  // Its save({filename, data}) must resolve only after the user accepts the file.
   async function offer(filename, blob) {
-    const dl = await downloadsP;
-    if (dl) {
-      try { await dl.save({ filename, data: blob }); return [true]; }
-      catch (e) { return [false, e && e.code === "declined" ? "Not saved: the save was cancelled." : "Couldn't save the file here (" + ((e && e.code) || "error") + ")."]; }
+    try {
+      if (window.saveMoverDownloads !== undefined) {
+        const dl = await window.saveMoverDownloads;
+        if (!dl || typeof dl.save !== "function") return [false, "Downloads are unavailable in this view."];
+        await dl.save({ filename, data: blob });
+        return [true];
+      }
+      // A sandbox can silently discard an anchor download. Never mark a backup
+      // as saved when the embedding page doesn't grant permission.
+      if (window.self !== window.top) {
+        const frame = window.frameElement;
+        if (!frame || (frame.hasAttribute("sandbox") && !frame.sandbox.contains("allow-downloads")))
+          return [false, "Open Save Mover in its own tab to download your backup."];
+      }
+    } catch (e) {
+      return [false, e && e.code === "declined" ? "Not saved: the save was cancelled." : "Couldn't save the file here (" + ((e && e.code) || "error") + ")."];
     }
-    if (inFrame && window.claude) return [false, "Saving files is turned off in this view. Allow downloads for this page and try again."];
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     return [true];
