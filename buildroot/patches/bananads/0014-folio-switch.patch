@@ -8,24 +8,24 @@
  #include "menu.h"
  #include "prof.h"
  #include "ra.h"
-@@ -1622,7 +1623,7 @@
-         {"R2", "Fast-forward (held)"}, {"F + X", "Fast-forward on / off"}, {"F + L2", "Screenshot"},
-         {"F + SELECT", "Swap the screens"}, {"F + START", nullptr}, {"VOL + / -", "Volume"}, {"F + VOL + / -", "Brightness"}};
-     if (i < 0 || i >= (int)(sizeof k / sizeof k[0])) return 0;
--    *keys = k[i][0];
-+    *keys = i==0 && getenv("FOLIO_SWITCH_RESULT") ? "Hold F / L3 / HOME" : k[i][0];
-     *what = k[i][1] ? k[i][1] : g_quit_saves ? "Save your spot and quit" : "Quit";
-     return 1;
- }
-@@ -2053,6 +2054,7 @@
+@@ -1677,7 +1678,7 @@
+     const int n = (int)(sizeof k / sizeof k[0]);
+     if (i < 0) return 0;
+     if (i < n) {
+-        *keys = k[i][0];
++        *keys = i==0 && getenv("FOLIO_SWITCH_RESULT") ? "Hold F / HOME" : k[i][0];
+         *what = k[i][1] ? k[i][1] : g_quit_saves ? "Save your spot and quit" : "Quit";
+         return 1;
+     }
+@@ -2127,6 +2128,7 @@
      std::atomic<bool> in_lid{false};  // the handheld's lid shut: the DS's too (the emulator's thread passes it on)
      bool lid = false;
      std::atomic<int> in_touch{-1};  // y << 16 | x, -1 released
 +    std::atomic<int> switch_request{0};
      std::atomic<int> in_save{0}, in_load{0};
      std::atomic<bool> run{true};
-     // the in-game menu (kms.menu, on): L3 pauses the game at its next frame and opens it on both panels
-@@ -2266,6 +2268,16 @@
+     // the in-game menu (kms.menu, on): F or HOME pauses the game at its next frame and opens it on both panels
+@@ -2340,6 +2342,16 @@
                  continue;
              }
              // F + R / F + L: a pop-up once the state is written or read, as the menu's own say it
@@ -42,18 +42,17 @@
              if (int s = in_save.exchange(0)) {
                  cpugov_boost(3000);
                  char l1[64];
-@@ -2502,6 +2514,10 @@
+@@ -2576,6 +2588,9 @@
      ev.page_flip_handler2 = on_flip;  // one event per CRTC: a frame is on screen once both panels' have come
      uint32_t keys = 0;
-     bool ff_held = false;  // fast-forward from R2 held down (off again when it's let go)
+     bool ff_held = false;  // fast-forward from a button held down (input.<button> = ffhold; off again when it's let go)
 +    const bool folio_switch = getenv("FOLIO_SWITCH_RESULT") != nullptr;
 +    FolioButton folio_button{};
 +    long long folio_down = 0;
-+
      bool hot = false, menu_down = false;
      bool hot_used = false;      // a button went down while F was held (F + something, not F alone)
      bool home_down = false, home_used = false;  // HOME held, and a key (a volume key: a modifier) pressed meanwhile
-@@ -2713,10 +2729,22 @@
+@@ -2808,10 +2823,22 @@
                      if (is_hotkey(x.code)) {
                          // F pressed and let go on its own opens the menu, as SuperDrastic's does; F + a button is a
                          // hotkey and opens nothing
@@ -78,7 +77,7 @@
                          }
                          continue;
                      }
-@@ -2734,6 +2762,8 @@
+@@ -2831,6 +2858,8 @@
                  }
              }
          }
@@ -87,7 +86,7 @@
          in_keys = hot ? 0 : keys | stick_keys;  // while F is held the game sees no buttons
          if (menu_test > 0 && !menu_tested && now_us() - t_start > 3000000) {
              menu_tested = true;
-@@ -2817,7 +2847,7 @@
+@@ -2914,7 +2943,7 @@
      // the resume state at the top clock (a save at 2x takes a visible moment at a low one), then the rest
      if (g_save || (cfg.flag("resume.on_quit", true) && !g_nosave)) {
          cpugov_boost(5000);
