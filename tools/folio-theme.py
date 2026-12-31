@@ -400,7 +400,7 @@ def play_log(theme):
                     text("=play.title",15,351,610,52,36),text("=play.showTime?play.time:play.engine",166,418,225,51,30,"#ffffff",onTap="do:deck:select"),
                     button(399,420,229,"A   Resume","open")],"=play.size>0"),
              group([*panel(35,129,570,182),text("No saved sessions",44,145,552,71,39),
-                    text("Tap F in a game to save your place.",44,215,552,61,32,muted)],"=play.size==0")]
+                    text("Hold F in a game to save your place.",44,215,552,61,32,muted)],"=play.size==0")]
     lower = [group(lower,"=!play.full"),
              group([rect(0,0,640,480,"#101014"),
                     dict(src="=play.shotBottom",x=0,y=0,w=640,h=480,fit="contain",onTap="do:deck:y")],

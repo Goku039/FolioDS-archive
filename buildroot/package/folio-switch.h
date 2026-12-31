@@ -13,7 +13,7 @@ static inline void fs_press(FolioButton *f, long long now) {
 }
 static inline int fs_release(FolioButton *f, long long now, long long held, int chord) {
     if (chord) return FS_NONE;
-    if (held >= 500) return FS_MENU;
+    if (held >= 500) return FS_BROWSE;
     if (f->second) return FS_PREVIOUS;
     f->deadline = now + 225;
     return FS_NONE;
@@ -21,7 +21,7 @@ static inline int fs_release(FolioButton *f, long long now, long long held, int 
 static inline int fs_tick(FolioButton *f, long long now) {
     if (!f->deadline || now < f->deadline) return FS_NONE;
     f->deadline = 0;
-    return FS_BROWSE;
+    return FS_MENU;
 }
 /* Only a successfully committed resume may cause a switch. The parent
  * creates a private result file for this launch and reads it after waitpid. */

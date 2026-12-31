@@ -1137,21 +1137,21 @@ namespace banana
 			});
 			const char* dsHelp = "In a DS game, in both emulators, as Nintendo DS > Buttons has it now; that page gives it another job.";
 			if (rnds::themeFiles.folioDS) rows("SuperDrastic hotkeys", "nds", {
-				{ "Tap F", "Game Switcher", "In Folio Classic, save and browse recent games. Press A to resume." },
+				{ "Hold F", "Game Switcher", "Hold for half a second and release to save and browse recent games. Press A to resume." },
 				{ "F twice", "Previous game", "Save and return to your last available session." },
 			});
 			rows("SuperDrastic hotkeys", "nds", {
-				{ rnds::themeFiles.folioDS ? "Hold F" : "F", "Its menu", "In SuperDrastic: save, load, quick settings (volume, brightness), quit." },
+				{ rnds::themeFiles.folioDS ? "Tap F" : "F", "Its menu", "In SuperDrastic: save, load, quick settings (volume, brightness), quit." },
 				{ "F + START", "Quit", "In SuperDrastic: back to the menu, the spot saved to resume from when Quick resume is on." },
 				{ "F + SELECT", "Swap the screens", "In SuperDrastic: the DS's top screen on the bottom panel and its bottom screen on the top one (touch follows it: the RG DS's top touchscreen; on the RG DS Plus no touch while swapped), and back. Kept for each game." },
 			});
 			buttonRows("SuperDrastic hotkeys", "nds", dsHelp, "", "nds_btn_", "", {}, {}, Item::INFO);
 			if (rnds::themeFiles.folioDS) rows("BananaDS hotkeys", "nds", {
-				{ "Tap F", "Game Switcher", "In Folio Classic, save and browse recent games. Press A to resume." },
+				{ "Hold F", "Game Switcher", "Hold for half a second and release to save and browse recent games. Press A to resume." },
 				{ "F twice", "Previous game", "Save and return to your last available session." },
 			});
 			rows("BananaDS hotkeys", "nds", {
-				{ rnds::themeFiles.folioDS ? "Hold F" : "F / HOME", "Its menu", "In BananaDS: save, load, quick settings, achievements, quit." },
+				{ rnds::themeFiles.folioDS ? "Tap F" : "F / HOME", "Its menu", "In BananaDS: save, load, quick settings, achievements, quit." },
 				{ "F + START", "Quit", "In BananaDS: your spot saved, then back to the menu." },
 				{ "F + SELECT", "Swap the screens", "In BananaDS: the DS's top screen on the bottom panel and its bottom screen on the top one (touch follows it: the RG DS's top touchscreen; on the RG DS Plus no touch while swapped), and back. Kept for each game." },
 				{ "F + R", "Save state", "In BananaDS: to slot 1." },
@@ -1168,7 +1168,7 @@ namespace banana
 			const std::vector<std::string> names = { "Swap screens", "Fast-forward", "Blow on the mic", "Save state", "Load state", "Menu",
 				"DS A", "DS B", "DS X", "DS Y", "DS L", "DS R", "DS START", "DS SELECT", "Nothing" };
 			const std::vector<std::string> values = { "swap", "ff", "blow", "save", "load", "menu", "a", "b", "x", "y", "l", "r", "start", "select", "none" };
-			const char* help = "In a DS game, in both emulators. Swap screens: as F + SELECT. Fast-forward: on, and off again. Blow on the mic: the game hears a blow while it is held, the microphone on or off. In Folio Classic, hold F for the eight save and load slots. See Hotkeys for other controls.";
+			const char* help = "In a DS game, in both emulators. Swap screens: as F + SELECT. Fast-forward: on, and off again. Blow on the mic: the game hears a blow while it is held, the microphone on or off. In Folio Classic, tap F for the eight save and load slots. See Hotkeys for other controls.";
 			buttonRows(DB, "nds", help, menu, "nds_btn_", "", names, values);
 			// (one row for both pairs before #343; players asked for A and B swapped with X and Y as printed. A card
 			// from before has nds_swap_xy made from nds_swap_ab at the start: normalizeSettings)

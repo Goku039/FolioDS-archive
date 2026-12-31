@@ -17,15 +17,25 @@ int main(int argc,char** argv) {
 	FolioButton button{};
 	fs_press(&button,1);
 	assert(fs_release(&button,80,79,0)==FS_NONE);
-	assert(fs_tick(&button,304)==FS_NONE && fs_tick(&button,305)==FS_BROWSE);
+	assert(fs_tick(&button,304)==FS_NONE && fs_tick(&button,305)==FS_MENU);
 	assert(fs_tick(&button,999)==FS_NONE);
 	fs_press(&button,1000); fs_release(&button,1040,40,0);
 	fs_press(&button,1120);
 	assert(fs_release(&button,1170,50,0)==FS_PREVIOUS && fs_tick(&button,1700)==FS_NONE);
 	fs_press(&button,2000);
-	assert(fs_release(&button,2500,500,0)==FS_MENU);
-	fs_press(&button,3000);
-	assert(fs_release(&button,4000,1000,1)==FS_NONE && fs_tick(&button,4500)==FS_NONE);
+	assert(fs_release(&button,2500,500,0)==FS_BROWSE);
+	assert(fs_tick(&button,2800)==FS_NONE);
+	fs_press(&button,2801);
+	assert(fs_release(&button,3300,499,0)==FS_NONE);
+	assert(fs_tick(&button,3524)==FS_NONE && fs_tick(&button,3525)==FS_MENU);
+	fs_press(&button,3600);
+	assert(fs_release(&button,4600,1000,1)==FS_NONE && fs_tick(&button,5100)==FS_NONE);
+	// A second press that becomes a hold must not fire the menu or previous game.
+	fs_press(&button,5200);
+	assert(fs_release(&button,5260,60,0)==FS_NONE);
+	fs_press(&button,5300);
+	assert(fs_tick(&button,5550)==FS_NONE);
+	assert(fs_release(&button,6200,900,0)==FS_BROWSE && fs_tick(&button,6500)==FS_NONE);
 
 	auto result=root+"/result";
 	setenv("FOLIO_SWITCH_RESULT",result.c_str(),1);
