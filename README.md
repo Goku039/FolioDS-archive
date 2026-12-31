@@ -1,5 +1,7 @@
 # Folio DS
 
+**[Credits and licenses](CREDITS.md)** · [Asset index](docs/folio-assets.csv)
+
 An experimental DS-only launcher for the Anbernic RG DS Plus, built on BananaOS. [See the controls and run the desktop demo](docs/FOLIO-DS.md).
 
 **Development branch.** [Current launcher status and testing checklist](docs/FOLIO-NATIVE.md) · [Companion](docs/FOLIO-COMPANION.md) · [Preview source](tools/folio/preview/alpha13/)
