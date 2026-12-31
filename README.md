@@ -9,7 +9,7 @@
   <a href="CREDITS.md">Credits</a>
 </p>
 
-Remember flipping through a pile of DS cartridges trying to decide what to play? That’s the idea behind **Folio DS**. The clock’s up top, your games are a tap away, and this time you can actually open a cartridge without getting in trouble.
+Remember the clock, the calendar and PictoChat? We missed that little menu. So we built **Folio DS** to bring that feeling back to the **Anbernic RG DS Plus**. Choose your favourite colour, tap a game with the stylus and pick up where you left off.
 
 **Can I download it?** We’re still testing it on the RG DS Plus, so there’s no public download just yet. In the meantime, [take a look at both screens](https://goku039.github.io/FolioDS/#screens).
 
