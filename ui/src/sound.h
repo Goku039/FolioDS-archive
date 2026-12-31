@@ -21,7 +21,16 @@
 namespace banana
 {
 	namespace folio { class Mp3; }
-	class Sound
+	// The browser preview and headless launcher render the same controls
+	// without linking to a device mixer. Only the handheld attaches one.
+	struct MediaOutput {
+		virtual ~MediaOutput()=default;
+		virtual void powerSounds(const std::string& dir)=0;
+		virtual void previewPower(int event,const std::vector<int16_t>& clip)=0;
+		virtual void background(const std::string& dir)=0;
+		virtual void stream(std::shared_ptr<folio::Mp3> song, bool repeat=false)=0;
+	};
+	class Sound : public MediaOutput
 	{
 	public:
 		explicit Sound(const std::string& dir);
@@ -32,10 +41,10 @@ namespace banana
 		// close the device now (a game is starting); wait: until it is closed, else the close goes on in the sound thread
 		// (a game opening the device meanwhile waits in the kernel for it, while everything before its open goes on)
 		void release(bool wait = true);
-		void powerSounds(const std::string& dir);
-		void previewPower(int event,const std::vector<int16_t>& clip);
-		void background(const std::string& dir);
-		void stream(std::shared_ptr<folio::Mp3> song, bool repeat=false);
+		void powerSounds(const std::string& dir) override;
+		void previewPower(int event,const std::vector<int16_t>& clip) override;
+		void background(const std::string& dir) override;
+		void stream(std::shared_ptr<folio::Mp3> song, bool repeat=false) override;
 		bool enabled = true;
 		std::atomic<float> gain{ 1.0f };	// Settings > Look & sound > Sound > Menu sounds: 1 Normal, less Quiet
 

@@ -53,6 +53,7 @@ class Mp3 {
 		int (*format)(void*,long,int,int)=sym<decltype(format)>("mpg123_format");
 		int (*openFd)(void*,int)=sym<decltype(openFd)>("mpg123_open_fd");
 		int (*read)(void*,unsigned char*,size_t,size_t*)=sym<decltype(read)>("mpg123_read");
+		off_t (*length)(void*)=sym<decltype(length)>("mpg123_length");
 		off_t (*seek)(void*,off_t,int)=sym<decltype(seek)>("mpg123_seek");
 		bool ready=init && create && destroy && param && none && format && openFd && read && seek && init()==0;
 	};
@@ -73,6 +74,7 @@ class Mp3 {
 		return bytes/4;
 	}
 public:
+	off_t length=0;
 	std::atomic<long> elapsed{0};
 	std::atomic<bool> paused{false},done{false},failed{false};
 	Mp3()=default;
@@ -92,6 +94,8 @@ public:
 		if (!h || a.param(h,addFlags,quiet,0) || a.param(h,forceRate,48000,0) || a.none(h) ||
 		    a.format(h,48000,stereo,signed16) || a.openFd(h,song->fd)) return {};
 		song->pending=song->decode(song->first,480);
+		// Use the decoder's header estimate. Never scan an entire file to draw the player.
+		if (song->pending && a.length) song->length=std::max<off_t>(0,a.length(h));
 		return song->pending ? song : nullptr;
 	}
 	// Only the audio thread consumes a stream once submitted.

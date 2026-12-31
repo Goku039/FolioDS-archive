@@ -122,6 +122,7 @@ def play_log(theme):
     theme["input"]["home"]["b"] = "deck:back"
     theme["input"]["home"]["switcher"] = "deck:third"
     theme["input"]["home"]["music"] = "deck:1"
+    theme["input"]["home"]["studio"] = "deck:2"
     ink, muted, accent = "#24242a", "#475763", "=profileInk"
 
     def rect(x, y, w, h, fill, **kw):
@@ -141,6 +142,7 @@ def play_log(theme):
         return [rect(x+j*unit, y+i*unit, unit, unit, accent if v=="+" else ink)
                 for i,row in enumerate(pattern.split("/")) for j,v in enumerate(row) if v!="."]
 
+    mixer = "..#..#..#../.+++.#..#../.+++.#..#../..#..#..#../..#..#.+++./..#..#.+++./..#.+++.#../..#.+++.#../..#..#..#.."
     note = "......+++++/...+++++++#/...#......#/...#......#/...#......#/...#...####/####..#####/####...###./###........"
     clock = "....#####..../..##.....##../.#....#....#./.#....#....#./#.....#.....#/#.....#.....#/#.....#+++..#/#...........#/#...........#/.#.........#./.#.........#./..##.....##../....#####...."
     for i, node in enumerate(deck[1:5]):
@@ -168,6 +170,8 @@ def play_log(theme):
                                          text("By month or year",92,59,370,42,29,muted)]
         if i == 1:
             third = pixel(89,13,note,5)+[text("Music",5,58,w-10,46,32)]
+        if i == 2:
+            third = pixel(89,13,mixer,5)+[text("Sound Studio",5,58,w-10,46,32)]
         node["children"] = [group(normal,"=!play.more"), group(face,"=play.more && !play.third"),
                             group(third,"=play.third"), focus]
     # Only the lower-right direction changes. The original two footer actions stay put.
@@ -402,10 +406,10 @@ def play_log(theme):
         b["children"][-1]["size"]=28
         return b
     media_top = [dict(use="paper"),rect(0,0,640,55,accent),
-                 text("=play.m.heading",16,0,450,55,35,"#ffffff","left"),
-                 text("=play.m.music?'Sound Studio':'Game Library'",405,0,220,55,30,"#ffffff","right"),
+                 text("=play.m.music?'Sound Studio':play.m.heading",16,0,400,55,35,"#ffffff","left"),
+                 text("=play.m.music?play.m.heading:'Game Library'",405,0,220,55,30,"#ffffff","right"),
                  *panel(35,87,570,290),
-                 group(pixel(285,114,note,6),"=play.m.music"),
+                 group(pixel(287,114,mixer,6),"=play.m.music"),
                  group(pixel(281,114,folder,6),"=!play.m.music"),
                  text("=play.m.title",53,183,534,68,40),
                  rect(63,254,514,2,"#a5a9ae"),
@@ -413,9 +417,15 @@ def play_log(theme):
                  bevel(0,412,640,68),rect(0,412,640,2,"#767a80"),
                  text("=play.m.music?'TF2   /   Folio   /   Sound Studio':play.m.page==7?'R   Finish name':'Your saves stay in place.'",0,417,640,55,31)]
     media_bot=[dict(use="paper"),rect(0,0,640,55,accent),rect(0,420,640,60,accent),
-               group([button(12,3,88,"L","prev"),button(540,3,88,"R","next"),
-                      text("=play.m.heading",110,0,420,55,35,"#ffffff")],"=play.m.music"),
                text("=play.m.heading",15,0,610,55,35,"#ffffff",visible="=!play.m.music")]
+    tabs=[text("L",0,0,47,55,31,"#ffffff",onTap="do:deck:prev"),
+          text("R",593,0,47,55,31,"#ffffff",onTap="do:deck:next")]
+    for i,label in enumerate(("Startup","Shutdown","Background")):
+        active=f"=play.m.page=={i+1}"
+        tabs.append(dict(x=47+182*i,y=4,w=182,h=47,onTap="do:deck:"+label.lower(),
+                         children=[group(panel(0,0,182,47),active),
+                                   text(label,0,0,182,47,28,active+"?'#24242a':'#ffffff'")]))
+    media_bot.append(group(tabs,"=play.m.music"))
     media_rows=[]
     for i in range(5):
         name=f"play.m.{i}n"
@@ -437,10 +447,68 @@ def play_log(theme):
         b["h"]=36
         b["children"]=panel(0,0,90,36)+[text(b["children"][-1]["text"],0,0,90,36,28)]
     media_rows[-3:]=[group(media_rows[-3:],"=play.m.paged")]
-    media_bot += [group(media_rows,"=play.m.page!=7"),control(10,135,"B  Back","back"),
-                  group([control(157,135,"X  Stop","x"),control(303,168,"=play.m.page==0?(play.m.repeat?'Y  One':'Y  List'):'Y  Preview'","y")],"=play.m.music"),
+    # Music has its own transport. The centre key always controls the current
+    # track, even when the user has moved the list cursor away from it.
+    def music_key(x,w,key,label):
+        return dict(x=x,y=426,w=w,h=48,onTap="do:deck:"+{"A":"open","B":"back"}.get(key,key.lower()),
+                    children=panel(0,0,w,48)+[text(label,4,0,w-8,48,28,folioKey=key)])
+
+    disc = []
+    # Run-length encode the pixel art so the renderer only sees solid spans.
+    for dy in range(-12,13):
+        start, last = -12, None
+        for dx in range(-12,14):
+            r = dx*dx+dy*dy
+            shade = None
+            if r<=156:
+                shade = "#414850" if r>=133 else "#d1d6db"
+                if 28<r<133:
+                    if abs(dx+dy)<3: shade="#ffffff"
+                    elif abs(dx+dy)<5: shade="#b6cfe2"
+                    elif abs(dx-dy)<4: shade="#b9c0c6"
+                if r<=28: shade=accent
+                if r<=8: shade="#53585c"
+                if r<=4: shade="#ffffff"
+            if shade!=last:
+                if last: disc.append(rect(317+6*start,168+6*dy,6*(dx-start),6,last))
+                start,last=dx,shade
+    player_top=[dict(use="paper"),rect(0,0,640,55,accent),
+                text("Music",17,0,260,55,36,"#ffffff","left"),
+                text("=play.m.position",380,0,240,55,32,"#ffffff","right"),
+                *panel(31,76,578,317),*disc,
+                *pixel(164,166,note,4),*pixel(432,117,note,4),
+                text("=play.m.title",49,253,542,57,39),
+                rect(64,318,512,14,"#7b8189"),rect(66,320,508,10,"#ffffff"),
+                rect(66,320,"=round(508*play.m.progress)",10,accent,visible="=play.m.progress>0"),
+                text("=play.m.elapsed",64,337,130,43,31,muted,"left"),
+                text("=play.m.duration",446,337,130,43,31,muted,"right"),
+                bevel(0,412,640,68),rect(0,412,640,2,"#767a80"),
+                text("=play.m.empty?'TF2   /   Folio   /   Sound Studio':play.m.state",8,416,624,55,33)]
+    player_bot=[dict(use="paper"),rect(0,0,640,55,accent),
+                text("Tracks",16,0,266,55,35,"#ffffff","left"),
+                group([button(314,3,80,"<","left"),text("=play.m.number",396,0,146,55,30,"#ffffff"),
+                       button(544,3,80,">","right")],"=play.m.paged"),
+                text("Add MP3 files to the folder above.",6,125,628,86,32,visible="=play.m.empty"),
+                *media_rows[:4],rect(0,420,640,60,accent),
+                music_key(10,162,"B","Back"),music_key(184,162,"X","Stop"),
+                music_key(358,272,"Y","=play.m.repeat?'Repeat one':'Play in order'")]
+    # Pixel shapes avoid relying on media glyphs in the DS BIOS typeface.
+    skip=["##......#","##....###","##..#####","##.######","##..#####","##....###","##......#"]
+    for x,label,action,pattern in ((30,"Previous","prev",skip),(438,"Next","next",[s[::-1] for s in skip])):
+        player_bot.append(dict(x=x,y=329,w=172,h=80,onTap="do:deck:"+action,
+                               children=[*panel(0,0,172,80),*pixel(68,10,"/".join(pattern),4),
+                                         text(label,4,40,164,35,28)]))
+    play_icon="#..../##.../###../####./#####/####./###../##.../#...."
+    pause_icon="/".join(["##.##"]*9)
+    player_bot.append(dict(x=213,y=324,w=214,h=90,onTap="do:deck:transport",
+                           children=[*panel(0,0,214,90),rect(6,6,202,78,accent),
+                                     *[group([dict(dot,fill="#ffffff") for dot in pixel(95,10,icon,5)],visible)
+                                       for icon,visible in ((play_icon,"=!play.m.playing"),(pause_icon,"=play.m.playing"))],
+                                     text("=play.m.playing?'Pause':'Play'",4,51,206,33,29,"#ffffff")]))
+    media_bot += [group(media_rows,"=play.m.page!=7"),music_key(10,135,"B","Back"),
+                  group([music_key(157,135,"X","Stop"),music_key(303,168,"Y","Preview")],"=play.m.music"),
                   group([control(160,140,"X  Edit","x"),control(315,150,"Y  Delete","y")],"=play.m.page==5"),
-                  group([control(483,147,"='A  '+play.m.action","open")],"=play.m.page!=7")]
+                  group([music_key(483,147,"A","=play.m.action")],"=play.m.page!=7")]
     typing=[control(157,145,"Y  Case","y"),control(314,150,"X  Erase","x"),control(477,153,"R  Done","next")]
     for i,c in enumerate("QWERTYUIOPASDFGHJKL-ZXCVBNM  .0123456789"):
         x,y=12+62*(i%10),80+82*(i//10)
@@ -455,7 +523,8 @@ def play_log(theme):
         home[side] = [group(home[side],"=!play.list"),
                       group(nodes,"=play.list && !play.lab && !play.review && !play.switcher && !play.sheet"),
                       group(lab,"=play.list && play.lab"),group(review_nodes,"=play.review"),
-                      group(switch,"=play.switcher"),group(media_top if side=="top" else media_bot,"=play.sheet")]
+                      group(switch,"=play.switcher"),group(media_top if side=="top" else media_bot,"=play.sheet && !play.m.player"),
+                      group(player_top if side=="top" else player_bot,"=play.sheet && play.m.player")]
 
 
 def cartridge_library(theme, root, classic):

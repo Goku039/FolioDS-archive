@@ -25,6 +25,7 @@ int main(int argc,char** argv) {
 			assert(s->elapsed<60000);
 			if (s->elapsed==480) for (auto sample:buf) heard|=sample!=0;
 		}
+		assert(s->length>45000 && s->length<51000);
 		assert(heard && std::abs(s->elapsed-48000)<500);
 		assert(s->pull(buf,480,true)>0);
 	}
@@ -43,9 +44,34 @@ int main(int argc,char** argv) {
 	sound.powerSounds(dir);
 	sound.play("boot");
 	Media m;
-	m.sound=&sound;
+	// No mixer for deterministic tests of key routing and playback order.
 	m.enterMusic(dir);
 	const char* cue=nullptr;
+	m.player("transport",cue);
+	assert(m.playing==0 && m.track && !m.track->paused);
+	m.player("next",cue);
+	assert(m.playing==1 && m.page==Media::Player);
+	m.player("transport",cue);
+	m.player("prev",cue);
+	assert(m.playing==0 && m.track->paused);
+	m.player("transport",cue);
+	assert(!m.track->paused);
+	m.player("y",cue);
+	m.track->done=true;
+	m.tick();
+	assert(m.repeat && m.playing==0 && !m.track->done);
+	m.player("y",cue);
+	m.enterMusic(dir,true);
+	assert(m.page==Media::Start && !m.track);
+	m.player("prev",cue);
+	assert(m.page==Media::Background);
+	m.player("next",cue);
+	assert(m.page==Media::Start);
+	m.enterMusic(dir,false,false);
+	m.player("next",cue);
+	assert(m.page==Media::Start); // old combined theme
+	m.sound=&sound;
+	m.enterMusic(dir);
 	m.player("open",cue);
 	assert(m.track);
 	auto track=m.track;

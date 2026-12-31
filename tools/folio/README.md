@@ -118,9 +118,11 @@ toolchain or Buildroot changes require the full build.
 
 ## Music and Sound Studio
 
-On TF2, create `Folio/Sound Studio` and put your personal MP3 files directly in it. The Classic Music tile on Home page three lists files by name. A plays or pauses the selected track, X stops and Y toggles sequential playback and repeating one track. Use Up and Down for songs and Left and Right for pages. B returns to Home and restores the menu track.
+Music and Sound Studio are the second and third tiles on Classic Home page three. Both use local MP3 files placed directly in `Folio/Sound Studio` on TF2.
 
-L and R cycle through Music, Startup, Shutdown and Background. Select a file and press Y or tap a row to preview it. A applies it. Default is always first. This restores the theme sound for startup and shutdown, or silence for background music. The menu track loops at one quarter amplitude, stops when starting a game and restarts on return. Menu sound effects retain their own volume setting.
+**Music** lists songs by filename. Tap a song or press A on the highlighted row to play or pause it. The large Play/Pause button always controls the current song, even when browsing other rows. Previous and Next (L and R) change tracks and keep a paused player paused. Up and Down select songs, Left and Right turn pages. X stops and Y switches between playing in order and repeating one track. The top screen shows the title, elapsed time and estimated duration when available. B returns to Home and restores the menu track.
+
+**Sound Studio** has Startup, Shutdown and Background tabs. Tap a tab or use L and R. Select a file and press Y or tap a row to preview it. A applies it. Default is always first. This restores the theme sound for startup and shutdown, or silence for background music. The menu track loops at one quarter amplitude, stops when starting a game and restarts on return. Menu sound effects retain their own volume setting.
 
 Startup and shutdown use the first 650 ms with a short fade. Put the desired sound at the start of the file. The two excerpts and the menu filename are saved separately under `banana/folio-{start,stop,menu}.sound` on TF1. Background playback needs TF2. No MP3 files are bundled. The software uses the RG DS Plus image's libmpg123 and mixes into its existing ALSA device.
 

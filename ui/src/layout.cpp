@@ -2147,7 +2147,7 @@ namespace banana
 				if (log.mode==Log::Switch && !log.fromTime) { setLibrary(mSys,mGame); return true; }
 				if (log.mode==Log::Sheet) {
 					if (log.media.back(log.all)) return true;
-					if (log.media.music()) { log.mode=Log::Third; f=1; }
+					if (log.media.music()) { log.mode=Log::Third; f=log.media.separate && log.media.page!=folio::Media::Player?2:1; }
 					else setLibrary(mSys,mGame);
 					return true;
 				}
@@ -2207,9 +2207,17 @@ namespace banana
 				log.mode=Log::Third; f=0; return true;
 			}
 			if (log.mode==Log::Third) {
-				bool music=d->input["home"]["music"]=="deck:1";
-				if (music && (arg=="1" || (f==1 && arg=="open"))) {
-					f=1; log.mode=Log::Sheet; log.media.enterMusic(log.dir); return true;
+				const bool music=d->input["home"]["music"]=="deck:1";
+				const bool studio=d->input["home"]["studio"]=="deck:2";
+				const int tile=arg=="open"?f:arg=="1"?1:arg=="2"?2:-1;
+				if ((music && tile==1) || (studio && tile==2)) {
+					f=tile; log.mode=Log::Sheet;
+					log.media.enterMusic(log.dir,tile==2,studio);
+					return true;
+				}
+				if (studio && music && (f==1 || f==2) && (arg=="left" || arg=="right")) {
+					f=arg=="left"?1:2;
+					return old!=f;
 				}
 				if ((arg=="left" && f==0) || arg=="6" || (f==6 && arg=="open")) return runAction("deck:back");
 				if (f>=4 && (arg=="left" || arg=="right")) {
@@ -2220,7 +2228,9 @@ namespace banana
 					d->tapKey=f==4 ? "deck-search" : "deck-settings";
 					return true;
 				}
-				if (arg=="up" || arg=="prev") { f=music && f>=4?1:0; return old!=f; }
+				if (studio && arg=="next" && f==1) { f=2; return true; }
+				if (studio && arg=="prev" && f==2) { f=1; return true; }
+				if (arg=="up" || arg=="prev") { f=music && f>=4?(studio && f==6?2:1):0; return old!=f; }
 				if (arg=="down" || arg=="next") { f=music && f==0?1:6; return old!=f; }
 				if (arg!="open" && arg!="0") return false;
 				f=0; log.mode=Log::Replay;

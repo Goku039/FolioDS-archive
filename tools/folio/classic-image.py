@@ -138,6 +138,7 @@ for theme in themes.glob('folio-*.json'):
     assert theme_data['input']['home'].get('switcher')=='deck:third',theme
     assert theme_data['input']['home'].get('music')=='deck:1',theme
     assert theme_data['input']['library'].get('collections')=='shelf:collections',theme
+    assert theme_data['input']['home'].get('studio')=='deck:2',theme
     tabs = [node['onTap'] for node in theme_data['screens']['library']['bottom']
             if node.get('onTap', '').startswith('do:shelf:')]
     assert tabs == ['do:shelf:nds', 'do:shelf:favorites', 'do:shelf:recently-played','do:shelf:collections'], theme

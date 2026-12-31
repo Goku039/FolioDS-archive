@@ -5,11 +5,11 @@
 #include "sound.h"
 
 namespace banana::folio {
-// Native five-row lists shared by the player, sound picker and library collections.
+// Player, independent Sound Studio and library collections.
 struct Media {
 	enum Page { Player,Start,Stop,Background,Groups,Members,Edit,Name,Remove };
 	Page page=Player;
-	Sound* sound=nullptr;
+	MediaOutput* sound=nullptr;
 	std::string dir,notice,assigned,draft;
 	std::vector<std::string> songsList;
 	std::shared_ptr<Mp3> track;
@@ -19,6 +19,9 @@ struct Media {
 	bool writable=false,lower=false,repeat=false;
 	int pos=0,group=0,key=0,playing=-1;
 	bool music() const { return page<=Background; }
+	bool separate=true;
+	int perPage() const { return separate && page==Player?4:5; }
+	int pageStart() const { return pos/perPage()*perPage(); }
 	int count() const { return (int)rows.size(); }
 	void silence() {
 		if (sound) sound->stream(nullptr);
@@ -35,15 +38,16 @@ struct Media {
 		}
 		for (auto& name:songsList) rows.push_back({name.substr(0,name.size()-4),name});
 	}
-	void enterMusic(const std::string& data) {
-		dir=data; songsList=songs(); tab(0);
+	void enterMusic(const std::string& data,bool studio=false,bool split=true) {
+		separate=split;
+		dir=data; songsList=songs(); tab(studio?Start:Player);
 	}
-	void listen(int index) {
+	void listen(int index,bool paused=false) {
 		silence();
 		if (index<0 || index>=count()) return;
 		track=Mp3::openSong(rows[index].id);
 		if (!track) { notice="Could not play this file."; return; }
-		playing=index;
+		playing=index; track->paused=paused;
 		if (sound) sound->stream(track);
 	}
 	void tick() {
@@ -59,11 +63,25 @@ struct Media {
 		}
 	}
 	void player(const std::string& a,const char*& cue) {
-		if (a=="prev" || a=="next") { tab((page+(a=="prev"?3:1))%4); return; }
+		if (a=="prev" || a=="next") {
+			const int step=a=="prev"?-1:1;
+			if (!separate) tab((page+step+4)%4); // Classic packs with a single audio tile
+			else if (page!=Player) tab(Start+(page-Start+step+3)%3);
+			else if (count()) {
+				const bool paused=track && track->paused;
+				pos=((track?playing:pos)+step+count())%count();
+				listen(pos,paused);
+			}
+			return;
+		}
+		if (page!=Player && (a=="startup" || a=="shutdown" || a=="background")) {
+			tab(a=="startup"?Start:a=="shutdown"?Stop:Background);
+			return;
+		}
 		if (a=="x") { silence(); return; }
 		if (a=="y" && page==Player) {
 			repeat=!repeat;
-			notice=repeat?"Repeat one song":"Play in order";
+			if (!track) notice=repeat?"Repeat one song":"Play in order";
 			return;
 		}
 		if (!count()) return;
@@ -80,8 +98,10 @@ struct Media {
 				assigned=c.name; notice="Saved"; silence();
 				if (sound && page!=Background) sound->powerSounds(dir);
 			}
-		} else if (a=="open") {
-			if (track && playing==pos) {
+		} else if (page==Player && (a=="open" || a=="transport")) {
+			// The big touchscreen control always operates on Now Playing,
+			// even while the user browses a different page of the list.
+			if (track && (playing==pos || a=="transport")) {
 				track->paused=!track->paused;
 				if (sound) sound->stream(track);
 			}
@@ -158,12 +178,13 @@ struct Media {
 		notice.clear();
 		if (page==Name) { type(a,all); return {}; }
 		if (a.size()==1 && a[0]>='0' && a[0]<='4') {
-			int i=pos/5*5+a[0]-'0';
+			if (a[0]-'0'>=perPage()) return {};
+			int i=pageStart()+a[0]-'0';
 			if (i>=count()) return {};
 			pos=i; a=(music() && page!=Player)?"y":"open";
 		}
 		if (a=="up" || a=="down" || a=="left" || a=="right") {
-			int step=a=="up"?-1:a=="down"?1:a=="left"?-5:5;
+			int step=a=="up"?-1:a=="down"?1:a=="left"?-perPage():perPage();
 			pos=std::clamp(pos+step,0,std::max(0,count()-1));
 		} else if (music()) player(a,cue);
 		else if (page==Groups && writable && a=="open") {
@@ -198,11 +219,14 @@ struct Media {
 		if (playing>=0) return rows[playing].name;
 		return count()?rows[pos].name:"No tracks";
 	}
+	static std::string clockText(long frames) {
+		long t=frames/48000;
+		return std::to_string(t/60)+":"+(t%60<10?"0":"")+std::to_string(t%60);
+	}
 	std::string status() const {
 		if (!notice.empty()) return notice;
 		if (track) {
-			long t=track->elapsed/48000;
-			return std::string(track->paused?"Paused    ":"Playing    ")+std::to_string(t/60)+":"+(t%60<10?"0":"")+std::to_string(t%60);
+			return std::string(track->paused?"Paused    ":"Playing    ")+clockText(track->elapsed);
 		}
 		if (page==Name) return "Type a collection name.";
 		if (page==Groups) return "Choose a list or create one.";
@@ -221,14 +245,21 @@ struct Media {
 		else if (k=="key") out=EV(key);
 		else if (k=="lower") out=EV(lower);
 		else if (k=="music") out=EV(music());
-		else if (k=="index") out=EV(pos%5);
+		else if (k=="index") out=EV(pos%perPage());
+		else if (k=="player") out=EV(page==Player);
+		else if (k=="playing") out=EV(track && !track->paused);
+		else if (k=="state") out=EV(!notice.empty()?notice:track?(track->paused?"Paused":"Now playing"):count()?"Ready":"No MP3 files");
+		else if (k=="elapsed") out=EV(clockText(track?track->elapsed.load():0));
+		else if (k=="duration") out=EV(track && track->length?clockText(track->length):"--:--");
+		else if (k=="progress") out=EV(track && track->length?std::min(1.,double(track->elapsed)/track->length):0.);
+		else if (k=="position") out=EV(std::to_string(count()?(track?playing:pos)+1:0)+" / "+std::to_string(count()));
 		else if (k=="repeat") out=EV(repeat);
-		else if (k=="paged") out=EV(count()>5);
+		else if (k=="paged") out=EV(count()>perPage());
 		else if (k=="empty") out=EV(!count());
-		else if (k=="number") out=EV(std::to_string(pos/5+1)+" / "+std::to_string(std::max(1,(count()+4)/5)));
+		else if (k=="number") out=EV(std::to_string(pos/perPage()+1)+" / "+std::to_string(std::max(1,(count()+perPage()-1)/perPage())));
 		else if (k=="action") out=EV(page==Player?(playing==pos && track?(track->paused?"Resume":"Pause"):"Play"):music()?"Apply":page==Edit?"Toggle":page==Members?"Show":"Select");
 		else if (k.size()==2 && k[0]>='0' && k[0]<='4') {
-			int i=pos/5*5+k[0]-'0';
+			int i=pageStart()+k[0]-'0';
 			if (i>=count()) out=EV("");
 			else if (k[1]=='n') out=EV(rows[i].name);
 			else if (page==Edit) out=EV(catalog.groups[group].members.count(rows[i].id)?"Yes":"");
